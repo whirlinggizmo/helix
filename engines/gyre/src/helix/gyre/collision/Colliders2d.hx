@@ -109,8 +109,9 @@ class Colliders2d {
 			collider.colliders = colliders;
 			changed = true;
 		}
-		if (collider.keptShape != collider.shape) {
+		if (collider.keptShape != collider.shape || (collider.shape != null && collider.keptChanges != collider.shape.changes)) {
 			collider.keptShape = collider.shape;
+			collider.keptChanges = collider.shape != null ? collider.shape.changes : 0;
 			changed = true;
 		}
 		if (changed)
@@ -129,25 +130,16 @@ class Colliders2d {
 	// A collider's shape placed in the layer's units.
 	static function shape(collider:Collider2d):Void {
 		var world = collider.computeWorld(matrix);
-		var a = collider.a = world.a,
-			b = collider.b = world.b,
-			c = collider.c = world.c,
-			d = collider.d = world.d;
-		var x = collider.tx = world.tx, y = collider.ty = world.ty;
-		var placed = collider.worldShape;
-		switch collider.shape {
-			case Circle(radius):
-				placed.placeCircle(x, y, radius * Math.sqrt(Math.max(a * a + b * b, c * c + d * d)));
-			case Rectangle(width, height):
-				if (!(width > 0 && height > 0))
-					placed.valid = false;
-				else if (collider.isBody)
-					placed.placeRectangle(x, y, width / 2 * Math.sqrt(a * a + b * b), 0, 0, height / 2 * Math.sqrt(c * c + d * d));
-				else
-					placed.placeRectangle(x, y, a * width / 2, b * width / 2, c * height / 2, d * height / 2);
-			case _:
-				placed.valid = false;
-		}
+		collider.a = world.a;
+		collider.b = world.b;
+		collider.c = world.c;
+		collider.d = world.d;
+		collider.tx = world.tx;
+		collider.ty = world.ty;
+		if (collider.shape != null)
+			collider.shape.place(collider);
+		else
+			collider.worldShape.valid = false;
 		list(collider);
 	}
 
@@ -227,7 +219,7 @@ class Colliders2d {
 			}
 		for (i in 0...total) {
 			var collider = live[i];
-			if (collider.colliders == this && collider.move.moved && collider.solid)
+			if (collider.colliders == this && collider.move.moved && !collider.isTrigger)
 				pushBodies(collider);
 		}
 		if (source != null)
@@ -455,12 +447,12 @@ class Colliders2d {
 				continue;
 			var otherShape = other.worldShape;
 			// A solid is touched beside it, and what is passed through by an overlap.
-			var within = other.solid && !other.isBody ? skin / 2 : -skin / 8;
+			var within = !other.isTrigger && !other.isBody ? skin / 2 : -skin / 8;
 			if (otherShape.separation(body.px, body.py, hx, hy, shape.radius) < within) {
 				touch(body, other);
 				continue;
 			}
-			if (!fast || (other.solid && !other.isBody))
+			if (!fast || (!other.isTrigger && !other.isBody))
 				continue;
 			WorldShape2d.tolerance = 0;
 			for (k in 1...pathCount) {
@@ -621,7 +613,7 @@ class Colliders2d {
 		var count = grid.find(Math.min(x, toX), Math.min(y, toY), Math.max(x, toX), Math.max(y, toY), found);
 		for (i in 0...count) {
 			var collider = found[i];
-			if (!collider.solid || collider.group & mask == 0 || collider.disposed || !collider.enabled)
+			if (collider.isTrigger || collider.group & mask == 0 || collider.disposed || !collider.enabled)
 				continue;
 			var shape = collider.worldShape;
 			shape.oneWay = collider.oneWay && !collider.isBody;

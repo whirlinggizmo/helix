@@ -6,6 +6,10 @@ import helix.math.Matrix4;
 import helix.math.Quaternion;
 import helix.math.Random;
 import helix.math.Vector3;
+import helix.gyre.SphereShape;
+import helix.gyre.CapsuleShape3d;
+import helix.gyre.BoxShape;
+import helix.gyre.BodyShape3d;
 
 /** Checks Gyre's 3D arcade collision over worlds at random, each a closed arena of thin walls with boxes turned, scaled, mirrored and
 	overlapping, spheres and capsules tilted, some of them moving or one-way, in which boxes, spheres and capsules of many sizes move at
@@ -57,61 +61,73 @@ class CollisionWorlds3dTests {
 			ly = new Vector3(world.m4, world.m5, world.m6).length,
 			lz = new Vector3(world.m8, world.m9, world.m10).length;
 		var middle = new Vector3(world.m12, world.m13, world.m14);
-		return switch collider.shape {
-			case Box(w, h, d):
-				{
-					middle: middle,
-					axes: [
-						new Vector3(world.m0, world.m1, world.m2).scale(w / 2),
-						new Vector3(world.m4, world.m5, world.m6).scale(h / 2),
-						new Vector3(world.m8, world.m9, world.m10).scale(d / 2)
-					],
-					segment: new Vector3(),
-					radius: 0
-				};
-			case Sphere(r):
-				{
-					middle: middle,
-					axes: [],
-					segment: new Vector3(),
-					radius: r * Math.max(lx, Math.max(ly, lz))
-				};
-			case Capsule(r, h):
-				var round = r * Math.max(lx, lz);
-				var half = Math.max(0, h * ly / 2 - round);
-				{
-					middle: middle,
-					axes: [],
-					segment: new Vector3(world.m4, world.m5, world.m6).scale(half / ly),
-					radius: round
-				};
+		var shape = collider.shape;
+		if (Std.isOfType(shape, BoxShape)) {
+			var box:BoxShape = cast shape;
+			var w = box.width, h = box.height, d = box.depth;
+			return {
+				middle: middle,
+				axes: [
+					new Vector3(world.m0, world.m1, world.m2).scale(w / 2),
+					new Vector3(world.m4, world.m5, world.m6).scale(h / 2),
+					new Vector3(world.m8, world.m9, world.m10).scale(d / 2)
+				],
+				segment: new Vector3(),
+				radius: 0
+			};
 		}
+		if (Std.isOfType(shape, SphereShape)) {
+			var r = (cast shape : SphereShape).radius;
+			return {
+				middle: middle,
+				axes: [],
+				segment: new Vector3(),
+				radius: r * Math.max(lx, Math.max(ly, lz))
+			};
+		}
+		var capsule:CapsuleShape3d = cast shape;
+		var round = capsule.radius * Math.max(lx, lz);
+		var half = Math.max(0, capsule.height * ly / 2 - round);
+		return {
+			middle: middle,
+			axes: [],
+			segment: new Vector3(world.m4, world.m5, world.m6).scale(half / ly),
+			radius: round
+		};
 	}
 
 	// A body as this test reads it: upright.
 	static function bodyOf(body:Body3d):Solid {
 		var p = body.transform.position;
 		var middle = new Vector3(p.x, p.y, p.z);
-		return switch body.shape {
-			case Box(w, h, d): {
-					middle: middle,
-					axes: [new Vector3(w / 2, 0, 0), new Vector3(0, h / 2, 0), new Vector3(0, 0, d / 2)],
-					segment: new Vector3(),
-					radius: 0
-				};
-			case Sphere(r): {
-					middle: middle,
-					axes: [],
-					segment: new Vector3(),
-					radius: r
-				};
-			case Capsule(r, h): {
-					middle: middle,
-					axes: [],
-					segment: new Vector3(0, Math.max(0, h / 2 - r), 0),
-					radius: r
-				};
+		var shape = body.shape;
+		if (Std.isOfType(shape, BoxShape)) {
+			var box:BoxShape = cast shape;
+			return {
+				middle: middle,
+				axes: [
+					new Vector3(box.width / 2, 0, 0),
+					new Vector3(0, box.height / 2, 0),
+					new Vector3(0, 0, box.depth / 2)
+				],
+				segment: new Vector3(),
+				radius: 0
+			};
 		}
+		if (Std.isOfType(shape, SphereShape))
+			return {
+				middle: middle,
+				axes: [],
+				segment: new Vector3(),
+				radius: (cast shape : SphereShape).radius
+			};
+		var capsule:CapsuleShape3d = cast shape;
+		return {
+			middle: middle,
+			axes: [],
+			segment: new Vector3(0, Math.max(0, capsule.height / 2 - capsule.radius), 0),
+			radius: capsule.radius
+		};
 	}
 
 	// The distance from a place to a box of half axes around a middle, by its own frame: the place moved into the box's coordinates and
@@ -275,38 +291,39 @@ class CollisionWorlds3dTests {
 			return collider;
 		}
 		for (side in [-1, 1]) {
-			keep(solid(Box(ARENA * 2 + 2, .2, ARENA * 2 + 2), 0, side * ARENA, 0, 0));
-			keep(solid(Box(.2, ARENA * 2 + 2, ARENA * 2 + 2), side * ARENA, 0, 0, 0));
-			keep(solid(Box(ARENA * 2 + 2, ARENA * 2 + 2, .2), 0, 0, side * ARENA, 0));
+			keep(solid(new BoxShape(ARENA * 2 + 2, .2, ARENA * 2 + 2), 0, side * ARENA, 0, 0));
+			keep(solid(new BoxShape(.2, ARENA * 2 + 2, ARENA * 2 + 2), side * ARENA, 0, 0, 0));
+			keep(solid(new BoxShape(ARENA * 2 + 2, ARENA * 2 + 2, .2), 0, 0, side * ARENA, 0));
 		}
 		for (_ in 0...12) {
 			var kind = random.nextFloat();
-			var shape = kind < .25 ? Sphere(between(.3,
-				3)) : kind < .5 ? Capsule(between(.2, 1.5), between(.5, 7)) : Box(between(.2, 9), between(.2, 6), between(.2, 9));
+			var shape = kind < .25 ? new SphereShape(between(.3,
+				3)) : kind < .5 ? new CapsuleShape3d(between(.2, 1.5), between(.5, 7)) : new BoxShape(between(.2, 9), between(.2, 6), between(.2, 9));
 			var collider = keep(solid(shape, between(-ARENA, ARENA), between(-ARENA, ARENA), between(-ARENA, ARENA),
 				random.nextFloat() < .3 ? 0 : between(-4, 4)));
 			if (random.nextFloat() < .3)
 				collider.transform.scale.set(between(-2, 2), between(.3, 1.5), between(.5, 2) * (random.nextFloat() < .5 ? -1 : 1));
 		}
 		// A slope to walk on, and a stair.
-		keep(solid(Box(14, 1, 8), between(-8, 8), -ARENA + 3, between(-8, 8), between(.2, .9)));
+		keep(solid(new BoxShape(14, 1, 8), between(-8, 8), -ARENA + 3, between(-8, 8), between(.2, .9)));
 		for (i in 0...4)
-			keep(solid(Box(1, .25 * (i + 1), 4), 4 + i, -ARENA + .125 * (i + 1), 10, 0));
+			keep(solid(new BoxShape(1, .25 * (i + 1), 4), 4 + i, -ARENA + .125 * (i + 1), 10, 0));
 		stillSolids = [for (collider in still) solidOf(collider)];
-		var oneWay = solid(Box(8, .8, 8), between(-10, 10), between(-10, 10), between(-10, 10), between(-.5, .5));
+		var oneWay = solid(new BoxShape(8, .8, 8), between(-10, 10), between(-10, 10), between(-10, 10), between(-.5, .5));
 		oneWay.oneWay = true;
 		oneWay.group = 4;
 		var moving = [];
 		if (seed % 2 == 0)
 			for (_ in 0...3)
-				moving.push(solid(Box(between(1, 6), between(.4, 2), between(1, 6)), between(-10, 10), between(-10, 10), between(-10, 10), between(-.5, .5)));
+				moving.push(solid(new BoxShape(between(1, 6), between(.4, 2), between(1, 6)), between(-10, 10), between(-10, 10), between(-10, 10),
+					between(-.5, .5)));
 		for (collider in moving)
 			collider.group = 4;
 		var bodies = [];
 		while (bodies.length < 8) {
 			var kind = random.nextFloat();
-			var shape = kind < .33 ? Sphere(between(.1,
-				1)) : kind < .66 ? Capsule(between(.1, .8), between(.3, 2.5)) : Box(between(.2, 1.8), between(.2, 1.8), between(.2, 1.8));
+			var shape = kind < .33 ? new SphereShape(between(.1,
+				1)) : kind < .66 ? new CapsuleShape3d(between(.1, .8), between(.3, 2.5)) : new BoxShape(between(.2, 1.8), between(.2, 1.8), between(.2, 1.8));
 			var body = Collision3dTests.body(shape, between(-ARENA + 2, ARENA - 2), between(-ARENA + 2, ARENA - 2), between(-ARENA + 2, ARENA - 2));
 			var touchesMoving = false;
 			for (collider in moving)

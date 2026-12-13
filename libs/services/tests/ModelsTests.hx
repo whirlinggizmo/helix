@@ -60,7 +60,7 @@ class ModelsTests {
 			] : Array<Dynamic>),
 			skins: [{joints: [2, 1]}],
 			meshes: [
-				{primitives: [({attributes: {POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2}} : Dynamic)]}
+				{name: "bodyMesh", primitives: [({attributes: {POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2}} : Dynamic)]}
 			],
 			animations: [
 				{
@@ -155,6 +155,8 @@ class ModelsTests {
 			&& house.meshTransforms[0].m12 == 0
 			&& house.meshTransforms[0].m0 == 1,
 			"without a skeleton; identity transforms");
+		check(house.meshNodeNames.join(",") == ",,," && house.meshNames.join(",") == ",a,b,b",
+			'each mesh\'s object\'s and group\'s names: ${house.meshNodeNames}, ${house.meshNames}');
 		var quad = house.meshes[1];
 		check(quad.vertexCount == 4 && quad.indices.join(",") == "0,1,2,0,2,3", "a quad: a vertex a corner, two triangles indexing them");
 		check(quad.texCoords.join(",") == "0,1,1,1,1,0.75,0,0", "texture coordinates' v flipped to run down the image");
@@ -373,6 +375,7 @@ class ModelsTests {
 		check(rigged.skins.length == 1
 			&& rigged.skins[0].boneIndices.join(",") == "2,1", "the skin's joints as the skeleton's bones, in its order");
 		var body = rigged.meshes[0];
+		check(rigged.meshNodeNames.join(",") == "body" && rigged.meshNames.join(",") == "bodyMesh", "each mesh's node's and mesh's names");
 		check(rigged.meshSkinIndices.join(",") == "0"
 			&& near(body.positions[3], 1)
 			&& body.jointIndices.join(",") == "0,1,0,0,1,0,0,0,0,1,0,0"

@@ -10,6 +10,8 @@ import helix.gyre.collision.Colliders3d;
 import helix.math.Matrix4;
 import helix.math.Quaternion;
 import helix.math.Vector3;
+import helix.gyre.BoxShape;
+import helix.gyre.SphereShape;
 
 /** Checks the colliders following a posed model's bones (`Model3d.createBoneColliders`) and a model posed in the fixed steps
 	(`Model3d.posedInSteps`), with the robot of Gyre's skinning example over the platform's fakes: a box for each bone that moves
@@ -81,8 +83,9 @@ class BoneCollidersTests {
 				var skinned = Matrix4.compose(Matrix4.compose(skin.inverseBinds[joint], skeleton.boneWorld(bone)), modelWorld);
 				var p = skinned.transformPoint(mesh.positions[v * 3], mesh.positions[v * 3 + 1], mesh.positions[v * 3 + 2]);
 				var local = collider.computeWorld().invert().transformPoint(p.x, p.y, p.z);
-				switch collider.shape {
-					case Box(w, h, d):
+				var box = Std.downcast(collider.shape, BoxShape);
+				switch box == null ? null : [box.width, box.height, box.depth] {
+					case [w, h, d]:
 						var share = Math.max(Math.abs(local.x) / (w / 2), Math.max(Math.abs(local.y) / (h / 2), Math.abs(local.z) / (d / 2)));
 						var past = Math.max(Math.abs(local.x) - w / 2, Math.max(Math.abs(local.y) - h / 2, Math.abs(local.z) - d / 2));
 						// The node's transform is the bone's place decomposed, within a float's rounding.
@@ -115,7 +118,7 @@ class BoneCollidersTests {
 			for (collider in colliders) {
 				check(collider.parent.name == collider.name
 					&& collider.parent.parent == model, '${collider.name} is under its bone\'s node, under the model');
-				check(collider.solid && collider.group == 1 && collider.enabled && !collider.isBody, "solid, of group 1");
+				check(!collider.isTrigger && collider.group == 1 && collider.enabled && !collider.isBody, "solid, of group 1");
 				check(skeleton.findBone(collider.name) >= 0, "named for its bone");
 			}
 			var reached = within(model, colliders, 'at rest, $place');
@@ -137,8 +140,9 @@ class BoneCollidersTests {
 		model.transform.scale.set(2, 2, 2);
 		for (collider in model.createBoneColliders(.3)) {
 			var world = collider.computeWorld();
-			switch collider.shape {
-				case Box(w, h, d):
+			var box = Std.downcast(collider.shape, BoxShape);
+			switch box == null ? null : [box.width, box.height, box.depth] {
+				case [w, h, d]:
 					var sides = [
 						w * new Vector3(world.m0, world.m1, world.m2).length,
 						h * new Vector3(world.m4, world.m5, world.m6).length,
@@ -162,7 +166,7 @@ class BoneCollidersTests {
 		var scene = started();
 		var model = robot(scene);
 		var colliders = model.createBoneColliders();
-		var ball = scene.world.root.add(new Body3d(Sphere(.3)));
+		var ball = scene.world.root.add(new Body3d(new SphereShape(.3)));
 		ball.transform.position.set(0, 8, 0);
 		ball.gravity = 20;
 		for (_ in 0...120)
@@ -174,7 +178,7 @@ class BoneCollidersTests {
 		var picked = scene.world.pickRay(new Ray3d().set(0, 10, 0, 0, -1, 0), new RayHit3d());
 		check(picked == model, "and pickRay the model's triangles");
 		for (collider in colliders)
-			collider.solid = false;
+			collider.isTrigger = true;
 		check(scene.world.castRay(new Ray3d().set(0, 10, 0, 0, -1, 0), 20) == null, "a ray passes through them as triggers");
 		check(scene.world.findColliders(0, 4, 0, .5).length > 0, "which are found");
 	}
@@ -183,13 +187,13 @@ class BoneCollidersTests {
 	// 180 steps.
 	static function punched(framesPerSecond:Float, inSteps:Bool):Array<Float> {
 		var scene = started();
-		var floor = scene.world.root.add(new Collider3d(Box(40, 1, 40)));
+		var floor = scene.world.root.add(new Collider3d(new BoxShape(40, 1, 40)));
 		floor.transform.position.y = -.5;
 		var model = robot(scene);
 		model.posedInSteps = inSteps;
 		var colliders = model.createBoneColliders();
 		model.base.play("Robot_Punch", 0);
-		var ball = scene.world.root.add(new Body3d(Sphere(.4)));
+		var ball = scene.world.root.add(new Body3d(new SphereShape(.4)));
 		ball.transform.position.set(-1.2, 2.6, 1.2);
 		ball.gravity = 20;
 		scene.steps = 0;

@@ -8,6 +8,10 @@ import helix.gyre.Node3d;
 import helix.gyre.Scene;
 import helix.gyre.collision.Colliders3d;
 import helix.math.Quaternion;
+import helix.gyre.SphereShape;
+import helix.gyre.CapsuleShape3d;
+import helix.gyre.BoxShape;
+import helix.gyre.BodyShape3d;
 
 /** Checks Gyre's 3D arcade collision (`Collider3d`, `Body3d`, `Layer3d.findColliders` and `castRay`) over the renderer tests' fakes, for
 	boxes, spheres and capsules: a body falling, resting, walking on flats and slopes turned about each axis, jumping and sliding; seams,
@@ -68,11 +72,11 @@ class Collision3dTests {
 
 	static function trigger(shape:ColliderShape3d, x:Float, y:Float, z:Float):Collider3d {
 		var collider = solid(shape, x, y, z);
-		collider.solid = false;
+		collider.isTrigger = true;
 		return collider;
 	}
 
-	static function body(shape:ColliderShape3d, x:Float, y:Float, z:Float, gravity = 0.):Body3d {
+	static function body(shape:BodyShape3d, x:Float, y:Float, z:Float, gravity = 0.):Body3d {
 		var body = scene.world.root.add(new Body3d(shape));
 		body.transform.position.set(x, y, z);
 		body.gravity = gravity;
@@ -81,7 +85,7 @@ class Collision3dTests {
 
 	// A floor whose top is at y 0.
 	static function floor(size = 40.):Collider3d
-		return solid(Box(size, 1, size), 0, -.5, 0);
+		return solid(new BoxShape(size, 1, size), 0, -.5, 0);
 
 	static function x(node:Node3d):Float
 		return node.transform.position.x;
@@ -93,14 +97,12 @@ class Collision3dTests {
 		return node.transform.position.z;
 
 	// The three shapes a body is tested as, and how far each reaches below its middle.
-	static final SHAPES:Array<ColliderShape3d> = [Box(1, 1, 1), Sphere(.5), Capsule(.5, 2)];
+	static final SHAPES:Array<BodyShape3d> = [new BoxShape(1, 1, 1), new SphereShape(.5), new CapsuleShape3d(.5, 2)];
 
-	static function below(shape:ColliderShape3d):Float
-		return switch shape {
-			case Box(_, height, _): height / 2;
-			case Sphere(radius): radius;
-			case Capsule(_, height): height / 2;
-		}
+	static function below(shape:BodyShape3d):Float
+		return Std.isOfType(shape,
+			BoxShape) ? (cast shape : BoxShape).height / 2 : Std.isOfType(shape,
+			SphereShape) ? (cast shape : SphereShape).radius : (cast shape : CapsuleShape3d).height / 2;
 
 	// A body that falls rests exactly on the floor, grounded each step, and jumps.
 	static function falling():Void {
@@ -129,10 +131,10 @@ class Collision3dTests {
 			step(80);
 			check(b.grounded && near(y(b), at, .01), "and lands");
 			// A jump into a ceiling ends there.
-			solid(Box(4, 1, 4), 0, 3.5, 0);
+			solid(new BoxShape(4, 1, 4), 0, 3.5, 0);
 			b.velocity.y = 200;
 			step();
-			check(b.blockedY == 1 && near(y(b), 3 - (shape.match(Capsule(_, _)) ? 1 : .5), .05) && b.velocity.y == 0,
+			check(b.blockedY == 1 && near(y(b), 3 - (Std.isOfType(shape, CapsuleShape3d) ? 1 : .5), .05) && b.velocity.y == 0,
 				'$shape: a ceiling stops a jump: ${y(b)}');
 			step(80);
 			check(b.grounded, "and the body falls again");
@@ -148,7 +150,7 @@ class Collision3dTests {
 	static function walls():Void {
 		for (shape in SHAPES) {
 			start();
-			solid(Box(1, 10, 10), 3, 0, 0);
+			solid(new BoxShape(1, 10, 10), 3, 0, 0);
 			var b = body(shape, 0, 0, 0);
 			b.velocity.set(31, 0, 6);
 			step(4);
@@ -163,7 +165,7 @@ class Collision3dTests {
 			checkNear(x(b), 1.5, "a body leaves a wall freely", .01);
 			// A wall turned about y: along it, never faster.
 			start();
-			var wall = solid(Box(1, 10, 40), 3, 0, 0);
+			var wall = solid(new BoxShape(1, 10, 40), 3, 0, 0);
 			turned(wall, 0, 1, 0, .4);
 			b = body(shape, 0, 0, 0);
 			b.velocity.set(10, 0, 0);
@@ -178,8 +180,8 @@ class Collision3dTests {
 			check(b.velocity.z > 0 && blocked, 'and the body slides along it, blocked on both sides across as it met it: ${b.velocity}');
 			// A corner stops a body, and it doesn't shake there.
 			start();
-			solid(Box(1, 20, 20), 4, 0, 0);
-			solid(Box(20, 20, 1), 0, 0, 4);
+			solid(new BoxShape(1, 20, 20), 4, 0, 0);
+			solid(new BoxShape(20, 20, 1), 0, 0, 4);
 			b = body(shape, 0, 0, 0);
 			for (_ in 0...60) {
 				b.velocity.set(30, 0, 45);
@@ -197,7 +199,7 @@ class Collision3dTests {
 			checkNear(z(b), restZ - 1, "a body leaves a corner freely");
 			// Under a tilted roof, without gravity: along it.
 			start();
-			var roof = solid(Box(40, 1, 40), 0, 3, 0);
+			var roof = solid(new BoxShape(40, 1, 40), 0, 3, 0);
 			turned(roof, 0, 0, 1, .4);
 			b = body(shape, 0, 0, 0);
 			b.velocity.set(0, 10, 0);
@@ -218,7 +220,7 @@ class Collision3dTests {
 			for (axis in [[0., 0, 1], [1., 0, 0], [Math.sqrt(.5), 0, Math.sqrt(.5)]])
 				for (turn in [-Math.PI / 4, -.5, -.1, .1, .5, Math.PI / 4, .9, -.9, 1.2]) {
 					start();
-					var ramp = solid(Box(60, 4, 60), 0, -10, 0);
+					var ramp = solid(new BoxShape(60, 4, 60), 0, -10, 0);
 					turned(ramp, axis[0], axis[1], axis[2], turn);
 					var b = body(shape, 0, 0, 0, 20);
 					b.velocity.y = -5;
@@ -258,9 +260,9 @@ class Collision3dTests {
 			floor(100);
 			// Two ramps of .4 radians, their tops meeting at x 12.
 			var a = .4;
-			var up = solid(Box(9 / Math.cos(a), 1, 6), 7.5 + .5 * Math.sin(a), 3.5 * Math.tan(a) - .5 * Math.cos(a), 0);
+			var up = solid(new BoxShape(9 / Math.cos(a), 1, 6), 7.5 + .5 * Math.sin(a), 3.5 * Math.tan(a) - .5 * Math.cos(a), 0);
 			turned(up, 0, 0, 1, a);
-			var down = solid(Box(9 / Math.cos(a), 1, 6), 16.5 - .5 * Math.sin(a), 3.5 * Math.tan(a) - .5 * Math.cos(a), 0);
+			var down = solid(new BoxShape(9 / Math.cos(a), 1, 6), 16.5 - .5 * Math.sin(a), 3.5 * Math.tan(a) - .5 * Math.cos(a), 0);
 			turned(down, 0, 0, 1, -a);
 			var b = body(shape, 0, below(shape), 0, 20);
 			step(5);
@@ -279,8 +281,8 @@ class Collision3dTests {
 	static function airTimes():Void {
 		for (shape in SHAPES) {
 			start();
-			solid(Box(10, 1, 10), 0, -.5, 0);
-			solid(Box(60, 1, 60), 0, -20.5, 0);
+			solid(new BoxShape(10, 1, 10), 0, -.5, 0);
+			solid(new BoxShape(60, 1, 60), 0, -20.5, 0);
 			var b = body(shape, 4, below(shape), 0, 20);
 			step(3);
 			check(b.airTime == 0, "a grounded body's airTime is 0");
@@ -308,7 +310,7 @@ class Collision3dTests {
 		for (shape in SHAPES)
 			for (limit in [0., .3, Math.PI / 4, 1.2]) {
 				start();
-				var ramp = solid(Box(60, 4, 60), 0, -10, 0);
+				var ramp = solid(new BoxShape(60, 4, 60), 0, -10, 0);
 				turned(ramp, 0, 0, 1, .5);
 				var b = body(shape, 0, 0, 0, 20);
 				b.maxSlope = limit;
@@ -316,7 +318,7 @@ class Collision3dTests {
 				check(b.grounded == (limit >= .5), '$shape: a body of maxSlope $limit on a slope of .5 stands: ${b.grounded}');
 			}
 		start();
-		var b = body(Sphere(.5), 0, 0, 0);
+		var b = body(new SphereShape(.5), 0, 0, 0);
 		b.maxSlope = Math.NaN;
 		check(b.maxSlope == 0, "a maxSlope that isn't a number is 0");
 		b.maxSlope = 9;
@@ -332,9 +334,9 @@ class Collision3dTests {
 		for (shape in SHAPES)
 			for (axis in [[0., 0, 1], [1., 0, 0]]) {
 				start();
-				var left = solid(Box(10, 1, 10), -2 * axis[2], 0, -2 * axis[0]);
+				var left = solid(new BoxShape(10, 1, 10), -2 * axis[2], 0, -2 * axis[0]);
 				turned(left, axis[0], axis[1], axis[2], -1.1 * (axis[2] > 0 ? 1 : -1));
-				var right = solid(Box(10, 1, 10), 2 * axis[2], 0, 2 * axis[0]);
+				var right = solid(new BoxShape(10, 1, 10), 2 * axis[2], 0, 2 * axis[0]);
 				turned(right, axis[0], axis[1], axis[2], 1.1 * (axis[2] > 0 ? 1 : -1));
 				var b = body(shape, 0, 6, 0, 20);
 				step(120);
@@ -352,7 +354,7 @@ class Collision3dTests {
 					start();
 					for (i in -20...21)
 						for (j in -20...21)
-							solid(Box(1, 1, 1), i, -.5, j);
+							solid(new BoxShape(1, 1, 1), i, -.5, j);
 					var b = body(shape, -15, below(shape), -15, 20);
 					step(3);
 					var restY = y(b);
@@ -367,7 +369,7 @@ class Collision3dTests {
 					start();
 					for (i in -20...21)
 						for (j in -20...21)
-							solid(Box(1, 1, 1), i, -.5, j);
+							solid(new BoxShape(1, 1, 1), i, -.5, j);
 					b = body(shape, -15, below(shape), -15);
 					for (k in 0...(speed > 30 ? 5 : 40)) {
 						b.velocity.set(speed * way[0], -1, speed * way[1]);
@@ -382,18 +384,18 @@ class Collision3dTests {
 	static function gaps():Void {
 		for (size in [[1., 1], [1.2, 0], [.99, 1]]) {
 			start();
-			solid(Box(1, 4, 2), -1, 0, 5);
-			solid(Box(1, 4, 2), 1, 0, 5);
-			var b = body(Box(size[0], 1, 1), 0, 0, 0);
+			solid(new BoxShape(1, 4, 2), -1, 0, 5);
+			solid(new BoxShape(1, 4, 2), 1, 0, 5);
+			var b = body(new BoxShape(size[0], 1, 1), 0, 0, 0);
 			b.velocity.z = 3;
 			step(240);
 			check((z(b) > 8) == (size[1] == 1), 'a box of ${size[0]} in a gap of 1 passes: ${z(b)}');
 		}
 		for (radius in [.5, .6]) {
 			start();
-			solid(Box(1, 4, 2), -1, 0, 5);
-			solid(Box(1, 4, 2), 1, 0, 5);
-			var b = body(Sphere(radius), 0, 0, 0);
+			solid(new BoxShape(1, 4, 2), -1, 0, 5);
+			solid(new BoxShape(1, 4, 2), 1, 0, 5);
+			var b = body(new SphereShape(radius), 0, 0, 0);
 			b.velocity.z = 3;
 			step(240);
 			check((z(b) > 8) == (radius == .5), 'a sphere of $radius in a gap of 1 passes: ${z(b)}');
@@ -402,11 +404,11 @@ class Collision3dTests {
 
 	// A body doesn't pass through a thin wall at any speed.
 	static function speeds():Void {
-		for (shape in SHAPES.concat([Box(.01, .01, .01)]))
+		for (shape in SHAPES.concat([new BoxShape(.01, .01, .01)]))
 			for (turn in [0., .5])
 				for (speed in [10., 1e2, 1e3, 1e4, 1e6, 1e8, 1e12]) {
 					start();
-					var wall = solid(Box(.05, 40, 40), 10, 0, 0);
+					var wall = solid(new BoxShape(.05, 40, 40), 10, 0, 0);
 					turned(wall, 0, 1, 0, turn);
 					var b = body(shape, 0, 0, 0);
 					b.velocity.x = speed;
@@ -425,22 +427,22 @@ class Collision3dTests {
 			[0., -1.7, .5, 0., -2.5, .5]
 		]) {
 			start();
-			solid(Box(8, 4, 8), 0, 0, 0);
-			var b = body(Box(1, 1, 1), place[0], place[1], place[2]);
+			solid(new BoxShape(8, 4, 8), 0, 0, 0);
+			var b = body(new BoxShape(1, 1, 1), place[0], place[1], place[2]);
 			step();
 			checkNear(x(b), place[3], 'a body at $place is moved out across x', .01);
 			checkNear(y(b), place[4], 'along y', .01);
 			checkNear(z(b), place[5], 'and across z', .01);
 		}
 		start();
-		solid(Sphere(2), 0, 0, 0);
-		var b = body(Sphere(.5), .3, .4, 0);
+		solid(new SphereShape(2), 0, 0, 0);
+		var b = body(new SphereShape(.5), .3, .4, 0);
 		step();
 		checkNear(x(b), 1.5, "a sphere out of a sphere", .01);
 		checkNear(y(b), 2, "along the line of their middles", .01);
 		start();
-		solid(Capsule(1, 6), 0, 0, 0);
-		b = body(Sphere(.5), .3, 1, .4);
+		solid(new CapsuleShape3d(1, 6), 0, 0, 0);
+		b = body(new SphereShape(.5), .3, 1, .4);
 		step();
 		checkNear(x(b), .9, "a sphere out of a capsule", .01);
 		checkNear(y(b), 1, "across its segment", .01);
@@ -449,13 +451,13 @@ class Collision3dTests {
 		for (turn in [.5, -1.2, 2.5])
 			for (side in 0...6) {
 				start();
-				var box = solid(Box(8, 4, 6), 0, 0, 0);
+				var box = solid(new BoxShape(8, 4, 6), 0, 0, 0);
 				turned(box, 1, 1, 0, turn);
 				var world = box.computeWorld();
 				var axis = side % 3, sign = side < 3 ? 1 : -1;
 				var half = [4., 2, 3][axis];
 				var n = world.transformDirection(axis == 0 ? sign : 0, axis == 1 ? sign : 0, axis == 2 ? sign : 0).normalize();
-				b = body(Sphere(.5), n.x * (half + .2), n.y * (half + .2), n.z * (half + .2));
+				b = body(new SphereShape(.5), n.x * (half + .2), n.y * (half + .2), n.z * (half + .2));
 				step();
 				checkNear(x(b), n.x * (half + .5), 'out of a turned box across x, $turn, $side', .01);
 				checkNear(y(b), n.y * (half + .5), 'along y, $turn, $side', .01);
@@ -465,21 +467,21 @@ class Collision3dTests {
 		start();
 		for (i in -3...4)
 			for (j in -3...4)
-				solid(Box(1.6, 1.6, 1.6), i * 1.6, 6, j * 1.6);
-		b = body(Box(1, 1, 1), .5, 6.5, .3, 20);
+				solid(new BoxShape(1.6, 1.6, 1.6), i * 1.6, 6, j * 1.6);
+		b = body(new BoxShape(1, 1, 1), .5, 6.5, .3, 20);
 		step(2);
 		check(b.grounded && near(y(b), 7.3, .05), 'a body is moved out of a floor of pieces: ${x(b)}, ${y(b)}, ${z(b)}');
 		// Between a solid and a wall, it isn't moved out through the wall.
 		start();
-		solid(Box(4, 4, 4), 0, 0, 0);
-		solid(Box(.1, 10, 10), 2.15, 0, 0);
-		b = body(Box(1, 1, 1), 1.52, 0, 0);
+		solid(new BoxShape(4, 4, 4), 0, 0, 0);
+		solid(new BoxShape(.1, 10, 10), 2.15, 0, 0);
+		b = body(new BoxShape(1, 1, 1), 1.52, 0, 0);
 		step(5);
 		check(x(b) < 2.1, 'a body isn\'t moved out through another wall: ${x(b)}');
 		// A one-way solid doesn't move it out.
 		start();
-		solid(Box(8, 4, 8), 0, 0, 0).oneWay = true;
-		b = body(Box(1, 1, 1), 0, 0, 0);
+		solid(new BoxShape(8, 4, 8), 0, 0, 0).oneWay = true;
+		b = body(new BoxShape(1, 1, 1), 0, 0, 0);
 		step(3);
 		check(x(b) == 0 && y(b) == 0 && z(b) == 0, "a body inside a one-way collider stays");
 	}
@@ -488,7 +490,7 @@ class Collision3dTests {
 	static function moving():Void {
 		for (shape in SHAPES) {
 			start();
-			var platform = solid(Box(10, 1, 10), 0, -.5, 0);
+			var platform = solid(new BoxShape(10, 1, 10), 0, -.5, 0);
 			var b = body(shape, 1, 3, .5, 20);
 			step(60);
 			check(b.grounded && b.floor == platform, "it landed on the platform");
@@ -527,7 +529,7 @@ class Collision3dTests {
 			// Under a node that moves.
 			start();
 			var mover = scene.world.root.add(new Node3d());
-			var lift = mover.add(new Collider3d(Box(10, 1, 10)));
+			var lift = mover.add(new Collider3d(new BoxShape(10, 1, 10)));
 			lift.transform.position.y = -.5;
 			b = body(shape, 0, 2, 0, 20);
 			step(60);
@@ -535,18 +537,18 @@ class Collision3dTests {
 			step();
 			checkNear(x(b), .3, "a platform under a moved node moves a body on it", .01);
 			// At most to a wall.
-			solid(Box(1, 20, 20), 4, 0, 0);
+			solid(new BoxShape(1, 20, 20), 4, 0, 0);
 			for (_ in 0...30) {
 				mover.transform.position.x += .3;
 				step();
 			}
-			checkNear(x(b), 3.5 - (shape.match(Box(_, _, _)) ? .5 : .5), "a body on a platform is stopped by a wall", .01);
+			checkNear(x(b), 3.5 - (Std.isOfType(shape, BoxShape) ? .5 : .5), "a body on a platform is stopped by a wall", .01);
 		}
 		// Pushed across by a wall, at any speed.
 		for (speed in [.1, .5, 3, 30]) {
 			start();
-			var wall = solid(Box(1, 10, 10), 0, 0, 0);
-			var b = body(Box(1, 1, 1), 1, 2, 0);
+			var wall = solid(new BoxShape(1, 10, 10), 0, 0, 0);
+			var b = body(new BoxShape(1, 1, 1), 1, 2, 0);
 			step();
 			for (k in 1...5) {
 				wall.transform.position.x += speed;
@@ -561,8 +563,8 @@ class Collision3dTests {
 		// Each way.
 		for (way in [[-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1]]) {
 			start();
-			var wall = solid(Box(6, 6, 6), 0, 0, 0);
-			var b = body(Box(1, 1, 1), way[0] * 3.5, way[1] * 3.5, way[2] * 3.5);
+			var wall = solid(new BoxShape(6, 6, 6), 0, 0, 0);
+			var b = body(new BoxShape(1, 1, 1), way[0] * 3.5, way[1] * 3.5, way[2] * 3.5);
 			step();
 			wall.transform.position.set(way[0] * 20, way[1] * 20, way[2] * 20);
 			step();
@@ -572,9 +574,9 @@ class Collision3dTests {
 		}
 		// Pushed against a wall, it isn't pushed through.
 		start();
-		var wall = solid(Box(1, 10, 10), 0, 0, 0);
-		solid(Box(.1, 40, 40), 5, 0, 0);
-		var b = body(Box(1, 1, 1), 1.5, 0, 0);
+		var wall = solid(new BoxShape(1, 10, 10), 0, 0, 0);
+		solid(new BoxShape(.1, 40, 40), 5, 0, 0);
+		var b = body(new BoxShape(1, 1, 1), 1.5, 0, 0);
 		for (_ in 0...60) {
 			wall.transform.position.x += .2;
 			step();
@@ -585,8 +587,8 @@ class Collision3dTests {
 		check(x(b) < 5, "or moved out through it");
 		// A platform rising from below lifts a body that wasn't on it.
 		start();
-		var platform = solid(Box(10, 1, 10), 0, -10, 0);
-		b = body(Box(1, 1, 1), 0, 0, 0);
+		var platform = solid(new BoxShape(10, 1, 10), 0, -10, 0);
+		b = body(new BoxShape(1, 1, 1), 0, 0, 0);
 		for (_ in 0...10) {
 			platform.transform.position.y += 2;
 			step();
@@ -594,8 +596,8 @@ class Collision3dTests {
 		checkNear(y(b), y(platform) + 1, "a rising platform lifts a body", .02);
 		// A platform that begins to be tested elsewhere doesn't sweep the bodies between.
 		start();
-		wall = solid(Box(1, 10, 10), 0, 0, 0);
-		b = body(Box(1, 1, 1), 5, 0, 0);
+		wall = solid(new BoxShape(1, 10, 10), 0, 0, 0);
+		b = body(new BoxShape(1, 1, 1), 5, 0, 0);
 		step();
 		wall.enabled = false;
 		step();
@@ -607,7 +609,7 @@ class Collision3dTests {
 		for (axis in [[0., 0, 1], [1., 0, 0]])
 			for (shape in SHAPES) {
 				start();
-				var tilting = solid(Box(10, 1, 10), 0, -.5, 0);
+				var tilting = solid(new BoxShape(10, 1, 10), 0, -.5, 0);
 				var b = body(shape, 1.5, 3, 1, 20);
 				step(60);
 				var local = tilting.computeWorld().invert().transformPoint(x(b), y(b), z(b));
@@ -622,10 +624,10 @@ class Collision3dTests {
 			}
 		// A turning paddle pushes a body around it.
 		start();
-		var paddle = solid(Box(6, 1, .4), 3, 0, 0);
+		var paddle = solid(new BoxShape(6, 1, .4), 3, 0, 0);
 		var hub = scene.world.root.add(new Node3d());
 		hub.add(paddle);
-		b = body(Sphere(.5), 4, 0, 1);
+		b = body(new SphereShape(.5), 4, 0, 1);
 		step();
 		for (k in 0...40) {
 			turned(hub, 0, 1, 0, -(k + 1) * .05);
@@ -640,7 +642,7 @@ class Collision3dTests {
 		for (shape in SHAPES) {
 			start();
 			floor();
-			var ledge = solid(Box(10, .8, 10), 0, 3, 0);
+			var ledge = solid(new BoxShape(10, .8, 10), 0, 3, 0);
 			ledge.oneWay = true;
 			var b = body(shape, 0, 8, 0, 20);
 			step(120);
@@ -665,7 +667,7 @@ class Collision3dTests {
 			check(x(b) > 3, '$shape: a body passes through a one-way collider from the side: ${x(b)}');
 			// Tilted past 45 degrees, it doesn't stop anything.
 			start();
-			var steep = solid(Box(10, .8, 10), 0, 3, 0);
+			var steep = solid(new BoxShape(10, .8, 10), 0, 3, 0);
 			steep.oneWay = true;
 			turned(steep, 0, 0, 1, .9);
 			b = body(shape, 0, 8, 0, 20);
@@ -692,8 +694,8 @@ class Collision3dTests {
 	static function touches():Void {
 		log = [];
 		start();
-		var coin = trigger(Sphere(.5), 5, 0, 0);
-		var b = body(Box(1, 1, 1), 0, 0, 0);
+		var coin = trigger(new SphereShape(.5), 5, 0, 0);
+		var b = body(new BoxShape(1, 1, 1), 0, 0, 0);
 		listen(coin, "coin");
 		listen(b, "body");
 		step();
@@ -714,7 +716,7 @@ class Collision3dTests {
 		step();
 		check(logged() == "body-coin coin-body", "and left it the step after");
 		// Through one along z.
-		var gate = trigger(Box(1, 1, .2), 10, 0, 5);
+		var gate = trigger(new BoxShape(1, 1, .2), 10, 0, 5);
 		listen(gate, "gate");
 		b.transform.position.set(10, 0, 0);
 		step();
@@ -750,7 +752,7 @@ class Collision3dTests {
 		coin.dispose();
 		step();
 		check(logged() == "body-coin", "of one disposed, the other is called");
-		var pad = trigger(Box(5, 5, 5), 5, 0, 0);
+		var pad = trigger(new BoxShape(5, 5, 5), 5, 0, 0);
 		listen(pad, "pad");
 		step();
 		logged();
@@ -763,7 +765,7 @@ class Collision3dTests {
 		// A solid touches a body that rests against it.
 		start();
 		var ground = floor();
-		b = body(Capsule(.5, 2), 0, 3, 0, 20);
+		b = body(new CapsuleShape3d(.5, 2), 0, 3, 0, 20);
 		listen(ground, "floor");
 		listen(b, "body");
 		step(80);
@@ -777,8 +779,8 @@ class Collision3dTests {
 		logged();
 		// A bullet that meets a wall and is disposed in the same step.
 		start();
-		var wall = solid(Box(1, 10, 10), 5, 0, 0);
-		var bullet = body(Sphere(.1), 0, 0, 0);
+		var wall = solid(new BoxShape(1, 10, 10), 5, 0, 0);
+		var bullet = body(new SphereShape(.1), 0, 0, 0);
 		bullet.velocity.x = 600;
 		listen(wall, "wall");
 		listen(bullet, "bullet");
@@ -792,9 +794,9 @@ class Collision3dTests {
 		check(logged() == "wall-bullet" && Colliders3d.live.indexOf(bullet) < 0, "and of its end");
 		// A solid met on the way and left in the same step is touched too.
 		start();
-		wall = solid(Box(2, .4, 4), 5, 0, 0);
+		wall = solid(new BoxShape(2, .4, 4), 5, 0, 0);
 		turned(wall, 0, 0, 1, .5);
-		b = body(Sphere(.1), 0, 0, 0);
+		b = body(new SphereShape(.1), 0, 0, 0);
 		listen(b, "body");
 		wall.name = "wall";
 		b.velocity.x = 1200;
@@ -802,8 +804,8 @@ class Collision3dTests {
 		check(logged() == "body+wall" && x(b) > 10, 'a wall met on the way is touched: ${x(b)}');
 		// Two bodies touch once, the earlier's.
 		start();
-		var first = body(Sphere(.5), 0, 0, 0),
-			second = body(Sphere(.5), .5, 0, 0);
+		var first = body(new SphereShape(.5), 0, 0, 0),
+			second = body(new SphereShape(.5), .5, 0, 0);
 		listen(first, "first");
 		listen(second, "second");
 		step();
@@ -813,8 +815,9 @@ class Collision3dTests {
 		check(logged() == "first-second second-first", "and stop");
 		// A callback that removes the other before its own touch is reported.
 		start();
-		var a = trigger(Sphere(1), 0, 0, 0), c = trigger(Sphere(1), 0, 0, 0);
-		b = body(Sphere(.5), 0, 0, 0);
+		var a = trigger(new SphereShape(1), 0, 0, 0),
+			c = trigger(new SphereShape(1), 0, 0, 0);
+		b = body(new SphereShape(.5), 0, 0, 0);
 		listen(a, "a");
 		listen(c, "c");
 		listen(b, "body");
@@ -829,12 +832,12 @@ class Collision3dTests {
 		check(logged() == "", "or end");
 		// A callback that changes the scene's tree.
 		start();
-		var gate = trigger(Box(2, 2, 2), 0, 0, 0);
-		b = body(Sphere(.5), 0, 0, 0);
+		var gate = trigger(new BoxShape(2, 2, 2), 0, 0, 0);
+		b = body(new SphereShape(.5), 0, 0, 0);
 		gate.onEnter = _ -> {
 			gate.dispose();
 			for (i in 0...5)
-				trigger(Sphere(.5), i, 0, 0);
+				trigger(new SphereShape(.5), i, 0, 0);
 			b.transform.position.x = 20;
 		};
 		step(3);
@@ -844,32 +847,32 @@ class Collision3dTests {
 	// Groups and masks.
 	static function groups():Void {
 		start();
-		var wall = solid(Box(1, 10, 10), 3, 0, 0);
+		var wall = solid(new BoxShape(1, 10, 10), 3, 0, 0);
 		wall.group = 2;
-		var b = body(Sphere(.5), 0, 0, 0);
+		var b = body(new SphereShape(.5), 0, 0, 0);
 		b.velocity.x = 6;
 		b.mask = ~2;
 		step(60);
 		check(x(b) > 5, "a body that doesn't meet a group passes through it");
 		start();
-		wall = solid(Box(1, 10, 10), 3, 0, 0);
+		wall = solid(new BoxShape(1, 10, 10), 3, 0, 0);
 		wall.mask = 4;
-		b = body(Sphere(.5), 0, 0, 0);
+		b = body(new SphereShape(.5), 0, 0, 0);
 		b.velocity.x = 6;
 		step(60);
 		check(x(b) > 5, "or one whose mask doesn't include the body's group");
 		start();
-		wall = solid(Box(1, 10, 10), 3, 0, 0);
+		wall = solid(new BoxShape(1, 10, 10), 3, 0, 0);
 		wall.group = 3;
-		b = body(Sphere(.5), 0, 0, 0);
+		b = body(new SphereShape(.5), 0, 0, 0);
 		b.velocity.x = 6;
 		b.mask = 2;
 		step(60);
 		checkNear(x(b), 2, "one of several groups is met by either", .01);
 		// A body under a collider doesn't meet it, or one above.
 		start();
-		var carrier = solid(Box(4, 4, 4), 0, 0, 0);
-		var rider = carrier.add(new Body3d(Sphere(.5)));
+		var carrier = solid(new BoxShape(4, 4, 4), 0, 0, 0);
+		var rider = carrier.add(new Body3d(new SphereShape(.5)));
 		rider.velocity.x = 3;
 		step(10);
 		check(x(rider) > .4, "a body doesn't meet the collider it is under");
@@ -882,8 +885,8 @@ class Collision3dTests {
 			start();
 			var node = scene.world.root.add(new Node3d());
 			node.transform.scale.set(scale[0], scale[1], scale[2]);
-			node.add(new Collider3d(Box(2, 2, 2)));
-			var b = body(Sphere(.5), 1.9, 5, 2.9, 20);
+			node.add(new Collider3d(new BoxShape(2, 2, 2)));
+			var b = body(new SphereShape(.5), 1.9, 5, 2.9, 20);
 			step(120);
 			check(b.grounded && near(y(b), 1.5, .01), 'a box under a scale of $scale is scaled: ${y(b)}');
 			b.transform.position.set(2.6, 5, 0);
@@ -892,16 +895,16 @@ class Collision3dTests {
 		}
 		// A sphere under a scale is a sphere of the largest.
 		start();
-		var ball = solid(Sphere(1), 0, 0, 0);
+		var ball = solid(new SphereShape(1), 0, 0, 0);
 		ball.transform.scale.set(1, 3, -2);
-		var b = body(Sphere(.5), 0, 10, 0, 20);
+		var b = body(new SphereShape(.5), 0, 10, 0, 20);
 		b.velocity.y = -1;
 		step(1);
 		var hit = scene.world.castRay(new Ray3d().set(10, 0, 0, -1, 0, 0), 100);
 		checkNear(hit.point.x, 3, "a sphere under an uneven scale is scaled by the largest");
 		// A capsule under an uneven scale: its radius by the larger across, its height along it.
 		start();
-		var pole = solid(Capsule(.5, 4), 0, 0, 0);
+		var pole = solid(new CapsuleShape3d(.5, 4), 0, 0, 0);
 		pole.transform.scale.set(2, 1.5, 1);
 		hit = scene.world.castRay(new Ray3d().set(0, 0, 10, 0, 0, -1), 100);
 		checkNear(hit.point.z, 1, "a capsule's radius is scaled by the larger of x and z");
@@ -913,9 +916,9 @@ class Collision3dTests {
 		checkNear(hit.point.y, .5, "one shorter than its width is a sphere");
 		// A capsule tilted lies along its node's y.
 		start();
-		var log = solid(Capsule(.5, 6), 0, 0, 0);
+		var log = solid(new CapsuleShape3d(.5, 6), 0, 0, 0);
 		turned(log, 0, 0, 1, Math.PI / 2);
-		b = body(Box(1, 1, 1), 1.5, 5, 0, 20);
+		b = body(new BoxShape(1, 1, 1), 1.5, 5, 0, 20);
 		step(120);
 		check(b.grounded && near(y(b), 1, .01), 'a body lands on a capsule lying down: ${y(b)}');
 		b.transform.position.set(3.2, 5, 0);
@@ -929,7 +932,7 @@ class Collision3dTests {
 		var parent = scene.world.root.add(new Node3d());
 		turned(parent, 1, 1, 0, .7);
 		parent.transform.scale.set(2, 2, 2);
-		var child = parent.add(new Body3d(Box(1, 1, 1)));
+		var child = parent.add(new Body3d(new BoxShape(1, 1, 1)));
 		child.gravity = 20;
 		child.transform.position.set(0, 2, 0);
 		step(120);
@@ -938,7 +941,7 @@ class Collision3dTests {
 		// A turned box's top is ground, and a tilted one's slope.
 		for (shape in SHAPES) {
 			start();
-			var plate = solid(Box(6, 1, 6), 0, -.5, 0);
+			var plate = solid(new BoxShape(6, 1, 6), 0, -.5, 0);
 			turned(plate, 0, 1, 0, .7);
 			b = body(shape, .3, 3, .2, 20);
 			step(120);
@@ -953,21 +956,21 @@ class Collision3dTests {
 		}
 		// Shapes without a size aren't tested, and a body of one moves freely.
 		for (shape in [
-			Box(0, 1, 1),
-			Sphere(0),
-			Capsule(0, 2),
-			Capsule(.5, 0),
-			Sphere(Math.NaN),
-			Box(1, Math.POSITIVE_INFINITY, 1)
+			new BoxShape(0, 1, 1),
+			new SphereShape(0),
+			new CapsuleShape3d(0, 2),
+			new CapsuleShape3d(.5, 0),
+			new SphereShape(Math.NaN),
+			new BoxShape(1, Math.POSITIVE_INFINITY, 1)
 		]) {
 			start();
 			solid(shape, 2, 0, 0);
-			b = body(Sphere(.5), 0, 0, 0);
+			b = body(new SphereShape(.5), 0, 0, 0);
 			b.velocity.x = 6;
 			step(60);
 			checkNear(x(b), 6, '$shape isn\'t tested', 1e-9);
 			start();
-			solid(Box(1, 10, 10), 3, 0, 0);
+			solid(new BoxShape(1, 10, 10), 3, 0, 0);
 			b = body(shape, 0, 0, 0);
 			b.velocity.set(6, 2, -3);
 			step(60);
@@ -976,8 +979,8 @@ class Collision3dTests {
 			checkNear(z(b), -3, 'and across z', 1e-9);
 		}
 		start();
-		var lost = solid(Box(1, 1, 1), Math.NaN, 0, 0);
-		b = body(Sphere(.5), 0, 0, 0);
+		var lost = solid(new BoxShape(1, 1, 1), Math.NaN, 0, 0);
+		b = body(new SphereShape(.5), 0, 0, 0);
 		b.velocity.x = 6;
 		step(10);
 		check(near(x(b), 1, 1e-9)
@@ -987,12 +990,12 @@ class Collision3dTests {
 
 	// Steps up to stepHeight are climbed as a body walks; higher ones, and steep slopes, aren't.
 	static function stairs():Void {
-		for (shape in [Box(.8, 1.8, .8), Sphere(.4), Capsule(.4, 1.8)])
+		for (shape in [new BoxShape(.8, 1.8, .8), new SphereShape(.4), new CapsuleShape3d(.4, 1.8)])
 			for (height in [0., .1, .3]) {
 				start();
 				floor();
 				for (i in 0...5)
-					solid(Box(1, .25 * (i + 1), 4), 1.5 + i, .125 * (i + 1), 0);
+					solid(new BoxShape(1, .25 * (i + 1), 4), 1.5 + i, .125 * (i + 1), 0);
 				var b = body(shape, 0, below(shape), 0, 20);
 				b.stepHeight = height;
 				step(3);
@@ -1008,16 +1011,16 @@ class Collision3dTests {
 					check(always, "grounded at each step");
 				} else {
 					// A round bottom meets the step's edge below its middle.
-					var reach = shape.match(Box(_, _, _)) ? .4 : Math.sqrt(.4 * .4 - .15 * .15);
+					var reach = Std.isOfType(shape, BoxShape) ? .4 : Math.sqrt(.4 * .4 - .15 * .15);
 					check(near(x(b), 1 - reach, .01) && b.blockedX == 1, '$shape: one of stepHeight $height is stopped by them: ${x(b)}');
 				}
 			}
 		// A slope steeper than maxSlope isn't climbed by steps.
 		start();
 		floor();
-		var ramp = solid(Box(10, 1, 4), 5, 0, 0);
+		var ramp = solid(new BoxShape(10, 1, 4), 5, 0, 0);
 		turned(ramp, 0, 0, 1, 1);
-		var b = body(Capsule(.4, 1.8), 0, .9, 0, 20);
+		var b = body(new CapsuleShape3d(.4, 1.8), 0, .9, 0, 20);
 		b.stepHeight = .3;
 		for (_ in 0...240) {
 			b.velocity.x = 3;
@@ -1027,8 +1030,8 @@ class Collision3dTests {
 		// A wall higher than the step, then a low step beside a gap: not climbed.
 		start();
 		floor();
-		solid(Box(1, .5, 4), 2, .25, 0);
-		b = body(Box(.8, 1.8, .8), 0, .9, 0, 20);
+		solid(new BoxShape(1, .5, 4), 2, .25, 0);
+		b = body(new BoxShape(.8, 1.8, .8), 0, .9, 0, 20);
 		b.stepHeight = .3;
 		for (_ in 0...120) {
 			b.velocity.x = 3;
@@ -1036,12 +1039,12 @@ class Collision3dTests {
 		}
 		checkNear(x(b), 1.1, "a step higher than stepHeight stops the body", .01);
 		// Down steps, a box follows them, grounded; a round bottom rolls off each edge.
-		for (shape in [Box(.8, 1.8, .8), Capsule(.4, 1.8)]) {
+		for (shape in [new BoxShape(.8, 1.8, .8), new CapsuleShape3d(.4, 1.8)]) {
 			start();
 			for (i in 0...5)
-				solid(Box(1, 2 - .25 * i, 4), .5 + i, 1 - .125 * i, 0);
+				solid(new BoxShape(1, 2 - .25 * i, 4), .5 + i, 1 - .125 * i, 0);
 			// The ground past them a step below the last.
-			solid(Box(40, 1, 40), 0, .25, 0);
+			solid(new BoxShape(40, 1, 40), 0, .25, 0);
 			b = body(shape, .5, 2.9, 0, 20);
 			b.stepHeight = .3;
 			step(5);
@@ -1053,7 +1056,7 @@ class Collision3dTests {
 					grounded++;
 			}
 			check(x(b) > 6 && near(y(b), 1.65, .01), '$shape: a body walks down steps: ${x(b)}, ${y(b)}');
-			check(grounded == 180 || !shape.match(Box(_, _, _)), '$shape: a box grounded at each step: $grounded of 180');
+			check(grounded == 180 || !Std.isOfType(shape, BoxShape), '$shape: a box grounded at each step: $grounded of 180');
 		}
 	}
 
@@ -1061,11 +1064,11 @@ class Collision3dTests {
 	static function capsules():Void {
 		for (shape in SHAPES) {
 			start();
-			var pole = solid(Capsule(.3, 6), 0, 0, 3);
+			var pole = solid(new CapsuleShape3d(.3, 6), 0, 0, 3);
 			// A box's flat side meets a pole head on and stops: past its middle, its edge slides around.
-			var side = shape.match(Box(_, _, _)) ? .6 : .2;
+			var side = Std.isOfType(shape, BoxShape) ? .6 : .2;
 			var b = body(shape, side, 0, 0);
-			var reach = shape.match(Box(_, _, _)) ? 0. : .8;
+			var reach = Std.isOfType(shape, BoxShape) ? 0. : .8;
 			for (_ in 0...240) {
 				b.velocity.set(0, 0, 3);
 				step();
@@ -1077,8 +1080,8 @@ class Collision3dTests {
 			pole.dispose();
 		}
 		start();
-		solid(Capsule(1, 4), 0, 0, 0);
-		var b = body(Sphere(.5), 0, 6, 0, 20);
+		solid(new CapsuleShape3d(1, 4), 0, 0, 0);
+		var b = body(new SphereShape(.5), 0, 6, 0, 20);
 		step(120);
 		check(b.grounded && near(y(b), 2.5, .01), 'a body on a capsule\'s top rests there: ${y(b)}');
 		// Its round top is ground within maxSlope, as a slope is: a body stands on it there, and slides off past it.
@@ -1095,9 +1098,9 @@ class Collision3dTests {
 		var world = scene.world;
 		var ray = new Ray3d();
 		check(world.findColliders(0, 0, 0, 100).length == 0 && world.castRay(ray.set(0, 0, 0, 1, 0, 0), 100) == null, "an empty layer");
-		var wall = solid(Box(1, 10, 10), 5, 0, 0);
-		var coin = trigger(Sphere(.5), 2, 0, 0);
-		var b = body(Sphere(.4), 8, 0, 0);
+		var wall = solid(new BoxShape(1, 10, 10), 5, 0, 0);
+		var coin = trigger(new SphereShape(.5), 2, 0, 0);
+		var b = body(new SphereShape(.4), 8, 0, 0);
 		b.group = 2;
 		var found = world.findColliders(5, 0, 0, 20);
 		check(found.length == 3 && found.indexOf(wall) >= 0 && found.indexOf(coin) >= 0 && found.indexOf(b) >= 0, "every collider in a sphere is found");
@@ -1127,7 +1130,7 @@ class Collision3dTests {
 		check(world.castRay(ray.set(8, 0, 0, -1, 0, 0), 100, 2, out) == null && out.collider == b,
 			"not from inside it, and the out is unchanged without a hit");
 		check(world.castRay(ray.set(10, 0, 0, -1, 0, 0), 100, 1).collider == wall, "by its groups");
-		b.solid = false;
+		b.isTrigger = true;
 		check(world.castRay(ray.set(10, 0, 0, -1, 0, 0), 100).collider == wall, "a body that isn't solid is passed through");
 		wall.enabled = false;
 		check(world.castRay(ray.set(0, 0, 0, 1, 0, 0), 100) == null
@@ -1138,13 +1141,13 @@ class Collision3dTests {
 		check(world.castRay(ray.set(0, 0, 0, 1, 0, 0), 100) == null
 			&& world.findColliders(5, 0, 0, 1).length == 0, "or what was disposed since");
 		// A turned one, a capsule, and a one-way one.
-		var slope = solid(Box(10, 1, 10), 0, 5, 0);
+		var slope = solid(new BoxShape(10, 1, 10), 0, 5, 0);
 		turned(slope, 0, 0, 1, Math.PI / 4);
 		hit = world.castRay(ray.set(0, 0, 0, 0, 1, 0), 100);
 		checkNear(hit.point.y, 5 - .5 * Math.sqrt(2), "a ray meets a turned box");
 		checkNear(hit.normal.x, Math.sqrt(.5), "its normal turned");
 		checkNear(hit.normal.y, -Math.sqrt(.5), "out of it");
-		var pole = solid(Capsule(.5, 3), 0, 0, -5);
+		var pole = solid(new CapsuleShape3d(.5, 3), 0, 0, -5);
 		hit = world.castRay(ray.set(0, 0, 0, 0, 0, -1), 100);
 		check(hit.collider == pole && near(hit.point.z, -4.5) && near(hit.normal.z, 1), "a ray meets a capsule's side");
 		hit = world.castRay(ray.set(0, 10, -5, 0, -1, 0), 100);
@@ -1163,12 +1166,12 @@ class Collision3dTests {
 		check(hit.point.y == 7.5, "a collider moved is met at its new place");
 		scene.onUpdate = null;
 		slope.transform.position.y = 2;
-		new Collider3d(Sphere(1));
+		new Collider3d(new SphereShape(1));
 		check(world.castRay(ray.set(0, 10, 0, 0, -1, 0), 100).point.y == 2.5, "and after another is created");
 		check(world.findColliders(0, 0, Math.NaN, 1).length == 0 && world.findColliders(Math.NaN, 0, 0, 1).length == 0,
 			"a place that isn't a number doesn't reach any");
 		// A collider scaled along z alone, and one moved under another node, are read again.
-		var plate = solid(Box(1, 1, 1), 0, 0, 20);
+		var plate = solid(new BoxShape(1, 1, 1), 0, 0, 20);
 		step();
 		plate.transform.scale.z = 4;
 		step();
@@ -1181,14 +1184,14 @@ class Collision3dTests {
 		plate.dispose();
 		// A layer that isn't in a scene.
 		var apart = new Layer3d();
-		var c = apart.root.add(new Collider3d(Sphere(1)));
+		var c = apart.root.add(new Collider3d(new SphereShape(1)));
 		check(apart.findColliders(0, 0, 0, 1)[0] == c, "a layer outside a scene is searched too");
 		c.dispose();
 	}
 
 	static function frames():Void {
 		start();
-		var b = body(Box(1, 1, 1), 0, 0, 0);
+		var b = body(new BoxShape(1, 1, 1), 0, 0, 0);
 		var order = "";
 		scene.onStep = _ -> {
 			order += 'step${Math.round(x(b) * 10)} ';
@@ -1208,8 +1211,8 @@ class Collision3dTests {
 		b.processMode = Always;
 		Layer2dTests.frame(STEP * 2);
 		checkNear(x(b), still + 2, "but for those that run Always");
-		var plate = trigger(Box(1, 1, 1), x(b) + 10, 0, 0);
-		var pausable = body(Box(1, 1, 1), x(b) + 10, 0, 0);
+		var plate = trigger(new BoxShape(1, 1, 1), x(b) + 10, 0, 0);
+		var pausable = body(new BoxShape(1, 1, 1), x(b) + 10, 0, 0);
 		log = [];
 		listen(pausable, "pausable");
 		listen(plate, "plate");
@@ -1228,9 +1231,9 @@ class Collision3dTests {
 		check(logged().indexOf("pausable+plate") >= 0, "the others once it isn't");
 		// A layer removed isn't stepped, and one added is.
 		var second = scene.addLayer(new Layer3d());
-		var other = second.root.add(new Body3d(Sphere(.5)));
+		var other = second.root.add(new Body3d(new SphereShape(.5)));
 		other.velocity.x = 6;
-		var wall = scene.world.root.add(new Collider3d(Box(.2, 10, 10)));
+		var wall = scene.world.root.add(new Collider3d(new BoxShape(.2, 10, 10)));
 		wall.transform.position.x = 2;
 		for (_ in 0...60)
 			Layer2dTests.frame(STEP);
@@ -1248,7 +1251,7 @@ class Collision3dTests {
 		checkNear(x(other), 1.4, "a body moved to another layer meets its colliders", .01);
 		// The children of a body follow it.
 		start();
-		var player = scene.world.root.add(new Body3d(Box(1, 1, 1)));
+		var player = scene.world.root.add(new Body3d(new BoxShape(1, 1, 1)));
 		var held = player.add(new Node3d());
 		player.velocity.x = 60;
 		Layer2dTests.frame(STEP);
@@ -1258,7 +1261,8 @@ class Collision3dTests {
 	static function crowd():Void {
 		// Two bodies in one place spread.
 		start();
-		var a = body(Sphere(.5), 0, 0, 0), b = body(Sphere(.5), 0, 0, 0);
+		var a = body(new SphereShape(.5), 0, 0, 0),
+			b = body(new SphereShape(.5), 0, 0, 0);
 		a.pushable = b.pushable = true;
 		step(30);
 		var apart = Math.sqrt(Math.pow(x(a) - x(b), 2) + Math.pow(y(a) - y(b), 2) + Math.pow(z(a) - z(b), 2));
@@ -1266,18 +1270,18 @@ class Collision3dTests {
 		checkNear(x(a) + x(b), 0, "each by half");
 		// One that isn't pushable pushes the other.
 		start();
-		a = body(Box(1, 1, 1), 0, 0, 0);
-		b = body(Box(1, 1, 1), .4, .1, 0);
+		a = body(new BoxShape(1, 1, 1), 0, 0, 0);
+		b = body(new BoxShape(1, 1, 1), .4, .1, 0);
 		b.pushable = true;
 		step(3);
 		check(x(a) == 0 && y(a) == 0 && z(a) == 0, "a body that isn't pushable isn't moved");
 		checkNear(x(b), 1, "and pushes one that is out of it", .005);
 		// Not through a wall, not by one it doesn't meet.
 		start();
-		a = body(Box(1, 1, 1), 0, 0, 0);
-		b = body(Box(1, 1, 1), .4, 0, 0);
+		a = body(new BoxShape(1, 1, 1), 0, 0, 0);
+		b = body(new BoxShape(1, 1, 1), .4, 0, 0);
 		b.pushable = true;
-		solid(Box(1, 10, 10), 1.5, 0, 0);
+		solid(new BoxShape(1, 10, 10), 1.5, 0, 0);
 		step(10);
 		check(x(b) < .501, "a push stops at a wall");
 		var pushedTo = x(b);
@@ -1287,9 +1291,9 @@ class Collision3dTests {
 		// With gravity, across alone, and on the ground.
 		start();
 		floor(100);
-		var slope = solid(Box(40, 1, 40), 30, -.5, 0);
+		var slope = solid(new BoxShape(40, 1, 40), 30, -.5, 0);
 		turned(slope, 0, 0, 1, .4);
-		var group = [for (i in 0...20) body(Sphere(.5), i * .2 + 6, 2, i % 3 * .1, 20)];
+		var group = [for (i in 0...20) body(new SphereShape(.5), i * .2 + 6, 2, i % 3 * .1, 20)];
 		for (g in group)
 			g.pushable = true;
 		step(60);
@@ -1303,7 +1307,7 @@ class Collision3dTests {
 			start();
 			var bodies = [
 				for (i in 0...CROWD)
-					body(Sphere(.5), begun == "a square" ? i % 14 * .3 : 0, begun == "a square" ? Std.int(i / 14) * .3 : 0, 0)
+					body(new SphereShape(.5), begun == "a square" ? i % 14 * .3 : 0, begun == "a square" ? Std.int(i / 14) * .3 : 0, 0)
 			];
 			for (b in bodies)
 				b.pushable = true;

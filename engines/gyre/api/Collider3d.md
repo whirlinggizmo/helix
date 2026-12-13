@@ -11,11 +11,11 @@ It isn't drawn: a model is added under it or beside it. Its shape's middle is at
 A solid collider that the application moves also moves the bodies standing on it, and pushes the bodies it moves into. One moved far in one step pushes every body on its way. To place it elsewhere at once, set `enabled` to false for a step.
 
 ```haxe
-var floor = world.root.add(new Collider3d(Box(40, 1, 40)));
+var floor = world.root.add(new Collider3d(new BoxShape(40, 1, 40)));
 floor.transform.position.set(0, -0.5, 0);
 
-var coin = world.root.add(new Collider3d(Sphere(0.5)));
-coin.solid = false;
+var coin = world.root.add(new Collider3d(new SphereShape(0.5)));
+coin.isTrigger = true;
 coin.onEnter = other -> if (other == player) coin.dispose();
 ```
 
@@ -23,8 +23,8 @@ A collider whose shape doesn't have a size, or whose place isn't a number, isn't
 
 ```haxe
 function new(shape:ColliderShape3d)
-var shape:ColliderShape3d
-var solid:Bool
+var shape(default, set):ColliderShape3d
+var isTrigger:Bool
 var oneWay:Bool
 var enabled:Bool
 var group:Int
@@ -35,8 +35,8 @@ var onExit:Null<Collider3d -> Void>
 
 - `new`: Creates a collider.
   - `shape`: The shape.
-- `shape`: Gets or sets the shape.
-- `solid`: Gets or sets a value indicating whether bodies are stopped by the collider. True by default. When it is false the collider is a trigger, which bodies pass through. Bodies don't stop each other: on a `Body3d` it only states whether `Layer3d.castRay` meets it.
+- `shape`: Gets or sets the shape, which other colliders may share. A body's is a `BodyShape3d`: a `MeshShape3d` set on a body throws.
+- `isTrigger`: Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body3d` it only states whether `Layer3d.castRay` passes through it.
 - `oneWay`: Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
   Above is the layer's +y, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever the body's `Body3d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `Layer3d.castRay` meets it alike.
 - `enabled`: Gets or sets a value indicating whether the collider is tested. True by default. A body set false doesn't move.

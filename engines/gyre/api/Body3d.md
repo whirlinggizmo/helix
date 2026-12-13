@@ -15,7 +15,7 @@ An application extends it, and adds what is drawn under it:
 ```haxe
 class Player extends Body3d {
 	public function new(robot:ResourceHandle<ModelData>) {
-		super(Capsule(0.4, 1.8));
+		super(new CapsuleShape3d(0.4, 1.8));
 		add(new Model3d(robot)).transform.position.y = -0.9;
 		gravity = 20;
 		stepHeight = 0.3;
@@ -37,7 +37,7 @@ The shape stays upright, whatever the turn of the node and of those above it: a 
 With `gravity`, a body walks: it stands still on a slope up to `maxSlope`, retains its speed along one, and follows the ground down one instead of leaving it. A steeper slope is a wall that it slides down. A step up to `stepHeight` is climbed. Without gravity it slides along every surface alike, as in space or under water.
 
 ```haxe
-function new(shape:ColliderShape3d)
+function new(shape:BodyShape3d)
 var velocity(default, null):Vector3
 var gravity:Float
 var maxFallSpeed:Float

@@ -14,7 +14,7 @@ import helix.math.Vector3;
 	```haxe
 	class Player extends Body3d {
 		public function new(robot:ResourceHandle<ModelData>) {
-			super(Capsule(0.4, 1.8));
+			super(new CapsuleShape3d(0.4, 1.8));
 			add(new Model3d(robot)).transform.position.y = -0.9;
 			gravity = 20;
 			stepHeight = 0.3;
@@ -44,7 +44,7 @@ class Body3d extends Collider3d {
 	/** Creates a body at rest.
 
 		@param shape  The shape, upright. */
-	public function new(shape:ColliderShape3d) {
+	public function new(shape:BodyShape3d) {
 		super(shape);
 		isBody = true;
 	}

@@ -32,6 +32,14 @@ class ModelData {
 		skinned meshes by their nodes anyway, as raylib does. An OBJ file's are identities. */
 	public final meshTransforms:Array<Matrix4>;
 
+	/** Gets the name of each mesh's node, beside it in `meshes`: empty for a node without one. An OBJ file's are its objects' names
+		(`ObjPart.objectName`). */
+	public final meshNodeNames:Array<String>;
+
+	/** Gets the name of the file's mesh each mesh is a primitive of, beside it in `meshes`: empty for a mesh without one. An OBJ file's
+		are its groups' names (`ObjPart.groupName`). */
+	public final meshNames:Array<String>;
+
 	/** Gets the skeleton its skinned meshes follow: every node any of the file's skins names as a joint, and the nodes above them, each a
 		bone (its node's name, its parent, its node's own transform at rest), parents first; null for a model without skins. */
 	public final skeleton:Null<Skeleton3d>;
@@ -60,12 +68,15 @@ class ModelData {
 
 	@:allow(helix.services.models)
 	function new(path:String, meshes:Array<Mesh3d>, meshMaterialIndices:Array<Int>, meshSkinIndices:Array<Int>, meshTransforms:Array<Matrix4>,
-			skeleton:Null<Skeleton3d>, skins:Array<Skin3d>, animations:Array<Animation3d>, materials:Array<GltfMaterial>, images:Array<Null<ModelImage>>) {
+			meshNodeNames:Array<String>, meshNames:Array<String>, skeleton:Null<Skeleton3d>, skins:Array<Skin3d>, animations:Array<Animation3d>,
+			materials:Array<GltfMaterial>, images:Array<Null<ModelImage>>) {
 		this.path = path;
 		this.meshes = meshes;
 		this.meshMaterialIndices = meshMaterialIndices;
 		this.meshSkinIndices = meshSkinIndices;
 		this.meshTransforms = meshTransforms;
+		this.meshNodeNames = meshNodeNames;
+		this.meshNames = meshNames;
 		this.skeleton = skeleton;
 		this.skins = skins;
 		this.animations = animations;

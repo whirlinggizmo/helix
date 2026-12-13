@@ -6,6 +6,8 @@ import helix.gyre.collision.Colliders2d;
 import helix.math.Random;
 import helix.math.Vector2;
 import Layer2dTests.Scene2d;
+import helix.gyre.RectangleShape;
+import helix.gyre.CircleShape;
 
 /** Checks Gyre's 2D arcade collision over worlds at random, each a closed arena of thin walls with rectangles and circles turned,
 	scaled, mirrored and overlapping, some of them moving or one-way, and solid tiles, some of them moving, in which boxes and circles of
@@ -51,10 +53,11 @@ class CollisionWorlds2dTests {
 
 	// A still solid's corners in order, or a circle's middle and radius.
 	static function corners(collider:Collider2d):Array<Vector2> {
-		var shape = switch collider.shape {
-			case Rectangle(width, height): [[-width, -height], [width, -height], [width, height], [-width, height]];
-			case Circle(_): [[0., 0]];
-		}
+		var rectangle = Std.downcast(collider.shape, RectangleShape);
+		var shape = if (rectangle != null) {
+			var width = rectangle.width, height = rectangle.height;
+			[[-width, -height], [width, -height], [width, height], [-width, height]];
+		} else [[0., 0]];
 		var world = collider.computeWorld();
 		return [for (p in shape) world.transformPoint(p[0] / 2, p[1] / 2)];
 	}
@@ -101,13 +104,13 @@ class CollisionWorlds2dTests {
 		return least;
 	}
 
-	static function radiusOf(collider:Collider2d):Float
-		return switch collider.shape {
-			case Circle(radius):
-				var world = collider.computeWorld();
-				radius * Math.sqrt(Math.max(world.a * world.a + world.b * world.b, world.c * world.c + world.d * world.d));
-			case _: 0;
-		}
+	static function radiusOf(collider:Collider2d):Float {
+		if (!Std.isOfType(collider.shape, CircleShape))
+			return 0;
+		var radius = (cast collider.shape : CircleShape).radius;
+		var world = collider.computeWorld();
+		return radius * Math.sqrt(Math.max(world.a * world.a + world.b * world.b, world.c * world.c + world.d * world.d));
+	}
 
 	static var still:Array<Collider2d>;
 	static var stillCorners:Array<Array<Vector2>>;
@@ -116,12 +119,12 @@ class CollisionWorlds2dTests {
 	// The deepest a body is inside what is still.
 	static function inside(body:Body2d):Float {
 		var hx = 0., hy = 0., r = 0.;
-		switch body.shape {
-			case Circle(radius):
-				r = radius;
-			case Rectangle(width, height):
-				hx = width / 2;
-				hy = height / 2;
+		if (Std.isOfType(body.shape, CircleShape))
+			r = (cast body.shape : CircleShape).radius;
+		else {
+			var rectangle:RectangleShape = cast body.shape;
+			hx = rectangle.width / 2;
+			hy = rectangle.height / 2;
 		}
 		var p = body.transform.position, deepest = 0.;
 		for (i in 0...still.length)
@@ -205,25 +208,26 @@ class CollisionWorlds2dTests {
 			return collider;
 		}
 		for (side in [-1, 1]) {
-			keep(Collision2dTests.solid(Rectangle(ARENA * 2 + 2, 1), 0, side * ARENA));
-			keep(Collision2dTests.solid(Rectangle(1, ARENA * 2 + 2), side * ARENA, 0));
+			keep(Collision2dTests.solid(new RectangleShape(ARENA * 2 + 2, 1), 0, side * ARENA));
+			keep(Collision2dTests.solid(new RectangleShape(1, ARENA * 2 + 2), side * ARENA, 0));
 		}
 		for (_ in 0...10) {
-			var shape = random.nextFloat() < .3 ? Circle(between(3, 30)) : Rectangle(between(2, 90), between(2, 60));
+			var shape = random.nextFloat() < .3 ? new CircleShape(between(3, 30)) : new RectangleShape(between(2, 90), between(2, 60));
 			var collider = keep(Collision2dTests.solid(shape, between(-ARENA, ARENA), between(-ARENA, ARENA), random.nextFloat() < .3 ? 0 : between(-4, 4)));
 			if (random.nextFloat() < .3)
 				collider.transform.scale.set(between(-2, 2), between(.3, 1.5));
 		}
 		stillCorners = [for (collider in still) corners(collider)];
-		var oneWay = Collision2dTests.solid(Rectangle(80, 8), between(-100, 100), between(-100, 100), between(-.5, .5));
+		var oneWay = Collision2dTests.solid(new RectangleShape(80, 8), between(-100, 100), between(-100, 100), between(-.5, .5));
 		oneWay.oneWay = true;
 		var moving = [];
 		if (seed % 2 == 0)
 			for (_ in 0...3)
-				moving.push(Collision2dTests.solid(Rectangle(between(10, 60), between(4, 20)), between(-100, 100), between(-100, 100), between(-.5, .5)));
+				moving.push(Collision2dTests.solid(new RectangleShape(between(10, 60), between(4, 20)), between(-100, 100), between(-100, 100),
+					between(-.5, .5)));
 		var bodies = [];
 		while (bodies.length < 8) {
-			var shape = random.nextFloat() < .5 ? Circle(between(1, 9)) : Rectangle(between(2, 18), between(2, 18));
+			var shape = random.nextFloat() < .5 ? new CircleShape(between(1, 9)) : new RectangleShape(between(2, 18), between(2, 18));
 			var body = Collision2dTests.body(shape, between(-ARENA, ARENA), between(-ARENA, ARENA));
 			var touchesMoving = false;
 			for (collider in moving)

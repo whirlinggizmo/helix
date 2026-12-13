@@ -18,15 +18,19 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [BlendMode](BlendMode.md): Specifies how a surface's color is combined with what's drawn behind it.
   - [Body2d](Body2d.md):  Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a bullet.
   - [Body3d](Body3d.md):  Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a ball.
+  - [BodyShape3d](BodyShape3d.md): Represents the geometry of a `Body3d`, or of any `Collider3d`: `SphereShape`, `BoxShape` or `CapsuleShape3d`.
+  - [BoxShape](BoxShape.md): Represents a box, the shape of a `Collider3d` or a `Body3d`.
   - [Camera2d](Camera2d.md):  Represents the view a 2D layer's nodes are drawn through.
   - [Camera3d](Camera3d.md):  Represents the point of view a 3D layer's nodes are drawn from.
+  - [CapsuleShape3d](CapsuleShape3d.md): Represents a capsule, the shape of a `Collider3d` or a `Body3d`: a cylinder with a half sphere at each end, upright along the node's y.
   - [Circle2d](Circle2d.md): Represents a circle of a color in a 2D layer, filled or outlined: a ball, a coin, a range shown around a tower.
+  - [CircleShape](CircleShape.md): Represents a circle, the shape of a `Collider2d` or a `Body2d`.
   - [Collider2d](Collider2d.md): Represents a shape in a 2D layer that stops bodies (`Body2d`), or a trigger that they pass through.
   - [Collider3d](Collider3d.md): Represents a shape in a 3D layer that stops bodies (`Body3d`), or a trigger that they pass through.
   - [ColliderHit2d](ColliderHit2d.md): Represents where a ray meets something solid (`Layer2d.castRay`): a collider or a tile, the place, the surface's normal there and how far along the ray.
   - [ColliderHit3d](ColliderHit3d.md):  Represents where a ray meets a solid collider (`Layer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
-  - [ColliderShape2d](ColliderShape2d.md): Specifies the shape of a `Collider2d`, its middle at the collider's node.
-  - [ColliderShape3d](ColliderShape3d.md): Specifies the shape of a `Collider3d`, its middle at the collider's node.
+  - [ColliderShape2d](ColliderShape2d.md): Represents the geometry of a `Collider2d` or a `Body2d`, its middle at the collider's node: `CircleShape` or `RectangleShape`.
+  - [ColliderShape3d](ColliderShape3d.md): Represents the geometry of a `Collider3d`, its middle at the collider's node: `SphereShape`, `BoxShape`, `CapsuleShape3d` or `MeshShape3d`.
   - [DirectionalLight3d](DirectionalLight3d.md): Represents a light from far away in one direction, such as the sun.
   - [HemisphereLight](HemisphereLight.md): Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
   - [ImageLayer2d](ImageLayer2d.md):  Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
@@ -37,6 +41,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Line2d](Line2d.md):  Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
   - [Material3d](Material3d.md):  Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
   - [MeshPart3d](MeshPart3d.md):  Represents one part of a `Model3d`: a mesh drawn with a material.
+  - [MeshShape3d](MeshShape3d.md):  Represents the triangles of a mesh, the shape of a `Collider3d`: a level, a ramp, a building.
   - [Model3d](Model3d.md):  Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
   - [Node](Node.md): Represents what every node shares, in a 3D tree (`Node3d`), a 2D tree (`Node2d`) or in the UI (`UiNode`): a name, a flag, a parent and children.
   - [Node2d](Node2d.md):  Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
@@ -50,10 +55,12 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Polygon2d](Polygon2d.md):  Represents a polygon of a color in a 2D layer, filled or outlined: a hill, a ship's hull, a room's floor.
   - [ProcessMode](ProcessMode.md): Specifies whether a node or an audio player runs while its scene is paused (`Scene.paused`).
   - [Rectangle2d](Rectangle2d.md): Represents a rectangle of a color in a 2D layer, filled or outlined: a wall, a paddle, a health bar's back.
+  - [RectangleShape](RectangleShape.md): Represents a rectangle, the shape of a `Collider2d` or a `Body2d`.
   - [ResourceHandle](ResourceHandle.md): Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh, a text, a sprite sheet, a surface shader or a material, loaded from an asset or created in code.
   - [Resources](Resources.md):  Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts, text and sprite sheets), and those created in code (meshes, images, sounds, sprite sheets, surface shaders and materials).
   - [Scene](Scene.md):  Represents one part of an application, such as a game's title, its play or its game over, with the nodes it displays and the code that controls it.
   - [SceneTransition](SceneTransition.md): Specifies how a change of scene is displayed.
+  - [SphereShape](SphereShape.md): Represents a sphere, the shape of a `Collider3d` or a `Body3d`.
   - [SpotLight3d](SpotLight3d.md): Represents a light shining in a cone from one place, such as a flashlight or a stage light.
   - [Sprite2d](Sprite2d.md):  Represents an image, or a region of one, in a 2D layer: a ship, a tree, a coin.
   - [Sprite3d](Sprite3d.md):  Represents a flat image in the world that always faces the camera: a health bar over a head, a marker.

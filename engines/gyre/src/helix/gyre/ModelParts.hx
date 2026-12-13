@@ -29,6 +29,14 @@ class ModelParts {
 	var defaultMaterial:ResourceHandle<Material3d> = ResourceHandle.none;
 	// Changed each time the data's parts change, so a model created with the data creates its parts again.
 	var version = 0;
+	// The name of each mesh's node in the file, and of the file's mesh, beside it in the data's meshes (ModelData.meshNodeNames and
+	// meshNames).
+	final nodeNames:Array<String> = [];
+	final meshNames:Array<String> = [];
+
+	// The shape of each mesh, by its index, shared by the mesh colliders of every model of the data (MeshColliders): created by the first
+	// such call. Typed Any, so an application that doesn't create mesh colliders doesn't link them.
+	var meshShapes:Null<Array<Any>>;
 
 	function new() {}
 
@@ -40,6 +48,7 @@ class ModelParts {
 	static function register(resources:Resources, data:ModelData):Void {
 		var parts = new ModelParts();
 		byData.set(data, parts);
+		parts.readNames(data);
 		for (image in data.images)
 			parts.imageHandles.push(createImage(resources, image));
 		for (i in 0...data.materials.length)
@@ -103,10 +112,44 @@ class ModelParts {
 				parts.meshHandles.push(new ResourceHandle(resources.createOwned(data.meshes[i], _ -> {})));
 		while (parts.meshHandles.length > data.meshes.length)
 			resources.endUse(parts.meshHandles.pop());
+		parts.readNames(data);
 		parts.partMaterials.resize(0);
 		for (i in 0...data.meshes.length)
 			parts.partMaterials.push(parts.materialFor(resources, data, i));
 		parts.version++;
+	}
+
+	// The names of the data's meshes.
+	function readNames(data:ModelData):Void {
+		nodeNames.resize(0);
+		meshNames.resize(0);
+		for (i in 0...data.meshes.length) {
+			nodeNames.push(i < data.meshNodeNames.length ? data.meshNodeNames[i] : "");
+			meshNames.push(i < data.meshNames.length ? data.meshNames[i] : "");
+		}
+	}
+
+	// The name of a part, by its index: its node's, or its mesh's when its node doesn't have one.
+	function partName(index:Int):String
+		return index >= nodeNames.length ? "" : nodeNames[index] != "" ? nodeNames[index] : meshNames[index];
+
+	// Whether a part's node's or mesh's name ends in a suffix (Model3d's suffixes).
+	function marked(index:Int, suffix:String):Bool
+		return index < nodeNames.length
+			&& (StringTools.endsWith(nodeNames[index], suffix) || StringTools.endsWith(meshNames[index], suffix));
+
+	// Leaves out of a model's data, as it arrives, the meshes whose node's or mesh's name ends in -noimp, with what lies beside them.
+	static function leaveOutUnimported(data:ModelData):Void {
+		var i = data.meshes.length;
+		while (i-- > 0)
+			if (StringTools.endsWith(data.meshNodeNames[i], "-noimp") || StringTools.endsWith(data.meshNames[i], "-noimp")) {
+				data.meshes.splice(i, 1);
+				data.meshMaterialIndices.splice(i, 1);
+				data.meshSkinIndices.splice(i, 1);
+				data.meshTransforms.splice(i, 1);
+				data.meshNodeNames.splice(i, 1);
+				data.meshNames.splice(i, 1);
+			}
 	}
 
 	// A file's material written from the data: into an existing material (the data loaded again), or a new one.

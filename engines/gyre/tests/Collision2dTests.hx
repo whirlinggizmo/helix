@@ -13,6 +13,8 @@ import helix.gyre.TileMap2d;
 import helix.gyre.collision.Colliders2d;
 import helix.gyre.collision.WorldShape2d;
 import Layer2dTests.Scene2d;
+import helix.gyre.RectangleShape;
+import helix.gyre.CircleShape;
 
 /** Checks Gyre's 2D arcade collision (`Collider2d`, `Body2d`, `TileLayer2d.solid`, `Layer2d.findColliders` and `castRay`) over the
 	renderer tests' fakes: a body falling, resting, walking on flats and slopes, jumping and sliding; seams, corners and corridors; fast
@@ -71,7 +73,7 @@ class Collision2dTests {
 
 	static function trigger(shape:ColliderShape2d, x:Float, y:Float):Collider2d {
 		var collider = solid(shape, x, y);
-		collider.solid = false;
+		collider.isTrigger = true;
 		return collider;
 	}
 
@@ -90,9 +92,9 @@ class Collision2dTests {
 
 	// A body that falls rests exactly on the floor, grounded each step, and jumps.
 	static function falling():Void {
-		for (shape in [Rectangle(10, 10), Circle(5)]) {
+		for (shape in [new RectangleShape(10, 10), new CircleShape(5)]) {
 			start();
-			var floor = solid(Rectangle(200, 20), 0, 110);
+			var floor = solid(new RectangleShape(200, 20), 0, 110);
 			var b = body(shape, 0, 0, 900);
 			check(b.airTime == Math.POSITIVE_INFINITY, "a body that wasn't grounded has been in the air for ever");
 			step();
@@ -114,7 +116,7 @@ class Collision2dTests {
 			step(60);
 			check(b.grounded && near(y(b), rest, .01), "and lands");
 			// A jump into a ceiling ends there.
-			solid(Rectangle(50, 10), 0, 75);
+			solid(new RectangleShape(50, 10), 0, 75);
 			b.velocity.y = -900;
 			step();
 			check(b.blockedY == -1 && near(y(b), 85, .05) && b.velocity.y == 0, 'a ceiling stops a jump: ${y(b)}');
@@ -130,9 +132,9 @@ class Collision2dTests {
 
 	// A wall removes the velocity against it alone.
 	static function walls():Void {
-		for (shape in [Rectangle(10, 10), Circle(5)]) {
+		for (shape in [new RectangleShape(10, 10), new CircleShape(5)]) {
 			start();
-			solid(Rectangle(20, 100), 30, 0);
+			solid(new RectangleShape(20, 100), 30, 0);
 			var b = body(shape, 0, 0);
 			b.velocity.set(300, 60);
 			step(4);
@@ -146,7 +148,7 @@ class Collision2dTests {
 			checkNear(x(b), 10, "a body leaves a wall freely", .01);
 			// A turned wall, without gravity: along it, never faster.
 			start();
-			solid(Rectangle(200, 20), 0, 60, .4);
+			solid(new RectangleShape(200, 20), 0, 60, .4);
 			b = body(shape, 0, 0);
 			b.velocity.set(0, 200);
 			step(60);
@@ -155,8 +157,8 @@ class Collision2dTests {
 			check(b.velocity.x > 0 && b.velocity.y > 0, "and the body slides down along it");
 			// A corner stops a body, and it doesn't shake there.
 			start();
-			solid(Rectangle(20, 200), 40, 0);
-			solid(Rectangle(200, 20), 0, 40);
+			solid(new RectangleShape(20, 200), 40, 0);
+			solid(new RectangleShape(200, 20), 0, 40);
 			b = body(shape, 0, 0);
 			for (_ in 0...60) {
 				b.velocity.set(200, 300);
@@ -178,10 +180,10 @@ class Collision2dTests {
 
 	// A body stands still on a slope of up to 45 degrees and slides down a steeper one.
 	static function slopes():Void {
-		for (shape in [Rectangle(10, 10), Circle(5)])
+		for (shape in [new RectangleShape(10, 10), new CircleShape(5)])
 			for (turn in [-Math.PI / 4, -.5, -.1, .1, .5, Math.PI / 4, .9, -.9, 1.2]) {
 				start();
-				solid(Rectangle(400, 40), 0, 60, turn);
+				solid(new RectangleShape(400, 40), 0, 60, turn);
 				var b = body(shape, 0, 0, 900);
 				b.velocity.y = 100;
 				step(60);
@@ -211,9 +213,9 @@ class Collision2dTests {
 		// A steep slope stops a walk as a wall does: it isn't climbed.
 		for (turn in [-1., -1.3]) {
 			start();
-			solid(Rectangle(400, 20), 0, 110);
-			solid(Rectangle(200, 200), 150, 100, turn);
-			var b = body(Rectangle(10, 10), -100, 95, 900);
+			solid(new RectangleShape(400, 20), 0, 110);
+			solid(new RectangleShape(200, 200), 150, 100, turn);
+			var b = body(new RectangleShape(10, 10), -100, 95, 900);
 			for (_ in 0...300) {
 				b.velocity.x = 300;
 				step();
@@ -231,9 +233,9 @@ class Collision2dTests {
 		}
 		// Between two steep slopes a body rests, grounded, and jumps.
 		start();
-		solid(Rectangle(400, 20), 60, 60, -1.2);
-		solid(Rectangle(400, 20), -60, 60, 1.2);
-		var wedged = body(Rectangle(10, 10), 3, 0, 900);
+		solid(new RectangleShape(400, 20), 60, 60, -1.2);
+		solid(new RectangleShape(400, 20), -60, 60, 1.2);
+		var wedged = body(new RectangleShape(10, 10), 3, 0, 900);
 		step(120);
 		var wedgedY = y(wedged);
 		for (_ in 0...20) {
@@ -245,9 +247,9 @@ class Collision2dTests {
 		check(!wedged.grounded && y(wedged) < wedgedY - 8, "and jumps");
 		// A jump onto a steep slope slides back down, whatever it presses.
 		start();
-		solid(Rectangle(400, 20), 0, 110);
-		solid(Rectangle(400, 20), 100, 0, -1);
-		var b = body(Rectangle(10, 10), 0, 95, 900);
+		solid(new RectangleShape(400, 20), 0, 110);
+		solid(new RectangleShape(400, 20), 100, 0, -1);
+		var b = body(new RectangleShape(10, 10), 0, 95, 900);
 		b.velocity.y = -200;
 		for (_ in 0...200) {
 			b.velocity.x = 300;
@@ -258,13 +260,13 @@ class Collision2dTests {
 
 	// A body walks over a flat, up a slope, over its top and down the other side, grounded at each step.
 	static function hill():Void {
-		for (shape in [Rectangle(10, 10), Circle(5)])
+		for (shape in [new RectangleShape(10, 10), new CircleShape(5)])
 			for (speed in [30., 60, 180, 600]) {
 				start();
-				solid(Rectangle(1000, 20), 0, 110);
+				solid(new RectangleShape(1000, 20), 0, 110);
 				// Two slopes of 40 degrees that meet at 0, 60.
-				solid(Rectangle(200, 20), -70.042, 132.07, -.7);
-				solid(Rectangle(200, 20), 70.042, 132.07, .7);
+				solid(new RectangleShape(200, 20), -70.042, 132.07, -.7);
+				solid(new RectangleShape(200, 20), 70.042, 132.07, .7);
 				var b = body(shape, -200, 80, 900);
 				step(30);
 				check(b.grounded, "it landed");
@@ -284,8 +286,8 @@ class Collision2dTests {
 			}
 		// Off a ledge, a body falls from rest.
 		start();
-		solid(Rectangle(100, 20), 0, 110);
-		var b = body(Rectangle(10, 10), 0, 90, 900);
+		solid(new RectangleShape(100, 20), 0, 110);
+		var b = body(new RectangleShape(10, 10), 0, 90, 900);
 		step(20);
 		while (b.grounded) {
 			b.velocity.x = 200;
@@ -297,11 +299,11 @@ class Collision2dTests {
 	// airTime: the seconds since a body walked off the ground, infinite from a jump until the body is grounded again.
 	static function airTimes():Void {
 		final INFINITE = Math.POSITIVE_INFINITY;
-		for (shape in [Rectangle(10, 10), Circle(5)]) {
+		for (shape in [new RectangleShape(10, 10), new CircleShape(5)]) {
 			// Walked off a ledge, it counts, and a late jump ends it.
 			start();
-			solid(Rectangle(100, 20), 0, 110);
-			solid(Rectangle(1000, 20), 0, 210);
+			solid(new RectangleShape(100, 20), 0, 110);
+			solid(new RectangleShape(1000, 20), 0, 210);
 			var b = body(shape, 30, 95, 900);
 			step(5);
 			check(b.grounded && b.airTime == 0, "a grounded body's airTime is 0");
@@ -337,7 +339,7 @@ class Collision2dTests {
 			}
 			check(b.grounded && b.airTime == 0, "and lands");
 			// A ceiling stops the jump at once: still a jump.
-			solid(Rectangle(40, 10), x(b), y(b) - 10);
+			solid(new RectangleShape(40, 10), x(b), y(b) - 10);
 			b.velocity.y = -300;
 			step();
 			check(b.blockedY == -1 && b.velocity.y == 0 && !b.grounded && b.airTime == INFINITE, 'a jump stopped at once by a ceiling ends it: ${b.airTime}');
@@ -345,7 +347,7 @@ class Collision2dTests {
 			check(b.grounded && b.airTime == 0, "and the body is grounded again");
 			// Rising on a moving platform isn't a jump.
 			start();
-			var lift = solid(Rectangle(60, 10), 0, 100);
+			var lift = solid(new RectangleShape(60, 10), 0, 100);
 			b = body(shape, 0, 80, 900);
 			step(40);
 			for (_ in 0...20) {
@@ -358,8 +360,8 @@ class Collision2dTests {
 			checkNear(b.airTime, STEP, "off it, the seconds count", 1e-12);
 			// Walking up a slope and off its top isn't either.
 			start();
-			solid(Rectangle(1000, 20), 0, 110);
-			solid(Rectangle(100, 10), 0, 60, -.4);
+			solid(new RectangleShape(1000, 20), 0, 110);
+			solid(new RectangleShape(100, 10), 0, 60, -.4);
 			b = body(shape, 0, 20, 900);
 			step(60);
 			check(b.grounded, "a body landed on a slope");
@@ -375,9 +377,9 @@ class Collision2dTests {
 		// only as a late jump.
 		for (seconds in [STEP / 4, STEP * 3]) {
 			start();
-			solid(Rectangle(100, 20), 0, 110);
-			solid(Rectangle(1000, 20), 0, 210);
-			var b = body(Rectangle(10, 10), 0, 95, 900);
+			solid(new RectangleShape(100, 20), 0, 110);
+			solid(new RectangleShape(1000, 20), 0, 210);
+			var b = body(new RectangleShape(10, 10), 0, 95, 900);
 			for (_ in 0...30)
 				Layer2dTests.frame(STEP);
 			var jumps = 0, airJumps = 0, highest = 95.;
@@ -414,7 +416,7 @@ class Collision2dTests {
 	// maxSlope: the steepest ground a body walks on.
 	static function maxSlopes():Void {
 		start();
-		var b = body(Rectangle(10, 10), 0, 0);
+		var b = body(new RectangleShape(10, 10), 0, 0);
 		check(b.maxSlope == Math.PI / 4, "45 degrees by default");
 		for (pair in [
 			[-1., 0.],
@@ -427,7 +429,7 @@ class Collision2dTests {
 			b.maxSlope = pair[0];
 			check(b.maxSlope == pair[1], 'maxSlope ${pair[0]} is ${b.maxSlope}, clamped to ${pair[1]}');
 		}
-		for (shape in [Rectangle(10, 10), Circle(5)])
+		for (shape in [new RectangleShape(10, 10), new CircleShape(5)])
 			for (row in [
 				[0., 0., 1.],
 				[0, .05, 0],
@@ -445,7 +447,7 @@ class Collision2dTests {
 			]) {
 				var slope = row[0], turn = row[1], stands = row[2] == 1;
 				start();
-				solid(Rectangle(400, 40), 0, 60, turn);
+				solid(new RectangleShape(400, 40), 0, 60, turn);
 				b = body(shape, 0, 0, 900);
 				b.maxSlope = slope;
 				step(90);
@@ -468,16 +470,16 @@ class Collision2dTests {
 			}
 		// A one-way collider's 45 degrees are its own.
 		start();
-		var ledge = solid(Rectangle(400, 10), 0, 60, 1);
+		var ledge = solid(new RectangleShape(400, 10), 0, 60, 1);
 		ledge.oneWay = true;
-		b = body(Rectangle(10, 10), 0, 0, 900);
+		b = body(new RectangleShape(10, 10), 0, 0, 900);
 		b.maxSlope = 1.2;
 		step(60);
 		check(y(b) > 100, "a one-way collider steeper than 45 degrees doesn't stop a body that walks on it");
 		start();
-		ledge = solid(Rectangle(400, 10), 0, 60, .3);
+		ledge = solid(new RectangleShape(400, 10), 0, 60, .3);
 		ledge.oneWay = true;
-		b = body(Rectangle(10, 10), 0, 0, 900);
+		b = body(new RectangleShape(10, 10), 0, 0, 900);
 		b.maxSlope = 0;
 		for (k in 0...40) {
 			step();
@@ -490,7 +492,7 @@ class Collision2dTests {
 
 	// Floors of many pieces, at every speed, never catch a body.
 	static function seams():Void {
-		for (shape in [Rectangle(10, 10), Circle(5)])
+		for (shape in [new RectangleShape(10, 10), new CircleShape(5)])
 			for (turn in [0., .3, -.3])
 				for (speed in [17., 60, 333, 1000]) {
 					start();
@@ -498,7 +500,7 @@ class Collision2dTests {
 					floor.transform.position.set(.3, 60.1);
 					floor.transform.rotation = turn;
 					for (i in -60...60) {
-						var piece = floor.add(new Collider2d(Rectangle(16, 16)));
+						var piece = floor.add(new Collider2d(new RectangleShape(16, 16)));
 						piece.transform.position.x = i * 16 + .1;
 					}
 					var b = body(shape, 0, 0, 900);
@@ -526,8 +528,8 @@ class Collision2dTests {
 		for (k in 0...200) {
 			start();
 			for (i in -10...40)
-				solid(Rectangle(16, 16), i * 16, 60);
-			var b = body(Rectangle(10, 10), k * .083, 20, 900);
+				solid(new RectangleShape(16, 16), i * 16, 60);
+			var b = body(new RectangleShape(10, 10), k * .083, 20, 900);
 			for (_ in 0...40) {
 				b.velocity.x = 60;
 				step();
@@ -537,8 +539,8 @@ class Collision2dTests {
 		// A wall of pieces slid down.
 		start();
 		for (i in -10...40)
-			solid(Rectangle(16, 16), 60, i * 16);
-		var b = body(Rectangle(10, 10), 40, 0, 900);
+			solid(new RectangleShape(16, 16), 60, i * 16);
+		var b = body(new RectangleShape(10, 10), 40, 0, 900);
 		for (_ in 0...60) {
 			b.velocity.x = 100;
 			step();
@@ -550,9 +552,9 @@ class Collision2dTests {
 	// A body exactly as large as a gap passes through, and one larger doesn't; bodies don't squeeze between touching corners.
 	static function gaps():Void {
 		start();
-		solid(Rectangle(400, 20), 0, -18);
-		solid(Rectangle(400, 20), 0, 18);
-		var b = body(Rectangle(16, 16), -300, 0);
+		solid(new RectangleShape(400, 20), 0, -18);
+		solid(new RectangleShape(400, 20), 0, 18);
+		var b = body(new RectangleShape(16, 16), -300, 0);
 		for (_ in 0...60) {
 			b.velocity.x = 600;
 			step();
@@ -561,26 +563,26 @@ class Collision2dTests {
 		checkNear(y(b), 0, "straight", .01);
 		// Into a shaft exactly its size.
 		start();
-		solid(Rectangle(20, 100), -18, 100);
-		solid(Rectangle(20, 100), 18, 100);
-		b = body(Rectangle(16, 16), 0, 0, 900);
+		solid(new RectangleShape(20, 100), -18, 100);
+		solid(new RectangleShape(20, 100), 18, 100);
+		b = body(new RectangleShape(16, 16), 0, 0, 900);
 		step(60);
 		check(y(b) > 160, 'a body falls into a shaft exactly its size: ${y(b)}');
 		start();
-		solid(Rectangle(400, 20), 0, -17.9);
-		solid(Rectangle(400, 20), 0, 18);
-		b = body(Rectangle(16, 16), -300, .05);
+		solid(new RectangleShape(400, 20), 0, -17.9);
+		solid(new RectangleShape(400, 20), 0, 18);
+		b = body(new RectangleShape(16, 16), -300, .05);
 		for (_ in 0...60) {
 			b.velocity.x = 600;
 			step();
 		}
 		checkNear(x(b), -208, "a body larger than a corridor doesn't enter", .05);
 		// Two blocks that touch at a corner.
-		for (shape in [Rectangle(4, 4), Circle(2), Rectangle(1, 1)])
+		for (shape in [new RectangleShape(4, 4), new CircleShape(2), new RectangleShape(1, 1)])
 			for (angle in 0...16) {
 				start();
-				solid(Rectangle(40, 40), -20, -20);
-				solid(Rectangle(40, 40), 20, 20);
+				solid(new RectangleShape(40, 40), -20, -20);
+				solid(new RectangleShape(40, 40), 20, 20);
 				b = body(shape, 14, -14);
 				for (_ in 0...100) {
 					b.velocity.set(-400 + angle * 11, 400 - angle * 3);
@@ -592,11 +594,11 @@ class Collision2dTests {
 
 	// A body doesn't pass through a thin wall at any speed.
 	static function speeds():Void {
-		for (shape in [Rectangle(10, 10), Circle(5), Rectangle(.1, .1)])
+		for (shape in [new RectangleShape(10, 10), new CircleShape(5), new RectangleShape(.1, .1)])
 			for (turn in [0., .5])
 				for (speed in [100., 1e3, 1e4, 1e5, 1e6, 1e8, 1e12]) {
 					start();
-					solid(Rectangle(.5, 400), 100, 0, turn);
+					solid(new RectangleShape(.5, 400), 100, 0, turn);
 					var b = body(shape, 0, 0);
 					b.velocity.x = speed;
 					step(speed < 1e3 ? 60 : 12);
@@ -606,7 +608,7 @@ class Collision2dTests {
 		for (speed in [1e3, 1e5, 1e7]) {
 			start();
 			var tiles = tileWorld(["....", "....", "....", "####"]);
-			var b = body(Rectangle(4, 4), 20, -900);
+			var b = body(new RectangleShape(4, 4), 20, -900);
 			b.velocity.y = speed;
 			step(speed < 1e4 ? 100 : 3);
 			checkNear(y(b), 28, 'a body at $speed is stopped by tiles', .01);
@@ -623,15 +625,15 @@ class Collision2dTests {
 			[-44., -24., -44., -25.]
 		]) {
 			start();
-			solid(Rectangle(80, 40), 0, 0);
-			var b = body(Rectangle(10, 10), place[0], place[1]);
+			solid(new RectangleShape(80, 40), 0, 0);
+			var b = body(new RectangleShape(10, 10), place[0], place[1]);
 			step();
 			checkNear(x(b), place[2], 'a body at $place is moved out across', .01);
 			checkNear(y(b), place[3], 'a body at $place is moved out down', .01);
 		}
 		start();
-		solid(Circle(20), 0, 0);
-		var b = body(Circle(5), 3, 4);
+		solid(new CircleShape(20), 0, 0);
+		var b = body(new CircleShape(5), 3, 4);
 		step();
 		checkNear(x(b), 15, "a circle out of a circle", .01);
 		checkNear(y(b), 20, "along the line of their middles", .01);
@@ -639,17 +641,17 @@ class Collision2dTests {
 		for (turn in [.5, -1.2, 2.5])
 			for (side in 0...4) {
 				start();
-				solid(Rectangle(80, 40), 0, 0, turn);
+				solid(new RectangleShape(80, 40), 0, 0, turn);
 				var angle = turn + side * Math.PI / 2,
 					half = side % 2 == 0 ? 40 : 20;
-				b = body(Circle(5), Math.cos(angle) * (half + 2), Math.sin(angle) * (half + 2));
+				b = body(new CircleShape(5), Math.cos(angle) * (half + 2), Math.sin(angle) * (half + 2));
 				step();
 				checkNear(x(b), Math.cos(angle) * (half + 5), 'out of a turned rectangle across, $turn, $side', .01);
 				checkNear(y(b), Math.sin(angle) * (half + 5), 'and down, $turn, $side', .01);
 				start();
-				solid(Rectangle(80, 40), 0, 0, turn);
+				solid(new RectangleShape(80, 40), 0, 0, turn);
 				var reach = half + 5 * (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle)));
-				b = body(Rectangle(10, 10), Math.cos(angle) * (reach - 2), Math.sin(angle) * (reach - 2));
+				b = body(new RectangleShape(10, 10), Math.cos(angle) * (reach - 2), Math.sin(angle) * (reach - 2));
 				step();
 				checkNear(x(b), Math.cos(angle) * reach, 'a box out of it across, $turn, $side', .05);
 				checkNear(y(b), Math.sin(angle) * reach, 'and down, $turn, $side', .05);
@@ -657,15 +659,15 @@ class Collision2dTests {
 		// Out of a floor of pieces, up, though the nearest side is another piece's.
 		start();
 		for (i in -5...5)
-			solid(Rectangle(16, 16), i * 16, 60);
-		b = body(Rectangle(10, 10), 5, 50, 900);
+			solid(new RectangleShape(16, 16), i * 16, 60);
+		b = body(new RectangleShape(10, 10), 5, 50, 900);
 		step(2);
 		check(b.grounded && near(y(b), 47, .05), 'a body is moved out of a floor of pieces: ${x(b)}, ${y(b)}');
 		// Between a solid and a wall, it isn't moved out through the wall.
 		start();
-		solid(Rectangle(40, 40), 0, 0);
-		solid(Rectangle(1, 100), 21.5, 0);
-		b = body(Rectangle(10, 10), 15.2, 0);
+		solid(new RectangleShape(40, 40), 0, 0);
+		solid(new RectangleShape(1, 100), 21.5, 0);
+		b = body(new RectangleShape(10, 10), 15.2, 0);
 		step(5);
 		check(x(b) < 21, 'a body isn\'t moved out through another wall: ${x(b)}');
 		// Deep inside tiles.
@@ -679,7 +681,7 @@ class Collision2dTests {
 			"########",
 			"########"
 		]);
-		b = body(Rectangle(8, 8), 40, 35);
+		b = body(new RectangleShape(8, 8), 40, 35);
 		step();
 		checkNear(y(b), 6, "a body deep inside tiles is moved out", .01);
 		checkNear(x(b), 40, "straight up", .01);
@@ -692,7 +694,7 @@ class Collision2dTests {
 		]) {
 			start();
 			tileWorld(["#.", "#.", "#."]);
-			b = body(Rectangle(8, 8), place[0], place[1]);
+			b = body(new RectangleShape(8, 8), place[0], place[1]);
 			step();
 			checkNear(x(b), place[2], 'out of a wall of tiles across, $place', .01);
 			checkNear(y(b), place[3], 'and not along it, $place', .01);
@@ -700,24 +702,24 @@ class Collision2dTests {
 		for (place in [[14., 2., 14., -4.], [14., 8., 14., 14.], [16., 8., 16., 14.]]) {
 			start();
 			tileWorld(["###", "..."]);
-			b = body(Rectangle(8, 8), place[0], place[1]);
+			b = body(new RectangleShape(8, 8), place[0], place[1]);
 			step();
 			checkNear(x(b), place[2], 'out of a row of tiles, not along it, $place', .01);
 			checkNear(y(b), place[3], 'and down or up, $place', .01);
 		}
 		// A one-way solid doesn't move it out.
 		start();
-		solid(Rectangle(80, 40), 0, 0).oneWay = true;
-		b = body(Rectangle(10, 10), 0, 0);
+		solid(new RectangleShape(80, 40), 0, 0).oneWay = true;
+		b = body(new RectangleShape(10, 10), 0, 0);
 		step(3);
 		check(x(b) == 0 && y(b) == 0, "a body inside a one-way collider stays");
 	}
 
 	// Solids that the application moves move the bodies on them and push those in their way.
 	static function moving():Void {
-		for (shape in [Rectangle(10, 10), Circle(5)]) {
+		for (shape in [new RectangleShape(10, 10), new CircleShape(5)]) {
 			start();
-			var platform = solid(Rectangle(100, 10), 0, 100);
+			var platform = solid(new RectangleShape(100, 10), 0, 100);
 			var b = body(shape, 10, 80, 900);
 			step(40);
 			check(b.grounded && b.floor == platform, "it landed on the platform");
@@ -754,7 +756,7 @@ class Collision2dTests {
 			var mover = scene.world.root.add(new Node2d());
 			start();
 			mover = scene.world.root.add(new Node2d());
-			var lift = mover.add(new Collider2d(Rectangle(100, 10)));
+			var lift = mover.add(new Collider2d(new RectangleShape(100, 10)));
 			lift.transform.position.y = 50;
 			b = body(shape, 0, 20, 900);
 			step(40);
@@ -762,7 +764,7 @@ class Collision2dTests {
 			step();
 			checkNear(x(b), 3, "a platform under a moved node moves a body on it", .01);
 			// At most to a wall.
-			solid(Rectangle(10, 200), 60, 0);
+			solid(new RectangleShape(10, 200), 60, 0);
 			for (_ in 0...30) {
 				mover.transform.position.x += 3;
 				step();
@@ -772,8 +774,8 @@ class Collision2dTests {
 		// Pushed across by a wall, at any speed.
 		for (speed in [1., 5, 30, 300]) {
 			start();
-			var wall = solid(Rectangle(10, 100), 0, 0);
-			var b = body(Rectangle(10, 10), 10, 20);
+			var wall = solid(new RectangleShape(10, 100), 0, 0);
+			var b = body(new RectangleShape(10, 10), 10, 20);
 			step();
 			for (k in 1...5) {
 				wall.transform.position.x += speed;
@@ -789,8 +791,8 @@ class Collision2dTests {
 		// Each way.
 		for (way in [[-1, 0], [0, 1], [0, -1]]) {
 			start();
-			var wall = solid(Rectangle(60, 60), 0, 0);
-			var b = body(Rectangle(10, 10), way[0] * 35., way[1] * 35.);
+			var wall = solid(new RectangleShape(60, 60), 0, 0);
+			var b = body(new RectangleShape(10, 10), way[0] * 35., way[1] * 35.);
 			step();
 			wall.transform.position.set(way[0] * 200, way[1] * 200);
 			step();
@@ -799,9 +801,9 @@ class Collision2dTests {
 		}
 		// Pushed against a wall, it isn't pushed through.
 		start();
-		var wall = solid(Rectangle(10, 100), 0, 0);
-		solid(Rectangle(1, 400), 50, 0);
-		var b = body(Rectangle(10, 10), 15, 0);
+		var wall = solid(new RectangleShape(10, 100), 0, 0);
+		solid(new RectangleShape(1, 400), 50, 0);
+		var b = body(new RectangleShape(10, 10), 15, 0);
 		for (_ in 0...60) {
 			wall.transform.position.x += 2;
 			step();
@@ -812,8 +814,8 @@ class Collision2dTests {
 		check(x(b) < 50, "or moved out through it");
 		// A platform rising from below lifts a body that wasn't on it.
 		start();
-		var platform = solid(Rectangle(100, 10), 0, 100);
-		b = body(Rectangle(10, 10), 0, 50);
+		var platform = solid(new RectangleShape(100, 10), 0, 100);
+		b = body(new RectangleShape(10, 10), 0, 50);
 		for (_ in 0...10) {
 			platform.transform.position.y -= 20;
 			step();
@@ -821,8 +823,8 @@ class Collision2dTests {
 		checkNear(y(b), y(platform) - 10, "a rising platform lifts a body", .02);
 		// A platform that begins to be tested elsewhere doesn't sweep the bodies between.
 		start();
-		wall = solid(Rectangle(10, 100), 0, 0);
-		b = body(Rectangle(10, 10), 50, 0);
+		wall = solid(new RectangleShape(10, 100), 0, 0);
+		b = body(new RectangleShape(10, 10), 50, 0);
 		step();
 		wall.enabled = false;
 		step();
@@ -834,10 +836,10 @@ class Collision2dTests {
 
 	// One-way colliders stop a body that lands on them from above.
 	static function oneWays():Void {
-		for (shape in [Rectangle(10, 10), Circle(5)]) {
+		for (shape in [new RectangleShape(10, 10), new CircleShape(5)]) {
 			start();
-			solid(Rectangle(400, 20), 0, 110);
-			var ledge = solid(Rectangle(100, 8), 0, 60);
+			solid(new RectangleShape(400, 20), 0, 110);
+			var ledge = solid(new RectangleShape(100, 8), 0, 60);
 			ledge.oneWay = true;
 			var b = body(shape, 0, 90, 900);
 			step(20);
@@ -855,7 +857,7 @@ class Collision2dTests {
 			step(30);
 			checkNear(y(b), 95, "a body placed a little down falls through", .02);
 			start();
-			ledge = solid(Rectangle(100, 60), 0, 0);
+			ledge = solid(new RectangleShape(100, 60), 0, 0);
 			ledge.oneWay = true;
 			b = body(shape, -100, 0);
 			for (_ in 0...30) {
@@ -865,8 +867,8 @@ class Collision2dTests {
 			}
 			// A jump that doesn't clear it.
 			start();
-			solid(Rectangle(400, 20), 0, 110);
-			ledge = solid(Rectangle(100, 8), 0, 60);
+			solid(new RectangleShape(400, 20), 0, 110);
+			ledge = solid(new RectangleShape(100, 8), 0, 60);
 			ledge.oneWay = true;
 			b = body(shape, 0, 90, 900);
 			step(20);
@@ -875,7 +877,7 @@ class Collision2dTests {
 			checkNear(y(b), 95, "a body that didn't clear it falls back", .02);
 			// A turned one.
 			start();
-			ledge = solid(Rectangle(200, 8), 0, 60, .5);
+			ledge = solid(new RectangleShape(200, 8), 0, 60, .5);
 			ledge.oneWay = true;
 			b = body(shape, 0, 0, 900);
 			step(60);
@@ -886,7 +888,7 @@ class Collision2dTests {
 			check(y(b) > 200, 'one turned steeply isn\'t, by its long sides: ${y(b)}');
 			// One that rises lifts a body above it, and passes one in it.
 			start();
-			ledge = solid(Rectangle(100, 8), 0, 100);
+			ledge = solid(new RectangleShape(100, 8), 0, 100);
 			ledge.oneWay = true;
 			b = body(shape, 0, 50);
 			var side = body(shape, 20, 98);
@@ -917,8 +919,8 @@ class Collision2dTests {
 	static function touches():Void {
 		log = [];
 		start();
-		var coin = trigger(Circle(5), 50, 0);
-		var b = body(Rectangle(10, 10), 0, 0);
+		var coin = trigger(new CircleShape(5), 50, 0);
+		var b = body(new RectangleShape(10, 10), 0, 0);
 		listen(coin, "coin");
 		listen(b, "body");
 		step();
@@ -961,7 +963,7 @@ class Collision2dTests {
 		coin.dispose();
 		step();
 		check(logged() == "body-coin", "of one disposed, the other is called");
-		var pad = trigger(Rectangle(50, 50), 50, 0);
+		var pad = trigger(new RectangleShape(50, 50), 50, 0);
 		listen(pad, "pad");
 		step();
 		logged();
@@ -973,8 +975,8 @@ class Collision2dTests {
 
 		// A solid touches a body that rests against it.
 		start();
-		var floor = solid(Rectangle(100, 20), 0, 60);
-		b = body(Rectangle(10, 10), 0, 0, 900);
+		var floor = solid(new RectangleShape(100, 20), 0, 60);
+		b = body(new RectangleShape(10, 10), 0, 0, 900);
 		listen(floor, "floor");
 		listen(b, "body");
 		step(60);
@@ -988,8 +990,8 @@ class Collision2dTests {
 		logged();
 		// A bullet that meets a wall and is disposed in the same step.
 		start();
-		var wall = solid(Rectangle(10, 100), 50, 0);
-		var bullet = body(Circle(1), 0, 0);
+		var wall = solid(new RectangleShape(10, 100), 50, 0);
+		var bullet = body(new CircleShape(1), 0, 0);
 		bullet.velocity.x = 6000;
 		listen(wall, "wall");
 		listen(bullet, "bullet");
@@ -1004,8 +1006,8 @@ class Collision2dTests {
 
 		// A solid met on the way and left in the same step is touched too.
 		start();
-		wall = solid(Rectangle(20, 4), 50, 0, .5);
-		b = body(Circle(1), 0, 0);
+		wall = solid(new RectangleShape(20, 4), 50, 0, .5);
+		b = body(new CircleShape(1), 0, 0);
 		listen(b, "body");
 		wall.name = "wall";
 		b.velocity.x = 12000;
@@ -1014,7 +1016,8 @@ class Collision2dTests {
 
 		// Two bodies touch, and don't stop each other.
 		start();
-		var first = body(Circle(5), 0, 0), second = body(Circle(5), 50, 0);
+		var first = body(new CircleShape(5), 0, 0),
+			second = body(new CircleShape(5), 50, 0);
 		listen(first, "first");
 		listen(second, "second");
 		first.velocity.x = 300;
@@ -1028,32 +1031,33 @@ class Collision2dTests {
 		check(logged() == "first+second second+first", "a fast body touches one it passed");
 		// Two that aren't bodies don't.
 		start();
-		var one = trigger(Circle(5), 0, 0), two = solid(Circle(5), 3, 0);
+		var one = trigger(new CircleShape(5), 0, 0),
+			two = solid(new CircleShape(5), 3, 0);
 		listen(one, "one");
 		listen(two, "two");
 		step(3);
 		check(logged() == "", "two colliders that aren't bodies don't touch");
 		// A collider under a body doesn't meet it, and meets others.
-		b = body(Rectangle(10, 10), 100, 0);
+		b = body(new RectangleShape(10, 10), 100, 0);
 		listen(b, "body");
-		var shield = b.add(new Collider2d(Rectangle(30, 30)));
+		var shield = b.add(new Collider2d(new RectangleShape(30, 30)));
 		listen(shield, "shield");
 		b.velocity.x = 60;
 		step(30);
 		checkNear(x(b), 130, "a body isn't stopped by a collider under it");
 		check(logged() == "", "and doesn't touch it");
-		var enemy = body(Circle(5), 160, 0);
+		var enemy = body(new CircleShape(5), 160, 0);
 		listen(enemy, "enemy");
 		step(20);
 		check(StringTools.startsWith(logged(), "enemy+shield shield+enemy"), "a collider under a body meets another body");
 
 		// A trigger under a body is where the body moved to.
 		start();
-		b = body(Rectangle(10, 10), 0, 0);
-		var reach = b.add(new Collider2d(Circle(4)));
+		b = body(new RectangleShape(10, 10), 0, 0);
+		var reach = b.add(new Collider2d(new CircleShape(4)));
 		reach.transform.position.y = 50;
-		reach.solid = false;
-		enemy = body(Circle(4), 100, 50);
+		reach.isTrigger = true;
+		enemy = body(new CircleShape(4), 100, 50);
 		var hits = 0;
 		reach.onEnter = other -> if (other == enemy) hits++;
 		b.velocity.x = 6000;
@@ -1062,8 +1066,8 @@ class Collision2dTests {
 
 		// Downward as fast, and back.
 		start();
-		coin = trigger(Circle(5), 0, 50);
-		b = body(Rectangle(10, 10), 0, 0);
+		coin = trigger(new CircleShape(5), 0, 50);
+		b = body(new RectangleShape(10, 10), 0, 0);
 		listen(coin, "coin");
 		for (way in [6000., -6000]) {
 			b.velocity.y = way;
@@ -1083,9 +1087,9 @@ class Collision2dTests {
 
 		// Callbacks that change the world.
 		start();
-		b = body(Rectangle(10, 10), 0, 0);
+		b = body(new RectangleShape(10, 10), 0, 0);
 		b.name = "body";
-		var coins = [for (i in 0...4) trigger(Circle(5), i, 0)];
+		var coins = [for (i in 0...4) trigger(new CircleShape(5), i, 0)];
 		var count = 0;
 		for (c in coins)
 			c.onEnter = _ -> {
@@ -1093,7 +1097,7 @@ class Collision2dTests {
 				for (other in coins)
 					if (other != c)
 						other.dispose();
-				solid(Rectangle(5, 5), 300, 300);
+				solid(new RectangleShape(5, 5), 300, 300);
 				b.transform.position.x = 100;
 			};
 		step();
@@ -1101,10 +1105,10 @@ class Collision2dTests {
 		step(3);
 		check(count == 1 && x(b) == 100, "and the world continues");
 		start();
-		first = body(Circle(5), 0, 0);
-		second = body(Circle(5), 4, 0);
+		first = body(new CircleShape(5), 0, 0);
+		second = body(new CircleShape(5), 4, 0);
 		second.mask = first.mask = 2;
-		coin = trigger(Circle(5), 2, 0);
+		coin = trigger(new CircleShape(5), 2, 0);
 		coin.group = 2;
 		var collected = 0;
 		first.onEnter = second.onEnter = other -> {
@@ -1114,8 +1118,8 @@ class Collision2dTests {
 		step(3);
 		check(collected == 1, 'a collider a callback disables isn\'t touched by another body in the same step: $collected');
 		start();
-		b = body(Rectangle(10, 10), 0, 0);
-		var plate = trigger(Circle(5), 0, 0);
+		b = body(new RectangleShape(10, 10), 0, 0);
+		var plate = trigger(new CircleShape(5), 0, 0);
 		plate.onEnter = _ -> Layer2dTests.app.changeScene(new Scene2d());
 		Layer2dTests.frame(STEP);
 		Layer2dTests.frame(STEP);
@@ -1129,8 +1133,8 @@ class Collision2dTests {
 		for (solidMeets in [true, false])
 			for (bodyMeets in [true, false]) {
 				start();
-				var wall = solid(Rectangle(10, 100), 50, 0);
-				var b = body(Rectangle(10, 10), 0, 0);
+				var wall = solid(new RectangleShape(10, 100), 50, 0);
+				var b = body(new RectangleShape(10, 10), 0, 0);
 				wall.group = 4;
 				b.group = 2;
 				wall.mask = solidMeets ? 2 : ~2;
@@ -1144,7 +1148,7 @@ class Collision2dTests {
 			}
 		start();
 		tileWorld(["....", "####"]);
-		var b = body(Rectangle(4, 4), 20, 0, 900);
+		var b = body(new RectangleShape(4, 4), 20, 0, 900);
 		b.mask = ~1;
 		step(60);
 		check(y(b) > 100, "a body whose mask doesn't include group 1 passes through tiles");
@@ -1158,9 +1162,9 @@ class Collision2dTests {
 			var parent = scene.world.root.add(new Node2d());
 			parent.transform.position.set(0, 0);
 			parent.transform.scale.set(scale, 1);
-			var wall = parent.add(new Collider2d(Rectangle(20, 100)));
+			var wall = parent.add(new Collider2d(new RectangleShape(20, 100)));
 			wall.transform.position.x = 50 * scale / 2;
-			var b = body(Rectangle(10, 10), 0, 0);
+			var b = body(new RectangleShape(10, 10), 0, 0);
 			b.velocity.x = 600;
 			step(60);
 			checkNear(x(b), 75, "a scaled rectangle stops a body at its scaled side", .02);
@@ -1168,31 +1172,31 @@ class Collision2dTests {
 			b.dispose();
 		}
 		// A circle by the larger scale.
-		var ball = solid(Circle(10), 100, 0);
+		var ball = solid(new CircleShape(10), 100, 0);
 		ball.transform.scale.set(1, -3);
-		var b = body(Rectangle(10, 10), 0, 0);
+		var b = body(new RectangleShape(10, 10), 0, 0);
 		b.velocity.x = 600;
 		step(60);
 		checkNear(x(b), 65, "a circle is scaled by the larger scale", .02);
 		// A body's own scale, and its turn that doesn't apply.
 		start();
-		solid(Rectangle(400, 20), 0, 110);
-		b = body(Rectangle(10, 20), 0, 0, 900);
+		solid(new RectangleShape(400, 20), 0, 110);
+		b = body(new RectangleShape(10, 20), 0, 0, 900);
 		b.transform.scale.set(2, -2);
 		b.transform.rotation = 1;
 		step(60);
 		checkNear(y(b), 80, "a body's shape is scaled and stays upright", .02);
-		b.shape = Rectangle(10, 10);
+		b.shape = new RectangleShape(10, 10);
 		step(60);
 		checkNear(y(b), 90, "a shape assigned is tested from the next step", .02);
 		// A body under a turned, moved parent.
 		start();
-		solid(Rectangle(400, 20), 0, 110);
+		solid(new RectangleShape(400, 20), 0, 110);
 		var parent = scene.world.root.add(new Node2d());
 		parent.transform.position.set(5, -7);
 		parent.transform.rotation = 1;
 		parent.transform.scale.set(2, 2);
-		b = parent.add(new Body2d(Circle(3)));
+		b = parent.add(new Body2d(new CircleShape(3)));
 		b.gravity = 900;
 		step(60);
 		var place = b.computeWorldPosition();
@@ -1200,10 +1204,10 @@ class Collision2dTests {
 		checkNear(place.y, 94, "to the floor", .02);
 		// And under one scaled across alone.
 		start();
-		solid(Rectangle(400, 20), 0, 110);
+		solid(new RectangleShape(400, 20), 0, 110);
 		parent = scene.world.root.add(new Node2d());
 		parent.transform.scale.set(2, 1);
-		b = parent.add(new Body2d(Rectangle(5, 10)));
+		b = parent.add(new Body2d(new RectangleShape(5, 10)));
 		b.velocity.x = 60;
 		b.gravity = 900;
 		step(60);
@@ -1212,29 +1216,29 @@ class Collision2dTests {
 		checkNear(place.y, 95, "down too", .01);
 		// A turned one, landed on its corner.
 		start();
-		solid(Rectangle(20, 20), 0, 60, Math.PI / 4);
-		b = body(Circle(5), 0, 0, 900);
+		solid(new RectangleShape(20, 20), 0, 60, Math.PI / 4);
+		b = body(new CircleShape(5), 0, 0, 900);
 		step(60);
 		checkNear(y(b), 60 - 10 * Math.sqrt(2) - 5, "a circle rests on a turned box's corner", .05);
 		// Sheared: by a turn under an uneven scale.
 		start();
 		parent = scene.world.root.add(new Node2d());
 		parent.transform.scale.set(3, 1);
-		var skewed = parent.add(new Collider2d(Rectangle(20, 20)));
+		var skewed = parent.add(new Collider2d(new RectangleShape(20, 20)));
 		skewed.transform.position.y = 60;
 		skewed.transform.rotation = Math.PI / 4;
-		b = body(Rectangle(2, 2), 0, 0, 900);
+		b = body(new RectangleShape(2, 2), 0, 0, 900);
 		step(60);
 		checkNear(y(b), 60 - 10 * Math.sqrt(2) - 1, "a body rests on a sheared box's corner", .05);
 		// A very wide shape shrunk, and one grown wide.
 		start();
-		var wide = solid(Rectangle(20, 20), 0, 100),
-			other = solid(Rectangle(10, 10), 3000, 100);
+		var wide = solid(new RectangleShape(20, 20), 0, 100),
+			other = solid(new RectangleShape(10, 10), 3000, 100);
 		check(scene.world.findColliders(3000, 100, 1).length == 1, "a small one is found where it is");
-		wide.shape = Rectangle(10000, 20);
+		wide.shape = new RectangleShape(10000, 20);
 		step();
 		check(scene.world.findColliders(3000, 100, 1).length == 2, "a shape grown very wide is found far from its middle");
-		wide.shape = Rectangle(20, 20);
+		wide.shape = new RectangleShape(20, 20);
 		step();
 		check(scene.world.findColliders(3000, 100, 1).length == 1
 			&& scene.world.findColliders(0, 100, 1)[0] == wide, "and small again, at it");
@@ -1247,18 +1251,18 @@ class Collision2dTests {
 		// Not tested: without a size, or a place.
 		start();
 		for (shape in [
-			Circle(0),
-			Circle(-1),
-			Circle(Math.NaN),
-			Rectangle(0, 10),
-			Rectangle(10, -1),
-			Rectangle(Math.NaN, 1),
-			Rectangle(Math.POSITIVE_INFINITY, 1)
+			new CircleShape(0),
+			new CircleShape(-1),
+			new CircleShape(Math.NaN),
+			new RectangleShape(0, 10),
+			new RectangleShape(10, -1),
+			new RectangleShape(Math.NaN, 1),
+			new RectangleShape(Math.POSITIVE_INFINITY, 1)
 		])
 			solid(shape, 50, 0);
-		solid(Rectangle(10, 10), 50, 0).transform.scale.set(0, 1);
-		solid(Rectangle(10, 10), Math.NaN, 0);
-		b = body(Rectangle(10, 10), 0, 0);
+		solid(new RectangleShape(10, 10), 50, 0).transform.scale.set(0, 1);
+		solid(new RectangleShape(10, 10), Math.NaN, 0);
+		b = body(new RectangleShape(10, 10), 0, 0);
 		b.velocity.x = 600;
 		step(10);
 		check(x(b) == 100, "shapes without a size aren't tested");
@@ -1272,7 +1276,7 @@ class Collision2dTests {
 		b.velocity.x = 60;
 		step();
 		checkNear(x(b), 1, "a body whose place wasn't a number continues once it is");
-		var point = body(Circle(0), 0, 0);
+		var point = body(new CircleShape(0), 0, 0);
 		point.velocity.x = 600;
 		step(2);
 		check(x(point) == 20, "a body without a size moves freely");
@@ -1320,7 +1324,7 @@ class Collision2dTests {
 
 	// A body dropped on tiles at an x: where it rests.
 	static function drop(x:Float, size = 2.):Float {
-		var b = body(Rectangle(size, size), x, -20, 900);
+		var b = body(new RectangleShape(size, size), x, -20, 900);
 		step(120);
 		var rest = y(b) + size / 2;
 		var grounded = b.grounded;
@@ -1345,7 +1349,7 @@ class Collision2dTests {
 		layer.solid = true;
 		checkNear(drop(5), 20, "solid again", .01);
 		// A run along it, and against the step in it.
-		var b = body(Rectangle(8, 8), 48, 0, 900);
+		var b = body(new RectangleShape(8, 8), 48, 0, 900);
 		step(60);
 		for (_ in 0...60) {
 			b.velocity.x = -100;
@@ -1362,7 +1366,7 @@ class Collision2dTests {
 			long += "#";
 		tileWorld([StringTools.replace(long, "#", "."), long]);
 		for (speed in [20., 200, 900]) {
-			b = body(Rectangle(8, 8), 100.5, 0, 900);
+			b = body(new RectangleShape(8, 8), 100.5, 0, 900);
 			step(30);
 			for (k in 0...100) {
 				b.velocity.x = k < 50 ? speed : -speed;
@@ -1372,7 +1376,7 @@ class Collision2dTests {
 		}
 		// An exact corridor of tiles.
 		tileWorld(["#####", ".....", "#####"]);
-		b = body(Rectangle(10, 10), -20, 15);
+		b = body(new RectangleShape(10, 10), -20, 15);
 		b.velocity.x = 300;
 		step(20);
 		checkNear(x(b), 80, "a body as large as a tile passes along a corridor of tiles", .01);
@@ -1431,7 +1435,7 @@ class Collision2dTests {
 			hit = scene.world.castRay(-100, 30 + offset[1], 53 + offset[0], 30 + offset[1]);
 			check(hit != null && near(hit.x, 50 + offset[0]), 'from its side, offset by $offset');
 			check(scene.world.castRay(50 + offset[0] + 7, -100, 50 + offset[0] + 7, 300) == null, 'and not beside it, $offset');
-			var b = body(Rectangle(2, 2), 50 + offset[0] + 2, 10 + offset[1], 900);
+			var b = body(new RectangleShape(2, 2), 50 + offset[0] + 2, 10 + offset[1], 900);
 			step(30);
 			checkNear(y(b), 23 + offset[1], 'a body rests on it, $offset', .01);
 		}
@@ -1458,7 +1462,7 @@ class Collision2dTests {
 		check(drop(63) == Math.POSITIVE_INFINITY, "and only there");
 		layer = tileWorld(["#####", "#####"]);
 		layer.map.transform.rotation = .3;
-		b = body(Rectangle(4, 4), 20, -20, 900);
+		b = body(new RectangleShape(4, 4), 20, -20, 900);
 		step(60);
 		check(b.grounded, "a turned map's tiles are a slope");
 		for (_ in 0...30) {
@@ -1473,7 +1477,7 @@ class Collision2dTests {
 		layer = tileMap('{"type": "map", "orientation": "orthogonal", "infinite": true, "width": 4, "height": 4, "tilewidth": 10, "tileheight": 10,
 			"tilesets": $TILE_SHAPES, "layers": [{"type": "tilelayer", "name": "ground", "width": 2, "height": 1, "startx": -32, "starty": -16,
 			"chunks": [{"x": -32, "y": -16, "width": 2, "height": 1, "data": [1, 1]}]}]}');
-		b = body(Rectangle(4, 4), -315, -200, 900);
+		b = body(new RectangleShape(4, 4), -315, -200, 900);
 		step(60);
 		checkNear(y(b), -162, "an infinite map's tiles are solid where they are", .01);
 		// An isometric map's aren't.
@@ -1504,7 +1508,7 @@ class Collision2dTests {
 				mover = scene.world.root.add(new Node2d());
 				mover.add(layer.map);
 			}
-			var b = body(Rectangle(4, 4), 25, -20, 900);
+			var b = body(new RectangleShape(4, 4), 25, -20, 900);
 			step(60);
 			check(b.grounded && b.floor == null && b.floorTiles == layer, 'a body landed on tiles, moved by the $kind');
 			for (by in [
@@ -1545,7 +1549,7 @@ class Collision2dTests {
 		}
 		// Stopped, it doesn't move the body.
 		var layer = tileWorld(["##########"]);
-		var b = body(Rectangle(4, 4), 25, -20, 900);
+		var b = body(new RectangleShape(4, 4), 25, -20, 900);
 		step(60);
 		for (_ in 0...5) {
 			layer.transform.position.x += 3;
@@ -1557,7 +1561,7 @@ class Collision2dTests {
 		check(x(b) == restX && y(b) == restY && b.grounded, "a tile layer that stopped doesn't move a body on it");
 		// Turning, it pushes a body beside it that it turns into.
 		layer = tileWorld(["##########"]);
-		b = body(Rectangle(4, 4), 90, 14);
+		b = body(new RectangleShape(4, 4), 90, 14);
 		for (_ in 0...10) {
 			layer.transform.rotation += .02;
 			step();
@@ -1568,15 +1572,15 @@ class Collision2dTests {
 		// Moved far in one step, it pushes a body on its way, and not one beyond it: its tiles of a tileset without collision shapes, which
 		// don't reach out of their cells.
 		layer = tileMap(TileMap2dTests.map(1, 3, PLAIN_TILES, '[${TileMap2dTests.tiles("ground", 1, 3, [1, 1, 1])}]'));
-		b = body(Rectangle(10, 10), 200, 15);
-		var beyond = body(Rectangle(10, 10), 600, 15);
+		b = body(new RectangleShape(10, 10), 200, 15);
+		var beyond = body(new RectangleShape(10, 10), 600, 15);
 		step();
 		layer.transform.position.x = 400;
 		step();
 		checkNear(x(b), 415, "a tile layer moved far pushes a body on its way", .02);
 		check(x(beyond) == 600, "and not one beyond it");
 		layer = tileMap(TileMap2dTests.map(3, 1, PLAIN_TILES, '[${TileMap2dTests.tiles("ground", 3, 1, [1, 1, 1])}]'));
-		b = body(Rectangle(10, 10), 15, -200);
+		b = body(new RectangleShape(10, 10), 15, -200);
 		step();
 		layer.transform.position.y = -400;
 		step();
@@ -1585,7 +1589,7 @@ class Collision2dTests {
 		// Loaded again elsewhere than the layer was, or moved to another layer, it doesn't push the bodies between.
 		layer = tileWorld(["##########"]);
 		layer.transform.position.x = -200;
-		b = body(Rectangle(10, 10), -50, 5);
+		b = body(new RectangleShape(10, 10), -50, 5);
 		step();
 		layer.map.build();
 		step();
@@ -1593,7 +1597,7 @@ class Collision2dTests {
 		layer = tileWorld(["##########"]);
 		layer.map.transform.position.x = -200;
 		var other = scene.addLayer(new helix.gyre.Layer2d());
-		b = other.root.add(new Body2d(Rectangle(10, 10)));
+		b = other.root.add(new Body2d(new RectangleShape(10, 10)));
 		b.transform.position.set(-50, 5);
 		step();
 		other.root.add(layer.map);
@@ -1603,9 +1607,9 @@ class Collision2dTests {
 		scene.removeLayer(other);
 		// At most to a wall.
 		layer = tileWorld(["##########"]);
-		b = body(Rectangle(4, 4), 25, -20, 900);
+		b = body(new RectangleShape(4, 4), 25, -20, 900);
 		step(60);
-		solid(Rectangle(10, 200), 60, 0);
+		solid(new RectangleShape(10, 200), 60, 0);
 		for (_ in 0...12) {
 			layer.transform.position.x += 3;
 			step();
@@ -1615,7 +1619,7 @@ class Collision2dTests {
 		// Pushed across by a wall of tiles, at any speed, and not pulled back.
 		for (speed in [1., 5, 30, 300]) {
 			layer = tileWorld(["#", "#", "#"]);
-			b = body(Rectangle(10, 10), 15, 15);
+			b = body(new RectangleShape(10, 10), 15, 15);
 			step();
 			for (k in 1...5) {
 				layer.transform.position.x += speed;
@@ -1629,7 +1633,7 @@ class Collision2dTests {
 		}
 		// Placed elsewhere while it isn't solid, it doesn't push.
 		layer = tileWorld(["#", "#", "#"]);
-		b = body(Rectangle(10, 10), 15, 15);
+		b = body(new RectangleShape(10, 10), 15, 15);
 		step();
 		layer.solid = false;
 		step();
@@ -1645,7 +1649,7 @@ class Collision2dTests {
 		for (kind in ["layer", "map"]) {
 			layer = tileWorld(["#####"]);
 			var mover:Node2d = kind == "layer" ? layer : layer.map;
-			b = body(Rectangle(10, 10), 25, -60);
+			b = body(new RectangleShape(10, 10), 25, -60);
 			for (_ in 0...10) {
 				mover.transform.position.y -= 20;
 				step();
@@ -1655,7 +1659,7 @@ class Collision2dTests {
 		}
 		// A tile emptied under a body ends its ride.
 		layer = tileWorld(["##########"]);
-		b = body(Rectangle(4, 4), 25, -20, 900);
+		b = body(new RectangleShape(4, 4), 25, -20, 900);
 		step(60);
 		layer.transform.position.x += 2;
 		step();
@@ -1668,7 +1672,7 @@ class Collision2dTests {
 		check(y(b) > 10 && !b.grounded, 'and the body falls through: ${y(b)}');
 		// Loaded again, a map's layer is another node at the map's place: the bodies on the old one aren't moved by it.
 		layer = tileWorld(["##########"]);
-		b = body(Rectangle(4, 4), 25, -20, 900);
+		b = body(new RectangleShape(4, 4), 25, -20, 900);
 		step(60);
 		for (_ in 0...10) {
 			layer.transform.position.x += 3;
@@ -1690,7 +1694,7 @@ class Collision2dTests {
 		// While a map loads again, its tiles aren't solid; once loaded, they are.
 		layer = tileWorld(["##########"]);
 		RendererTests.files.files.set("level2.tmj", RendererTests.files.files.get("level.tmj"));
-		b = body(Rectangle(4, 4), 25, -20, 900);
+		b = body(new RectangleShape(4, 4), 25, -20, 900);
 		step(60);
 		map = layer.map;
 		map.transform.position.x = 10;
@@ -1710,7 +1714,7 @@ class Collision2dTests {
 		check(b.grounded && near(y(b), -2, .01) && x(b) == restX, 'and stops the body: ${x(b)}, ${y(b)}');
 		// Out of a whole tile through its face beside a tile of rectangles, and out of those.
 		layer = tileWorld(["#L.."]);
-		b = body(Rectangle(2, 2), 8.5, 5);
+		b = body(new RectangleShape(2, 2), 8.5, 5);
 		step();
 		check(x(b) > 13.9 || y(b) < -.9, 'a body is moved out of a whole tile beside a tile of rectangles, and out of them: ${x(b)}, ${y(b)}');
 	}
@@ -1719,9 +1723,9 @@ class Collision2dTests {
 		start();
 		var world = scene.world;
 		check(world.findColliders(0, 0, 100).length == 0 && world.castRay(0, 0, 100, 0) == null, "an empty layer");
-		var wall = solid(Rectangle(10, 100), 50, 0);
-		var coin = trigger(Circle(5), 20, 0);
-		var b = body(Circle(4), 80, 0);
+		var wall = solid(new RectangleShape(10, 100), 50, 0);
+		var coin = trigger(new CircleShape(5), 20, 0);
+		var b = body(new CircleShape(4), 80, 0);
 		b.group = 2;
 		// Before any step, and a collider placed since the last query is found once another is created.
 		var found = world.findColliders(50, 0, 200);
@@ -1747,7 +1751,7 @@ class Collision2dTests {
 		check(world.castRay(80, 0, 0, 0, 2, out) == null
 			&& out.collider == b, "not from inside it, and the out is unchanged without a hit");
 		check(world.castRay(100, 0, 0, 0, 1).collider == wall, "by its groups");
-		b.solid = false;
+		b.isTrigger = true;
 		check(world.castRay(100, 0, 0, 0).collider == wall, "a body that isn't solid is passed through");
 		wall.enabled = false;
 		check(world.castRay(0, 0, 100, 0) == null && world.findColliders(50, 0, 1).length == 0, "what is disabled isn't met or found");
@@ -1756,7 +1760,7 @@ class Collision2dTests {
 		wall.dispose();
 		check(world.castRay(0, 0, 100, 0) == null && world.findColliders(50, 0, 1).length == 0, "or what was disposed since");
 		// A turned one, and a one-way one.
-		var slope = solid(Rectangle(100, 10), 0, 50, Math.PI / 4);
+		var slope = solid(new RectangleShape(100, 10), 0, 50, Math.PI / 4);
 		hit = world.castRay(0, 0, 0, 100);
 		checkNear(hit.y, 50 - 5 * Math.sqrt(2), "a ray meets a turned rectangle");
 		checkNear(hit.normalX, Math.sqrt(.5), "its normal turned");
@@ -1775,7 +1779,7 @@ class Collision2dTests {
 		check(hit.y == 65, "a collider moved is met at its new place");
 		scene.onUpdate = null;
 		slope.transform.position.y = 20;
-		new Collider2d(Circle(1));
+		new Collider2d(new CircleShape(1));
 		check(world.castRay(0, 0, 0, 100).y == 15, "and after another is created");
 		// Tiles.
 		var layer = tileWorld(["....", "..##"]);
@@ -1788,20 +1792,20 @@ class Collision2dTests {
 		check(hit != null && hit.column == 2 && hit.row == 1, "a very long ray meets a tile");
 		hit = world.castRay(25, 15, 100, 15);
 		check(hit.column == 3 && hit.distance == 5, "a ray that starts inside a tile meets the next");
-		solid(Rectangle(2, 10), 15, 15);
+		solid(new RectangleShape(2, 10), 15, 15);
 		check(world.castRay(5, 15, 100, 15).collider != null, "what is first is met, a tile or a collider");
 		hit = world.castRay(100, 15, 5, 15, hit);
 		check(hit.collider == null && hit.column == 3, "a hit written again doesn't retain the collider");
 		// A layer that isn't in a scene.
 		var apart = new Layer2d();
-		var c = apart.root.add(new Collider2d(Circle(5)));
+		var c = apart.root.add(new Collider2d(new CircleShape(5)));
 		check(apart.findColliders(0, 0, 1)[0] == c, "a layer outside a scene is searched too");
 		c.dispose();
 	}
 
 	static function frames():Void {
 		start();
-		var b = body(Rectangle(10, 10), 0, 0);
+		var b = body(new RectangleShape(10, 10), 0, 0);
 		var order = "";
 		scene.onStep = _ -> {
 			order += 'step${Math.round(x(b))} ';
@@ -1825,8 +1829,8 @@ class Collision2dTests {
 		Layer2dTests.frame(STEP * 2);
 		checkNear(x(b), still + 20, "but for those that run Always");
 		check(b.computeDrawnPosition().x == x(b), "drawn where they are");
-		var plate = trigger(Rectangle(10, 10), x(b) + 100, 0);
-		var pausable = body(Rectangle(10, 10), x(b) + 100, 0);
+		var plate = trigger(new RectangleShape(10, 10), x(b) + 100, 0);
+		var pausable = body(new RectangleShape(10, 10), x(b) + 100, 0);
 		log = [];
 		listen(pausable, "pausable");
 		listen(plate, "plate");
@@ -1851,9 +1855,9 @@ class Collision2dTests {
 		// A layer removed isn't stepped, and one added is.
 		Layer2dTests.frame(STEP);
 		var second = scene.addLayer(new Layer2d());
-		var other = second.root.add(new Body2d(Circle(5)));
+		var other = second.root.add(new Body2d(new CircleShape(5)));
 		other.velocity.x = 60;
-		var wall = scene.world.root.add(new Collider2d(Rectangle(2, 100)));
+		var wall = scene.world.root.add(new Collider2d(new RectangleShape(2, 100)));
 		wall.transform.position.x = 20;
 		for (_ in 0...60)
 			Layer2dTests.frame(STEP);
@@ -1884,7 +1888,8 @@ class Collision2dTests {
 	static function crowd():Void {
 		// Two bodies in one place spread.
 		start();
-		var a = body(Circle(5), 0, 0), b = body(Circle(5), 0, 0);
+		var a = body(new CircleShape(5), 0, 0),
+			b = body(new CircleShape(5), 0, 0);
 		a.pushable = b.pushable = true;
 		step(30);
 		var apart = Math.sqrt(Math.pow(x(a) - x(b), 2) + Math.pow(y(a) - y(b), 2));
@@ -1892,18 +1897,18 @@ class Collision2dTests {
 		checkNear(x(a) + x(b), 0, "each by half");
 		// One that isn't pushable pushes the other.
 		start();
-		a = body(Rectangle(10, 10), 0, 0);
-		b = body(Rectangle(10, 10), 4, 1);
+		a = body(new RectangleShape(10, 10), 0, 0);
+		b = body(new RectangleShape(10, 10), 4, 1);
 		b.pushable = true;
 		step(3);
 		check(x(a) == 0 && y(a) == 0, "a body that isn't pushable isn't moved");
 		checkNear(x(b), 10, "and pushes one that is out of it", .05);
 		// Not through a wall, not by one it doesn't meet.
 		start();
-		a = body(Rectangle(10, 10), 0, 0);
-		b = body(Rectangle(10, 10), 4, 0);
+		a = body(new RectangleShape(10, 10), 0, 0);
+		b = body(new RectangleShape(10, 10), 4, 0);
 		b.pushable = true;
-		solid(Rectangle(10, 100), 15, 0);
+		solid(new RectangleShape(10, 100), 15, 0);
 		step(10);
 		check(x(b) < 5.01, "a push stops at a wall");
 		var pushedTo = x(b);
@@ -1912,9 +1917,9 @@ class Collision2dTests {
 		check(x(b) == pushedTo, "and a body of a group it doesn't meet doesn't push");
 		// With gravity, across alone, and on the ground.
 		start();
-		solid(Rectangle(1000, 20), 0, 110);
-		solid(Rectangle(1000, 20), 300, 110, -.4);
-		var group = [for (i in 0...20) body(Circle(5), i * 2 + 60, 80, 900)];
+		solid(new RectangleShape(1000, 20), 0, 110);
+		solid(new RectangleShape(1000, 20), 300, 110, -.4);
+		var group = [for (i in 0...20) body(new CircleShape(5), i * 2 + 60, 80, 900)];
 		for (g in group)
 			g.pushable = true;
 		step(60);
@@ -1928,7 +1933,7 @@ class Collision2dTests {
 			start();
 			var bodies = [
 				for (i in 0...CROWD)
-					body(Circle(5), begun == "a square" ? i % 14 * 3 : 0, begun == "a square" ? Std.int(i / 14) * 3 : 0)
+					body(new CircleShape(5), begun == "a square" ? i % 14 * 3 : 0, begun == "a square" ? Std.int(i / 14) * 3 : 0)
 			];
 			for (b in bodies)
 				b.pushable = true;
@@ -2012,7 +2017,7 @@ private class Player extends Body2d {
 
 	/** Creates the player, moving right. */
 	public function new() {
-		super(Rectangle(10, 10));
+		super(new RectangleShape(10, 10));
 		sprite = add(new Sprite2d());
 		velocity.x = 60;
 	}

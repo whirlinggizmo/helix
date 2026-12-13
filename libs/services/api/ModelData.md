@@ -14,6 +14,8 @@ final meshes:Array<Mesh3d>
 final meshMaterialIndices:Array<Int>
 final meshSkinIndices:Array<Int>
 final meshTransforms:Array<Matrix4>
+final meshNodeNames:Array<String>
+final meshNames:Array<String>
 final skeleton:Null<Skeleton3d>
 final skins:Array<Skin3d>
 final animations:Array<Animation3d>
@@ -28,6 +30,8 @@ function dispose():Void
 - `meshMaterialIndices`: Gets the index of each mesh's material in `materials`, beside it in `meshes`; -1 for a mesh without one (an OBJ file's faces before any `usemtl`).
 - `meshSkinIndices`: Gets the index of each mesh's skin in `skins`, beside it in `meshes`; -1 for a mesh without one.
 - `meshTransforms`: Gets each mesh's node's transform in the model, beside it in `meshes`. A mesh without a skin has it in its vertices already; a skinned one hasn't, and doesn't require it: its skin's matrices place it in the model. It is retained for an engine that places skinned meshes by their nodes anyway, as raylib does. An OBJ file's are identities.
+- `meshNodeNames`: Gets the name of each mesh's node, beside it in `meshes`: empty for a node without one. An OBJ file's are its objects' names (`ObjPart.objectName`).
+- `meshNames`: Gets the name of the file's mesh each mesh is a primitive of, beside it in `meshes`: empty for a mesh without one. An OBJ file's are its groups' names (`ObjPart.groupName`).
 - `skeleton`: Gets the skeleton its skinned meshes follow: every node any of the file's skins names as a joint, and the nodes above them, each a bone (its node's name, its parent, its node's own transform at rest), parents first; null for a model without skins.
 - `skins`: Gets the skins, as the file has them, their bones the skeleton's.
 - `animations`: Gets the animations of the skeleton's bones, each the file's animation's channels that move them (translation, rotation, scale); a channel moving another node, or morph weights, is omitted. Empty without a skeleton.

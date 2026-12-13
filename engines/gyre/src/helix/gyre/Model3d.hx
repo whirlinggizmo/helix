@@ -21,6 +21,14 @@ import helix.services.models.ModelData;
 	model of the same skeleton, is posed by one of them: the others are bound to it (`bindSkeleton`) and added under it. A
 	weapon file of that skeleton, its mesh placed under the hand's bone, is bound in the same way.
 
+	A glTF file's node and mesh names, and an OBJ file's object and group names, mark parts by their endings, as Godot's import reads them:
+
+	- `-noimp`: the part isn't created.
+	- `-col`: the part is drawn, and `createMeshColliders` creates colliders for the marked parts alone.
+	- `-colonly`: as `-col`, and the part isn't drawn (`MeshPart3d.visible` is false).
+	- `-hidden`, Gyre's own: the part isn't drawn, and is there to be found by its name (`MeshPart3d.name`): a trigger's volume, a
+	  spawn area, a camera's path.
+
 	A skinned model is drawn in its file's bind pose until one of its skeleton's members is first read, which includes the skinning in
 	the application. A mesh its file places under a bone is drawn at that bone from the frame its file has been read for the bone,
 	a frame or two after the skeleton is first read.
@@ -149,7 +157,7 @@ class Model3d extends Node3d {
 		pushes the bodies in its way. Set `posedInSteps` so the pose they follow is the fixed step's.
 
 		Each is a `Collider3d` as any other, of group 1 and solid: it stops and pushes bodies, and moves those standing on it. For hit
-		boxes that bodies pass through, set `solid` to false on each, and its group (`Collider3d.group`) to distinguish them. A body that
+		boxes that bodies pass through, set `isTrigger` to true on each, and its group (`Collider3d.group`) to distinguish them. A body that
 		the model is under doesn't meet them, so a character's own colliders don't stop it. Its triangles aren't met, only the boxes.
 
 		@param minSize  Optional. The least size of each box's sides, in the model's units: 0 by default. A side whose vertices lie in
@@ -158,6 +166,18 @@ class Model3d extends Node3d {
 			data isn't ready or doesn't have a skin. */
 	public function createBoneColliders(minSize:Float = 0):Array<Collider3d> {
 		return refused("createBoneColliders") ? [] : BoneColliders.create(useSkeleton(), minSize);
+	}
+
+	/** Creates a collider of the triangles of each part (`MeshShape3d`), placed where the part is drawn at rest, as a child of the
+		model, so it moves with it: a level, a building. Each is a `Collider3d` as any other, of group 1 and solid, named for its part's
+		node.
+
+		When any part is marked `-col` or `-colonly` (the model's class states the endings), only those parts have colliders. Without a
+		marked part, every part has a collider. Models created with the same data share the shapes, so each mesh's triangles are read once.
+
+		@return  The colliders, in the parts' order; empty when the model's data isn't ready. */
+	public function createMeshColliders():Array<Collider3d> {
+		return refused("createMeshColliders") ? [] : MeshColliders.create(this);
 	}
 
 	/** Gets or sets a value indicating whether the model's animations advance and pose it in each fixed step, before the bodies move
@@ -292,6 +312,7 @@ class Model3d extends Node3d {
 			partsVersion = from.version;
 			for (i in 0...ownParts.length) {
 				var part = ownParts[i], material = from.partMaterials[i];
+				part.name = from.partName(i);
 				if (part.materialHandle == partsMaterials[i])
 					part.materialHandle = material;
 				partsMaterials[i] = material;
@@ -303,7 +324,10 @@ class Model3d extends Node3d {
 		if (from != null) {
 			partsVersion = from.version;
 			for (i in 0...from.meshHandles.length) {
-				ownParts.push(new MeshPart3d(from.meshHandles[i], from.partMaterials[i]));
+				var part = new MeshPart3d(from.meshHandles[i], from.partMaterials[i]);
+				part.name = from.partName(i);
+				part.visible = !from.marked(i, "-hidden") && !from.marked(i, "-colonly");
+				ownParts.push(part);
 				partsMaterials.push(from.partMaterials[i]);
 			}
 		}

@@ -107,6 +107,10 @@ class Resources {
 		// The data's meshes and materials are registered as it first arrives. Data loaded again replaces them at the poll that applies
 		// it (installModelParts).
 		var arrived = (data:ModelData, delivered:Any->Void) -> {
+			if (ResourceTable.isReleased(handle))
+				return;
+			// The parts marked -noimp left out first (Model3d's suffixes).
+			ModelParts.leaveOutUnimported(data);
 			if (!ResourceTable.entryOf(handle).ready)
 				ModelParts.register(this, data);
 			delivered(data);

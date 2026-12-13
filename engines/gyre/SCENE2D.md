@@ -462,8 +462,10 @@ touch. It isn't a rigid-body simulation: bodies don't turn, bounce or stop each 
 /** A shape in the layer, its middle at the node, moved, turned and scaled with it: solid to bodies, or a trigger. It isn't drawn. **/
 class Collider2d extends Node2d {
 	public function new(shape:ColliderShape2d);
+	/** The geometry alone, which other colliders may share. **/
 	public var shape:ColliderShape2d;
-	public var solid:Bool = true;
+	/** Bodies pass through a trigger, and touch it. **/
+	public var isTrigger:Bool = false;
 	/** Stops only a body that lands on it from above, on a surface facing up within 45 degrees, whatever the body's maxSlope. **/
 	public var oneWay:Bool = false;
 	public var enabled:Bool = true;
@@ -475,9 +477,17 @@ class Collider2d extends Node2d {
 	public var onExit:Null<Collider2d->Void>;
 }
 
-enum ColliderShape2d {
-	Circle(radius:Float);
-	Rectangle(width:Float, height:Float);
+abstract class ColliderShape2d {}
+
+class CircleShape extends ColliderShape2d {
+	public function new(radius:Float);
+	public var radius(default, set):Float;
+}
+
+class RectangleShape extends ColliderShape2d {
+	public function new(width:Float, height:Float);
+	public var width(default, set):Float;
+	public var height(default, set):Float;
 }
 
 /** A collider that moves by its velocity after each `fixedUpdate`, sliding along what is solid. Its shape stays upright. **/

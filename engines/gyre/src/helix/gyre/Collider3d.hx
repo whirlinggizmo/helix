@@ -16,11 +16,11 @@ import helix.gyre.collision.WorldShape3d;
 	one step pushes every body on its way. To place it elsewhere at once, set `enabled` to false for a step.
 
 	```haxe
-	var floor = world.root.add(new Collider3d(Box(40, 1, 40)));
+	var floor = world.root.add(new Collider3d(new BoxShape(40, 1, 40)));
 	floor.transform.position.set(0, -0.5, 0);
 
-	var coin = world.root.add(new Collider3d(Sphere(0.5)));
-	coin.solid = false;
+	var coin = world.root.add(new Collider3d(new SphereShape(0.5)));
+	coin.isTrigger = true;
 	coin.onEnter = other -> if (other == player) coin.dispose();
 	```
 
@@ -40,13 +40,19 @@ class Collider3d extends Node3d {
 		Layer.installSteps();
 	}
 
-	/** Gets or sets the shape. */
-	public var shape:ColliderShape3d;
+	/** Gets or sets the shape, which other colliders may share. A body's is a `BodyShape3d`: a `MeshShape3d` set on a body throws. */
+	public var shape(default, set):ColliderShape3d;
 
-	/** Gets or sets a value indicating whether bodies are stopped by the collider. True by default. When it is false the collider is a
-		trigger, which bodies pass through. Bodies don't stop each other: on a `Body3d` it only states whether `Layer3d.castRay` meets
-		it. */
-	public var solid:Bool = true;
+	function set_shape(value:ColliderShape3d):ColliderShape3d {
+		if (isBody && value != null && !Std.isOfType(value, BodyShape3d))
+			throw 'collider: a Body3d accepts a BodyShape3d (a sphere, a box or a capsule), not $value';
+		return shape = value;
+	}
+
+	/** Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped
+		by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body3d` it only
+		states whether `Layer3d.castRay` passes through it. */
+	public var isTrigger:Bool = false;
 
 	/** Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
 
@@ -101,6 +107,7 @@ class Collider3d extends Node3d {
 	final kept:Array<Float> = [];
 	var keptCount = 0;
 	var keptShape:Null<ColliderShape3d> = null;
+	var keptChanges = 0;
 	// The node's world matrix: its axes' columns and its translation.
 	var xx = 1.;
 	var xy = 0.;
@@ -114,6 +121,8 @@ class Collider3d extends Node3d {
 	var tx = 0.;
 	var ty = 0.;
 	var tz = 0.;
+	// The inverse of the axes' columns, by rows, for a mesh's shape (MeshShape3d), or null.
+	var inverse:Null<Array<Float>> = null;
 	// How the collider moved in the step executing, since the last step while it was among the layer's.
 	final move = new SolidMove3d();
 

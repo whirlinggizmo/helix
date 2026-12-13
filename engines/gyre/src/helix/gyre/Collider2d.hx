@@ -16,11 +16,11 @@ import helix.gyre.collision.WorldShape2d;
 	one step pushes every body on its way. To place it elsewhere at once, set `enabled` to false for a step.
 
 	```haxe
-	var floor = world.root.add(new Collider2d(Rectangle(400, 20)));
+	var floor = world.root.add(new Collider2d(new RectangleShape(400, 20)));
 	floor.transform.position.set(200, 290);
 
-	var coin = world.root.add(new Collider2d(Circle(8)));
-	coin.solid = false;
+	var coin = world.root.add(new Collider2d(new CircleShape(8)));
+	coin.isTrigger = true;
 	coin.onEnter = other -> if (other == player) coin.dispose();
 	```
 
@@ -39,13 +39,13 @@ class Collider2d extends Node2d {
 		Colliders2d.synced = false;
 	}
 
-	/** Gets or sets the shape. */
+	/** Gets or sets the shape, which other colliders may share. */
 	public var shape:ColliderShape2d;
 
-	/** Gets or sets a value indicating whether bodies are stopped by the collider. True by default. When it is false the collider is a
-		trigger, which bodies pass through. Bodies don't stop each other: on a `Body2d` it only states whether `Layer2d.castRay` meets
-		it. */
-	public var solid:Bool = true;
+	/** Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped
+		by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body2d` it only
+		states whether `Layer2d.castRay` passes through it. */
+	public var isTrigger:Bool = false;
 
 	/** Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
 
@@ -100,6 +100,7 @@ class Collider2d extends Node2d {
 	final kept:Array<Float> = [];
 	var keptCount = 0;
 	var keptShape:Null<ColliderShape2d> = null;
+	var keptChanges = 0;
 	// The node's world matrix.
 	var a = 1.;
 	var b = 0.;

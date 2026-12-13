@@ -7,6 +7,7 @@ import helix.gyre.Body3d;
 import helix.gyre.Circle2d;
 import helix.gyre.Collider2d;
 import helix.gyre.Collider3d;
+import helix.gyre.MeshShape3d;
 import helix.gyre.ColliderHit2d;
 import helix.gyre.ColliderShape2d;
 import helix.gyre.collision.Colliders2d;
@@ -40,6 +41,11 @@ import helix.math.Vector2;
 import helix.platform.Event;
 import helix.services.assets.FileSystemSource;
 import helix.services.images.ImageData;
+import helix.gyre.RectangleShape;
+import helix.gyre.CircleShape;
+import helix.gyre.SphereShape;
+import helix.gyre.CapsuleShape3d;
+import helix.gyre.BoxShape;
 
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
@@ -1142,17 +1148,17 @@ class AllocationTests {
 		arenaRoot.transform.position.set(1000, 0);
 		var colliders:Array<Collider2d> = [];
 		for (i in 0...40) {
-			var collider = arenaRoot.add(new Collider2d(i % 3 == 0 ? Circle(6) : Rectangle(40, 8)));
+			var collider = arenaRoot.add(new Collider2d(i % 3 == 0 ? new CircleShape(6) : new RectangleShape(40, 8)));
 			collider.transform.position.set(i % 8 * 40, Std.int(i / 8) * 40);
 			collider.transform.rotation = i % 4 * .3;
-			collider.solid = i % 5 != 0;
+			collider.isTrigger = i % 5 == 0;
 			collider.oneWay = i % 7 == 0;
 			colliders.push(collider);
 		}
 		var entered = 0, met = 0, resting = 0;
 		var bodies:Array<Body2d> = [];
 		for (i in 0...30) {
-			var body = arenaRoot.add(new Body2d(i % 2 == 0 ? Circle(4) : Rectangle(8, 6)));
+			var body = arenaRoot.add(new Body2d(i % 2 == 0 ? new CircleShape(4) : new RectangleShape(8, 6)));
 			body.transform.position.set(i % 10 * 30, -10 - i);
 			body.gravity = i < 15 ? 600 : 0;
 			body.pushable = i >= 15 || i % 5 == 0;
@@ -1164,7 +1170,7 @@ class AllocationTests {
 		}
 		// Others fall on the tiles.
 		for (i in 0...5) {
-			var body = arenaLayer.root.add(new Body2d(Rectangle(6, 6)));
+			var body = arenaLayer.root.add(new Body2d(new RectangleShape(6, 6)));
 			body.gravity = 600;
 			body.maxSlope = i * .3;
 			bodies.push(body);
@@ -1222,14 +1228,14 @@ class AllocationTests {
 		for (_ in 0...6)
 			frame();
 		var world3d = arena3d.world;
-		var ground3d = world3d.root.add(new Collider3d(Box(80, 1, 80)));
+		var ground3d = world3d.root.add(new Collider3d(new BoxShape(80, 1, 80)));
 		ground3d.transform.position.y = -.5;
 		var solids3d:Array<Collider3d> = [];
 		for (i in 0...40) {
-			var collider = world3d.root.add(new Collider3d(i % 3 == 0 ? Sphere(.8) : i % 3 == 1 ? Capsule(.4, 3) : Box(3, .6, 2)));
+			var collider = world3d.root.add(new Collider3d(i % 3 == 0 ? new SphereShape(.8) : i % 3 == 1 ? new CapsuleShape3d(.4, 3) : new BoxShape(3, .6, 2)));
 			collider.transform.position.set(i % 8 * 4 - 16, i % 5 == 0 ? .3 : 1 + i % 3, Std.int(i / 8) * 4 - 10);
 			helix.math.Quaternion.fromAxisAngle(1, i % 4, 0, i % 4 * .3, collider.transform.rotation);
-			collider.solid = i % 5 != 0;
+			collider.isTrigger = i % 5 == 0;
 			collider.oneWay = i % 7 == 0;
 			solids3d.push(collider);
 		}
@@ -1245,7 +1251,7 @@ class AllocationTests {
 		var touched3d = 0, met3d = 0, resting3d = 0;
 		var bodies3d:Array<Body3d> = [];
 		for (i in 0...30) {
-			var body = world3d.root.add(new Body3d(i % 3 == 0 ? Sphere(.4) : i % 3 == 1 ? Capsule(.4, 1.6) : Box(.8, .8, .8)));
+			var body = world3d.root.add(new Body3d(i % 3 == 0 ? new SphereShape(.4) : i % 3 == 1 ? new CapsuleShape3d(.4, 1.6) : new BoxShape(.8, .8, .8)));
 			body.transform.position.set(i % 10 * 3 - 15, 4 + i % 4, i % 6 - 3 + (i < 6 ? 11 : 0));
 			body.gravity = i < 15 ? 20 : 0;
 			body.pushable = i >= 15 || i % 5 == 0;
@@ -1299,6 +1305,59 @@ class AllocationTests {
 		check(touched3d > 0 && met3d > 0 && resting3d > 0, '3D collision: bodies touch, rest and are found ($touched3d, $met3d, $resting3d)');
 		measured("30 bodies, a crowd among them, stepped through 40 colliders, moving platforms and two robots posed in the steps with their bones' colliders, with callbacks and queries",
 			runs(stepArena3d, FRAMES));
+		// Bodies walking on a level of triangles (MeshShape3d), turned, with hills and a wall, climbing and jumping, through the
+		// application's fixed steps.
+		var level3d = started(scene -> {});
+		var levelMesh = new Mesh3d();
+		var levelCorners:Array<Float> = [];
+		for (i in 0...30)
+			for (k in 0...30) {
+				var x0 = i * 2. - 30, z0 = k * 2. - 30;
+				var h = (x:Float, z:Float) -> helix.math.Trig.sin(x * .3) * helix.math.Trig.cos(z * .2);
+				for (corner in [
+					[x0, z0],
+					[x0, z0 + 2],
+					[x0 + 2, z0 + 2],
+					[x0, z0],
+					[x0 + 2, z0 + 2],
+					[x0 + 2, z0]
+				]) {
+					levelCorners.push(corner[0]);
+					levelCorners.push(h(corner[0], corner[1]));
+					levelCorners.push(corner[1]);
+				}
+			}
+		levelMesh.positions = levelCorners;
+		var levelCollider = level3d.world.root.add(new Collider3d(new MeshShape3d(app.resources.createMesh3d(levelMesh))));
+		helix.math.Quaternion.fromAxisAngle(0, 1, 0, .2, levelCollider.transform.rotation);
+		var walkers:Array<Body3d> = [];
+		for (i in 0...30) {
+			var body = level3d.world.root.add(new Body3d(i % 3 == 0 ? new SphereShape(.4) : i % 3 == 1 ? new CapsuleShape3d(.4,
+				1.6) : new BoxShape(.8, .8, .8)));
+			body.transform.position.set(i % 6 * 4 - 12, 4, Std.int(i / 6) * 4 - 10);
+			body.gravity = 20;
+			body.stepHeight = .3;
+			walkers.push(body);
+		}
+		var levelStep = 0, standing = 0;
+		var stepLevel = () -> {
+			levelStep++;
+			for (i in 0...walkers.length) {
+				var body = walkers[i];
+				body.velocity.x = levelStep % 240 < 120 ? 3 : -3;
+				body.velocity.z = (levelStep + i * 7) % 180 < 90 ? 1.5 : -1.5;
+				if (body.grounded)
+					standing++;
+				if (body.airTime < .1 && levelStep % 70 == i)
+					body.velocity.y = 6;
+			}
+			app.steps.advance(1 / 60);
+			app.gameDelta = 1 / 60;
+		};
+		for (_ in 0...1000)
+			stepLevel();
+		check(standing > 0, '3D mesh collision: bodies stand on the level ($standing)');
+		measured("30 bodies walking and jumping on a level of 1800 triangles, turned", runs(stepLevel, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));

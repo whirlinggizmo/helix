@@ -8,6 +8,8 @@ import helix.gyre.Scene;
 import helix.gyre.Text2d;
 import helix.gyre.TileMap2d;
 import helix.platform.Key;
+import helix.gyre.RectangleShape;
+import helix.gyre.CircleShape;
 
 /** Demonstrates Gyre's 2D collision as a small platformer in a design of 400 by 300 fitted to the window: the arrow keys run, and the
 	up arrow or Space jumps.
@@ -60,10 +62,10 @@ class PlatformScene extends Scene {
 		ledge.oneWay = true;
 		platform = root.add(new Block(60, 10, 0xffe76f51));
 
-		var coin = root.add(new Collider2d(Circle(8)));
+		var coin = root.add(new Collider2d(new CircleShape(8)));
 		coin.add(new Circle2d(8, 0xfff4d35e));
 		coin.transform.position.set(40, 160);
-		coin.solid = false;
+		coin.isTrigger = true;
 		coin.onEnter = other -> if (other == player) {
 			trace("the coin is collected");
 			coin.dispose();
@@ -99,7 +101,7 @@ class PlatformScene extends Scene {
 class Player extends Body2d {
 	/** Creates the player. */
 	public function new() {
-		super(Rectangle(12, 20));
+		super(new RectangleShape(12, 20));
 		gravity = 900;
 		maxFallSpeed = 500;
 		add(new Rectangle2d(12, 20, 0xffe63946));
@@ -114,7 +116,7 @@ class Block extends Collider2d {
 		@param height  The height.
 		@param color  The color, 0xAARRGGBB. */
 	public function new(width:Float, height:Float, color:Int) {
-		super(Rectangle(width, height));
+		super(new RectangleShape(width, height));
 		add(new Rectangle2d(width, height, color));
 	}
 }

@@ -13,7 +13,13 @@ class MeshPart3d {
 		retains it. */
 	public var materialHandle(default, set):ResourceHandle<Material3d> = ResourceHandle.none;
 
-	/** Gets or sets a value indicating whether the part is drawn. True by default. */
+	/** Gets the part's name in its file: its glTF node's, or its mesh's when its node doesn't have one (an OBJ file's object's, or its
+		group's), as written, its ending included (`"SpawnZone-hidden"`). Empty for a part of `Model3d.fromMesh`. */
+	@:allow(helix.gyre)
+	public var name(default, null):String = "";
+
+	/** Gets or sets a value indicating whether the part is drawn. True by default, false for a part a glTF file marks `-hidden` or
+		`-colonly` (`Model3d`). */
 	public var visible:Bool = true;
 
 	// Created by its model, which retains the mesh and the material through it.

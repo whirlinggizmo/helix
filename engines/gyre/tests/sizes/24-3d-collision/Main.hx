@@ -8,12 +8,16 @@ import helix.gyre.Scene;
 import helix.gyre.UiImage;
 import helix.gyre.UiLabel;
 import helix.gyre.UiPanel;
+import helix.gyre.SphereShape;
+import helix.gyre.CapsuleShape3d;
+import helix.gyre.BoxShape;
 
 /** An application on Gyre: 4-model's scene, with a body that falls onto a solid collider (`Body3d`, `Collider3d`) and passes through a
 	trigger. It builds on 4-model, not on the rung before it, so its increment over that one is the 3D collision's cost. The rungs before
 	it don't link the 3D collision. */
-@:adds("helix.gyre.Body3d", "helix.gyre.Collider3d", "helix.gyre.ColliderShape3d", "helix.gyre.collision.ColliderGrid3d", "helix.gyre.collision.Colliders3d",
-	"helix.gyre.collision.Motion3d", "helix.gyre.collision.SolidMove3d", "helix.gyre.collision.SolidSource3d", "helix.gyre.collision.WorldShape3d")
+@:adds("helix.gyre.Body3d", "helix.gyre.Collider3d", "helix.gyre.BodyShape3d", "helix.gyre.BoxShape", "helix.gyre.CapsuleShape3d",
+	"helix.gyre.ColliderShape3d", "helix.gyre.SphereShape", "helix.gyre.collision.ColliderGrid3d", "helix.gyre.collision.Colliders3d",
+	"helix.gyre.collision.Motion3d", "helix.gyre.collision.SolidMove3d", "helix.gyre.collision.WorldShape3d")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new CollisionScene());
@@ -44,13 +48,13 @@ class CollisionScene extends Scene {
 		image.setRectangle(20, 160, 64, 64);
 		var label = ui.add(new UiLabel("Wardens"));
 		label.setRectangle(20, 260, 0, 0);
-		var floor = world.root.add(new Collider3d(Box(20, 1, 20)));
+		var floor = world.root.add(new Collider3d(new BoxShape(20, 1, 20)));
 		floor.transform.position.set(0, -.5, -5);
-		var coin = world.root.add(new Collider3d(Sphere(.5)));
+		var coin = world.root.add(new Collider3d(new SphereShape(.5)));
 		coin.transform.position.set(0, 2, -5);
-		coin.solid = false;
+		coin.isTrigger = true;
 		coin.onEnter = _ -> coin.dispose();
-		player = world.root.add(new Body3d(Capsule(.5, 2)));
+		player = world.root.add(new Body3d(new CapsuleShape3d(.5, 2)));
 		player.transform.position.set(0, 5, -5);
 		player.gravity = 20;
 		player.add(new Model3d(application.resources.loadModelData("robot.glb"))).transform.position.y = -1;

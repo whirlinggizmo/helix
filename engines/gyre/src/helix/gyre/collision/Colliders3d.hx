@@ -13,8 +13,8 @@ class Colliders3d {
 	static final live:Array<Collider3d> = [];
 	// Whether the colliders' places were read since the scene's code ran last, and a collider was created.
 	static var synced = false;
-	// What else is solid, installed by the first of it. Without an initial value, as Application's hooks.
-	static var source:Null<SolidSource3d>;
+	// The shapes of a collider that a query reaches (shapesOf), and their count.
+	static final near:Array<WorldShape3d> = [];
 	// The count of steps executed.
 	static var stepIndex = 0;
 	// The layers stepped, each once.
@@ -59,8 +59,6 @@ class Colliders3d {
 		synced = true;
 		for (collider in live)
 			place(collider);
-		if (source != null)
-			source.place();
 	}
 
 	// Reads a collider's layer, and its place when a transform above it changed.
@@ -115,8 +113,10 @@ class Colliders3d {
 			collider.colliders = colliders;
 			changed = true;
 		}
-		if (collider.keptShape != collider.shape) {
+		var revision = collider.shape != null ? collider.shape.revision() : 0;
+		if (collider.keptShape != collider.shape || collider.keptChanges != revision) {
 			collider.keptShape = collider.shape;
+			collider.keptChanges = revision;
 			changed = true;
 		}
 		if (changed)
@@ -145,38 +145,16 @@ class Colliders3d {
 		var zx = collider.zx = world.m8,
 			zy = collider.zy = world.m9,
 			zz = collider.zz = world.m10;
-		var x = collider.tx = world.m12,
-			y = collider.ty = world.m13,
-			z = collider.tz = world.m14;
+		collider.tx = world.m12;
+		collider.ty = world.m13;
+		collider.tz = world.m14;
 		var lx = Math.sqrt(xx * xx + xy * xy + xz * xz),
 			ly = Math.sqrt(yx * yx + yy * yy + yz * yz),
 			lz = Math.sqrt(zx * zx + zy * zy + zz * zz);
-		var placed = collider.worldShape;
-		switch collider.shape {
-			case Sphere(radius):
-				placed.placeSphere(x, y, z, radius * Math.max(lx, Math.max(ly, lz)));
-			case Box(width, height, depth):
-				if (!(width > 0 && height > 0 && depth > 0))
-					placed.valid = false;
-				else if (collider.isBody)
-					placed.placeBox(x, y, z, width / 2 * lx, 0, 0, 0, height / 2 * ly, 0, 0, 0, depth / 2 * lz);
-				else
-					placed.placeBox(x, y, z, xx * width / 2, xy * width / 2, xz * width / 2, yx * height / 2, yy * height / 2, yz * height / 2,
-						zx * depth / 2, zy * depth / 2, zz * depth / 2);
-			case Capsule(radius, height):
-				var round = radius * Math.max(lx, lz);
-				var half = height * ly / 2 - round;
-				if (!(radius > 0 && height > 0 && ly > 0))
-					placed.valid = false;
-				else if (half <= 0)
-					placed.placeSphere(x, y, z, round);
-				else if (collider.isBody)
-					placed.placeCapsule(x, y, z, 0, half, 0, round);
-				else
-					placed.placeCapsule(x, y, z, yx / ly * half, yy / ly * half, yz / ly * half, round);
-			case _:
-				placed.valid = false;
-		}
+		if (collider.shape != null)
+			collider.shape.place(collider, lx, ly, lz);
+		else
+			collider.worldShape.valid = false;
 		list(collider);
 	}
 
@@ -255,7 +233,7 @@ class Colliders3d {
 			}
 		for (i in 0...total) {
 			var collider = live[i];
-			if (collider.colliders == this && collider.move.moved && collider.solid)
+			if (collider.colliders == this && collider.move.moved && !collider.isTrigger)
 				pushBodies(collider);
 		}
 		for (i in 0...total)
@@ -297,11 +275,27 @@ class Colliders3d {
 	inline function runs(collider:Collider3d):Bool
 		return collider.isBody && collider.colliders == this && (cast collider : Body3d).ran == stepIndex;
 
+	// Writes the shapes of a collider that a box reaches to near, and returns their count: its shape, or a mesh's triangles.
+	static function shapesOf(collider:Collider3d, left:Float, bottom:Float, back:Float, right:Float, top:Float, front:Float):Int {
+		var shape = collider.worldShape;
+		if (shape.kind == WorldShape3d.MESH)
+			return collider.keptShape.gather(collider, left, bottom, back, right, top, front, near, 0, 1);
+		if (near.length == 0)
+			near.push(shape);
+		else
+			near[0] = shape;
+		return 1;
+	}
+
 	// The bodies that a moved solid reaches on its way are pushed out of its way: those within its reach around where it was and where
 	// it is.
 	function pushBodies(collider:Collider3d):Void {
 		var shape = collider.worldShape, move = collider.move;
-		var reach = Math.sqrt(shape.ax * shape.ax + shape.ay * shape.ay + shape.az * shape.az);
+		// From its node, which its move is of, to the farthest corner of its box: a mesh's box may be away from its node.
+		var rx = shape.ax + Math.abs(shape.x - collider.tx),
+			ry = shape.ay + Math.abs(shape.y - collider.ty),
+			rz = shape.az + Math.abs(shape.z - collider.tz);
+		var reach = Math.sqrt(rx * rx + ry * ry + rz * rz);
 		var oldX = move.fromX, oldY = move.fromY, oldZ = move.fromZ;
 		if (!WorldShape3d.finite(oldX) || !WorldShape3d.finite(oldY) || !WorldShape3d.finite(oldZ) || !WorldShape3d.finite(reach))
 			return;
@@ -515,12 +509,32 @@ class Colliders3d {
 				continue;
 			var otherShape = other.worldShape;
 			// A solid is touched beside it, and what is passed through by an overlap.
-			var within = other.solid && !other.isBody ? skin / 2 : -skin / 8;
+			var within = !other.isTrigger && !other.isBody ? skin / 2 : -skin / 8;
+			if (otherShape.kind == WorldShape3d.MESH) {
+				// A mesh's triangles around the body's way: touched beside one, as a solid, or crossed, as a trigger.
+				var shapeCount = shapesOf(other, left
+					- shape.ax
+					- size, bottom
+					- shape.ay
+					- size, back
+					- shape.az
+					- size, right
+					+ shape.ax
+					+ size,
+					top
+					+ shape.ay
+					+ size, front
+					+ shape.az
+					+ size);
+				if (touchesAny(shapeCount, body, other, within, fast && other.isTrigger, hx, hy, hz, hs, r))
+					touch(body, other);
+				continue;
+			}
 			if (otherShape.separation(body.px, body.py, body.pz, hx, hy, hz, hs, r) < within) {
 				touch(body, other);
 				continue;
 			}
-			if (!fast || (other.solid && !other.isBody))
+			if (!fast || (!other.isTrigger && !other.isBody))
 				continue;
 			WorldShape3d.tolerance = 0;
 			for (k in 1...pathCount) {
@@ -534,6 +548,27 @@ class Colliders3d {
 				}
 			}
 		}
+	}
+
+	// Whether a body touches any of the shapes found (near): beside or inside one, or, when swept, crossing one on its way.
+	static function touchesAny(count:Int, body:Body3d, other:Collider3d, within:Float, swept:Bool, hx:Float, hy:Float, hz:Float, hs:Float, r:Float):Bool {
+		for (k in 0...count)
+			if (near[k].separation(body.px, body.py, body.pz, hx, hy, hz, hs, r) < within)
+				return true;
+		if (!swept)
+			return false;
+		var path = body.path;
+		WorldShape3d.tolerance = 0;
+		for (k in 0...count)
+			for (j in 1...body.pathCount) {
+				var x = path[j * 3 - 3],
+					y = path[j * 3 - 2],
+					z = path[j * 3 - 1];
+				if (near[k].sweep(x, y, z, hx, hy, hz, hs, r, path[j * 3] - x, path[j * 3 + 1] - y, path[j * 3 + 2] - z)
+					&& WorldShape3d.hitAt < 1)
+					return true;
+			}
+		return false;
 	}
 
 	// A body touches another collider in this step.
@@ -658,7 +693,14 @@ class Colliders3d {
 				var collider = found[i];
 				if (collider.group & mask == 0 || collider.disposed || !collider.enabled)
 					continue;
-				if (collider.worldShape.separation(x, y, z, 0, 0, 0, 0, radius) > 0)
+				var count = shapesOf(collider, x - radius, y - radius, z - radius, x + radius, y + radius, z + radius),
+					reached = false;
+				for (k in 0...count)
+					if (near[k].separation(x, y, z, 0, 0, 0, 0, radius) <= 0) {
+						reached = true;
+						break;
+					}
+				if (!reached)
 					continue;
 				if (kept < out.length)
 					out[kept] = collider;
@@ -691,29 +733,18 @@ class Colliders3d {
 			found);
 		for (i in 0...count) {
 			var collider = found[i];
-			if (!collider.solid || collider.group & mask == 0 || collider.disposed || !collider.enabled)
+			if (collider.isTrigger || collider.group & mask == 0 || collider.disposed || !collider.enabled)
 				continue;
 			var shape = collider.worldShape;
+			if (shape.kind == WorldShape3d.MESH) {
+				var count = collider.keptShape.gatherAlong(collider, x, y, z, dx, dy, dz, near, 0, 1);
+				for (k in 0...count)
+					testRay(near[k], x, y, z, dx, dy, dz);
+				continue;
+			}
 			shape.oneWay = collider.oneWay && !collider.isBody;
 			shape.owner = collider;
 			testRay(shape, x, y, z, dx, dy, dz);
-		}
-		if (source != null && mask & 1 != 0 && source.clip(layer, x, y, z, dx, dy, dz)) {
-			// The ray in pieces, so few shapes are gathered around each.
-			var at = source.clipStart, end = source.clipEnd;
-			var piece = 16 * source.smallest / far;
-			while (at < end && at < rayAt) {
-				var next = at + piece;
-				if (!(next > at) || next > end)
-					next = end;
-				Motion3d.shapeCount = 0;
-				var x0 = x + dx * at, y0 = y + dy * at, z0 = z + dz * at;
-				var x1 = x + dx * next, y1 = y + dy * next, z1 = z + dz * next;
-				source.gather(layer, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
-				for (i in 0...Motion3d.shapeCount)
-					testRay(Motion3d.shapes[i], x, y, z, dx, dy, dz);
-				at = next;
-			}
 		}
 		if (rayShape == null)
 			return null;

@@ -17,6 +17,8 @@ import helix.gyre.TileMap2d;
 import helix.gyre.UiImage;
 import helix.gyre.UiPanel;
 import helix.math.Vector2;
+import helix.gyre.RectangleShape;
+import helix.gyre.CircleShape;
 
 /** An application on Gyre: 22-2d-collision's scene, with the map's tiles solid (`TileLayer2d.solid`) and a ray cast down from the body
 	each step (`Layer2d.castRay`). The rungs before it don't link the solid tiles. */
@@ -107,13 +109,13 @@ class SolidTilesScene extends Scene {
 		var sparks = world.root.add(new ParticleEmitter2d(200));
 		sparks.transform.position.set(400, 300);
 		sparks.color = 0xffffc040;
-		var floor = world.root.add(new Collider2d(Rectangle(800, 20)));
+		var floor = world.root.add(new Collider2d(new RectangleShape(800, 20)));
 		floor.transform.position.set(400, 440);
-		var coin = world.root.add(new Collider2d(Circle(10)));
+		var coin = world.root.add(new Collider2d(new CircleShape(10)));
 		coin.transform.position.set(400, 300);
-		coin.solid = false;
+		coin.isTrigger = true;
 		coin.onEnter = _ -> coin.dispose();
-		player = world.root.add(new Body2d(Rectangle(16, 24)));
+		player = world.root.add(new Body2d(new RectangleShape(16, 24)));
 		player.transform.position.set(400, 100);
 		player.gravity = 900;
 	}

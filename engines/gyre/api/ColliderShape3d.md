@@ -2,16 +2,8 @@
 
 [Back to the library](README.md)
 
-*enum* in [`engines/gyre/src/helix/gyre/ColliderShape3d.hx`](../src/helix/gyre/ColliderShape3d.hx), `import helix.gyre.ColliderShape3d;`
+*class* in [`engines/gyre/src/helix/gyre/ColliderShape3d.hx`](../src/helix/gyre/ColliderShape3d.hx), `import helix.gyre.ColliderShape3d;`
 
-Specifies the shape of a `Collider3d`, its middle at the collider's node. It is in the node's units, so the node's scale applies.
+Represents the geometry of a `Collider3d`, its middle at the collider's node: `SphereShape`, `BoxShape`, `CapsuleShape3d` or `MeshShape3d`. A `Body3d` accepts a `BodyShape3d`, which a mesh isn't.
 
-- `Sphere(radius:Float)`: A sphere.
-  - `radius`: The radius. Under a scale that differs between the node's axes, the largest one applies, and the sphere stays a sphere.
-- `Box(width:Float, height:Float, depth:Float)`: A box.
-  - `width`: The width, along the node's x.
-  - `height`: The height, along the node's y.
-  - `depth`: The depth, along the node's z.
-- `Capsule(radius:Float, height:Float)`: A capsule: a cylinder with a half sphere at each end, upright along the node's y.
-  - `radius`: The radius. Under a scale that differs between the node's x and z, the larger one applies.
-  - `height`: The height from end to end, the half spheres included, scaled by the node's y. A height below twice the radius is a sphere.
+A shape is the geometry alone. A collider places it in the layer, with the rules of what it stops. One shape may be shared by many colliders, as a mesh is by many models, and a change of its size moves each of them. It is in the node's units, so the node's scale applies.

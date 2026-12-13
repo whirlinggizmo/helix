@@ -14,7 +14,7 @@ import helix.math.Vector2;
 	```haxe
 	class Player extends Body2d {
 		public function new(image:ResourceHandle<ImageData>) {
-			super(Rectangle(12, 20));
+			super(new RectangleShape(12, 20));
 			add(new Sprite2d(image));
 			gravity = 900;
 		}

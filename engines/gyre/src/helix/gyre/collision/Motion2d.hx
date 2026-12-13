@@ -120,7 +120,7 @@ class Motion2d {
 		var count = world.grid.find(left, top, right, bottom, found);
 		for (i in 0...count) {
 			var collider = found[i];
-			if (collider.solid && !collider.isBody && Colliders2d.meet(body, collider)) {
+			if (!collider.isTrigger && !collider.isBody && Colliders2d.meet(body, collider)) {
 				var shape = collider.worldShape;
 				shape.oneWay = collider.oneWay;
 				shape.owner = collider;
@@ -313,7 +313,7 @@ class Motion2d {
 			tiles = body.floorTiles,
 			move:Null<SolidMove2d> = null;
 		if (floor != null) {
-			if (floor.move.moved && floor.solid && floor.colliders == world && Colliders2d.meet(body, floor))
+			if (floor.move.moved && !floor.isTrigger && floor.colliders == world && Colliders2d.meet(body, floor))
 				move = floor.move;
 		} else if (tiles != null && Colliders2d.source != null && body.mask & 1 != 0)
 			move = Colliders2d.source.moveUnder(world.layer, tiles, body.floorColumn, body.floorRow);

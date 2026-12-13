@@ -56,7 +56,7 @@ were discarded.
 | --- | --- | --- |
 | A value | a property, read and assigned | `window.title = "Asteroids"`, `time.scale = 2`, `voice.volume = 0.5` |
 | Several values set at once | `setX(...)` | `node.setPosition(x, y, z)` |
-| A state now (a bool) | an adjective property | `time.paused`, `audio.running`, `files.canWrite` |
+| A state now (a bool) | an adjective property, or `isX` when the state is a noun | `time.paused`, `node.visible`, `collider.isTrigger` |
 | A state queried with an argument | `isX(...)` | `gamepads.isButtonDown(0, South)`, `input.isDown(Key.A)` |
 | Whether something is there | `hasX(...)`, naming what it looks for; never a bare `has` | `saves.hasKey("level")`, `config.hasOption("speed")` |
 | Whether an action is possible here, so whether to offer it | `canX()` | `window.canMove()`, `window.canClose()` |
@@ -70,6 +70,9 @@ were discarded.
 | A call issued on its own, not in response to a request | an `onX` property, null when there isn't one; never a method | `window.onClose = save` |
 | Remove one or all | one verb, the noun singular and plural, or `X` and `XAll` for a verb of its own; never a bare `clear()`. Emptying a value is `makeEmpty()` | `files.deleteFile(path)` and `deleteFiles()`, `saves.deleteKey(key)` and `deleteKeys()`, `actions.unbind(...)` and `unbindAll()`, `bounds.makeEmpty()` |
 
+- **A bool state is named as English says it:** "the node is visible" gives `visible`, and "the collider is a trigger" gives
+  `isTrigger`. A word that fits after "a" is a noun and takes `isX` ("a trigger"), and one that doesn't is an adjective and stays bare
+  ("a visible" doesn't fit).
 - **A parameter containing a count or an index is named as such a property would be:** `window.getDisplayX(displayIndex)`,
   `Mesh3d.fromSphere(radius, sliceCount, stackCount)`, `gltf.setBuffer(bufferIndex, bytes)`. A handle, an id or a slot isn't either, and
   retains its own noun (`audio.stop(voice)`, `gamepads.getAxis(slot, axis)`, `touch.getX(id)`); a number of bytes is a size, named for

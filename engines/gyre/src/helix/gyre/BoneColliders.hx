@@ -88,7 +88,7 @@ class BoneColliders {
 			var node = skeleton.createBoneNode(bones.bones[bone].name);
 			if (node == null)
 				continue;
-			var collider = node.add(new Collider3d(Box(sides[0], sides[1], sides[2])));
+			var collider = node.add(new Collider3d(new BoxShape(sides[0], sides[1], sides[2])));
 			collider.name = bones.bones[bone].name;
 			collider.transform.position.set((boxes[at] + boxes[at + 3]) / 2, (boxes[at + 1] + boxes[at + 4]) / 2, (boxes[at + 2] + boxes[at + 5]) / 2);
 			out.push(collider);

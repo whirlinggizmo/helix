@@ -13,8 +13,8 @@ package helix.gyre.collision;
 	sphere's by its radius alone; all 0 is a point. A test's result is written into statics (`hitAt`, `normalX`, `normalY`, `normalZ`),
 	so a test doesn't allocate.
 
-	What else is solid in a layer (`SolidSource3d`), such as a level's triangles, adds shapes of its own kind here, met by the same
-	tests. */
+	A mesh collider's shape is its box alone (`MESH`), which lists it in the grid: its triangles near a test are each a shape of their own
+	(`WorldTriangle3d`), met by the same tests. */
 @:noCompletion
 @:allow(helix.gyre)
 class WorldShape3d {
@@ -22,6 +22,9 @@ class WorldShape3d {
 	static inline final SPHERE = 0;
 	static inline final CAPSULE = 1;
 	static inline final BOX = 2;
+	// A mesh collider's box around its triangles, which aren't tested as it (MeshShape3d.gather), and a triangle (WorldTriangle3d).
+	static inline final MESH = 3;
+	static inline final TRIANGLE = 4;
 
 	// When a sweep meets the shape, in lengths of the move, and the surface's normal there; and the normal of the last separation.
 	static var hitAt = 0.;
@@ -62,7 +65,7 @@ class WorldShape3d {
 	var az = 0.;
 	// Whether only a surface facing up stops a body.
 	var oneWay = false;
-	// The collider the shape is, or null for one a SolidSource3d adds.
+	// The collider the shape is, or the mesh collider of a triangle.
 	var owner:Null<Collider3d> = null;
 	// Whether a body couldn't be moved out of it this step.
 	var stuck = false;
@@ -122,6 +125,21 @@ class WorldShape3d {
 		az = Math.abs(uz) + Math.abs(vz) + Math.abs(wz);
 		var volume = Math.abs(ux * (vy * wz - vz * wy) + uy * (vz * wx - vx * wz) + uz * (vx * wy - vy * wx));
 		valid = volume > 0 && finite(volume) && finite(x) && finite(y) && finite(z) && finite(ax) && finite(ay) && finite(az);
+	}
+
+	// Placed as a mesh collider's box: its middle and half sizes, each at least a share of the largest, so a flat mesh's box has a
+	// thickness for the grid's cells.
+	function placeMesh(x:Float, y:Float, z:Float, ax:Float, ay:Float, az:Float):Void {
+		kind = MESH;
+		this.x = x;
+		this.y = y;
+		this.z = z;
+		radius = 0;
+		var least = Math.max(ax, Math.max(ay, az)) / 64;
+		this.ax = ax > least ? ax : least;
+		this.ay = ay > least ? ay : least;
+		this.az = az > least ? az : least;
+		valid = finite(x) && finite(y) && finite(z) && finite(ax) && finite(ay) && finite(az);
 	}
 
 	// Moves a placed shape's middle.

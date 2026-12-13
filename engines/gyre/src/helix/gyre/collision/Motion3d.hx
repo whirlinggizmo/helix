@@ -160,15 +160,17 @@ class Motion3d {
 		var count = world.grid.find(left, bottom, back, right, top, front, found);
 		for (i in 0...count) {
 			var collider = found[i];
-			if (collider.solid && !collider.isBody && Colliders3d.meet(body, collider)) {
+			if (!collider.isTrigger && !collider.isBody && Colliders3d.meet(body, collider)) {
 				var shape = collider.worldShape;
+				if (shape.kind == WorldShape3d.MESH) {
+					shapeCount = collider.keptShape.gather(collider, left, bottom, back, right, top, front, shapes, shapeCount, 0);
+					continue;
+				}
 				shape.oneWay = collider.oneWay;
 				shape.owner = collider;
 				add(shape);
 			}
 		}
-		if (Colliders3d.source != null && body.mask & 1 != 0)
-			Colliders3d.source.gather(world.layer, left, bottom, back, right, top, front);
 	}
 
 	// A shape added to those gathered.
@@ -231,9 +233,8 @@ class Motion3d {
 	// How long a move is tested at once, so few shapes are gathered for each part.
 	static function pieceLength():Float {
 		var length = 4 * world.grid.cellSize;
-		var source = Colliders3d.source;
-		if (source != null && 16 * source.smallest < length || length == 0)
-			length = source == null ? Math.POSITIVE_INFINITY : 16 * source.smallest;
+		if (length == 0)
+			length = Math.POSITIVE_INFINITY;
 		var size = 2 * Math.max(hx, Math.max(hy + hs, hz)) + 2 * r;
 		return length > size ? length : size;
 	}
@@ -310,7 +311,7 @@ class Motion3d {
 	// Moves the body with the collider it stands on, when that moved in this step: the place under the body's middle moved with it.
 	static function carry():Void {
 		var floor = body.floor;
-		if (floor == null || !floor.move.moved || !floor.solid || floor.colliders != world || !Colliders3d.meet(body, floor))
+		if (floor == null || !floor.move.moved || floor.isTrigger || floor.colliders != world || !Colliders3d.meet(body, floor))
 			return;
 		var move = floor.move;
 		var y = py - below();
@@ -330,14 +331,33 @@ class Motion3d {
 			fromZ = move.moveZ(px, py, pz);
 		var dx = px - fromX, dy = py - fromY, dz = pz - fromZ;
 		WorldShape3d.tolerance = skin;
-		if (!collider.worldShape.sweep(fromX, fromY, fromZ, hx, hy, hz, hs, r, dx, dy, dz))
-			return;
-		var nx = WorldShape3d.normalX,
-			ny = WorldShape3d.normalY,
-			nz = WorldShape3d.normalZ;
-		if (collider.oneWay && ny < GROUND)
-			return;
-		pushOut(dx, dy, dz, WorldShape3d.hitAt, nx, ny, nz, collider);
+		// The shapes around the body's way: its shape, or a mesh's triangles; the first met.
+		var wide = hx + r + 4 * skin,
+			tall = hy + hs + r + 4 * skin,
+			deep = hz + r + 4 * skin;
+		var count = Colliders3d.shapesOf(collider, Math.min(fromX, px)
+			- wide, Math.min(fromY, py)
+			- tall, Math.min(fromZ, pz)
+			- deep,
+			Math.max(fromX, px)
+			+ wide, Math.max(fromY, py)
+			+ tall, Math.max(fromZ, pz)
+			+ deep);
+		var first = Math.POSITIVE_INFINITY, nx = 0., ny = 0., nz = 0.;
+		for (k in 0...count) {
+			if (!Colliders3d.near[k].sweep(fromX, fromY, fromZ, hx, hy, hz, hs, r, dx, dy, dz))
+				continue;
+			if (collider.oneWay && WorldShape3d.normalY < GROUND)
+				continue;
+			if (WorldShape3d.hitAt < first && dx * WorldShape3d.normalX + dy * WorldShape3d.normalY + dz * WorldShape3d.normalZ < 0) {
+				first = WorldShape3d.hitAt;
+				nx = WorldShape3d.normalX;
+				ny = WorldShape3d.normalY;
+				nz = WorldShape3d.normalZ;
+			}
+		}
+		if (first < Math.POSITIVE_INFINITY)
+			pushOut(dx, dy, dz, first, nx, ny, nz, collider);
 	}
 
 	// Moves the body out of a solid that moved into it, met at a part of the way it moved by dx, dy, dz toward the body, along the

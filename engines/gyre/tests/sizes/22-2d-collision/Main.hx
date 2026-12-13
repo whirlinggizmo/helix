@@ -17,13 +17,15 @@ import helix.gyre.TileMap2d;
 import helix.gyre.UiImage;
 import helix.gyre.UiPanel;
 import helix.math.Vector2;
+import helix.gyre.RectangleShape;
+import helix.gyre.CircleShape;
 
 /** An application on Gyre: 20-2d-tile-map's scene, with a body that falls onto a solid collider (`Body2d`, `Collider2d`) and passes
 	through a trigger. It builds on 20-2d-tile-map, not on the rung before it, so its increment over that one is the collision's cost. The
 	rungs before it don't link the collision. */
-@:adds("helix.gyre.Body2d", "helix.gyre.Collider2d", "helix.gyre.ColliderShape2d", "helix.gyre.collision.ColliderGrid2d", "helix.gyre.collision.Colliders2d",
-	"helix.gyre.collision.CollisionSteps", "helix.gyre.collision.Motion2d", "helix.gyre.collision.SolidMove2d", "helix.gyre.collision.SolidSource2d",
-	"helix.gyre.collision.StepPart", "helix.gyre.collision.WorldShape2d")
+@:adds("helix.gyre.Body2d", "helix.gyre.Collider2d", "helix.gyre.CircleShape", "helix.gyre.ColliderShape2d", "helix.gyre.RectangleShape",
+	"helix.gyre.collision.ColliderGrid2d", "helix.gyre.collision.Colliders2d", "helix.gyre.collision.CollisionSteps", "helix.gyre.collision.Motion2d",
+	"helix.gyre.collision.SolidMove2d", "helix.gyre.collision.SolidSource2d", "helix.gyre.collision.StepPart", "helix.gyre.collision.WorldShape2d")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new CollisionScene());
@@ -108,13 +110,13 @@ class CollisionScene extends Scene {
 		var sparks = world.root.add(new ParticleEmitter2d(200));
 		sparks.transform.position.set(400, 300);
 		sparks.color = 0xffffc040;
-		var floor = world.root.add(new Collider2d(Rectangle(800, 20)));
+		var floor = world.root.add(new Collider2d(new RectangleShape(800, 20)));
 		floor.transform.position.set(400, 440);
-		var coin = world.root.add(new Collider2d(Circle(10)));
+		var coin = world.root.add(new Collider2d(new CircleShape(10)));
 		coin.transform.position.set(400, 300);
-		coin.solid = false;
+		coin.isTrigger = true;
 		coin.onEnter = _ -> coin.dispose();
-		player = world.root.add(new Body2d(Rectangle(16, 24)));
+		player = world.root.add(new Body2d(new RectangleShape(16, 24)));
 		player.transform.position.set(400, 100);
 		player.gravity = 900;
 	}

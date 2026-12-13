@@ -69,8 +69,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Layer3d](api/Layer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
-- [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`.
-- [MeshPart3d](api/MeshPart3d.md): one mesh and its material.
+- [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`, `createMeshColliders` (a collider for each part, or the parts named `-col` and `-colonly`). A glTF node or mesh name's ending, or an OBJ object or group name's, marks its part: `-noimp` isn't created, `-col` has a collider, `-colonly` has one and isn't drawn, `-hidden` (Gyre's own) isn't drawn and is found by its `MeshPart3d.name`.
+- [MeshPart3d](api/MeshPart3d.md): one mesh and its material, and its `name` in the file.
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)`, `setBone`, `weight`, `speed`, `onComplete`.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
 - [Material3d](api/Material3d.md): `color`, `textureHandle`, `metallic`, `roughness`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`.
@@ -93,10 +93,10 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## Collision
 
-- [Collider2d](api/Collider2d.md): a solid or a trigger: `shape`, `solid`, `oneWay`, `group`, `mask`, `onEnter`, `onExit`. [ColliderShape2d](api/ColliderShape2d.md): `Circle`, `Rectangle`.
+- [Collider2d](api/Collider2d.md): a solid or a trigger: `shape`, `isTrigger`, `oneWay`, `group`, `mask`, `onEnter`, `onExit`. Its shape is a [ColliderShape2d](api/ColliderShape2d.md): [CircleShape](api/CircleShape.md) or [RectangleShape](api/RectangleShape.md), the geometry alone, which colliders may share (`new Collider2d(new RectangleShape(400, 20))`).
 - [Body2d](api/Body2d.md): moved by its `velocity`: `gravity`, `grounded`, `blockedX`, `blockedY`, `airTime`, `maxSlope`.
 - [ColliderHit2d](api/ColliderHit2d.md): what `Layer2d.castRay` meets.
-- [Collider3d](api/Collider3d.md), [Body3d](api/Body3d.md), [ColliderShape3d](api/ColliderShape3d.md) (`Sphere`, `Box`, `Capsule`), [ColliderHit3d](api/ColliderHit3d.md): the same in a 3D layer, up +y.
+- [Collider3d](api/Collider3d.md), [Body3d](api/Body3d.md), [ColliderHit3d](api/ColliderHit3d.md): the same in a 3D layer, up +y. A collider's shape is a [ColliderShape3d](api/ColliderShape3d.md): [SphereShape](api/SphereShape.md), [BoxShape](api/BoxShape.md), [CapsuleShape3d](api/CapsuleShape3d.md) or [MeshShape3d](api/MeshShape3d.md), a mesh's triangles (a level). A body's is a [BodyShape3d](api/BodyShape3d.md), any but a mesh (`new Body3d(new CapsuleShape3d(0.4, 1.8))`). One shape may be shared by many colliders, and editing its size (`shape.radius = 0.5`) moves each of them.
 
 ## UI
 
@@ -116,7 +116,11 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 |---|---|
 | Godot's CharacterBody and move_and_slide, Unity's CharacterController | `Body2d`, `Body3d`, moved by `velocity` |
 | Godot's StaticBody, Unity's static collider | `Collider2d`, `Collider3d` |
-| Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `solid = false`, `onEnter` |
+| Godot's CollisionShape3D and Shape3D, Unity's BoxCollider, SphereCollider, CapsuleCollider | a `Collider3d` of a `BoxShape`, `SphereShape` or `CapsuleShape3d`, which colliders may share |
+| Godot's ConcavePolygonShape3D, Unity's MeshCollider | `MeshShape3d`, `Model3d.createMeshColliders` |
+| Godot's import suffixes -col, -colonly, -noimp | the same endings on a glTF node or mesh name (`Model3d`); `-hidden` is Gyre's own: a part not drawn, found by `MeshPart3d.name` |
+| Unity's isTrigger, Godot's Area3D | `Collider3d.isTrigger` |
+| Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `isTrigger = true`, `onEnter` |
 | Godot's RayCast, Unity's Physics.Raycast | `Layer3d.castRay`, `Layer2d.castRay` |
 | three.js's Raycaster on what is drawn | `Layer3d.pick`, `Layer2d.pick` |
 | Godot's BoneAttachment3D | `Model3d.createBoneNode` |
