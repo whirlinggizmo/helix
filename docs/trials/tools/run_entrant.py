@@ -21,8 +21,8 @@ The entrant directory is made, and must not be there yet unless --command is giv
   saves screenshots at given times, then stops it), native/assets a link to assets/ (the native program reads its files from its own
   directory), the checkout's engines/gyre/README.md, llms.txt, llms-full.txt, RENDERER.md, SCENE2D.md and api/ in docs/gyre/ (llms.txt
   links each type's page, api/<Type>.md, and the rest), and the API references of helix-services,
-  helix-tweens, helix-math, helix-geometry and helix-platform in docs/<library>/, with helix-services' llms.txt. The display is 1280 x
-  720, as take_screenshots.py's. No raylib files.
+  helix-tweens, helix-math, helix-geometry and helix-platform in docs/<library>/, with each library's llms.txt, its links to the
+  pages made to name them beside it. The display is 1280 x 720, as take_screenshots.py's. No raylib files.
 raylib's files are copied from the release tools/test_raylib_parity.py fetches and builds. A directory inside a git repository is refused,
 as the entrant would see its commit messages.
 
@@ -126,7 +126,9 @@ def make(entrant, engine, trial=None, extras=None, game=WARDENS, page=False, hel
         for library in GYRE_LIBRARIES:
             shutil.copytree(helix / 'libs' / library / 'api', entrant / 'docs' / library)
             if (helix / 'libs' / library / 'llms.txt').exists():
-                shutil.copy(helix / 'libs' / library / 'llms.txt', entrant / 'docs' / library / 'llms.txt')
+                # The pages are given beside llms.txt, not in api/ under it, so its links to them name them there.
+                text = (helix / 'libs' / library / 'llms.txt').read_text(encoding='utf-8')
+                (entrant / 'docs' / library / 'llms.txt').write_text(text.replace('](api/', ']('), encoding='utf-8')
         return
     if engine == 'three':
         entrant.mkdir(parents=True)
