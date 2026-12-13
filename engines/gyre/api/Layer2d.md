@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Layer2d.hx`](../src/helix/gyre/Layer2d.hx), `import helix.gyre.Layer2d;`, extends `Layer`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../../libs/math/api/Vector2.md).
+
 
 Represents a layer of 2D nodes: a tree and the camera it is drawn through.
 

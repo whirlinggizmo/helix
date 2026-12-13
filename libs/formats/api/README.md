@@ -24,10 +24,10 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [GltfImage](GltfImage.md): Represents one image of a glTF model: its encoded file's bytes when the model contains them, or the path of its own file.
   - [GltfMaterial](GltfMaterial.md): Represents one material of a glTF model: its metallic-roughness factors and the images its textures sample.
   - [GltfMesh](GltfMesh.md): Represents one mesh of a glTF model: its name and its primitives, each drawn with a material of its own.
-  - [GltfNode](GltfNode.md): Represents one node of a glTF model: its name, its mesh, its children and its transform relative to its parent.
+  - [GltfNode](GltfNode.md):  Represents one node of a glTF model: its name, its mesh, its children and its transform relative to its parent.
   - [GltfPrimitive](GltfPrimitive.md): Represents one primitive of a glTF mesh: its vertices, read from their accessors, its indices and its material.
   - [GltfSampler](GltfSampler.md): Represents a glTF animation sampler: keys at times, and how to go between them.
-  - [GltfSkin](GltfSkin.md): Represents a glTF skin: the nodes a skinned mesh's vertices follow, and how the mesh was bound to them.
+  - [GltfSkin](GltfSkin.md):  Represents a glTF skin: the nodes a skinned mesh's vertices follow, and how the mesh was bound to them.
 - `helix.formats.obj`
   - [MtlFile](MtlFile.md): Represents a Wavefront material library read from an .mtl file, or several combined: the materials an OBJ model's `usemtl` lines name.
   - [MtlMaterial](MtlMaterial.md): Represents one material of an .mtl file: its colors, factors and the textures it names, as paths resolved against the file's directory and normalized as `ObjFile`'s are (null when there isn't one).

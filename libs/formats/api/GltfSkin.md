@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/formats/src/helix/formats/gltf/GltfSkin.hx`](../src/helix/formats/gltf/GltfSkin.hx), `import helix.formats.gltf.GltfSkin;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+
 
 Represents a glTF skin: the nodes a skinned mesh's vertices follow, and how the mesh was bound to them.
 

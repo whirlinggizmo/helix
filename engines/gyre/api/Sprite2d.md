@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Sprite2d.hx`](../src/helix/gyre/Sprite2d.hx), `import helix.gyre.Sprite2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md).
+
 
 Represents an image, or a region of one, in a 2D layer: a ship, a tree, a coin.
 

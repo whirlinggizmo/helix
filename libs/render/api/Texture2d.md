@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/Texture2d.hx`](../src/helix/render/Texture2d.hx), `import helix.render.Texture2d;`
+Types of other libraries it names: [`import helix.platform.Sampling;`](../../platform/api/Sampling.md), [`import helix.services.images.ImageData;`](../../services/api/ImageData.md), [`import helix.services.shaders.ShaderSharedTexture;`](../../services/api/ShaderSharedTexture.md).
+
 
 Represents an image on the GPU, drawn as a sprite, read by a material, or bound to a shader.
 

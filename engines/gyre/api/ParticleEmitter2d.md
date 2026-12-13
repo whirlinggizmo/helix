@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/ParticleEmitter2d.hx`](../src/helix/gyre/ParticleEmitter2d.hx), `import helix.gyre.ParticleEmitter2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md).
+
 
 Represents many small particles moved by the engine in a 2D layer: sparks, dust, smoke.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/assets/ManifestCacheOptions.hx`](../src/helix/services/assets/ManifestCacheOptions.hx), `import helix.services.assets.ManifestCacheOptions;`
+Types of other libraries it names: [`import helix.platform.IFileSystem;`](../../platform/api/IFileSystem.md).
+
 
 Specifies how a `ManifestCache` locates manifests.
 

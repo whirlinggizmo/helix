@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/MeshPart3d.hx`](../src/helix/gyre/MeshPart3d.hx), `import helix.gyre.MeshPart3d;`
+Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../../libs/geometry/api/Mesh3d.md).
+
 
 Represents one part of a `Model3d`: a mesh drawn with a material.
 

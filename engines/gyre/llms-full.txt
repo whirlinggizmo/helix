@@ -3,7 +3,7 @@
 > Gyre is helix's retained engine for 2D and 3D games, in Haxe. An application is a set of scenes, each with its layers (`Layer3d`, `Layer2d`) of nodes and a tree of UI nodes drawn over them, played by a loop the engine owns. Gyre is built: each type's doc comments are its spec, presented on its page in `api/`.
 
 - One package, `helix.gyre`: `import helix.gyre.Model3d;`. Each type's page, `api/<Type>.md`, has its members and their doc comments. [api/README.md](api/README.md) lists every type.
-- Built on helix's libraries, unchanged: helix-services (input actions, sound groups, saves, the window), helix-tweens, helix-math (vectors, matrices, `Random`) and helix-geometry (`Mesh3d`, `Ray3d`, `Aabb2d`). An application imports Gyre's `Camera2d` and `Camera3d`, not helix-geometry's.
+- Built on helix's libraries, unchanged: helix-services (input actions, sound groups, saves, the window), helix-tweens, helix-math (vectors, matrices, `Random`) and helix-geometry (`Mesh3d`, `Ray3d`, `Aabb2d`). An application imports Gyre's `Camera2d` and `Camera3d`, not helix-geometry's. A library's type is imported from its own package (`import helix.services.shaders.Shader;`, `import helix.services.images.ImageData;`), and each Gyre page lists the imports of those its members name.
 
 ## The rules that name things
 
@@ -184,6 +184,8 @@ function stop():Void
 ## AnimationData
 
 *class* in [`engines/gyre/src/helix/gyre/AnimationData.hx`](src/helix/gyre/AnimationData.hx), `import helix.gyre.AnimationData;`
+Types of other libraries it names: [`import helix.geometry.Animation3d;`](../../libs/geometry/api/Animation3d.md).
+
 
 Represents the animations of a glTF asset, requested from `Resources.loadAnimationData`. A model plays them by name once they are added to it (`Model3d.addAnimations`).
 
@@ -242,6 +244,8 @@ function stop(?blendSeconds:Float = 0.2):Void
 ## Application
 
 *class* in [`engines/gyre/src/helix/gyre/Application.hx`](src/helix/gyre/Application.hx), `import helix.gyre.Application;`
+Types of other libraries it names: [`import helix.math.Random;`](../../libs/math/api/Random.md), [`import helix.services.assets.Assets;`](../../libs/services/api/Assets.md), [`import helix.services.audio.AudioGroup;`](../../libs/services/api/AudioGroup.md), [`import helix.services.config.Config;`](../../libs/services/api/Config.md), [`import helix.services.input.Actions;`](../../libs/services/api/Actions.md), [`import helix.services.saves.Saves;`](../../libs/services/api/Saves.md), [`import helix.services.window.Window;`](../../libs/services/api/Window.md).
+
 
 Represents an application: its window, its loop, its services and the scene being played.
 
@@ -315,6 +319,8 @@ function quit():Void
 ## ApplicationOptions
 
 *class* in [`engines/gyre/src/helix/gyre/ApplicationOptions.hx`](src/helix/gyre/ApplicationOptions.hx), `import helix.gyre.ApplicationOptions;`
+Types of other libraries it names: [`import helix.services.window.WindowFit;`](../../libs/services/api/WindowFit.md).
+
 
 Represents the settings an `Application` is constructed with.
 
@@ -345,6 +351,8 @@ final vsync:Bool = true
 ## AudioPlayer
 
 *class* in [`engines/gyre/src/helix/gyre/AudioPlayer.hx`](src/helix/gyre/AudioPlayer.hx), `import helix.gyre.AudioPlayer;`
+Types of other libraries it names: [`import helix.services.audio.AudioData;`](../../libs/services/api/AudioData.md), [`import helix.services.audio.AudioGroup;`](../../libs/services/api/AudioGroup.md), [`import helix.services.audio.AudioStream;`](../../libs/services/api/AudioStream.md).
+
 
 Represents a sound the application plays: a sound's data or a stream, with its group, volume, pitch, pan and loop.
 
@@ -540,6 +548,8 @@ Specifies how a surface's color is combined with what's drawn behind it.
 ## Body2d
 
 *class* in [`engines/gyre/src/helix/gyre/Body2d.hx`](src/helix/gyre/Body2d.hx), `import helix.gyre.Body2d;`, extends `Collider2d`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../libs/math/api/Vector2.md).
+
 
 Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a bullet.
 
@@ -603,6 +613,8 @@ var airTime(get, never):Float
 ## Body3d
 
 *class* in [`engines/gyre/src/helix/gyre/Body3d.hx`](src/helix/gyre/Body3d.hx), `import helix.gyre.Body3d;`, extends `Collider3d`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md).
+
 
 Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a ball.
 
@@ -672,6 +684,8 @@ var airTime(get, never):Float
 ## Camera2d
 
 *class* in [`engines/gyre/src/helix/gyre/Camera2d.hx`](src/helix/gyre/Camera2d.hx), `import helix.gyre.Camera2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../libs/math/api/Vector2.md).
+
 
 Represents the view a 2D layer's nodes are drawn through. A layer has one, `Layer2d.camera`.
 
@@ -736,6 +750,8 @@ function isInView(x:Float, y:Float, ?margin:Float = 0):Bool
 ## Camera3d
 
 *class* in [`engines/gyre/src/helix/gyre/Camera3d.hx`](src/helix/gyre/Camera3d.hx), `import helix.gyre.Camera3d;`, extends `Node3d`
+Types of other libraries it names: [`import helix.geometry.Ray3d;`](../../libs/geometry/api/Ray3d.md), [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md).
+
 
 Represents the point of view a 3D layer's nodes are drawn from. A layer has one, `Layer3d.camera`.
 
@@ -940,6 +956,8 @@ var distance:Float
 ## ColliderHit3d
 
 *class* in [`engines/gyre/src/helix/gyre/ColliderHit3d.hx`](src/helix/gyre/ColliderHit3d.hx), `import helix.gyre.ColliderHit3d;`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md).
+
 
 Represents where a ray meets a solid collider (`Layer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
 
@@ -1030,6 +1048,8 @@ var intensity(default, set):Float
 ## ImageLayer2d
 
 *class* in [`engines/gyre/src/helix/gyre/ImageLayer2d.hx`](src/helix/gyre/ImageLayer2d.hx), `import helix.gyre.ImageLayer2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.formats.tiled.TiledLayer;`](../../libs/formats/api/TiledLayer.md), [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
 
 Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
 
@@ -1071,6 +1091,8 @@ var processMode:ProcessMode
 ## Layer2d
 
 *class* in [`engines/gyre/src/helix/gyre/Layer2d.hx`](src/helix/gyre/Layer2d.hx), `import helix.gyre.Layer2d;`, extends `Layer`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../libs/math/api/Vector2.md).
+
 
 Represents a layer of 2D nodes: a tree and the camera it is drawn through.
 
@@ -1147,6 +1169,8 @@ function castRay(fromX:Float, fromY:Float, toX:Float, toY:Float, ?mask:Int = -1,
 ## Layer3d
 
 *class* in [`engines/gyre/src/helix/gyre/Layer3d.hx`](src/helix/gyre/Layer3d.hx), `import helix.gyre.Layer3d;`, extends `Layer`
+Types of other libraries it names: [`import helix.geometry.Ray3d;`](../../libs/geometry/api/Ray3d.md), [`import helix.geometry.RayHit3d;`](../../libs/geometry/api/RayHit3d.md).
+
 
 Represents a layer of 3D nodes: a tree and the camera it is drawn from.
 
@@ -1241,6 +1265,8 @@ var castsShadows(default, set):Bool
 ## Line2d
 
 *class* in [`engines/gyre/src/helix/gyre/Line2d.hx`](src/helix/gyre/Line2d.hx), `import helix.gyre.Line2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../libs/math/api/Vector2.md).
+
 
 Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
 
@@ -1271,6 +1297,8 @@ var closed:Bool
 ## Material3d
 
 *class* in [`engines/gyre/src/helix/gyre/Material3d.hx`](src/helix/gyre/Material3d.hx), `import helix.gyre.Material3d;`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md), [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md), [`import helix.services.shaders.Shader;`](../../libs/services/api/Shader.md).
+
 
 Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
 
@@ -1359,6 +1387,8 @@ function getColor(name:String):Int
 ## MeshPart3d
 
 *class* in [`engines/gyre/src/helix/gyre/MeshPart3d.hx`](src/helix/gyre/MeshPart3d.hx), `import helix.gyre.MeshPart3d;`
+Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../libs/geometry/api/Mesh3d.md).
+
 
 Represents one part of a `Model3d`: a mesh drawn with a material.
 
@@ -1375,6 +1405,8 @@ var visible:Bool
 ## Model3d
 
 *class* in [`engines/gyre/src/helix/gyre/Model3d.hx`](src/helix/gyre/Model3d.hx), `import helix.gyre.Model3d;`, extends `Node3d`
+Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../libs/geometry/api/Mesh3d.md), [`import helix.math.Matrix4;`](../../libs/math/api/Matrix4.md), [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md), [`import helix.services.models.ModelData;`](../../libs/services/api/ModelData.md).
+
 
 Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
 
@@ -1502,6 +1534,8 @@ function dispose():Void
 ## Node2d
 
 *class* in [`engines/gyre/src/helix/gyre/Node2d.hx`](src/helix/gyre/Node2d.hx), `import helix.gyre.Node2d;`, extends `Node`
+Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../libs/geometry/api/Aabb2d.md), [`import helix.math.Matrix3;`](../../libs/math/api/Matrix3.md), [`import helix.math.Transform2d;`](../../libs/math/api/Transform2d.md), [`import helix.math.Vector2;`](../../libs/math/api/Vector2.md).
+
 
 Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
 
@@ -1580,6 +1614,8 @@ function computeBounds(?out:Aabb2d):Aabb2d
 ## Node3d
 
 *class* in [`engines/gyre/src/helix/gyre/Node3d.hx`](src/helix/gyre/Node3d.hx), `import helix.gyre.Node3d;`, extends `Node`
+Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../libs/geometry/api/Aabb3d.md), [`import helix.math.Matrix4;`](../../libs/math/api/Matrix4.md), [`import helix.math.Transform3d;`](../../libs/math/api/Transform3d.md), [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md).
+
 
 Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
 
@@ -1669,6 +1705,8 @@ function computeBounds(?out:Aabb3d):Aabb3d
 ## ObjectLayer2d
 
 *class* in [`engines/gyre/src/helix/gyre/ObjectLayer2d.hx`](src/helix/gyre/ObjectLayer2d.hx), `import helix.gyre.ObjectLayer2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.formats.tiled.TiledLayer;`](../../libs/formats/api/TiledLayer.md), [`import helix.formats.tiled.TiledObject;`](../../libs/formats/api/TiledObject.md).
+
 
 Represents an object layer of a `TileMap2d`: the layer's objects, read as data, and its tile objects drawn.
 
@@ -1695,6 +1733,8 @@ function findObject(name:String):Null<TiledObject>
 ## ParticleEmitter2d
 
 *class* in [`engines/gyre/src/helix/gyre/ParticleEmitter2d.hx`](src/helix/gyre/ParticleEmitter2d.hx), `import helix.gyre.ParticleEmitter2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
 
 Represents many small particles moved by the engine in a 2D layer: sparks, dust, smoke.
 
@@ -1894,6 +1934,8 @@ var overUi(get, never):Bool
 ## Polygon2d
 
 *class* in [`engines/gyre/src/helix/gyre/Polygon2d.hx`](src/helix/gyre/Polygon2d.hx), `import helix.gyre.Polygon2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../libs/math/api/Vector2.md).
+
 
 Represents a polygon of a color in a 2D layer, filled or outlined: a hill, a ship's hull, a room's floor.
 
@@ -1987,6 +2029,8 @@ var resource(get, never):Null<T>
 ## Resources
 
 *class* in [`engines/gyre/src/helix/gyre/Resources.hx`](src/helix/gyre/Resources.hx), `import helix.gyre.Resources;`
+Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../libs/geometry/api/Mesh3d.md), [`import helix.services.audio.AudioData;`](../../libs/services/api/AudioData.md), [`import helix.services.audio.AudioStream;`](../../libs/services/api/AudioStream.md), [`import helix.services.fonts.FontData;`](../../libs/services/api/FontData.md), [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md), [`import helix.services.models.ModelData;`](../../libs/services/api/ModelData.md), [`import helix.services.shaders.Shader;`](../../libs/services/api/Shader.md), [`import helix.services.tilemaps.TileMapData;`](../../libs/services/api/TileMapData.md).
+
 
 Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts, text and sprite sheets), and those created in code (meshes, images, sounds, sprite sheets, surface shaders and materials).
 
@@ -2111,6 +2155,8 @@ function loadTileMapData(path:String):ResourceHandle<TileMapData>
 ## Scene
 
 *class* in [`engines/gyre/src/helix/gyre/Scene.hx`](src/helix/gyre/Scene.hx), `import helix.gyre.Scene;`
+Types of other libraries it names: [`import helix.services.time.Time;`](../../libs/services/api/Time.md), [`import helix.tweens.Tweens;`](../../libs/tweens/api/Tweens.md).
+
 
 Represents one part of an application, such as a game's title, its play or its game over, with the nodes it displays and the code that controls it.
 
@@ -2221,6 +2267,8 @@ var outerAngle(default, set):Float
 ## Sprite2d
 
 *class* in [`engines/gyre/src/helix/gyre/Sprite2d.hx`](src/helix/gyre/Sprite2d.hx), `import helix.gyre.Sprite2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
 
 Represents an image, or a region of one, in a 2D layer: a ship, a tree, a coin.
 
@@ -2275,6 +2323,8 @@ function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void
 ## Sprite3d
 
 *class* in [`engines/gyre/src/helix/gyre/Sprite3d.hx`](src/helix/gyre/Sprite3d.hx), `import helix.gyre.Sprite3d;`, extends `Node3d`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
 
 Represents a flat image in the world that always faces the camera: a health bar over a head, a marker.
 
@@ -2320,6 +2370,8 @@ function setRegion(x:Int, y:Int, width:Int, height:Int):Void
 ## SpriteBatch2d
 
 *class* in [`engines/gyre/src/helix/gyre/SpriteBatch2d.hx`](src/helix/gyre/SpriteBatch2d.hx), `import helix.gyre.SpriteBatch2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
 
 Represents many quads of one image drawn as one node of a 2D layer, for more quads than a sprite each can draw: bullets, sparks, a crowd, a field of tiles.
 
@@ -2398,6 +2450,8 @@ function trim():Void
 ## SpriteSheet
 
 *class* in [`engines/gyre/src/helix/gyre/SpriteSheet.hx`](src/helix/gyre/SpriteSheet.hx), `import helix.gyre.SpriteSheet;`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
 
 Represents a sprite sheet: an image, the cells cut from it, and the clips that show its cells in turn, played by `AnimatedSprite2d`.
 
@@ -2439,6 +2493,8 @@ function addClip(name:String, cellIndices:Array<Int>, ?framesPerSecond:Float = 1
 ## Text2d
 
 *class* in [`engines/gyre/src/helix/gyre/Text2d.hx`](src/helix/gyre/Text2d.hx), `import helix.gyre.Text2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.services.fonts.FontData;`](../../libs/services/api/FontData.md).
+
 
 Represents one or more lines of text in a 2D layer: a name over a character, a damage number, a sign.
 
@@ -2491,6 +2547,8 @@ var text(default, null):String
 ## TileLayer2d
 
 *class* in [`engines/gyre/src/helix/gyre/TileLayer2d.hx`](src/helix/gyre/TileLayer2d.hx), `import helix.gyre.TileLayer2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.formats.tiled.TiledLayer;`](../../libs/formats/api/TiledLayer.md), [`import helix.formats.tiled.TiledTile;`](../../libs/formats/api/TiledTile.md), [`import helix.math.Vector2;`](../../libs/math/api/Vector2.md).
+
 
 Represents a tile layer of a `TileMap2d`: a grid of cells, each a global tile id with its flip bits, drawn from the map's tilesets.
 
@@ -2560,6 +2618,8 @@ function computeCellCenter(column:Int, row:Int, ?out:Vector2):Vector2
 ## TileMap2d
 
 *class* in [`engines/gyre/src/helix/gyre/TileMap2d.hx`](src/helix/gyre/TileMap2d.hx), `import helix.gyre.TileMap2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.services.tilemaps.TileMapData;`](../../libs/services/api/TileMapData.md).
+
 
 Represents a map created in Tiled in a 2D layer: a child node for each of the map's layers, in their order, a tile layer's cells read and set, and an object layer's objects read.
 
@@ -2639,6 +2699,8 @@ var backgroundColor:Int
 ## UiButton
 
 *class* in [`engines/gyre/src/helix/gyre/UiButton.hx`](src/helix/gyre/UiButton.hx), `import helix.gyre.UiButton;`, extends `UiNode`
+Types of other libraries it names: [`import helix.services.fonts.FontData;`](../../libs/services/api/FontData.md).
+
 
 Represents a button, which is pressed by a click, by a tap, or by the UI's actions while it has the focus.
 
@@ -2674,6 +2736,8 @@ function focus():Void
 ## UiImage
 
 *class* in [`engines/gyre/src/helix/gyre/UiImage.hx`](src/helix/gyre/UiImage.hx), `import helix.gyre.UiImage;`, extends `UiNode`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
 
 Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
 
@@ -2712,6 +2776,8 @@ function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void
 ## UiImageBatch
 
 *class* in [`engines/gyre/src/helix/gyre/UiImageBatch.hx`](src/helix/gyre/UiImageBatch.hx), `import helix.gyre.UiImageBatch;`, extends `UiNode`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
 
 Represents many quads of one image drawn together, for more quads than a node each can draw: bullets, sparks, a crowd.
 
@@ -2787,6 +2853,8 @@ function trim():Void
 ## UiLabel
 
 *class* in [`engines/gyre/src/helix/gyre/UiLabel.hx`](src/helix/gyre/UiLabel.hx), `import helix.gyre.UiLabel;`, extends `UiNode`
+Types of other libraries it names: [`import helix.services.fonts.FontData;`](../../libs/services/api/FontData.md).
+
 
 Represents one or more lines of text. Its size follows its text, unless `wrapWidth` is set.
 
@@ -2813,6 +2881,8 @@ var alignment(default, set):Float
 ## UiNode
 
 *class* in [`engines/gyre/src/helix/gyre/UiNode.hx`](src/helix/gyre/UiNode.hx), `import helix.gyre.UiNode;`, extends `Node`
+Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../libs/geometry/api/Aabb2d.md).
+
 
 Represents a rectangle in a scene's UI, placed relative to a point of its parent, and the UI nodes under it.
 
@@ -2881,6 +2951,8 @@ var color:Int
 ## UiSkin
 
 *class* in [`engines/gyre/src/helix/gyre/UiSkin.hx`](src/helix/gyre/UiSkin.hx), `import helix.gyre.UiSkin;`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
 
 Represents a nine-slice image that a panel or a button is drawn with. Its corners are drawn at their size, its edges are stretched along their length, and its middle is stretched both ways.
 

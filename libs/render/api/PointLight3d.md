@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/PointLight3d.hx`](../src/helix/render/PointLight3d.hx), `import helix.render.PointLight3d;`, extends `Light3d`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents a light from a point, in every direction, falling off with the square of the distance and, with a range, to zero at it.
 

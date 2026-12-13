@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/assets/ServerSource.hx`](../src/helix/services/assets/ServerSource.hx), `import helix.services.assets.ServerSource;`, extends `AssetSource`
+Types of other libraries it names: [`import helix.platform.IHttp;`](../../platform/api/IHttp.md).
+
 
 Downloads files from an HTTP server, under a URL, and stores copies in its cache, as the cache decides. It is never written to.
 

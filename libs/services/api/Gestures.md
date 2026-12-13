@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/Gestures.hx`](../src/helix/services/input/Gestures.hx), `import helix.services.input.Gestures;`, implements `IPollable`
+Types of other libraries it names: [`import helix.platform.IEvents;`](../../platform/api/IEvents.md), [`import helix.platform.ISystem;`](../../platform/api/ISystem.md), [`import helix.platform.IWindow;`](../../platform/api/IWindow.md).
+
 
 Provides gestures from the mouse and the fingers on the screen: a tap, a double tap, a hold, a drag, a swipe each way and a pinch in or out, as raylib's gestures (rgestures.h) detect them, from the frame's events in the order they arrived. Every mouse button counts as one finger. Positions and distances are fractions of the window, 0 to 1 across it.
 

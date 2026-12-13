@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *enum* in [`libs/services/src/helix/services/input/Binding.hx`](../src/helix/services/input/Binding.hx), `import helix.services.input.Binding;`
+Types of other libraries it names: [`import helix.platform.GamepadAxis;`](../../platform/api/GamepadAxis.md), [`import helix.platform.GamepadButton;`](../../platform/api/GamepadButton.md), [`import helix.platform.Key;`](../../platform/api/Key.md), [`import helix.platform.MouseButton;`](../../platform/api/MouseButton.md).
+
 
 Specifies what an action is bound to (`Actions.bind`).
 

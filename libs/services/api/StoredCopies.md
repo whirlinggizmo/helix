@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/assets/StoredCopies.hx`](../src/helix/services/assets/StoredCopies.hx), `import helix.services.assets.StoredCopies;`
+Types of other libraries it names: [`import helix.platform.IFileSystem;`](../../platform/api/IFileSystem.md).
+
 
 Represents the copies a server's files are stored as in a file system, each with its record, which `RevalidateCache`, `TrustCache` and `ManifestCache` store their copies in.
 

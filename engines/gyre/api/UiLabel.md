@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/UiLabel.hx`](../src/helix/gyre/UiLabel.hx), `import helix.gyre.UiLabel;`, extends `UiNode`
+Types of other libraries it names: [`import helix.services.fonts.FontData;`](../../../libs/services/api/FontData.md).
+
 
 Represents one or more lines of text. Its size follows its text, unless `wrapWidth` is set.
 

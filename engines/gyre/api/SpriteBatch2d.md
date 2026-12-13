@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/SpriteBatch2d.hx`](../src/helix/gyre/SpriteBatch2d.hx), `import helix.gyre.SpriteBatch2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md).
+
 
 Represents many quads of one image drawn as one node of a 2D layer, for more quads than a sprite each can draw: bullets, sparks, a crowd, a field of tiles.
 

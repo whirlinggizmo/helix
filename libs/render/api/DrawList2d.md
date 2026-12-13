@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/DrawList2d.hx`](../src/helix/render/DrawList2d.hx), `import helix.render.DrawList2d;`
+Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../geometry/api/Aabb2d.md).
+
 
 Represents 2D drawing recorded once and replayed by a `Batch2d` as often as required (`Batch2d.drawList`), under a transform: a HUD panel, a level's static decoration, a shape built of many calls.
 

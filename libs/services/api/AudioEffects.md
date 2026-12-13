@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/audio/AudioEffects.hx`](../src/helix/services/audio/AudioEffects.hx), `import helix.services.audio.AudioEffects;`, implements `IPollable`
+Types of other libraries it names: [`import helix.platform.AudioEffect;`](../../platform/api/AudioEffect.md), [`import helix.platform.IAudioEffects;`](../../platform/api/IAudioEffects.md).
+
 
 Provides effects on what groups play, such as a low pass on the music while the game is paused, and reads what a group plays, for a level meter or a visualizer.
 

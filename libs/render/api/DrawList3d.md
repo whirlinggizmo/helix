@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/DrawList3d.hx`](../src/helix/render/DrawList3d.hx), `import helix.render.DrawList3d;`
+Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../geometry/api/Aabb3d.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+
 
 Represents 3D drawing recorded once and replayed by a `Batch3d` as often as required (`Batch3d.drawList`), under a transform: a debug grid, a path, gizmos, a group of props placed together.
 

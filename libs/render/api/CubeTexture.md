@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/CubeTexture.hx`](../src/helix/render/CubeTexture.hx), `import helix.render.CubeTexture;`
+Types of other libraries it names: [`import helix.platform.Sampling;`](../../platform/api/Sampling.md), [`import helix.services.shaders.ShaderSharedTexture;`](../../services/api/ShaderSharedTexture.md).
+
 
 Represents a cube of six square images on the GPU, sampled by direction: a skybox an application's shader draws, or a reflection it reads (`samplerCube`).
 

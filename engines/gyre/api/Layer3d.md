@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Layer3d.hx`](../src/helix/gyre/Layer3d.hx), `import helix.gyre.Layer3d;`, extends `Layer`
+Types of other libraries it names: [`import helix.geometry.Ray3d;`](../../../libs/geometry/api/Ray3d.md), [`import helix.geometry.RayHit3d;`](../../../libs/geometry/api/RayHit3d.md).
+
 
 Represents a layer of 3D nodes: a tree and the camera it is drawn from.
 

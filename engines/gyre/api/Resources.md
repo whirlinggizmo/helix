@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Resources.hx`](../src/helix/gyre/Resources.hx), `import helix.gyre.Resources;`
+Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../../libs/geometry/api/Mesh3d.md), [`import helix.services.audio.AudioData;`](../../../libs/services/api/AudioData.md), [`import helix.services.audio.AudioStream;`](../../../libs/services/api/AudioStream.md), [`import helix.services.fonts.FontData;`](../../../libs/services/api/FontData.md), [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md), [`import helix.services.models.ModelData;`](../../../libs/services/api/ModelData.md), [`import helix.services.shaders.Shader;`](../../../libs/services/api/Shader.md), [`import helix.services.tilemaps.TileMapData;`](../../../libs/services/api/TileMapData.md).
+
 
 Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts, text and sprite sheets), and those created in code (meshes, images, sounds, sprite sheets, surface shaders and materials).
 

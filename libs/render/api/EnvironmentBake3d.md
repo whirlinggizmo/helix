@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/EnvironmentBake3d.hx`](../src/helix/render/EnvironmentBake3d.hx), `import helix.render.EnvironmentBake3d;`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../services/api/ImageData.md).
+
 
 Represents the preparing of an environment map on the CPU, a step at a time, so that it spreads over frames: from a picture of all around, its light for image-based lighting and its background.
 

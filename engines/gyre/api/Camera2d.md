@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Camera2d.hx`](../src/helix/gyre/Camera2d.hx), `import helix.gyre.Camera2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../../libs/math/api/Vector2.md).
+
 
 Represents the view a 2D layer's nodes are drawn through. A layer has one, `Layer2d.camera`.
 

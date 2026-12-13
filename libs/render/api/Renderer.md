@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/Renderer.hx`](../src/helix/render/Renderer.hx), `import helix.render.Renderer;`
+Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../geometry/api/Mesh3d.md), [`import helix.platform.IDecodedImage;`](../../platform/api/IDecodedImage.md), [`import helix.platform.IGraphics;`](../../platform/api/IGraphics.md), [`import helix.platform.TextureFormat;`](../../platform/api/TextureFormat.md), [`import helix.services.fonts.FontData;`](../../services/api/FontData.md), [`import helix.services.images.ImageData;`](../../services/api/ImageData.md), [`import helix.services.models.ModelData;`](../../services/api/ModelData.md).
+
 
 Provides drawing over the platform's graphics: the textures, meshes and fonts an application draws with, and the frame they are drawn in, pass by pass.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/Batch2d.hx`](../src/helix/render/Batch2d.hx), `import helix.render.Batch2d;`
+Types of other libraries it names: [`import helix.geometry.Camera2d;`](../../geometry/api/Camera2d.md), [`import helix.math.Matrix3;`](../../math/api/Matrix3.md), [`import helix.platform.Blend;`](../../platform/api/Blend.md), [`import helix.services.shaders.Shader;`](../../services/api/Shader.md), [`import helix.services.shaders.ShaderOptions;`](../../services/api/ShaderOptions.md), [`import helix.services.shaders.ShaderValues;`](../../services/api/ShaderValues.md).
+
 
 Provides 2D drawing: sprites, shapes and text, in a camera's world units or the viewport's pixels, through as few GPU draws as their order allows.
 

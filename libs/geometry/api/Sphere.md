@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Sphere.hx`](../src/helix/geometry/Sphere.hx), `import helix.geometry.Sphere;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md), [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents a sphere: a center and a radius.
 

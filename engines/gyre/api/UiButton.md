@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/UiButton.hx`](../src/helix/gyre/UiButton.hx), `import helix.gyre.UiButton;`, extends `UiNode`
+Types of other libraries it names: [`import helix.services.fonts.FontData;`](../../../libs/services/api/FontData.md).
+
 
 Represents a button, which is pressed by a click, by a tap, or by the UI's actions while it has the focus.
 

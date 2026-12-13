@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/VirtualStick.hx`](../src/helix/services/input/VirtualStick.hx), `import helix.services.input.VirtualStick;`
+Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../geometry/api/Aabb2d.md), [`import helix.math.Vector2;`](../../math/api/Vector2.md).
+
 
 Represents one stick of a `VirtualGamepad`: its settings, and the finger it captured.
 

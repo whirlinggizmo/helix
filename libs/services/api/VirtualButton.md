@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/VirtualButton.hx`](../src/helix/services/input/VirtualButton.hx), `import helix.services.input.VirtualButton;`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../math/api/Vector2.md), [`import helix.platform.GamepadButton;`](../../platform/api/GamepadButton.md).
+
 
 Represents one on-screen button of a `VirtualGamepad`, read as a gamepad button.
 

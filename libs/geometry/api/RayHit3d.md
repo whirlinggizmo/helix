@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/RayHit3d.hx`](../src/helix/geometry/RayHit3d.hx), `import helix.geometry.RayHit3d;`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents where a ray meets something (`Ray3d`'s tests): how far along it, the point, and the surface's normal there.
 

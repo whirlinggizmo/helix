@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/View3d.hx`](../src/helix/render/View3d.hx), `import helix.render.View3d;`
+Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../geometry/api/Aabb3d.md), [`import helix.geometry.Camera3d;`](../../geometry/api/Camera3d.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+
 
 Represents one view a `Batch3d` draws through: where the eye is and how it projects, as matrices, and the rectangle of the pass it covers.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/Keyboard.hx`](../src/helix/services/input/Keyboard.hx), `import helix.services.input.Keyboard;`, implements `IActionDevice`, `IPollable`
+Types of other libraries it names: [`import helix.platform.IEvents;`](../../platform/api/IEvents.md), [`import helix.platform.IKeyboard;`](../../platform/api/IKeyboard.md), [`import helix.platform.Key;`](../../platform/api/Key.md).
+
 
 Provides the keyboard as state: what is down, what was pressed or released this frame, which keys the OS repeated, and the text typed.
 

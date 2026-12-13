@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Model3d.hx`](../src/helix/gyre/Model3d.hx), `import helix.gyre.Model3d;`, extends `Node3d`
+Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../../libs/geometry/api/Mesh3d.md), [`import helix.math.Matrix4;`](../../../libs/math/api/Matrix4.md), [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md), [`import helix.services.models.ModelData;`](../../../libs/services/api/ModelData.md).
+
 
 Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
 

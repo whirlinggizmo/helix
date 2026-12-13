@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Plane.hx`](../src/helix/geometry/Plane.hx), `import helix.geometry.Plane;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md), [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents a plane: a point is on the plane when `normal` dot the point, plus `distance`, is 0, and in front of the plane when that sum is above 0.
 

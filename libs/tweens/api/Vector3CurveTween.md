@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/tweens/src/helix/tweens/Vector3CurveTween.hx`](../src/helix/tweens/Vector3CurveTween.hx), `import helix.tweens.Vector3CurveTween;`, extends `EasedTween`
+Types of other libraries it names: [`import helix.math.Curve;`](../../math/api/Curve.md), [`import helix.math.Ease;`](../../math/api/Ease.md), [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents a point moving along a curve (`helix.math.Curve`): through points, along Bézier pieces or straight from point to point. `Vector2CurveTween` is the same for a curve in 2 dimensions.
 

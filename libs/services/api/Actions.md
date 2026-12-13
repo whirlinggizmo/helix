@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/Actions.hx`](../src/helix/services/input/Actions.hx), `import helix.services.input.Actions;`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../math/api/Vector2.md).
+
 
 Provides actions, which are names the game reads, such as "jump" or "left", each bound to keys, mouse buttons, gamepads and tilt.
 

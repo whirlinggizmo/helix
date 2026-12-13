@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/tweens/src/helix/tweens/FloatTween.hx`](../src/helix/tweens/FloatTween.hx), `import helix.tweens.FloatTween;`, extends `EasedTween`
+Types of other libraries it names: [`import helix.math.Ease;`](../../math/api/Ease.md).
+
 
 Represents a number moving from one value to another.
 

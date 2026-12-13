@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/LightShadow3d.hx`](../src/helix/render/LightShadow3d.hx), `import helix.render.LightShadow3d;`
+Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../geometry/api/Aabb3d.md).
+
 
 Represents how a light's shadows are produced: its shadow map's size and reach, its bias against a surface shadowing itself, and how soft and dark its shadows are.
 

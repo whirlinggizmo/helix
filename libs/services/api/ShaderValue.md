@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *enum* in [`libs/services/src/helix/services/shaders/ShaderValue.hx`](../src/helix/services/shaders/ShaderValue.hx), `import helix.services.shaders.ShaderValue;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md), [`import helix.platform.Sampling;`](../../platform/api/Sampling.md).
+
 
 Specifies a uniform's value for `ShaderUniformValues.write`, for code that stores values as data (a material's table of them).
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Line2d.hx`](../src/helix/gyre/Line2d.hx), `import helix.gyre.Line2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../../libs/math/api/Vector2.md).
+
 
 Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
 

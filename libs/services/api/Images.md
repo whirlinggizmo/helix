@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/images/Images.hx`](../src/helix/services/images/Images.hx), `import helix.services.images.Images;`, implements `IPollable`
+Types of other libraries it names: [`import helix.platform.IDecodedImage;`](../../platform/api/IDecodedImage.md), [`import helix.platform.IImageDecoder;`](../../platform/api/IImageDecoder.md).
+
 
 Provides images by path: each file located through the assets, decoded off the main thread where the platform can, into pixels.
 

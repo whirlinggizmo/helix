@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/fonts/Fonts.hx`](../src/helix/services/fonts/Fonts.hx), `import helix.services.fonts.Fonts;`
+Types of other libraries it names: [`import helix.platform.IFontRasterizer;`](../../platform/api/IFontRasterizer.md), [`import helix.platform.RasterFont;`](../../platform/api/RasterFont.md), [`import helix.platform.RasterGlyph;`](../../platform/api/RasterGlyph.md).
+
 
 Provides fonts by path: a TrueType or OpenType font rasterized at a size as coverage (`load`), hard-edged (`loadBitmap`) or signed distances (`loadDistanceField`), or a BMFont's .fnt and its images (`loadBmFont`), each as a `FontData` with its glyphs on one atlas. A TrueType font's glyphs are also rasterized from its bytes, each on its own, for an application that places them itself (`rasterize`, `rasterizeBitmap`, `rasterizeDistanceField`). Each kind is its own call, so an application includes only the rasterizing it requests. A font's kerning pairs are included with it: a TrueType font's between the characters requested, a BMFont's from its .fnt. An application or an engine layer that has glyph images of its own creates a font of them with `packFont`.
 

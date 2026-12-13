@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/assets/Assets.hx`](../src/helix/services/assets/Assets.hx), `import helix.services.assets.Assets;`, implements `IPollable`
+Types of other libraries it names: [`import helix.platform.StreamSource;`](../../platform/api/StreamSource.md).
+
 
 Provides files by path, from file systems on this machine and from HTTP servers whose files it stores copies of, and writes files to the file systems that accept them.
 

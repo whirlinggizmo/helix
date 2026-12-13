@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/DirectionalLight3d.hx`](../src/helix/render/DirectionalLight3d.hx), `import helix.render.DirectionalLight3d;`, extends `Light3d`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents the sun: light from one direction, reaching everything alike, wherever it is.
 

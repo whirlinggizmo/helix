@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/tweens/src/helix/tweens/QuaternionTween.hx`](../src/helix/tweens/QuaternionTween.hx), `import helix.tweens.QuaternionTween;`, extends `EasedTween`
+Types of other libraries it names: [`import helix.math.Ease;`](../../math/api/Ease.md), [`import helix.math.Quaternion;`](../../math/api/Quaternion.md).
+
 
 Represents a rotation turning from one rotation to another, the short way round (`Quaternion.slerp`).
 

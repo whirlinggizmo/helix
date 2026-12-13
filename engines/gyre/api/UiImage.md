@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/UiImage.hx`](../src/helix/gyre/UiImage.hx), `import helix.gyre.UiImage;`, extends `UiNode`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md).
+
 
 Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/AudioPlayer.hx`](../src/helix/gyre/AudioPlayer.hx), `import helix.gyre.AudioPlayer;`
+Types of other libraries it names: [`import helix.services.audio.AudioData;`](../../../libs/services/api/AudioData.md), [`import helix.services.audio.AudioGroup;`](../../../libs/services/api/AudioGroup.md), [`import helix.services.audio.AudioStream;`](../../../libs/services/api/AudioStream.md).
+
 
 Represents a sound the application plays: a sound's data or a stream, with its group, volume, pitch, pan and loop.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/tweens/src/helix/tweens/Vector4Tween.hx`](../src/helix/tweens/Vector4Tween.hx), `import helix.tweens.Vector4Tween;`, extends `EasedTween`
+Types of other libraries it names: [`import helix.math.Ease;`](../../math/api/Ease.md), [`import helix.math.Vector4;`](../../math/api/Vector4.md).
+
 
 Represents four numbers moving from one vector to another, each on its own.
 

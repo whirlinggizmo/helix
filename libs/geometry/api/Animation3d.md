@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Animation3d.hx`](../src/helix/geometry/Animation3d.hx), `import helix.geometry.Animation3d;`
+Types of other libraries it names: [`import helix.math.Transform3d;`](../../math/api/Transform3d.md).
+
 
 Represents an animation of a skeleton: tracks moving its bones over time.
 

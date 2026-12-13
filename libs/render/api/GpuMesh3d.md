@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/GpuMesh3d.hx`](../src/helix/render/GpuMesh3d.hx), `import helix.render.GpuMesh3d;`
+Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../geometry/api/Aabb3d.md), [`import helix.geometry.Mesh3d;`](../../geometry/api/Mesh3d.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+
 
 Represents a mesh on the GPU: its vertices and indices, uploaded once and drawn as often as required (`Batch3d.drawMesh`).
 

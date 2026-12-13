@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/SpotLight3d.hx`](../src/helix/render/SpotLight3d.hx), `import helix.render.SpotLight3d;`, extends `Light3d`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents a point light shining in a cone: full inside its inner cone, fading to zero at its outer, falling off with distance as a `PointLight3d` does.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/images/ImageData.hx`](../src/helix/services/images/ImageData.hx), `import helix.services.images.ImageData;`
+Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../geometry/api/Aabb2d.md), [`import helix.math.Random;`](../../math/api/Random.md).
+
 
 Represents an image in memory: its size and its pixels, 8-bit RGBA.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/formats/src/helix/formats/gltf/GltfNode.hx`](../src/helix/formats/gltf/GltfNode.hx), `import helix.formats.gltf.GltfNode;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md), [`import helix.math.Transform3d;`](../../math/api/Transform3d.md).
+
 
 Represents one node of a glTF model: its name, its mesh, its children and its transform relative to its parent.
 

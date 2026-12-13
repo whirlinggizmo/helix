@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/effects/ScreenEffect.hx`](../src/helix/render/effects/ScreenEffect.hx), `import helix.render.effects.ScreenEffect;`
+Types of other libraries it names: [`import helix.services.shaders.Shader;`](../../services/api/Shader.md), [`import helix.services.shaders.ShaderOptions;`](../../services/api/ShaderOptions.md).
+
 
 Represents an effect over a whole frame in a `PostProcess` chain: `BloomEffect`, `ColorGradeEffect`, `FxaaEffect`, a `ShaderEffect`, or an application's own.
 

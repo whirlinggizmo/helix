@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/screenshots/Screenshots.hx`](../src/helix/services/screenshots/Screenshots.hx), `import helix.services.screenshots.Screenshots;`
+Types of other libraries it names: [`import helix.platform.IGraphics;`](../../platform/api/IGraphics.md).
+
 
 Captures frames as images: the next frame that ends is read back from the GPU, for a screenshot or a check.
 

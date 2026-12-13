@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/ObjectLayer2d.hx`](../src/helix/gyre/ObjectLayer2d.hx), `import helix.gyre.ObjectLayer2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.formats.tiled.TiledLayer;`](../../../libs/formats/api/TiledLayer.md), [`import helix.formats.tiled.TiledObject;`](../../../libs/formats/api/TiledObject.md).
+
 
 Represents an object layer of a `TileMap2d`: the layer's objects, read as data, and its tile objects drawn.
 

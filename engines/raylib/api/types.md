@@ -656,6 +656,8 @@ function copy(?out:NPatchInfo):NPatchInfo
 ## Quaternion
 
 *typedef* in [`engines/raylib/src/helix/raylib/Quaternion.hx`](../src/helix/raylib/Quaternion.hx), `import helix.raylib.Quaternion;`
+Types of other libraries it names: [`import helix.math.Quaternion;`](../../../libs/math/api/Quaternion.md).
+
 
 Represents raylib's `Quaternion`: a rotation in three dimensions. An alias of helix-math's `Quaternion`. Operations on a `Quaternion` accept an optional `out` argument that receives the result.
 
@@ -988,6 +990,8 @@ function copy(?out:Transform):Transform
 ## Vector2
 
 *typedef* in [`engines/raylib/src/helix/raylib/Vector2.hx`](../src/helix/raylib/Vector2.hx), `import helix.raylib.Vector2;`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../../libs/math/api/Vector2.md).
+
 
 Represents raylib's `Vector2`: a point or a direction in two dimensions. An alias of helix-math's `Vector2`. Operations on a `Vector2` accept an optional `out` argument that receives the result.
 
@@ -998,6 +1002,8 @@ An alias of [`Vector2`](../../../libs/math/api/Vector2.md).
 ## Vector3
 
 *typedef* in [`engines/raylib/src/helix/raylib/Vector3.hx`](../src/helix/raylib/Vector3.hx), `import helix.raylib.Vector3;`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md).
+
 
 Represents raylib's `Vector3`: a point or a direction in three dimensions. An alias of helix-math's `Vector3`. Operations on a `Vector3` accept an optional `out` argument that receives the result.
 
@@ -1008,6 +1014,8 @@ An alias of [`Vector3`](../../../libs/math/api/Vector3.md).
 ## Vector4
 
 *typedef* in [`engines/raylib/src/helix/raylib/Vector4.hx`](../src/helix/raylib/Vector4.hx), `import helix.raylib.Vector4;`
+Types of other libraries it names: [`import helix.math.Vector4;`](../../../libs/math/api/Vector4.md).
+
 
 Represents raylib's `Vector4`: four components. An alias of helix-math's `Vector4`. Operations on a `Vector4` accept an optional `out` argument that receives the result. `Quaternion` is a separate type.
 

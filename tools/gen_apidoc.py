@@ -221,11 +221,15 @@ def package_file(package):
     parts=package.split('.')
     return (pins.LIBRARIES['helix-'+parts[1]].relative_to(ROOT)/'api'/('types.md' if len(parts)==2 else '-'.join(parts[2:])+'.md')).as_posix()
 
+# The helix types a page's signatures name, gathered as type_text writes them: a page lists the imports of those of another library.
+SIGNED=set()
+
 def type_text(node,known):
     """A type as Haxe writes it, from the XML's type element, helix's own types by their short names (the index locates them)."""
     tag=node.tag
     if tag in ('c','x','t','e'):
         path=node.get('path');params=[type_text(c,known) for c in node]
+        if path.startswith('helix.'):SIGNED.add(path)
         # A method's type parameter arrives as '<method>.T': written as Haxe writes it, T.
         head,_,last=path.rpartition('.')
         method=head and '.' not in head and head[:1].islower() and head not in ('haxe','sys','js','cpp','eval','hl','helix')
@@ -586,7 +590,7 @@ def markdown(xml,native=frozenset()):
     known=set(types);secret=hidden_paths(xml)
     files={};index={}
     for path in sorted(types):
-        node=types[path];name=short(path);header=heading(path,node)
+        node=types[path];name=short(path);header=heading(path,node);SIGNED.clear()
         kind='interface' if node.get('interface')=='1' else {'class':'class','enum':'enum','typedef':'typedef','abstract':'abstract'}[node.tag]
         # What it extends and implements, by name: an interface's base, an adapter's interface. A hidden base is the engine's own,
         # omitted.
@@ -656,6 +660,18 @@ def markdown(xml,native=frozenset()):
                         text=f'[{text}]({there}'+('' if per_type(of) else f'#{anchor(heading(of,types[of]))}')+')'
                     lines.append(f'An alias of {text}.')
                 lines.append('')
+        # Another library's types its signatures name, by the import that names each and a link to its page: an application imports them
+        # itself, as the short name alone isn't found.
+        library='.'.join(path.split('.')[:2])
+        others=sorted(t for t in SIGNED if t in types and t!=path and '.'.join(t.split('.')[:2])!=library)
+        if others:
+            links=[]
+            for t in others:
+                # A type on a page split by group (SPLIT) is named without a link, as the typedef's alias is.
+                if page_package(t) in SPLIT:links.append(f'`import {t};`');continue
+                there=os.path.relpath(ROOT/type_file(t),ROOT/Path(type_file(path)).parent).replace(os.sep,'/')
+                links.append(f'[`import {t};`]({there}'+('' if per_type(t) else f'#{anchor(heading(t,types[t]))}')+')')
+            lines[3:3]=['Types of other libraries it names: '+', '.join(links)+'.','']
         index.setdefault(file,[]).append((path,header));files.setdefault(file,[]).append('\n'.join(lines))
     # A page a type (a page a package in PACKAGE_PAGES), and a library's README.md its index: its packages, the library's own first, each
     # type with its summary, then its shader includes and its defines.

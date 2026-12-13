@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Bone3d.hx`](../src/helix/geometry/Bone3d.hx), `import helix.geometry.Bone3d;`
+Types of other libraries it names: [`import helix.math.Transform3d;`](../../math/api/Transform3d.md).
+
 
 Represents a bone of a skeleton: its name, its parent, and where it is at rest.
 

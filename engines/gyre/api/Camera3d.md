@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Camera3d.hx`](../src/helix/gyre/Camera3d.hx), `import helix.gyre.Camera3d;`, extends `Node3d`
+Types of other libraries it names: [`import helix.geometry.Ray3d;`](../../../libs/geometry/api/Ray3d.md), [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md).
+
 
 Represents the point of view a 3D layer's nodes are drawn from. A layer has one, `Layer3d.camera`.
 

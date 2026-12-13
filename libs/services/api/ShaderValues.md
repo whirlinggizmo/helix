@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/shaders/ShaderValues.hx`](../src/helix/services/shaders/ShaderValues.hx), `import helix.services.shaders.ShaderValues;`, extends `ShaderUniformValues`, implements `IShaderValues`
+Types of other libraries it names: [`import helix.platform.Sampling;`](../../platform/api/Sampling.md).
+
 
 Represents values for one shader's uniforms and textures, stored as `IGraphics.draw` accepts them.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/VirtualStickOptions.hx`](../src/helix/services/input/VirtualStickOptions.hx), `import helix.services.input.VirtualStickOptions;`
+Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../geometry/api/Aabb2d.md), [`import helix.math.Vector2;`](../../math/api/Vector2.md).
+
 
 Represents how one stick of a `VirtualGamepad` starts. An omitted field uses the gamepad's options, or their default.
 

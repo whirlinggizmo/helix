@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/shaders/ShaderVertexLayout.hx`](../src/helix/services/shaders/ShaderVertexLayout.hx), `import helix.services.shaders.ShaderVertexLayout;`
+Types of other libraries it names: [`import helix.platform.VertexBuffer;`](../../platform/api/VertexBuffer.md).
+
 
 Represents how a mesh's vertex buffers store its attributes, by name, for any shader drawing it: each buffer's stride, whether it steps per instance, and where each attribute is; and what an attribute not fed by any buffer reads.
 

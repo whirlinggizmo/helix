@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *interface* in [`libs/services/src/helix/services/shaders/IShaderValues.hx`](../src/helix/services/shaders/IShaderValues.hx), `import helix.services.shaders.IShaderValues;`
+Types of other libraries it names: [`import helix.platform.Sampling;`](../../platform/api/Sampling.md).
+
 
 Defines what values for a whole program contain besides uniforms: textures, and the blocks and textures they share. `ShaderValues` and `ShaderVariantValues` implement it.
 

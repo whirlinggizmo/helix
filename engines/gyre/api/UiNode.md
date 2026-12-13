@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/UiNode.hx`](../src/helix/gyre/UiNode.hx), `import helix.gyre.UiNode;`, extends `Node`
+Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../../libs/geometry/api/Aabb2d.md).
+
 
 Represents a rectangle in a scene's UI, placed relative to a point of its parent, and the UI nodes under it.
 

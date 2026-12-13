@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/UiSkin.hx`](../src/helix/gyre/UiSkin.hx), `import helix.gyre.UiSkin;`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md).
+
 
 Represents a nine-slice image that a panel or a button is drawn with. Its corners are drawn at their size, its edges are stretched along their length, and its middle is stretched both ways.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Node3d.hx`](../src/helix/gyre/Node3d.hx), `import helix.gyre.Node3d;`, extends `Node`
+Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../../libs/geometry/api/Aabb3d.md), [`import helix.math.Matrix4;`](../../../libs/math/api/Matrix4.md), [`import helix.math.Transform3d;`](../../../libs/math/api/Transform3d.md), [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md).
+
 
 Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
 

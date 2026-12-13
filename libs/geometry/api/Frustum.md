@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Frustum.hx`](../src/helix/geometry/Frustum.hx), `import helix.geometry.Frustum;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+
 
 Represents the volume in a view: six planes bounding a volume, from any view-projection matrix.
 

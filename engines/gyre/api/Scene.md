@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Scene.hx`](../src/helix/gyre/Scene.hx), `import helix.gyre.Scene;`
+Types of other libraries it names: [`import helix.services.time.Time;`](../../../libs/services/api/Time.md), [`import helix.tweens.Tweens;`](../../../libs/tweens/api/Tweens.md).
+
 
 Represents one part of an application, such as a game's title, its play or its game over, with the nodes it displays and the code that controls it.
 

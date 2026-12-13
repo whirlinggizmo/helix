@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Application.hx`](../src/helix/gyre/Application.hx), `import helix.gyre.Application;`
+Types of other libraries it names: [`import helix.math.Random;`](../../../libs/math/api/Random.md), [`import helix.services.assets.Assets;`](../../../libs/services/api/Assets.md), [`import helix.services.audio.AudioGroup;`](../../../libs/services/api/AudioGroup.md), [`import helix.services.config.Config;`](../../../libs/services/api/Config.md), [`import helix.services.input.Actions;`](../../../libs/services/api/Actions.md), [`import helix.services.saves.Saves;`](../../../libs/services/api/Saves.md), [`import helix.services.window.Window;`](../../../libs/services/api/Window.md).
+
 
 Represents an application: its window, its loop, its services and the scene being played.
 

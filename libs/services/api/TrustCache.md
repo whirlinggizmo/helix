@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/assets/TrustCache.hx`](../src/helix/services/assets/TrustCache.hx), `import helix.services.assets.TrustCache;`, extends `AssetCache`
+Types of other libraries it names: [`import helix.platform.IFileSystem;`](../../platform/api/IFileSystem.md).
+
 
 Uses a copy without querying the server, however old it is. It suits files that never change, or a game that plays offline.
 

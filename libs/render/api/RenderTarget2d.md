@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/RenderTarget2d.hx`](../src/helix/render/RenderTarget2d.hx), `import helix.render.RenderTarget2d;`, extends `Texture2d`
+Types of other libraries it names: [`import helix.platform.TextureFormat;`](../../platform/api/TextureFormat.md).
+
 
 Represents a texture that draws are rendered into: a pass between `Renderer.beginTarget` and `Renderer.endTarget` draws into it, and it is then drawn or sampled like any texture.
 

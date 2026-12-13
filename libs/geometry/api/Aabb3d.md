@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Aabb3d.hx`](../src/helix/geometry/Aabb3d.hx), `import helix.geometry.Aabb3d;`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents an axis-aligned box in 3 dimensions: its least and greatest coordinate on each axis.
 

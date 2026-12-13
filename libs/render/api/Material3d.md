@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/Material3d.hx`](../src/helix/render/Material3d.hx), `import helix.render.Material3d;`
+Types of other libraries it names: [`import helix.math.Matrix3;`](../../math/api/Matrix3.md), [`import helix.platform.Blend;`](../../platform/api/Blend.md), [`import helix.platform.ColorChannels;`](../../platform/api/ColorChannels.md), [`import helix.platform.CullFace;`](../../platform/api/CullFace.md), [`import helix.platform.DepthTest;`](../../platform/api/DepthTest.md), [`import helix.services.shaders.Shader;`](../../services/api/Shader.md), [`import helix.services.shaders.ShaderOptions;`](../../services/api/ShaderOptions.md), [`import helix.services.shaders.ShaderValues;`](../../services/api/ShaderValues.md).
+
 
 Represents how a mesh's surface is drawn: its shading and the colors, textures and values it uses, how it is blended, culled and depth-tested, and the application's own shader when it has one.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/Mouse.hx`](../src/helix/services/input/Mouse.hx), `import helix.services.input.Mouse;`, implements `IActionDevice`, `IPollable`
+Types of other libraries it names: [`import helix.platform.IEvents;`](../../platform/api/IEvents.md), [`import helix.platform.IMouse;`](../../platform/api/IMouse.md), [`import helix.platform.MouseButton;`](../../platform/api/MouseButton.md).
+
 
 Provides the mouse as state: where it is, its wheel, and which buttons are down, or were pressed or released this frame.
 

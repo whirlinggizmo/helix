@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Mesh3d.hx`](../src/helix/geometry/Mesh3d.hx), `import helix.geometry.Mesh3d;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+
 
 Represents a mesh: a surface composed of triangles, as arrays a GPU or a file uses: positions, and for each vertex its normal, texture coordinates, tangent and color when it has them; and the indices of each triangle's corners, unless the vertices are the triangles in order. A triangle's front is the side its corners are counterclockwise from.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/GpuModel.hx`](../src/helix/render/GpuModel.hx), `import helix.render.GpuModel;`
+Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../geometry/api/Aabb3d.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md), [`import helix.services.models.ModelData;`](../../services/api/ModelData.md).
+
 
 Represents a model on the GPU: its meshes uploaded, its images converted to textures, its materials converted to `Material3d`s over them.
 

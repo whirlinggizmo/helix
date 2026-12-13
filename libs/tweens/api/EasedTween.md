@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/tweens/src/helix/tweens/EasedTween.hx`](../src/helix/tweens/EasedTween.hx), `import helix.tweens.EasedTween;`, extends `Tween`
+Types of other libraries it names: [`import helix.math.Ease;`](../../math/api/Ease.md).
+
 
 Represents a play along an easing curve, from 0 to 1. `FloatTween`, `Vector3Tween` and the other kinds move a value by it, and an application moves a value of its own by `amount`.
 

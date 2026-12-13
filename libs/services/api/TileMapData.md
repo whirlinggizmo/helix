@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/tilemaps/TileMapData.hx`](../src/helix/services/tilemaps/TileMapData.hx), `import helix.services.tilemaps.TileMapData;`
+Types of other libraries it names: [`import helix.formats.tiled.TiledMap;`](../../formats/api/TiledMap.md).
+
 
 Represents a tile map as `TileMaps` reads it: the map's data with every tileset read, and the images its tilesets, its tiles and its image layers name, decoded.
 

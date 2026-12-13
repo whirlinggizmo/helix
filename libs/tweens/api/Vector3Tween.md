@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/tweens/src/helix/tweens/Vector3Tween.hx`](../src/helix/tweens/Vector3Tween.hx), `import helix.tweens.Vector3Tween;`, extends `EasedTween`
+Types of other libraries it names: [`import helix.math.Ease;`](../../math/api/Ease.md), [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents a point or a direction moving from one vector to another, in a straight line. `Vector2Tween` and `Vector4Tween` are the same for their vectors.
 

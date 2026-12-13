@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/ColliderHit3d.hx`](../src/helix/gyre/ColliderHit3d.hx), `import helix.gyre.ColliderHit3d;`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md).
+
 
 Represents where a ray meets a solid collider (`Layer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
 

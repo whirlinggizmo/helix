@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Text2d.hx`](../src/helix/gyre/Text2d.hx), `import helix.gyre.Text2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.services.fonts.FontData;`](../../../libs/services/api/FontData.md).
+
 
 Represents one or more lines of text in a 2D layer: a name over a character, a damage number, a sign.
 

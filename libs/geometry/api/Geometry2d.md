@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Geometry2d.hx`](../src/helix/geometry/Geometry2d.hx), `import helix.geometry.Geometry2d;`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../math/api/Vector2.md).
+
 
 Provides tests on points, segments, triangles, polygons and circles in a plane, their points passed as plain numbers.
 

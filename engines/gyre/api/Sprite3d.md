@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Sprite3d.hx`](../src/helix/gyre/Sprite3d.hx), `import helix.gyre.Sprite3d;`, extends `Node3d`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md).
+
 
 Represents a flat image in the world that always faces the camera: a health bar over a head, a marker.
 

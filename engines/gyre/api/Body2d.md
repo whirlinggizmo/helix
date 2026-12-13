@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Body2d.hx`](../src/helix/gyre/Body2d.hx), `import helix.gyre.Body2d;`, extends `Collider2d`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../../libs/math/api/Vector2.md).
+
 
 Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a bullet.
 

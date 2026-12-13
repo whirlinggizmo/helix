@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/tweens/src/helix/tweens/ColorTween.hx`](../src/helix/tweens/ColorTween.hx), `import helix.tweens.ColorTween;`, extends `EasedTween`
+Types of other libraries it names: [`import helix.math.Ease;`](../../math/api/Ease.md).
+
 
 Represents a color fading from one color to another, each of its four channels on its own.
 

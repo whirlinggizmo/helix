@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/assets/FileSystemSource.hx`](../src/helix/services/assets/FileSystemSource.hx), `import helix.services.assets.FileSystemSource;`, extends `AssetSource`
+Types of other libraries it names: [`import helix.platform.IFileSystem;`](../../platform/api/IFileSystem.md).
+
 
 Reads files as they are from a file system, and writes them there when it is writable.
 

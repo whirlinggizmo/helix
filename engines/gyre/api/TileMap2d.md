@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/TileMap2d.hx`](../src/helix/gyre/TileMap2d.hx), `import helix.gyre.TileMap2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.services.tilemaps.TileMapData;`](../../../libs/services/api/TileMapData.md).
+
 
 Represents a map created in Tiled in a 2D layer: a child node for each of the map's layers, in their order, a tile layer's cells read and set, and an object layer's objects read.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Ray3d.hx`](../src/helix/geometry/Ray3d.hx), `import helix.geometry.Ray3d;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md), [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents a ray: a point it starts from and a direction it extends in, for picking and line of sight.
 

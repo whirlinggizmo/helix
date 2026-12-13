@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/TileLayer2d.hx`](../src/helix/gyre/TileLayer2d.hx), `import helix.gyre.TileLayer2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.formats.tiled.TiledLayer;`](../../../libs/formats/api/TiledLayer.md), [`import helix.formats.tiled.TiledTile;`](../../../libs/formats/api/TiledTile.md), [`import helix.math.Vector2;`](../../../libs/math/api/Vector2.md).
+
 
 Represents a tile layer of a `TileMap2d`: a grid of cells, each a global tile id with its flip bits, drawn from the map's tilesets.
 

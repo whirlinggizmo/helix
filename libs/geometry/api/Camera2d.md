@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Camera2d.hx`](../src/helix/geometry/Camera2d.hx), `import helix.geometry.Camera2d;`
+Types of other libraries it names: [`import helix.math.Matrix3;`](../../math/api/Matrix3.md), [`import helix.math.Transform2d;`](../../math/api/Transform2d.md), [`import helix.math.Vector2;`](../../math/api/Vector2.md).
+
 
 Represents a view of a 2D world: where it looks and how it is turned (a `Transform2d`), how near it is, and where in the view the point it looks at appears.
 

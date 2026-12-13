@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Material3d.hx`](../src/helix/gyre/Material3d.hx), `import helix.gyre.Material3d;`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md), [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md), [`import helix.services.shaders.Shader;`](../../../libs/services/api/Shader.md).
+
 
 Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
 

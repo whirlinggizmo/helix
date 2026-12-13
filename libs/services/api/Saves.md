@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/saves/Saves.hx`](../src/helix/services/saves/Saves.hx), `import helix.services.saves.Saves;`, implements `IPollable`
+Types of other libraries it names: [`import helix.platform.IFileSystem;`](../../platform/api/IFileSystem.md).
+
 
 Provides small values a game stores between runs, by key, in one file.
 

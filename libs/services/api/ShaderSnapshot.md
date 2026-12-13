@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/shaders/ShaderSnapshot.hx`](../src/helix/services/shaders/ShaderSnapshot.hx), `import helix.services.shaders.ShaderSnapshot;`
+Types of other libraries it names: [`import helix.platform.Sampling;`](../../platform/api/Sampling.md).
+
 
 Represents a copy of values as a draw would read them now, for a batcher that records draws and submits them later.
 

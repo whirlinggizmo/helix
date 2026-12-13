@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/VirtualGamepad.hx`](../src/helix/services/input/VirtualGamepad.hx), `import helix.services.input.VirtualGamepad;`, implements `IGamepads`, `IPollable`
+Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../geometry/api/Aabb2d.md), [`import helix.platform.GamepadAxis;`](../../platform/api/GamepadAxis.md), [`import helix.platform.GamepadButton;`](../../platform/api/GamepadButton.md), [`import helix.platform.IGamepads;`](../../platform/api/IGamepads.md), [`import helix.platform.IWindow;`](../../platform/api/IWindow.md).
+
 
 Provides an on-screen gamepad worked by the fingers, read as a gamepad in a slot.
 

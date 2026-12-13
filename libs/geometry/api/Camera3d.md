@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Camera3d.hx`](../src/helix/geometry/Camera3d.hx), `import helix.geometry.Camera3d;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md), [`import helix.math.Transform3d;`](../../math/api/Transform3d.md), [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Represents a view of a 3D world: where it is and which way it looks (a `Transform3d`), and how it projects what is in its view.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/shaders/ShaderPipelineState.hx`](../src/helix/services/shaders/ShaderPipelineState.hx), `import helix.services.shaders.ShaderPipelineState;`
+Types of other libraries it names: [`import helix.platform.Blend;`](../../platform/api/Blend.md), [`import helix.platform.ClipFlip;`](../../platform/api/ClipFlip.md), [`import helix.platform.ColorChannels;`](../../platform/api/ColorChannels.md), [`import helix.platform.CullFace;`](../../platform/api/CullFace.md), [`import helix.platform.DepthTest;`](../../platform/api/DepthTest.md), [`import helix.platform.Primitive;`](../../platform/api/Primitive.md).
+
 
 Represents what a pipeline fixes besides its program and its vertex layout: a `PipelineDesc` without `shader` and `buffers`, and the uniform flipped for a render target by name, for `ShaderPrograms`, which retains one pipeline for each state by its values.
 

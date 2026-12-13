@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/ImageLayer2d.hx`](../src/helix/gyre/ImageLayer2d.hx), `import helix.gyre.ImageLayer2d;`, extends `Node2d`
+Types of other libraries it names: [`import helix.formats.tiled.TiledLayer;`](../../../libs/formats/api/TiledLayer.md), [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md).
+
 
 Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/VirtualButtonOptions.hx`](../src/helix/services/input/VirtualButtonOptions.hx), `import helix.services.input.VirtualButtonOptions;`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../math/api/Vector2.md), [`import helix.platform.GamepadButton;`](../../platform/api/GamepadButton.md).
+
 
 Represents how one button of a `VirtualGamepad` starts. Positions and sizes are framebuffer pixels.
 

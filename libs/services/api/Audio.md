@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/audio/Audio.hx`](../src/helix/services/audio/Audio.hx), `import helix.services.audio.Audio;`, implements `IPollable`
+Types of other libraries it names: [`import helix.platform.IAudio;`](../../platform/api/IAudio.md), [`import helix.platform.IAudioDecoder;`](../../platform/api/IAudioDecoder.md), [`import helix.platform.ISystem;`](../../platform/api/ISystem.md).
+
 
 Provides sounds by path, played as voices in groups whose volumes and fades apply to every voice in them.
 

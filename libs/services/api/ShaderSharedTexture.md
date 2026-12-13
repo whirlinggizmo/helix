@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/shaders/ShaderSharedTexture.hx`](../src/helix/services/shaders/ShaderSharedTexture.hx), `import helix.services.shaders.ShaderSharedTexture;`
+Types of other libraries it names: [`import helix.platform.Sampling;`](../../platform/api/Sampling.md).
+
 
 Represents a texture many values read, as a scene's shadow map or a white fallback, changeable at any time and observed at once by every values sharing it (`IShaderValues.shareTexture`), whatever their shader.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/models/ModelImage.hx`](../src/helix/services/models/ModelImage.hx), `import helix.services.models.ModelImage;`
+Types of other libraries it names: [`import helix.platform.IDecodedImage;`](../../platform/api/IDecodedImage.md).
+
 
 Represents one of a model's images: its file's bytes, and the image decoded for the GPU from them.
 

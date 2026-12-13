@@ -6,72 +6,72 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
 
 - `helix.gyre`
   - [AnimatedSprite2d](AnimatedSprite2d.md): Represents a sprite that plays the clips of a sprite sheet (`SpriteSheet`): a character's run, a coin's spin, an explosion.
-  - [AnimationData](AnimationData.md): Represents the animations of a glTF asset, requested from `Resources.loadAnimationData`.
+  - [AnimationData](AnimationData.md):  Represents the animations of a glTF asset, requested from `Resources.loadAnimationData`.
   - [AnimationLayer3d](AnimationLayer3d.md): Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
-  - [Application](Application.md): Represents an application: its window, its loop, its services and the scene being played.
-  - [ApplicationOptions](ApplicationOptions.md): Represents the settings an `Application` is constructed with.
-  - [AudioPlayer](AudioPlayer.md): Represents a sound the application plays: a sound's data or a stream, with its group, volume, pitch, pan and loop.
+  - [Application](Application.md):  Represents an application: its window, its loop, its services and the scene being played.
+  - [ApplicationOptions](ApplicationOptions.md):  Represents the settings an `Application` is constructed with.
+  - [AudioPlayer](AudioPlayer.md):  Represents a sound the application plays: a sound's data or a stream, with its group, volume, pitch, pan and loop.
   - [BatchFloats](BatchFloats.md): Represents an array of a batch's values in floats, such as `UiImageBatch.positions`, read and written by index.
   - [BatchFloatsIterator](BatchFloatsIterator.md): Represents a `for` loop's place in the values of a `BatchFloats`.
   - [BatchInts](BatchInts.md): Represents an array of a batch's values in integers, such as `UiImageBatch.tints`, read and written by index.
   - [BatchIntsIterator](BatchIntsIterator.md): Represents a `for` loop's place in the values of a `BatchInts`.
   - [BlendMode](BlendMode.md): Specifies how a surface's color is combined with what's drawn behind it.
-  - [Body2d](Body2d.md): Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a bullet.
-  - [Body3d](Body3d.md): Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a ball.
-  - [Camera2d](Camera2d.md): Represents the view a 2D layer's nodes are drawn through.
-  - [Camera3d](Camera3d.md): Represents the point of view a 3D layer's nodes are drawn from.
+  - [Body2d](Body2d.md):  Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a bullet.
+  - [Body3d](Body3d.md):  Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a ball.
+  - [Camera2d](Camera2d.md):  Represents the view a 2D layer's nodes are drawn through.
+  - [Camera3d](Camera3d.md):  Represents the point of view a 3D layer's nodes are drawn from.
   - [Circle2d](Circle2d.md): Represents a circle of a color in a 2D layer, filled or outlined: a ball, a coin, a range shown around a tower.
   - [Collider2d](Collider2d.md): Represents a shape in a 2D layer that stops bodies (`Body2d`), or a trigger that they pass through.
   - [Collider3d](Collider3d.md): Represents a shape in a 3D layer that stops bodies (`Body3d`), or a trigger that they pass through.
   - [ColliderHit2d](ColliderHit2d.md): Represents where a ray meets something solid (`Layer2d.castRay`): a collider or a tile, the place, the surface's normal there and how far along the ray.
-  - [ColliderHit3d](ColliderHit3d.md): Represents where a ray meets a solid collider (`Layer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
+  - [ColliderHit3d](ColliderHit3d.md):  Represents where a ray meets a solid collider (`Layer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
   - [ColliderShape2d](ColliderShape2d.md): Specifies the shape of a `Collider2d`, its middle at the collider's node.
   - [ColliderShape3d](ColliderShape3d.md): Specifies the shape of a `Collider3d`, its middle at the collider's node.
   - [DirectionalLight3d](DirectionalLight3d.md): Represents a light from far away in one direction, such as the sun.
   - [HemisphereLight](HemisphereLight.md): Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
-  - [ImageLayer2d](ImageLayer2d.md): Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
+  - [ImageLayer2d](ImageLayer2d.md):  Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
   - [Layer](Layer.md): Represents one tree of a scene and the camera it is drawn through.
-  - [Layer2d](Layer2d.md): Represents a layer of 2D nodes: a tree and the camera it is drawn through.
-  - [Layer3d](Layer3d.md): Represents a layer of 3D nodes: a tree and the camera it is drawn from.
+  - [Layer2d](Layer2d.md):  Represents a layer of 2D nodes: a tree and the camera it is drawn through.
+  - [Layer3d](Layer3d.md):  Represents a layer of 3D nodes: a tree and the camera it is drawn from.
   - [Light3d](Light3d.md): Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`.
-  - [Line2d](Line2d.md): Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
-  - [Material3d](Material3d.md): Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
-  - [MeshPart3d](MeshPart3d.md): Represents one part of a `Model3d`: a mesh drawn with a material.
-  - [Model3d](Model3d.md): Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
+  - [Line2d](Line2d.md):  Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
+  - [Material3d](Material3d.md):  Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
+  - [MeshPart3d](MeshPart3d.md):  Represents one part of a `Model3d`: a mesh drawn with a material.
+  - [Model3d](Model3d.md):  Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
   - [Node](Node.md): Represents what every node shares, in a 3D tree (`Node3d`), a 2D tree (`Node2d`) or in the UI (`UiNode`): a name, a flag, a parent and children.
-  - [Node2d](Node2d.md): Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
-  - [Node3d](Node3d.md): Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
-  - [ObjectLayer2d](ObjectLayer2d.md): Represents an object layer of a `TileMap2d`: the layer's objects, read as data, and its tile objects drawn.
-  - [ParticleEmitter2d](ParticleEmitter2d.md): Represents many small particles moved by the engine in a 2D layer: sparks, dust, smoke.
+  - [Node2d](Node2d.md):  Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
+  - [Node3d](Node3d.md):  Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
+  - [ObjectLayer2d](ObjectLayer2d.md):  Represents an object layer of a `TileMap2d`: the layer's objects, read as data, and its tile objects drawn.
+  - [ParticleEmitter2d](ParticleEmitter2d.md):  Represents many small particles moved by the engine in a 2D layer: sparks, dust, smoke.
   - [ParticleEmitter3d](ParticleEmitter3d.md): Represents many small particles moved by the engine: sparks, dust, smoke.
   - [PlayState](PlayState.md): Specifies the state of something that plays over time: an animation layer, a particle emitter, an audio player.
   - [PointLight3d](PointLight3d.md): Represents a light shining every way from one place, such as a lamp or a torch.
   - [Pointer](Pointer.md): Provides the pointer (`Application.pointer`): the mouse, or the first finger down, as one place and one press.
-  - [Polygon2d](Polygon2d.md): Represents a polygon of a color in a 2D layer, filled or outlined: a hill, a ship's hull, a room's floor.
+  - [Polygon2d](Polygon2d.md):  Represents a polygon of a color in a 2D layer, filled or outlined: a hill, a ship's hull, a room's floor.
   - [ProcessMode](ProcessMode.md): Specifies whether a node or an audio player runs while its scene is paused (`Scene.paused`).
   - [Rectangle2d](Rectangle2d.md): Represents a rectangle of a color in a 2D layer, filled or outlined: a wall, a paddle, a health bar's back.
   - [ResourceHandle](ResourceHandle.md): Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh, a text, a sprite sheet, a surface shader or a material, loaded from an asset or created in code.
-  - [Resources](Resources.md): Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts, text and sprite sheets), and those created in code (meshes, images, sounds, sprite sheets, surface shaders and materials).
-  - [Scene](Scene.md): Represents one part of an application, such as a game's title, its play or its game over, with the nodes it displays and the code that controls it.
+  - [Resources](Resources.md):  Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts, text and sprite sheets), and those created in code (meshes, images, sounds, sprite sheets, surface shaders and materials).
+  - [Scene](Scene.md):  Represents one part of an application, such as a game's title, its play or its game over, with the nodes it displays and the code that controls it.
   - [SceneTransition](SceneTransition.md): Specifies how a change of scene is displayed.
   - [SpotLight3d](SpotLight3d.md): Represents a light shining in a cone from one place, such as a flashlight or a stage light.
-  - [Sprite2d](Sprite2d.md): Represents an image, or a region of one, in a 2D layer: a ship, a tree, a coin.
-  - [Sprite3d](Sprite3d.md): Represents a flat image in the world that always faces the camera: a health bar over a head, a marker.
-  - [SpriteBatch2d](SpriteBatch2d.md): Represents many quads of one image drawn as one node of a 2D layer, for more quads than a sprite each can draw: bullets, sparks, a crowd, a field of tiles.
-  - [SpriteSheet](SpriteSheet.md): Represents a sprite sheet: an image, the cells cut from it, and the clips that show its cells in turn, played by `AnimatedSprite2d`.
-  - [Text2d](Text2d.md): Represents one or more lines of text in a 2D layer: a name over a character, a damage number, a sign.
+  - [Sprite2d](Sprite2d.md):  Represents an image, or a region of one, in a 2D layer: a ship, a tree, a coin.
+  - [Sprite3d](Sprite3d.md):  Represents a flat image in the world that always faces the camera: a health bar over a head, a marker.
+  - [SpriteBatch2d](SpriteBatch2d.md):  Represents many quads of one image drawn as one node of a 2D layer, for more quads than a sprite each can draw: bullets, sparks, a crowd, a field of tiles.
+  - [SpriteSheet](SpriteSheet.md):  Represents a sprite sheet: an image, the cells cut from it, and the clips that show its cells in turn, played by `AnimatedSprite2d`.
+  - [Text2d](Text2d.md):  Represents one or more lines of text in a 2D layer: a name over a character, a damage number, a sign.
   - [TextData](TextData.md): Represents a text resource: the text of a file, requested from `Resources.loadTextData`.
-  - [TileLayer2d](TileLayer2d.md): Represents a tile layer of a `TileMap2d`: a grid of cells, each a global tile id with its flip bits, drawn from the map's tilesets.
-  - [TileMap2d](TileMap2d.md): Represents a map created in Tiled in a 2D layer: a child node for each of the map's layers, in their order, a tile layer's cells read and set, and an object layer's objects read.
+  - [TileLayer2d](TileLayer2d.md):  Represents a tile layer of a `TileMap2d`: a grid of cells, each a global tile id with its flip bits, drawn from the map's tilesets.
+  - [TileMap2d](TileMap2d.md):  Represents a map created in Tiled in a 2D layer: a child node for each of the map's layers, in their order, a tile layer's cells read and set, and an object layer's objects read.
   - [UiAnchor](UiAnchor.md): Specifies which point of a UI node is placed at the same point of its parent.
   - [UiBar](UiBar.md): Represents a bar filled from its left to a fraction of its width: experience, health, loading.
-  - [UiButton](UiButton.md): Represents a button, which is pressed by a click, by a tap, or by the UI's actions while it has the focus.
-  - [UiImage](UiImage.md): Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
-  - [UiImageBatch](UiImageBatch.md): Represents many quads of one image drawn together, for more quads than a node each can draw: bullets, sparks, a crowd.
-  - [UiLabel](UiLabel.md): Represents one or more lines of text.
-  - [UiNode](UiNode.md): Represents a rectangle in a scene's UI, placed relative to a point of its parent, and the UI nodes under it.
+  - [UiButton](UiButton.md):  Represents a button, which is pressed by a click, by a tap, or by the UI's actions while it has the focus.
+  - [UiImage](UiImage.md):  Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
+  - [UiImageBatch](UiImageBatch.md):  Represents many quads of one image drawn together, for more quads than a node each can draw: bullets, sparks, a crowd.
+  - [UiLabel](UiLabel.md):  Represents one or more lines of text.
+  - [UiNode](UiNode.md):  Represents a rectangle in a scene's UI, placed relative to a point of its parent, and the UI nodes under it.
   - [UiPanel](UiPanel.md): Represents a rectangle drawn with a nine-slice skin, or filled with a color: a menu's background, a card.
-  - [UiSkin](UiSkin.md): Represents a nine-slice image that a panel or a button is drawn with.
+  - [UiSkin](UiSkin.md):  Represents a nine-slice image that a panel or a button is drawn with.
   - [UiSlider](UiSlider.md): Represents a value chosen by dragging a handle along a track, or by "ui-left" and "ui-right" while the slider has the focus.
   - [UiStick](UiStick.md): Represents an on-screen stick for touch.
   - [UiStretch](UiStretch.md): Specifies which of a UI node's sizes follow its parent's (`UiNode.stretch`).

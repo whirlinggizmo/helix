@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/shaders/ShaderVariantValues.hx`](../src/helix/services/shaders/ShaderVariantValues.hx), `import helix.services.shaders.ShaderVariantValues;`, extends `ShaderUniformValues`, implements `IShaderValues`
+Types of other libraries it names: [`import helix.platform.Sampling;`](../../platform/api/Sampling.md).
+
 
 Represents values for every variant of a set at once, as a material's: written once, and packed for each variant a draw uses.
 

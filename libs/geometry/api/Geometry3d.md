@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Geometry3d.hx`](../src/helix/geometry/Geometry3d.hx), `import helix.geometry.Geometry3d;`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../math/api/Vector3.md).
+
 
 Provides tests on points, segments and triangles in space, their points passed as plain numbers, as `Geometry2d` does in a plane.
 

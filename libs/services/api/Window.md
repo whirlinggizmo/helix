@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/window/Window.hx`](../src/helix/services/window/Window.hx), `import helix.services.window.Window;`, implements `IPollable`
+Types of other libraries it names: [`import helix.platform.IEvents;`](../../platform/api/IEvents.md), [`import helix.platform.IWindow;`](../../platform/api/IWindow.md).
+
 
 Provides the window as an application draws in it: a design size fitted to the window, fullscreen requested with the windowed size and place to return to, whether the window was resized, vsync, and the window preserved as it was between runs.
 

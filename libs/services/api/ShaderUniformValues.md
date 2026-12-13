@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/shaders/ShaderUniformValues.hx`](../src/helix/services/shaders/ShaderUniformValues.hx), `import helix.services.shaders.ShaderUniformValues;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+
 
 Provides writing uniform values by handle, which `ShaderValues`, `ShaderBlockValues` and `ShaderVariantValues` share.
 

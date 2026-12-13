@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/UiImageBatch.hx`](../src/helix/gyre/UiImageBatch.hx), `import helix.gyre.UiImageBatch;`, extends `UiNode`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md).
+
 
 Represents many quads of one image drawn together, for more quads than a node each can draw: bullets, sparks, a crowd.
 

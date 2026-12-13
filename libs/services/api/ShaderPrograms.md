@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/shaders/ShaderPrograms.hx`](../src/helix/services/shaders/ShaderPrograms.hx), `import helix.services.shaders.ShaderPrograms;`
+Types of other libraries it names: [`import helix.platform.IGraphics;`](../../platform/api/IGraphics.md).
+
 
 Provides shaders built on the GPU: a program for each shader, a pipeline for each state and vertex layout it is drawn with, each built again when the shader is replaced in place.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/Gamepads.hx`](../src/helix/services/input/Gamepads.hx), `import helix.services.input.Gamepads;`, implements `IActionDevice`, `IPollable`
+Types of other libraries it names: [`import helix.platform.GamepadAxis;`](../../platform/api/GamepadAxis.md), [`import helix.platform.GamepadButton;`](../../platform/api/GamepadButton.md), [`import helix.platform.IEvents;`](../../platform/api/IEvents.md), [`import helix.platform.IGamepads;`](../../platform/api/IGamepads.md).
+
 
 Provides the gamepads as state, in slots 0 to 3: which buttons are down, or were pressed or released this frame, and where each stick and trigger is, past a dead zone.
 

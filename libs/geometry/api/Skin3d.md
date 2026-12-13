@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Skin3d.hx`](../src/helix/geometry/Skin3d.hx), `import helix.geometry.Skin3d;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+
 
 Represents a skin: the bones of a skeleton a mesh's vertices follow, and how each vertex was bound to them. A vertex's `jointIndices` index this skin's `boneIndices`, not the skeleton's.
 

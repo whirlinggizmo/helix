@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/geometry/src/helix/geometry/Skeleton3d.hx`](../src/helix/geometry/Skeleton3d.hx), `import helix.geometry.Skeleton3d;`
+Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md), [`import helix.math.Transform3d;`](../../math/api/Transform3d.md).
+
 
 Represents a skeleton: bones, each a parent's child or a root, that skinned meshes' vertices follow, through skins.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/time/Time.hx`](../src/helix/services/time/Time.hx), `import helix.services.time.Time;`, implements `IPollable`
+Types of other libraries it names: [`import helix.platform.ISystem;`](../../platform/api/ISystem.md).
+
 
 Provides a frame's time, in the game's seconds and in real seconds, the frames a second, and how much of a frame aimed for is left.
 

@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/models/ModelData.hx`](../src/helix/services/models/ModelData.hx), `import helix.services.models.ModelData;`
+Types of other libraries it names: [`import helix.formats.gltf.GltfMaterial;`](../../formats/api/GltfMaterial.md), [`import helix.geometry.Animation3d;`](../../geometry/api/Animation3d.md), [`import helix.geometry.Mesh3d;`](../../geometry/api/Mesh3d.md), [`import helix.geometry.Skeleton3d;`](../../geometry/api/Skeleton3d.md), [`import helix.geometry.Skin3d;`](../../geometry/api/Skin3d.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+
 
 Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images decoded for the GPU (`ModelImage`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to glTF materials (`materials`), and it doesn't have a skeleton, skins or animations.
 

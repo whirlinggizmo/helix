@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/input/Touch.hx`](../src/helix/services/input/Touch.hx), `import helix.services.input.Touch;`, implements `IPollable`
+Types of other libraries it names: [`import helix.platform.IEvents;`](../../platform/api/IEvents.md), [`import helix.platform.ITouch;`](../../platform/api/ITouch.md).
+
 
 Provides the fingers on the screen as state: which are down, where each is, and which landed or lifted this frame.
 

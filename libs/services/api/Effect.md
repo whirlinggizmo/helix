@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/audio/Effect.hx`](../src/helix/services/audio/Effect.hx), `import helix.services.audio.Effect;`
+Types of other libraries it names: [`import helix.platform.AudioEffect;`](../../platform/api/AudioEffect.md).
+
 
 Represents an effect on what a group plays (`AudioEffects.add`), until it is removed.
 

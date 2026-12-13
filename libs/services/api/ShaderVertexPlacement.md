@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *typedef* in [`libs/services/src/helix/services/shaders/ShaderVertexPlacement.hx`](../src/helix/services/shaders/ShaderVertexPlacement.hx), `import helix.services.shaders.ShaderVertexPlacement;`
+Types of other libraries it names: [`import helix.platform.VertexFormat;`](../../platform/api/VertexFormat.md).
+
 
 Represents where an attribute is in a vertex buffer's records, at a byte offset: by name, or by slot for a layer that numbers attributes as GL does (raylib's `rlSetVertexAttribute`).
 

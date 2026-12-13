@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/ApplicationOptions.hx`](../src/helix/gyre/ApplicationOptions.hx), `import helix.gyre.ApplicationOptions;`
+Types of other libraries it names: [`import helix.services.window.WindowFit;`](../../../libs/services/api/WindowFit.md).
+
 
 Represents the settings an `Application` is constructed with.
 

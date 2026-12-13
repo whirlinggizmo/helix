@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/Batch3d.hx`](../src/helix/render/Batch3d.hx), `import helix.render.Batch3d;`
+Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../geometry/api/Aabb3d.md), [`import helix.geometry.Camera3d;`](../../geometry/api/Camera3d.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md), [`import helix.platform.Blend;`](../../platform/api/Blend.md), [`import helix.platform.ColorChannels;`](../../platform/api/ColorChannels.md), [`import helix.platform.CullFace;`](../../platform/api/CullFace.md), [`import helix.platform.DepthTest;`](../../platform/api/DepthTest.md), [`import helix.services.shaders.Shader;`](../../services/api/Shader.md), [`import helix.services.shaders.ShaderOptions;`](../../services/api/ShaderOptions.md), [`import helix.services.shaders.ShaderValues;`](../../services/api/ShaderValues.md).
+
 
 Provides 3D drawing through a camera or through views: meshes and models with their materials, lit, shadowed and fogged, skinned, morphed and instanced; the environment's background; and the batch draws, for what doesn't have a mesh: lines, debug shapes, billboards, points, triangles, and sprites, shapes and text in a plane.
 

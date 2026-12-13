@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/shaders/Shader.hx`](../src/helix/services/shaders/Shader.hx), `import helix.services.shaders.Shader;`, implements `IShaderHandles`
+Types of other libraries it names: [`import helix.platform.ShaderSource;`](../../platform/api/ShaderSource.md), [`import helix.platform.VertexBuffer;`](../../platform/api/VertexBuffer.md).
+
 
 Represents a compiled shader: the program `IGraphics.createShader` builds, and what it declares, located by name.
 

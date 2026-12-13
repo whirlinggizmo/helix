@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/MeshState3d.hx`](../src/helix/render/MeshState3d.hx), `import helix.render.MeshState3d;`
+Types of other libraries it names: [`import helix.platform.Blend;`](../../platform/api/Blend.md), [`import helix.platform.ColorChannels;`](../../platform/api/ColorChannels.md), [`import helix.platform.CullFace;`](../../platform/api/CullFace.md), [`import helix.platform.DepthTest;`](../../platform/api/DepthTest.md).
+
 
 Represents state a mesh draw uses in place of its material's: its blend, depth test, depth write, cull and color channels, each null for the material's own.
 

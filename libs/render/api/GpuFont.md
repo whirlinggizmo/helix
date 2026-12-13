@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/GpuFont.hx`](../src/helix/render/GpuFont.hx), `import helix.render.GpuFont;`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../math/api/Vector2.md), [`import helix.services.fonts.FontData;`](../../services/api/FontData.md).
+
 
 Represents a font ready to draw: helix-services' `FontData` with its atlas on the GPU.
 

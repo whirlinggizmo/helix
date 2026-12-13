@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Node2d.hx`](../src/helix/gyre/Node2d.hx), `import helix.gyre.Node2d;`, extends `Node`
+Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../../libs/geometry/api/Aabb2d.md), [`import helix.math.Matrix3;`](../../../libs/math/api/Matrix3.md), [`import helix.math.Transform2d;`](../../../libs/math/api/Transform2d.md), [`import helix.math.Vector2;`](../../../libs/math/api/Vector2.md).
+
 
 Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
 

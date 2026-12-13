@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/config/Config.hx`](../src/helix/services/config/Config.hx), `import helix.services.config.Config;`
+Types of other libraries it names: [`import helix.platform.ISystem;`](../../platform/api/ISystem.md).
+
 
 Provides the options the application was started with, read as text, numbers or true and false, each with a fallback.
 

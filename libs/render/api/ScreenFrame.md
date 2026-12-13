@@ -3,6 +3,8 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/effects/ScreenFrame.hx`](../src/helix/render/effects/ScreenFrame.hx), `import helix.render.effects.ScreenFrame;`
+Types of other libraries it names: [`import helix.services.shaders.ShaderValues;`](../../services/api/ShaderValues.md).
+
 
 Represents what a screen effect draws from in a `PostProcess` chain, this frame: the frame it changes, its size, the time, and the intermediate targets it requested.
 
