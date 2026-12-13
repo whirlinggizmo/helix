@@ -197,3 +197,77 @@ runs `instanceTint`). Two entrants noted it and left it. Nothing else misbehaved
 
 The harness: round8-3 held a key down without releasing it, and its next runs walked by themselves, as the private display lasts the
 session. `run.py` now releases each held key at a run's end.
+
+## Round 9, at 8f23daab: the docs as an index
+
+Round 8 repeated with Gyre's agent docs rewritten. `llms.txt` is now a 10.6 KB index that links a page for each type, `api/<Type>.md`,
+in place of a 40 KB summary and two API pages. `llms-full.txt` (225 KB) holds the index and every page in one file. Each entrant was
+also given RENDERER.md and SCENE2D.md. Since round 8, `createLayer(null)` creates a layer over the whole body, the README doesn't say
+Wardens is played without collision, and the sokol sampler warning is gone. The brief, the spec, the budget and the grading were
+round 8's. The trials ran one at a time, with other sessions' builds beside them, so the times aren't comparable.
+
+Before the first run, a made entrant's links were read. Gyre's index, pages, llms-full.txt, RENDERER.md and SCENE2D.md resolve, but
+for the links to sources, which an entrant isn't given. The libraries' llms.txt files linked `api/README.md` and `api/<Type>.md`, but
+the harness gives their pages beside llms.txt, so those links didn't resolve, in round 8 too. `run_entrant.py` now rewrites them.
+
+| Entrant | Cost | Time | Turns | Lines | Characters read | Output tokens | Builds | Runs | Compile errors | Runtime errors | Items met |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| round9-1 | $3.08 | 26.2 min | 80 | 1,593 | 214k | 88k | 17 | 26 | 1 | 0 | 36 |
+| round9-2 | $2.75 | 22.0 min | 77 | 1,519 | 212k | 80k | 15 | 23 | 5 | 0 | 36 |
+| round9-3 | $2.25 | 20.3 min | 66 | 1,502 | 227k | 64k | 15 | 24 | 1 | 0 | 36 |
+
+Characters read is every tool result in the entrant's session, each counted once. Round 8's column was counted another way. Counted
+this way, round 8 read 270k, 279k and 256k. Each met 36 of the 37 items, and each missed the 0.2 second blend again: attacks, hits and
+deaths blend over 0.05 to 0.1 seconds. None crashed or printed an error. Each stopped well inside its budget, and each said the spec
+was met except that 200 enemies stutter here: about 20 frames a second at 100 to 200 enemies on the display's software renderer.
+
+Against round 8, a run cost about the same ($2.69 against $2.76) with the same turns (74 against 75) and output (77k tokens
+against 76k). About a fifth less was read (218k characters against 268k), and of the docs alone 184k against 232k.
+
+How the docs were read:
+
+- **The index.** Each read `llms.txt` whole, once, at the start, as each read round 8's in full.
+- **The type pages.** Each then opened the pages it needed in batches with `cat`, often cut to the first few hundred characters a
+  line: 27 to 34 of Gyre's 71 pages, and 15 to 19 of the libraries' (services' Actions, Binding, Saves, Window, Shader, the platform's
+  Key and gamepad enums, math's Random and Transform3d). round9-2 read `Model3d`, `Application` and `Scene` whole first. In round 8 the
+  same members came from `api/types.md` (214 KB), which round8-1 read in parts and the others searched.
+- **llms-full.txt.** Each measured it with `wc -c` and didn't open it.
+- **The rest.** round9-2 and round9-3 read the README, and none opened RENDERER.md or SCENE2D.md. Sources weren't given and none was
+  looked for.
+
+What each used:
+
+- **The whole-body layer.** Each used `createLayer(null)`. round9-1 and round9-2 created the attack and hit layers with it and moved
+  the attack layer to `Abdomen` while she runs. round9-3 created its attack layer at `Abdomen` and its hit layer with null. None asked
+  for a whole-body layer this time.
+- **Collision.** None used `Body3d` or `Collider3d`, with the README no longer steering them away. Each clamped to the arena and pushed
+  enemies apart by hand. None cited a reason.
+- **Pause and posing** as in round 8: `Scene.paused`, music with `processMode = Always`, parts and weapons with `bindSkeleton`, gear
+  through `modelDataHandle`.
+
+Found by all three, each as in round 8:
+
+- **A health bar in the world:** two `Sprite3d` squares, the fill anchored at its left.
+- **A per-model value breaks the instancing:** each swapped the parts' `materialHandle` to a `cloneMaterial3d` with the flash shader
+  for 0.1 seconds. round9-1 asked for a way to clear a per-model value. round9-2 couldn't tell whether setting it back to 0 joins the
+  shared draw again.
+- **A modal UI node:** a full-window panel shown and hidden by hand.
+- **Pooling nodes** by hand.
+
+Found by two:
+
+- **Shader's package.** Gyre's index and pages name `Shader` (`compileSurface`, `createShader`) without its package or a link.
+  round9-2 and round9-3 each hit `Type not found : Shader` (round9-2 guessed `helix.gyre.Shader`) and found
+  `helix.services.shaders.Shader` in the services' pages. round9-1 read the services' `Shader.md` first. round9-3 asked for the
+  services' types Gyre names to be in its index, or under `helix.gyre`.
+- **Listing an application's options.** `Application.config` reads the command line alone, so a set of debug options is awkward to
+  list (round9-1, round9-2).
+
+By one: `Scene.time` takes the natural name for a game's own clock (round9-2's compile error, `Redefinition of variable time`);
+which way `Mesh3d.fromPlane` faces and a `DirectionalLight3d` points under a rotation; a material for every part of a model at once;
+`UiNode`'s page saying overlays are hidden with `visible` and hidden buttons leave the focus; a focused look for a button used as a
+card; a stable key for a part's material (round9-1 cast the handle to an integer); a decal or ground quad; progress for
+`Scene.preload`; draw counts and whether the renderer is software; default `left`/`right`/`up`/`down` actions beside the `ui-` ones;
+the first focusable node of a subtree; and `compileSurface`'s "relative to the build file", which meant `haxe`'s working directory.
+
+In Gyre itself: nothing misbehaved. The programs and the grading runs printed only the entrants' own traces, with no sokol warning.
