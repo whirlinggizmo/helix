@@ -58,6 +58,7 @@ them, and each engine's brief from its native/, native-c/ or three/ when it has 
 --command runs a shell command in the entrant's environment in place of claude, to check the harness."""
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -121,10 +122,15 @@ def make(entrant, engine, trial=None, extras=None, game=WARDENS, page=False, hel
         (entrant / 'native').mkdir()
         (entrant / 'native/assets').symlink_to('../assets')
         shutil.copytree(helix / 'engines/gyre/api', entrant / 'docs/gyre/api')
+        # A page's links to another library's pages name them where the entrant has them, docs/<library>/.
+        for page in (entrant / 'docs/gyre/api').glob('*.md'):
+            page.write_text(re.sub(r'\]\(\.\./\.\./\.\./libs/(\w+)/api/', r'](../../\1/', page.read_text(encoding='utf-8')), encoding='utf-8')
         for name in ('README.md', 'llms.txt', 'llms-full.txt', 'RENDERER.md', 'SCENE2D.md'):
             shutil.copy(helix / 'engines/gyre' / name, entrant / 'docs/gyre' / name)
         for library in GYRE_LIBRARIES:
             shutil.copytree(helix / 'libs' / library / 'api', entrant / 'docs' / library)
+            for page in (entrant / 'docs' / library).glob('*.md'):
+                page.write_text(re.sub(r'\]\(\.\./\.\./(\w+)/api/', r'](../\1/', page.read_text(encoding='utf-8')), encoding='utf-8')
             if (helix / 'libs' / library / 'llms.txt').exists():
                 # The pages are given beside llms.txt, not in api/ under it, so its links to them name them there.
                 text = (helix / 'libs' / library / 'llms.txt').read_text(encoding='utf-8')
