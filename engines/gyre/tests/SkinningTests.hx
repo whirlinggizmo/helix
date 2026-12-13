@@ -118,7 +118,7 @@ class SkinningTests {
 	static function record(draw:Dynamic, instance:Int, float:Int):Float {
 		var bytes:Bytes = draw.instances;
 		var offset:Int = draw.bufferOffsets[1], first:Int = draw.firstInstance;
-		return bytes.getFloat(offset + (first + instance) * 56 + float * 4);
+		return bytes.getFloat(offset + (first + instance) * 72 + float * 4);
 	}
 
 	static function skinned(draw:Dynamic):Bool

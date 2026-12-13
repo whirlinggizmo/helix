@@ -46,7 +46,8 @@ import helix.services.images.ImageData;
 	added), skinned models posed by their layers (one blended over 100 seconds, one played during a blend, one bound to another, one bound to an owner since disposed, a node on a bone), robots of rigid and blended parts dancing inside the view, outside it and across its edge, mirrored and scaled unevenly (under the default sun, and under a lamp and a sun casting shadows), a camera
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
-	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
+	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), 300 models flashing each frame through an instance
+	uniform with wardens bound to one whose value they use, more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
 	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, 2D collision stepped (bodies and a crowd over solids, platforms, moving tiles and triggers, with callbacks and queries), 3D collision stepped through the fixed steps (boxes, spheres and capsules and a crowd over solids, platforms and triggers, climbing steps, and two robots posed in the steps whose bones' colliders push them, drawn between their steps, with callbacks and queries), `Node3d.computeBounds` with an out, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
@@ -602,6 +603,52 @@ class AllocationTests {
 		burstAndDraw();
 		check(graphics.drawCount > 0, "an emitter moved and burst each frame: a frame draws");
 		measured("an emitter moved and burst each frame", runs(burstAndDraw, FRAMES));
+		// 300 models flashing each frame through an instance uniform, each its own value, one draw for all of them, and wardens bound to
+		// one whose value they use, the material's value read for the rest, under a sun casting shadows.
+		var flashScene = started(scene -> {});
+		var flashShader = app.resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
+		var swayShader = app.resources.createShader(Material3d.compileSurface("shaders/sway.glsl"));
+		var flashMaterial = app.resources.createMaterial3d(flashShader);
+		flashMaterial.resource.setFloat("flash", .1);
+		var flashMesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
+		var flashing = [
+			for (i in 0...300)
+				box(flashScene, flashMesh, flashMaterial, (i % 20) * .1 - 1, Std.int(i / 20) * .1 - .75, -8)
+		];
+		var wardenData = app.resources.loadModelData("warden.gltf");
+		for (_ in 0...4)
+			frame();
+		var swayMaterial = app.resources.createMaterial3d(swayShader);
+		swayMaterial.resource.setFloat("lift", .05);
+		var lead = flashScene.world.root.add(new Model3d(wardenData));
+		lead.transform.position.set(0, -1, -5);
+		lead.materialHandle = swayMaterial;
+		lead.base.play("Wave");
+		for (_ in 0...3)
+			lead.add(new Model3d(wardenData)).materialHandle = swayMaterial;
+		for (child in lead.children)
+			(cast child : Model3d).bindSkeleton(lead);
+		var flashSun = flashScene.world.root.add(new DirectionalLight3d());
+		flashSun.transform.lookAt(1, -2, -1);
+		flashSun.castsShadows = true;
+		for (_ in 0...8)
+			frame();
+		var flashFrame = advancedFrame(flashScene);
+		var flashStep = 0;
+		var flashAndDraw = () -> {
+			flashStep = (flashStep + 1) % 60;
+			for (i in 0...flashing.length)
+				if ((i + flashStep) % 7 == 0)
+					flashing[i].setFloat("flash", (flashStep % 10) / 10);
+			flashing[flashStep].setVector("tone", flashStep * .01, 0, 1);
+			lead.setFloat("lift", flashStep * .01);
+			flashFrame();
+		};
+		flashAndDraw();
+		graphics.forget();
+		flashAndDraw();
+		check(graphics.drawCount > 0, "models flashing each frame through an instance uniform: a frame draws");
+		measured("models flashing each frame through an instance uniform", runs(flashAndDraw, FRAMES));
 		// A UI image batch written each frame, uploaded at each, and one written every other frame, copied at each write.
 		var batchScene = started(scene -> {});
 		var image = app.resources.loadImageData("sprite.png");

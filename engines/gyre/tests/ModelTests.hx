@@ -73,7 +73,7 @@ class KeyOrder extends helix.gyre.renderer.IndexSort {
 	the walk installed by the first model; a material created, its values clamped, copied, its texture retained, and released with its
 	last use; `Model3d.fromMesh` with a material and with one of its own; a file's meshes and materials registered with its data,
 	shared by every model created with it, replaced on one model alone, and released with the data; the visible parts culled by the
-	camera's frustum, sorted by material and mesh, and a run of one mesh and one material drawn as one instanced draw of 56-byte records;
+	camera's frustum, sorted by material and mesh, and a run of one mesh and one material drawn as one instanced draw of 72-byte records;
 	a mesh uploaded at its first draw, once; a surface not drawn while its texture loads, drawn magenta after its texture failed; a
 	model's own material for every part and its tint; a model moved in fixed steps drawn between its steps; a changed model file
 	replacing its meshes and materials in place; the meshes created again after a lost context; and a model's bounds. */
@@ -231,14 +231,14 @@ class ModelTests {
 	static function recordX(draw:Dynamic, instance:Int):Float {
 		var bytes:Bytes = draw.instances;
 		var offset:Int = draw.bufferOffsets[1], first:Int = draw.firstInstance;
-		return bytes.getFloat(offset + (first + instance) * 56 + 12);
+		return bytes.getFloat(offset + (first + instance) * 72 + 12);
 	}
 
 	// A draw's instance's tint, 0xAARRGGBB, read from its record's bytes.
 	static function recordTint(draw:Dynamic, instance:Int):Int {
 		var bytes:Bytes = draw.instances;
 		var offset:Int = draw.bufferOffsets[1], first:Int = draw.firstInstance;
-		var at = offset + (first + instance) * 56 + 48;
+		var at = offset + (first + instance) * 72 + 48;
 		return bytes.get(at + 3) << 24 | bytes.get(at) << 16 | bytes.get(at + 1) << 8 | bytes.get(at + 2);
 	}
 
@@ -374,8 +374,8 @@ class ModelTests {
 		check(draws[0] == (blue.toInt() < green.toInt() ? bluePass : greenPass), "the runs are sorted by material");
 		check(near(recordX(bluePass, 0) + recordX(bluePass, 1), 0)
 			&& Math.abs(recordX(bluePass, 0)) == 1, "each record contains its model's world position");
-		check(bluePass.count == 36 && bluePass.pipeline.buffers[1].stride == 56 && bluePass.pipeline.buffers[1].instanced,
-			"a box's 36 indices, instanced by 56-byte records");
+		check(bluePass.count == 36 && bluePass.pipeline.buffers[1].stride == 72 && bluePass.pipeline.buffers[1].instanced,
+			"a box's 36 indices, instanced by 72-byte records");
 		var program = app.renderer.installedModelPass.program != null ? app.renderer.installedModelPass.program : app.renderer.installedModelPass.litProgram;
 		var place = program.shader.findUniformPlace(program.shader.getUniform("surfaceColor"));
 		var block:Bytes = bluePass.uniforms[place.blockSlot] != null ? bluePass.uniforms[place.blockSlot] : bluePass.uniforms[4 + place.blockSlot];

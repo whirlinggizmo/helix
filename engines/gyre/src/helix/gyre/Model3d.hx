@@ -203,27 +203,29 @@ class Model3d extends Node3d {
 	// The model's world matrix computeBoneWorld composes a bone's place with, shared.
 	static var boneScratch:Null<Matrix4> = null;
 
-	/** Sets a float uniform of this model's surface shaders for this model alone, over its materials' value of that name. Models with
-		the same mesh and material are drawn as one instanced draw, and a model with values of its own is drawn in a draw of its
-		own. A uniform a shader doesn't declare is ignored.
+	/** Sets an `instance uniform` of this model's surface shaders for this model alone. Models with the same mesh and material are
+		drawn as one instanced draw, whatever their values. A model bound to this one's skeleton (`bindSkeleton`) uses this value too,
+		unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
 
-		@param name  The uniform's name in the shader.
+		@param name  The instance uniform's name in the shader, a `float`.
 		@param value  The value. */
 	public function setFloat(name:String, value:Float):Void {
 		useValues().set(name, value, 0, 0, 0, 0);
 	}
 
-	/** Returns a float uniform set on this model.
+	/** Returns a float set on this model alone (`setFloat`).
 
-		@param name  The uniform's name in the shader.
-		@return  The value, or 0 for a uniform that wasn't set on this model. */
+		@param name  The instance uniform's name in the shader.
+		@return  The value, or 0 for a name that wasn't set on this model. */
 	public function getFloat(name:String):Float {
 		return values == null ? 0 : values.getFloat(name);
 	}
 
-	/** Sets a vec3 uniform of this model's surface shaders for this model alone, over its materials' value of that name.
+	/** Sets an `instance uniform` of this model's surface shaders for this model alone. Models with the same mesh and material are
+		drawn as one instanced draw, whatever their values. A model bound to this one's skeleton (`bindSkeleton`) uses this value too,
+		unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
 
-		@param name  The uniform's name in the shader.
+		@param name  The instance uniform's name in the shader, a `vec3`.
 		@param x  The first component.
 		@param y  The second component.
 		@param z  The third component. */
@@ -231,47 +233,42 @@ class Model3d extends Node3d {
 		useValues().set(name, x, y, z, 0, 0);
 	}
 
-	/** Returns a vec3 uniform set on this model.
+	/** Returns a vector set on this model alone (`setVector`).
 
-		@param name  The uniform's name in the shader.
+		@param name  The instance uniform's name in the shader.
 		@param out  Optional. The vector written to. Created when omitted.
-		@return  The vector, which is zero for a uniform that wasn't set on this model. */
+		@return  The vector, which is zero for a name that wasn't set on this model. */
 	public function getVector(name:String, ?out:Vector3):Vector3 {
 		return values == null ? (out == null ? new Vector3() : out.set(0, 0, 0)) : values.getVector(name, out);
 	}
 
-	/** Sets a vec4 uniform of this model's surface shaders from a color for this model alone, over its materials' value of that
-		name. The color is converted to linear light.
+	/** Sets an `instance uniform` of this model's surface shaders for this model alone, from a color, which is converted to linear
+		light. Models with the same mesh and material are drawn as one instanced draw, whatever their values. A model bound to this one's
+		skeleton (`bindSkeleton`) uses this value too, unless it sets its own. A name the shader doesn't declare as an instance uniform
+		is ignored.
 
-		@param name  The uniform's name in the shader.
+		@param name  The instance uniform's name in the shader, a `vec4`.
 		@param color  The color, `0xAARRGGBB`. */
 	public function setColor(name:String, color:Int):Void {
 		useValues().setColor(name, color);
 	}
 
-	/** Returns a color uniform set on this model.
+	/** Returns a color set on this model alone (`setColor`).
 
-		@param name  The uniform's name in the shader.
-		@return  The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set on this model. */
+		@param name  The instance uniform's name in the shader.
+		@return  The color, `0xAARRGGBB`, or 0 for a name that wasn't set on this model as a color. */
 	public function getColor(name:String):Int {
 		return values == null ? 0 : values.getColor(name);
 	}
 
-	// The values set on this model alone, created by the first one set, and a key of their own, 0 until then, by which the models'
-	// pass draws the model in a run of its own. The key is read apart, so an application without values doesn't link them.
+	// The values set on this model alone, created by the first one set, which each record of its parts drawn through a surface shader
+	// contains for the shader's instance uniforms.
 	@:allow(helix.gyre)
 	var values:Null<SurfaceValues> = null;
-	@:allow(helix.gyre)
-	var valuesKey = 0;
-
-	// The count of models with values of their own, which numbers each one's key.
-	static var valuesCount = 0;
 
 	function useValues():SurfaceValues {
-		if (values == null) {
+		if (values == null)
 			values = new SurfaceValues();
-			valuesKey = ++valuesCount;
-		}
 		return values;
 	}
 

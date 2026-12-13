@@ -120,6 +120,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Godot's RayCast, Unity's Physics.Raycast | `Layer3d.castRay`, `Layer2d.castRay` |
 | three.js's Raycaster on what is drawn | `Layer3d.pick`, `Layer2d.pick` |
 | Godot's BoneAttachment3D | `Model3d.createBoneNode` |
+| Godot's instance uniform, Unity's MaterialPropertyBlock (a flash for one model) | `instance uniform float flash;` in a surface shader, `Model3d.setFloat`, one draw |
 | Godot's AnimatedSprite2D, y-sort, TileMapLayer | `AnimatedSprite2d`, `Node2d.sortChildrenByY`, `TileMap2d` |
 | Godot's MultiMesh, a sprite batch | `SpriteBatch2d`, `UiImageBatch` |
 | Unity's Input.mousePosition, IsPointerOverGameObject | `application.pointer`, `pointer.overUi` |

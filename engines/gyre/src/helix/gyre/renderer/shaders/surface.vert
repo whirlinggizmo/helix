@@ -1,11 +1,13 @@
 #version 330
 // Gyre's surface shaders' vertex stage, compiled by Material3d.compileSurface for each of a surface shader's programs around the
-// application's file, included at the marker line below. A mesh drawn as instances (instancing.glsl): with GYRE_SKINNED the vertex is
+// application's file, placed at the marker line below. A mesh drawn as instances (instancing.glsl): with GYRE_SKINNED the vertex is
 // moved by its bones first (skinning.glsl), then with GYRE_VERTEX_HOOK by the file's vertex function in the model's space, then placed
 // by its instance and by viewProjection (the camera's, or a shadow map layer's). The fragment stage reads the place in the world, the
 // normal in the world, the texture coordinates, the vertex's color with the tint decoded from sRGB, and the place in the model's space
 // before the skinning and the vertex function, so a pattern laid by it stays on the surface. The file's surface function is compiled
-// here too and never called: the fragment stage's names are made harmless around the file.
+// here too and never called: the fragment stage's names are made harmless around the file. A file with instance uniforms defines
+// GYRE_INSTANCE_VALUES, which assigns them from the instance's values (the record's last vec4) before its vertex function, and the
+// values are passed on to the fragment stage.
 #include <helix/gyre/renderer/shaders/color.glsl>
 #include <helix/gyre/renderer/shaders/instancing.glsl>
 #ifdef GYRE_SKINNED
@@ -35,9 +37,17 @@ uniform mat4 viewProjection;
 #undef fwidth
 #undef gl_FrontFacing
 #undef gl_FragCoord
+#ifdef GYRE_INSTANCE_VALUES
+in vec4 instanceValues;
+flat out vec4 fragInstanceValues;
+#endif
 void main() {
     vec3 position = vertexPosition;
     vec3 normal = vertexNormal;
+#ifdef GYRE_INSTANCE_VALUES
+    GYRE_INSTANCE_VALUES(instanceValues)
+    fragInstanceValues = instanceValues;
+#endif
 #ifdef GYRE_SKINNED
     mat4 skin = gyreSkin();
     position = (skin * vec4(position, 1.0)).xyz;

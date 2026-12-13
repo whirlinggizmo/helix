@@ -257,18 +257,19 @@ def refused(base):
     print('PageSys: a page without the define doesn\'t have Sys',flush=True)
     run(['haxe',*base,*named('AsyncTests'),'-main','AsyncTests','-cpp','build/tests/AsyncTests-typed','--no-output','-D','helix-raylib-portable-sys'])
 
-# Where each application in engines/gyre/tests/refused must be refused, each a line and its characters.
-GYRE_REFUSED={'NullHandles':('10: characters 47-51','17: characters 10-14','20: characters 41-45','21: characters 11-15','22: characters 8-12',
-    '23: characters 68-72','25: characters 28-32')}
+# What each application in engines/gyre/tests/refused must be refused with, and where: each place a line and its characters.
+GYRE_REFUSED={'NullHandles':("null isn't a ResourceHandle",('10: characters 47-51','17: characters 10-14','20: characters 41-45',
+    '21: characters 11-15','22: characters 8-12','23: characters 68-72','25: characters 28-32')),
+    'InstanceUniforms':('shaders/crowded.glsl:3: its instance uniforms contain 5 floats',('8: characters 3-52',))}
 
 def gyre_refused():
-    """Each application in engines/gyre/tests/refused refused for JS and natively (typed alone): null where a ResourceHandle is expected,
-    at each of its places and nowhere else."""
-    for main,places in GYRE_REFUSED.items():
+    """Each application in engines/gyre/tests/refused refused for JS and natively (typed alone), at each of its places and nowhere else:
+    null where a ResourceHandle is expected, and a surface shader whose instance uniforms hold more than four floats."""
+    for main,(message,places) in GYRE_REFUSED.items():
         for target in (['-js',f'build/tests/{main}.js'],['-cpp',f'build/tests/{main}-cpp']):
             done=subprocess.run(['haxe','-lib','helix-gyre',*named(main),'-cp','engines/gyre/tests/refused','-main',main,*target,'--no-output'],
                 cwd=ROOT,capture_output=True,text=True,encoding='utf-8')
-            found=[l for l in done.stderr.splitlines() if "null isn't a ResourceHandle" in l]
+            found=[l for l in done.stderr.splitlines() if message in l]
             missing=[p for p in places if not any(f'{main}.hx:{p} :' in l for l in found)]
             if done.returncode==0 or missing or len(found)!=len(places):sys.exit(f'{main} ({target[0]}): built, or refusals missing or extra: {missing}\n{done.stderr}')
         print(f'{main}: {len(places)} refusals (JS and native)',flush=True)

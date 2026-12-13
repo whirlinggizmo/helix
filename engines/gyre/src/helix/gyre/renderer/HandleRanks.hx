@@ -3,8 +3,7 @@ package helix.gyre.renderer;
 /** The ranks of handles in the handles' order, 0 and up without gaps, retained between frames, by which a pass packs each part's order
 	into one integer (`KeySort`). A handle is ranked when a sort first reads it, at its place among the ranked handles, and the handles
 	after it move up a rank. A rank is read through the handle's slot, without a search. A handle whose slot another handle occupies was
-	released, and its rank is recycled. When the ranks outgrow a key, those the sort didn't read are dropped (`drop`). A model's values'
-	key is ranked as a handle. */
+	released, and its rank is recycled. When the ranks outgrow a key, those the sort didn't read are dropped (`drop`). */
 @:noCompletion
 @:allow(helix.gyre)
 class HandleRanks {

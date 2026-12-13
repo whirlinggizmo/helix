@@ -9,7 +9,8 @@ import helix.services.shaders.Shader;
 	A surface shader's GPU copy is its programs, by its resource's handle: each program created at its first draw with its own
 	pipelines, disposed with the resource's release, and disposed when its shader is replaced in place (`Shader.reloadListeners`), so the
 	next draw creates it again from the new program. A draw of a surface writes the seconds played (`gyre_time()`) and each of the file's
-	uniforms: the model's value of that name, the material's, or 0. In a build that writes its shaders' files (`-D
+	uniforms: the material's value of that name, or 0. Each instance's record contains the file's instance uniforms (`instanceValues`):
+	the model's value of each name, its skeleton's owner's (`Model3d.bindSkeleton`), the material's, or 0. In a build that writes its shaders' files (`-D
 	helix-asset-directory`, a development build), each program is watched (`Shaders.watch`) and replaced at the frame's start.
 
 	Installed by the first `Resources.createShader`, which sets the models' pass's hooks, so an application without a surface shader
@@ -28,12 +29,18 @@ class SurfaceShaders {
 	static inline final SHADOWED_SKINNED = 7;
 	static inline final PROGRAMS = 8;
 
-	// Each surface shader's eight, by its first.
+	// Each surface shader's eight, by its first; and its instance uniforms' names and sizes in floats, in their order in a record's
+	// instance values.
 	static final sets = new haxe.ds.ObjectMap<Shader, Array<Shader>>();
+	static final instanceNames = new haxe.ds.ObjectMap<Shader, Array<String>>();
+	static final instanceSizes = new haxe.ds.ObjectMap<Shader, Array<Int>>();
 
-	// A surface shader's eight programs' shaders registered; returns the first, which stands for them. Inserted by compileSurface.
-	static function register(shaders:Array<Shader>):Shader {
+	// A surface shader's eight programs' shaders registered with its instance uniforms; returns the first, which stands for them.
+	// Inserted by compileSurface.
+	static function register(shaders:Array<Shader>, names:Array<String>, sizes:Array<Int>):Shader {
 		sets.set(shaders[0], shaders);
+		instanceNames.set(shaders[0], names);
+		instanceSizes.set(shaders[0], sizes);
 		return shaders[0];
 	}
 
@@ -45,6 +52,7 @@ class SurfaceShaders {
 	static function install(application:Application):Void {
 		ModelPass.surfaceProgram = program;
 		ModelPass.writeSurface = write;
+		ModelPass.readInstance = readInstance;
 		ModelPass.surfaceCasters = drawCasters;
 		var renderer = application.renderer;
 		if (renderer.installedSurfaces == null) {
@@ -62,33 +70,65 @@ class SurfaceShaders {
 		return pass.renderer.installedSurfaces.use(material.shaderHandle.toInt(), material.shaderHandle.resource, index);
 	}
 
-	// The seconds played and the file's uniforms written into a surface's program: each the model's value of its name, the material's,
-	// or 0.
-	static function write(p:Program, material:Material3d, model:Null<Model3d>):Void {
+	// The seconds played and the file's uniforms written into a surface's program: each the material's value of its name, or 0.
+	static function write(p:Program, material:Material3d):Void {
 		var time = p.blockOf("gyreTime");
 		time.setFloat(p.offsetOf("gyreTime"), seconds);
 		var names = p.valueNames;
 		if (names.length == 0)
 			return;
-		var own = model != null ? model.values : null,
-			shared = material.values;
+		var shared = material.values;
+		for (u in 0...names.length) {
+			var i = shared != null ? shared.names.indexOf(names[u]) : -1;
+			var place = p.valuePlaces[u];
+			var bytes = place.bytes, at = place.offset;
+			for (k in 0...p.valueSizes[u])
+				bytes.setFloat(at + k * 4, i < 0 ? 0 : shared.floats[i * 4 + k]);
+		}
+	}
+
+	// A part's instance values written into ModelPass.instanceFloats, in the order of its material's surface shader's instance
+	// uniforms: each the model's value of its name, its skeleton's owner's (bindSkeleton), the material's, or 0; 0 past them.
+	static function readInstance(material:Material3d, model:Null<Model3d>):Void {
+		var out = ModelPass.instanceFloats;
+		for (k in 0...4)
+			out[k] = 0;
+		var shader = material.shaderHandle.resource;
+		var names = shader != null ? instanceNames.get(shader) : null;
+		if (names == null || names.length == 0)
+			return;
+		var sizes = instanceSizes.get(shader);
+		var own = model != null ? model.values : null;
+		var owner:Null<SurfaceValues> = null;
+		if (model != null && model.posing != null) {
+			var followed = (cast model.posing : ModelSkeleton).owner;
+			if (followed != null && !followed.model.disposed)
+				owner = followed.model.values;
+		}
+		var shared = material.values;
+		var at = 0;
 		for (u in 0...names.length) {
 			var name = names[u];
 			var from = own, i = own != null ? own.names.indexOf(name) : -1;
 			if (i < 0) {
+				from = owner;
+				i = owner != null ? owner.names.indexOf(name) : -1;
+			}
+			if (i < 0) {
 				from = shared;
 				i = shared != null ? shared.names.indexOf(name) : -1;
 			}
-			var place = p.valuePlaces[u];
-			var bytes = place.bytes, at = place.offset;
-			for (k in 0...p.valueSizes[u])
-				bytes.setFloat(at + k * 4, i < 0 ? 0 : from.floats[i * 4 + k]);
+			var size = sizes[u];
+			if (i >= 0)
+				for (k in 0...size)
+					out[at + k] = from.floats[i * 4 + k];
+			at += size;
 		}
 	}
 
 	// A run of one mesh whose material has a surface shader drawn into a shadow map's layer through the shader's caster, static or
-	// skinned: the material's values, the seconds played and the model's values written, and its texture bound, so a discard cuts the
-	// shadow. The run is the passes' (runLead and the others).
+	// skinned: the material's values and the seconds played written, the instances' values in their records, and its texture bound, so
+	// a discard cuts the shadow. The run is the passes' (runLead and the others).
 	static function drawCasters(passes:ShadowPasses, pass:ModelPass):Void {
 		var lead = passes.runLead;
 		var copy = passes.copies[lead], material = passes.surfaces[lead];
@@ -102,7 +142,7 @@ class SurfaceShaders {
 		ModelPass.writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
 		var camera = CameraView.world;
 		ModelPass.writeVector(p, "cameraPosition", camera.m12, camera.m13, camera.m14);
-		write(p, material, passes.surfaceModels[lead]);
+		write(p, material);
 		var bound = p.textures;
 		if (p.surfaceSlot >= 0)
 			bound[p.surfaceSlot] = pass.resolve(material, passes.runApplication);

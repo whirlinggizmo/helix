@@ -28,7 +28,7 @@ in a square `shadowDistance` wide around the camera's target, a spot light withi
 `range`. A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`, moved by their velocity and
 `gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A material
 is shaded by the application's own GLSL through a surface shader (`Material3d.compileSurface`, `Resources.createShader`), its uniforms
-set by the material's and the model's values (`setFloat`, `setVector`, `setColor`), on static and skinned models, lit or unlit,
+set by the material's values and its instance uniforms by each model's (`setFloat`, `setVector`, `setColor`), on static and skinned models, lit or unlit,
 blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `materialHandle`. A `Layer2d`'s `Sprite2d` nodes are
 drawn through its `Camera2d` in design pixels at a zoom of 1, in the tree's order, by `y` under a node that sorts its children, and by
 `zIndex`, sprites of one image and blend in one draw through the UI's quad batch, between their last two fixed steps, and the camera
@@ -160,12 +160,15 @@ builds, so the surface is still skinned, instanced, lit and shadowed. It changes
 `s.modelPosition` (model space before the skinning and `vertex`, so a pattern stays on a moving surface), `s.uv`, `s.cameraPosition` and
 `gyre_time()` (the seconds played). An optional `void vertex(inout vec3 position, inout vec3 normal)` moves each vertex in model
 space after the skinning, and the shadow follows. A `discard` in `surface` cuts the shadow too. Its own uniforms are loose `float`,
-`vec3` or `vec4`, set on the material for every model using it, and on a model for that model alone (a model with values of its own is
-drawn in a draw of its own). A uniform that isn't set is 0. The file doesn't declare a texture or a block of its own: the build stops,
-naming it. engines/gyre/examples/surfaces has a dissolve, painted bands and wind.
+`vec3` or `vec4`. A `uniform` is the material's, set on the material for every model using it. An `instance uniform` is each model's,
+set on a model for that model alone (`Model3d.setFloat`), and models with different values are still one instanced draw. A model bound
+to another's skeleton uses the other's value, and a model that doesn't set it uses the material's. A shader's instance uniforms contain
+four floats in all (a `float` and a `vec3`, or one `vec4`): more stop the build, naming the file and the line. A uniform that isn't set
+is 0. The file doesn't declare a texture or a block of its own: the build stops, naming it. engines/gyre/examples/surfaces has a
+dissolve, painted bands and wind.
 
 ```glsl
-uniform float amount;
+instance uniform float amount;
 
 void surface(inout Surface s) {
     if (fract(sin(dot(floor(s.modelPosition * 4.0), vec3(12.9, 78.2, 37.7))) * 43758.5) < amount)
@@ -176,8 +179,8 @@ void surface(inout Surface s) {
 ```haxe
 var dissolve = resources.createShader(Material3d.compileSurface("shaders/dissolve.glsl"));
 var material = resources.createMaterial3d(dissolve);
-material.resource.setFloat("amount", .35);
-model.setFloat("amount", .8); // this model alone
+material.resource.setFloat("amount", .35); // every model that doesn't set its own
+model.setFloat("amount", .8); // this model alone, still one draw with the others
 ```
 
 ## Open points
@@ -214,7 +217,7 @@ model.setFloat("amount", .8); // this model alone
    bones), the shadows (up to 4 casting lights a layer, layers of one shadow map, the casters' depth passes and the lit programs' shadowed
    twins), and the particles (each emitter's births on the CPU, written once into a data texture of records, and one instanced draw an
    emitter computing each particle from its age), and the surface shaders (an application's file compiled into eight programs while it
-   builds, the material's and the model's values written into each draw, a sprite with a material drawn as a square of the models'
+   builds, the material's values written into each draw and the models' instance values into each record, a sprite with a material drawn as a square of the models'
    pass, and the programs replaced in place in a development build), and the picking (`Layer3d.pick` and `pickRay`, the parts the pass draws
    tested on the CPU). For the fonts, the built-in font is
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer

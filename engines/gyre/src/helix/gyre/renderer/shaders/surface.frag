@@ -1,10 +1,11 @@
 #version 330
 // Gyre's surface shaders' fragment stage, compiled by Material3d.compileSurface for each of a surface shader's programs around the
-// application's file, included at the marker line below. The material's surface is read (surface.glsl), changed by the file's surface
+// application's file, placed at the marker line below. The material's surface is read (surface.glsl), changed by the file's surface
 // function, then drawn: with GYRE_LIT shaded by pbr.glsl under the draw's lights (with GYRE_SHADOWED through their shadows,
 // shadows.glsl), tone mapped and encoded to sRGB; without it at its color plus its emission, encoded to sRGB; with GYRE_CASTER into a
 // shadow map, its depth alone, so a discard in the surface function cuts its shadow too. The file's vertex function is compiled here
-// too and never called: the vertex stage's names are made harmless around the file.
+// too and never called: the vertex stage's names are made harmless around the file. A file with instance uniforms defines
+// GYRE_INSTANCE_VALUES, which assigns them from the values the vertex stage passes on before its surface function.
 #ifdef GYRE_SHADOWED
 #include <helix/gyre/renderer/shaders/shadows.glsl>
 #endif
@@ -20,7 +21,13 @@ out vec4 finalColor;
 // gyre: the surface file
 #undef gl_VertexID
 #undef gl_InstanceID
+#ifdef GYRE_INSTANCE_VALUES
+flat in vec4 fragInstanceValues;
+#endif
 void main() {
+#ifdef GYRE_INSTANCE_VALUES
+    GYRE_INSTANCE_VALUES(fragInstanceValues)
+#endif
     Surface s = gyreReadSurface();
     surface(s);
 #if defined(GYRE_LIT)

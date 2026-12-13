@@ -49,7 +49,7 @@ class ShadowPasses {
 	static inline final CONE = 1;
 	static inline final FACES = 2;
 	// A caster record's bytes, as the models' pass's records.
-	static inline final RECORD_BYTES = 56;
+	static inline final RECORD_BYTES = ModelPass.RECORD_BYTES;
 
 	// The casting lights collected this frame, in the tree's order: each one's kind (SQUARE, CONE or FACES), place (3), direction (3),
 	// range, outer angle and shadow distance; and how many.
@@ -377,18 +377,16 @@ class ShadowPasses {
 	var skinnedProgram:Null<Program> = null;
 	var skinnedPipeline = 0;
 	// The frame's casters: each one's mesh copy, world matrix, first bone (-1 for one that isn't skinned), mesh's handle and box in the
-	// world (6 values), by its index; and how many. A caster whose material has a surface shader has its material, its model, its
-	// material's handle (surfaceKeys, 0 for the others) and its model's values' key (ownKeys, or 0), so the shader's caster draws it,
-	// cut and moved as the surface is. order is their indices sorted by skinned, then surface, then mesh; reached those a layer's volume
-	// reaches.
+	// world (6 values), by its index; and how many. A caster whose material has a surface shader has its material, its material's
+	// handle (surfaceKeys, 0 for the others) and its instance values (4 floats), so the shader's caster draws it, cut and moved as the
+	// surface is. order is their indices sorted by skinned, then surface, then mesh; reached those a layer's volume reaches.
 	final copies:Array<MeshCopy> = [];
 	final worlds:Array<Matrix4> = [];
 	final bones:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
 	final surfaces:Array<Null<Material3d>> = [];
-	final surfaceModels:Array<Null<Model3d>> = [];
 	final surfaceKeys:Array<Int> = [];
-	final ownKeys:Array<Int> = [];
+	final values:Array<Float> = [];
 	// The run of casters whose material has a surface shader that ModelPass.surfaceCasters draws: its layer's view and projection,
 	// the application whose images it reads, its first caster, its first instance, its count of instances and its records' offset.
 	var runMatrix:Null<Matrix4> = null;
@@ -446,14 +444,11 @@ class ShadowPasses {
 	}
 
 	// The casters order contains sorted as CasterOrder compares them: by one key each (the models' pass's keySort), whether it's
-	// skinned, then its surface material's, its values' and its mesh's ranks (the models' pass's), or by comparing their keys (sorting)
+	// skinned, then its surface material's and its mesh's ranks (the models' pass's), or by comparing their keys (sorting)
 	// when the ranks outgrow a key once those the sort doesn't read are dropped.
 	function sortCasters(pass:ModelPass):Void {
-		var materials = pass.materialRanks,
-			own = pass.ownRanks,
-			meshes = pass.meshRanks;
+		var materials = pass.materialRanks, meshes = pass.meshRanks;
 		materials.begin();
-		own.begin();
 		meshes.begin();
 		var keySort = pass.keySort;
 		keySort.fit(count);
@@ -462,19 +457,17 @@ class ShadowPasses {
 		// A rank added while the keys are packed changes the ranks packed before it, so the keys are packed again.
 		for (_ in 0...4) {
 			var materialBits = KeySort.bitsFor(materials.count + 1),
-				ownBits = KeySort.bitsFor(own.count + 1),
 				meshBits = KeySort.bitsFor(meshes.count);
-			var bits = 1 + materialBits + ownBits + meshBits;
-			materials.changed = own.changed = meshes.changed = false;
+			var bits = 1 + materialBits + meshBits;
+			materials.changed = meshes.changed = false;
 			for (k in 0...count) {
 				var caster = order[k];
-				var surfaceKey = surfaceKeys[caster], ownKey = ownKeys[caster];
+				var surfaceKey = surfaceKeys[caster];
 				var surface = surfaceKey == 0 ? 0 : 1 + materials.rankOf(surfaceKey);
-				var values = ownKey == 0 ? 0 : 1 + own.rankOf(ownKey);
 				var skinned = bones[caster] >= 0 ? 1 : 0;
-				keys[k] = (((skinned << materialBits | surface) << ownBits | values) << meshBits) | meshes.rankOf(meshKeys[caster]);
+				keys[k] = ((skinned << materialBits | surface) << meshBits) | meshes.rankOf(meshKeys[caster]);
 			}
-			if (materials.changed || own.changed || meshes.changed)
+			if (materials.changed || meshes.changed)
 				continue;
 			if (bits <= KeySort.keyBits) {
 				keySort.sort(order, count, bits);
@@ -483,7 +476,6 @@ class ShadowPasses {
 			if (dropped)
 				break;
 			materials.drop();
-			own.drop();
 			meshes.drop();
 			dropped = true;
 		}
@@ -542,9 +534,18 @@ class ShadowPasses {
 					&& material.shaderHandle != ResourceHandle.none
 					&& texture != pass.failedTexture;
 				surfaces[count] = surface ? material : null;
-				surfaceModels[count] = surface ? model : null;
 				surfaceKeys[count] = surface ? handle.toInt() : 0;
-				ownKeys[count] = surface ? model.valuesKey : 0;
+				var v = count * 4;
+				if (values.length < v + 4)
+					values.resize(v + 4);
+				if (surface) {
+					ModelPass.readInstance(material, model);
+					var read = ModelPass.instanceFloats;
+					for (k in 0...4)
+						values[v + k] = read[k];
+				} else
+					for (k in 0...4)
+						values[v + k] = 0;
 				var b = count * 6;
 				if (boxes.length < b + 6)
 					boxes.resize(b + 6);
@@ -588,9 +589,7 @@ class ShadowPasses {
 				var last = first + 1;
 				while (last < n
 					&& copies[reached[last]] == copies[lead]
-					&& (bones[reached[last]] >= 0) == (bones[lead] >= 0)
-						&& surfaceKeys[reached[last]] == surfaceKeys[lead]
-						&& ownKeys[reached[last]] == ownKeys[lead])
+					&& (bones[reached[last]] >= 0) == (bones[lead] >= 0) && surfaceKeys[reached[last]] == surfaceKeys[lead])
 					last++;
 				drawRun(pass, k, lead, first, last - first, offset);
 				first = last;
@@ -635,7 +634,8 @@ class ShadowPasses {
 		graphics.draw(pipeline, drawBuffers, offsets, copy.indexBuffer, 0, copy.indexCount, first, instances, noTextures, noSamplings, p.uniforms);
 	}
 
-	// A caster's record at a byte offset: its world matrix's rows, a tint the casters don't read, and its first bone.
+	// A caster's record at a byte offset: its world matrix's rows, a tint the casters don't read, its first bone, and its instance
+	// values, which only a surface shader's caster reads.
 	function writeRecord(at:Int, caster:Int):Void {
 		var w = worlds[caster];
 		var r = records;
@@ -654,6 +654,11 @@ class ShadowPasses {
 		r.setInt32(at + 48, -1);
 		var bone = bones[caster];
 		r.setFloat(at + 52, bone >= 0 ? bone : 0);
+		var v = caster * 4, values = this.values;
+		r.setFloat(at + ModelPass.INSTANCE_VALUES, values[v]);
+		r.setFloat(at + ModelPass.INSTANCE_VALUES + 4, values[v + 1]);
+		r.setFloat(at + ModelPass.INSTANCE_VALUES + 8, values[v + 2]);
+		r.setFloat(at + ModelPass.INSTANCE_VALUES + 12, values[v + 3]);
 	}
 
 	// A layer's view and projection written into a caster's program.
@@ -726,8 +731,8 @@ class ShadowPasses {
 	}
 }
 
-/** The order of a frame's casters by their indices: those that aren't skinned first, then by surface shader's material and model's
-	values, then by mesh, so a run of one mesh is one instanced draw. It sorts them when their ranks outgrow a key
+/** The order of a frame's casters by their indices: those that aren't skinned first, then by surface shader's material, then by mesh,
+	so a run of one mesh is one instanced draw. It sorts them when their ranks outgrow a key
 	(`ShadowPasses.sortCasters`). */
 @:noCompletion
 @:allow(helix.gyre)
@@ -746,9 +751,6 @@ class CasterOrder extends IndexSort {
 		var surfaces = passes.surfaceKeys;
 		if (surfaces[a] != surfaces[b])
 			return surfaces[a] < surfaces[b];
-		var own = passes.ownKeys;
-		if (own[a] != own[b])
-			return own[a] < own[b];
 		return passes.meshKeys[a] < passes.meshKeys[b];
 	}
 }

@@ -3,8 +3,9 @@ package helix.gyre;
 import helix.gyre.renderer.ModelPass;
 import helix.math.Vector3;
 
-/** The values a material or a model sets on its surface shaders' uniforms, by name: each one's four floats, as the shader reads them
-	(a color's channels in linear light), and the color it was set as. Created by the first value set. */
+/** The values a material sets on its surface shaders' uniforms and instance uniforms, or a model on their instance uniforms, by name:
+	each one's four floats, as the shader reads them (a color's channels in linear light), and the color it was set as. Created by the
+	first value set. */
 @:noCompletion
 @:allow(helix.gyre)
 class SurfaceValues {

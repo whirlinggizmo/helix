@@ -17,12 +17,12 @@ import helix.services.images.ImageData;
 import helix.services.models.ModelData;
 
 /** Checks the order Gyre's renderer draws its opaque parts and its shadows' casters in: sorted by one key each, packed from their
-	program's key (or whether a caster is skinned) and their material's, their values' and their mesh's ranks (`KeySort`,
-	`HandleRanks`), the order equal to comparing the keys themselves, as the passes compared them before (the comparisons are retained here
-	as the reference). Random parts of many programs, materials, values and meshes with ties, sprites' runs below the meshes; the ranks
+	program's key (or whether a caster is skinned) and their material's and their mesh's ranks (`KeySort`, `HandleRanks`), the order
+	equal to comparing the keys themselves, as the passes compared them before (the comparisons are retained here as the reference).
+	Random parts of many programs, materials and meshes with ties, sprites' runs below the meshes; the ranks
 	in their handles' order, without gaps, recycled as handles are released and their slots reused; the ranks a sort didn't read dropped
 	when the ranks outgrow a key, and the comparisons sorting the parts when they still do. Then scenes drawn: lit, unlit and failed
-	materials, mirrored models, surface shaders with values of their own, the robot's rigid and blended skinned parts, blended and added
+	materials, mirrored models, surface shaders with models' instance values, the robot's rigid and blended skinned parts, blended and added
 	parts, sprites with materials, and a sun casting shadows, as models and materials are added and removed, each frame's order compared with the
 	reference's for the screen's pass and the shadows' casters. */
 @:access(helix.gyre)
@@ -110,9 +110,6 @@ class SortTests {
 		var materials = pass.materialKeys;
 		if (materials[a] != materials[b])
 			return materials[a] < materials[b];
-		var own = pass.ownKeys;
-		if (own[a] != own[b])
-			return own[a] < own[b];
 		return pass.meshKeys[a] < pass.meshKeys[b];
 	}
 
@@ -124,9 +121,6 @@ class SortTests {
 		var surfaces = passes.surfaceKeys;
 		if (surfaces[a] != surfaces[b])
 			return surfaces[a] < surfaces[b];
-		var own = passes.ownKeys;
-		if (own[a] != own[b])
-			return own[a] < own[b];
 		return passes.meshKeys[a] < passes.meshKeys[b];
 	}
 
@@ -223,7 +217,7 @@ class SortTests {
 		}
 	}
 
-	// The models' pass's parts in random orders: many programs, materials, values and meshes, ties, sprites'
+	// The models' pass's parts in random orders: many programs, materials and meshes, ties, sprites'
 	// runs, and handles released and their slots reused, sorted by their keys as the reference compares them, then with keys too short for the ranks.
 	static function parts():Void {
 		started();
@@ -245,7 +239,6 @@ class SortTests {
 				pass.programKeys[i] = programs[random(programs.length)];
 				var slot = materialPool[random(materialPool.length)];
 				pass.materialKeys[i] = handleOf(slot, generations[slot]);
-				pass.ownKeys[i] = random(4) == 0 ? 1 + random(round % 2 == 0 ? 3 : 1000) : 0;
 				var mesh = meshPool[random(meshPool.length)];
 				var meshKey = sprites > 0 && random(3) == 0 ? -1 - random(sprites) : handleOf(mesh, generations[mesh]);
 				pass.meshKeys[i] = meshKey;
@@ -263,7 +256,6 @@ class SortTests {
 			if (round % 20 == 19) {
 				ranksHold(pass.materialRanks, "materials");
 				ranksHold(pass.meshRanks, "meshes");
-				ranksHold(pass.ownRanks, "values");
 			}
 		}
 
@@ -272,7 +264,6 @@ class SortTests {
 		for (i in 0...count) {
 			pass.programKeys[i] = programs[random(programs.length)];
 			pass.materialKeys[i] = handleOf(1000 + random(4), 0);
-			pass.ownKeys[i] = random(5) == 0 ? 7 : 0;
 			pass.meshKeys[i] = handleOf(2000 + random(4), 0);
 			pass.order[i] = i;
 		}
@@ -280,18 +271,17 @@ class SortTests {
 		var expected = stableSorted([for (i in 0...count) i], (a, b) -> partBefore(pass, a, b));
 		var before = pass.materialRanks.count;
 		check(before > 4, "earlier sorts ranked more materials than this one reads");
-		// 5 bits of program, 2 of material, 1 of values and 2 of mesh fit once the others are dropped.
-		KeySort.keyBits = ModelPass.PROGRAM_BITS + 5;
+		// 5 bits of program, 2 of material and 2 of mesh fit once the others are dropped.
+		KeySort.keyBits = ModelPass.PROGRAM_BITS + 4;
 		pass.sortParts(count);
-		check(pass.materialRanks.count == 4 && pass.meshRanks.count == 4 && pass.ownRanks.count == 1,
-			"the ranks the sort didn't read are dropped once they outgrow a key");
+		check(pass.materialRanks.count == 4 && pass.meshRanks.count == 4, "the ranks the sort didn't read are dropped once they outgrow a key");
 		check(same(pass.order.slice(0, count), expected), "the parts are in the reference's order after the ranks are dropped");
 		for (i in 0...count)
 			pass.order[i] = i;
 		pass.materialKeys[0] = handleOf(1100, 0);
 		expected = stableSorted([for (i in 0...count) i], (a, b) -> partBefore(pass, a, b));
 		pass.sortParts(count);
-		check(pass.materialRanks.count == 5, "a fifth material outgrows the key's 3 bits of material");
+		check(pass.materialRanks.count == 5, "a fifth material outgrows the key's 2 bits of material");
 		check(same(pass.order.slice(0, count), expected), "the comparisons sort the parts when the ranks outgrow a key");
 		KeySort.keyBits = 31;
 		for (i in 0...count)
@@ -300,7 +290,7 @@ class SortTests {
 		check(same(pass.order.slice(0, count), expected), "the keys sort the parts again once they fit");
 	}
 
-	// The shadows' casters in random orders: skinned and not, with a surface material or without one, values and meshes, sorted by their keys as
+	// The shadows' casters in random orders: skinned and not, with a surface material or without one, and meshes, sorted by their keys as
 	// the reference compares them, then with keys too short for the ranks.
 	static function casters():Void {
 		started();
@@ -319,7 +309,6 @@ class SortTests {
 				var slot = materialPool[random(materialPool.length)];
 				var surface = random(3) == 0;
 				passes.surfaceKeys[i] = surface ? handleOf(slot, generations[slot]) : 0;
-				passes.ownKeys[i] = surface && random(3) == 0 ? 1 + random(50) : 0;
 				var mesh = meshPool[random(meshPool.length)];
 				passes.meshKeys[i] = handleOf(mesh, generations[mesh]);
 				passes.order[i] = i;
@@ -332,7 +321,6 @@ class SortTests {
 		for (i in 0...count) {
 			passes.bones[i] = random(2) == 0 ? 0 : -1;
 			passes.surfaceKeys[i] = random(2) == 0 ? handleOf(1000 + random(9), 0) : 0;
-			passes.ownKeys[i] = 0;
 			passes.meshKeys[i] = handleOf(2000 + random(9), 0);
 			passes.order[i] = i;
 		}
@@ -408,7 +396,7 @@ class SortTests {
 			models.push(model);
 			return model;
 		}
-		// A model of a random kind, at a random place in view: a mesh's, mirrored or not, with values of its own or not, or a robot.
+		// A model of a random kind, at a random place in view: a mesh's, mirrored or not, with an instance value of its own or not, or a robot.
 		function add():Void {
 			var model:Model3d;
 			if (random(4) == 0) {
@@ -470,11 +458,14 @@ class SortTests {
 			mirrored = mirrored || key & ModelPass.MIRRORED != 0;
 			surface = surface || key & ModelPass.SURFACE_SHADER != 0;
 			failed = failed || key & ModelPass.PROGRAM == ModelPass.FAILED_PROGRAM;
-			own = own || pass.ownKeys[part] != 0;
+			own = own
+				|| key & ModelPass.SURFACE_SHADER != 0
+				&& pass.partModels[part] != null
+				&& pass.partModels[part].getFloat("flash") != 0;
 			sprited = sprited || pass.meshKeys[part] < 0;
 		}
 		check(skinned && rigid && mirrored && surface && failed && own && sprited,
-			'the scene draws blended and rigid skinned, mirrored, surface, failed, own values\' and sprites\' parts ($skinned $rigid $mirrored $surface $failed $own $sprited)');
+			'the scene draws blended and rigid skinned, mirrored, surface, failed, instance values\' and sprites\' parts ($skinned $rigid $mirrored $surface $failed $own $sprited)');
 		check(pass.opaqueCount < pass.partCount, "the scene draws blended parts apart");
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;

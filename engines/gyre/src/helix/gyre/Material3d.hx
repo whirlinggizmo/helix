@@ -16,9 +16,9 @@ import helix.services.shaders.Shader;
 	it's assigned to. It is released with its last use, and its uses of its texture and its shader end then. A model file's
 	materials are resources too, shared by every model created with that file's data.
 
-	A material is shared by every model it's assigned to, and a change applies to all of them. A value for one model alone is set on
-	that model (`Model3d.setFloat`), and a material changed for some models alone is a copy (`Resources.cloneMaterial3d`). A file's
-	material is shaded by a surface shader through a copy too (`resources.cloneMaterial3d(part.materialHandle, flashHandle)`).
+	A material is shared by every model it's assigned to, and a change applies to all of them. An instance uniform's value for one model
+	alone is set on that model (`Model3d.setFloat`), and a material changed for some models alone is a copy (`Resources.cloneMaterial3d`).
+	A file's material is shaded by a surface shader through a copy too (`resources.cloneMaterial3d(part.materialHandle, flashHandle)`).
 
 	A surface shader is a GLSL file with one function, `void surface(inout Surface s)`. It is called after the material's own values
 	are read and before the lights are applied, so the surface is still lit, skinned and instanced as with the engine's shader. The
@@ -32,12 +32,19 @@ import helix.services.shaders.Shader;
 	These are provided to read: `s.worldPosition`, `s.modelPosition` (in model space before the skinning and `vertex`, so a pattern
 	laid by it stays on the surface), `s.uv`, `s.cameraPosition` and `gyre_time()`, the seconds played, which stop while the scene is
 	paused. An optional `void vertex(inout vec3 position, inout vec3 normal)` in the same file changes each vertex in model space, after
-	the skinning and before the instance's transform. The file's own uniforms are declared loose (`uniform float flash;`), each a
-	`float`, a `vec3` or a `vec4`, and set with `setFloat`, `setVector` and `setColor`. A uniform that isn't set is 0. The material's texture is read through `albedo` and `alpha`: the file doesn't declare a texture of its own. A `discard` in
-	`surface` cuts the surface's shadow too. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
+	the skinning and before the instance's transform.
+
+	The file's own uniforms are declared loose, each a `float`, a `vec3` or a `vec4`. A `uniform` is the material's, set with
+	`Material3d.setFloat`, `setVector` and `setColor`. An `instance uniform` is each model's, set with `Model3d.setFloat`, `setVector`
+	and `setColor`, and models with different values are still drawn as one instanced draw. A shader's instance uniforms contain four
+	floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An
+	instance uniform a model doesn't set uses the material's value of that name.
+
+	The material's texture is read through `albedo` and `alpha`: the file doesn't declare a texture of its own. A `discard` in `surface`
+	cuts the surface's shadow too. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
 	```glsl
-	uniform float flash;
+	instance uniform float flash;
 
 	void surface(inout Surface s) {
 		s.emissive += vec3(flash);
@@ -49,7 +56,9 @@ import helix.services.shaders.Shader;
 
 	var flashHandle = resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
 	var flashing = resources.createMaterial3d(flashHandle);
-	flashing.resource.setFloat("flash", 1);
+	for (enemy in enemies)
+		enemy.materialHandle = flashing;
+	struck.setFloat("flash", 1); // this enemy alone, still one draw with the others
 	``` */
 class Material3d {
 	/** Compiles a surface shader while the application builds. A shader that fails to compile fails the build, naming its file and
@@ -105,7 +114,8 @@ class Material3d {
 		surfaces are drawn last. Models of one mesh and one material next to each other in that order are one instanced draw. */
 	public var blend(default, set):BlendMode = Opaque;
 
-	/** Sets a float uniform of the material's shader. A uniform the shader doesn't declare is ignored.
+	/** Sets a float uniform of the material's shader. An instance uniform of that name is set for each model that doesn't set its own. A
+		uniform the shader doesn't declare is ignored.
 
 		@param name  The uniform's name in the shader.
 		@param value  The value. */
@@ -121,7 +131,7 @@ class Material3d {
 		return values == null ? 0 : values.getFloat(name);
 	}
 
-	/** Sets a vec3 uniform of the material's shader.
+	/** Sets a vec3 uniform of the material's shader. An instance uniform of that name is set for each model that doesn't set its own.
 
 		@param name  The uniform's name in the shader.
 		@param x  The first component.
@@ -140,7 +150,8 @@ class Material3d {
 		return values == null ? (out == null ? new Vector3() : out.set(0, 0, 0)) : values.getVector(name, out);
 	}
 
-	/** Sets a vec4 uniform of the material's shader from a color, which is converted to linear light.
+	/** Sets a vec4 uniform of the material's shader from a color, which is converted to linear light. An instance uniform of that name
+		is set for each model that doesn't set its own.
 
 		@param name  The uniform's name in the shader.
 		@param color  The color, `0xAARRGGBB`. */

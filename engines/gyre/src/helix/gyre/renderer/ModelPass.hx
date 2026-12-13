@@ -14,9 +14,10 @@ import helix.services.shaders.Shader;
 
 /** The models' opaque pass: each visible part of each model the walk places is culled by its mesh's box in the world against the
 	camera's frustum, sorted by its program (lit, then unlit, then each mirrored), its material and its mesh, and a run of one program,
-	one mesh and one material is one instanced draw, each instance a 56-byte record of its world matrix's top three rows, its model's tint and its first
-	bone. The records of a frame are appended to one stream buffer. A posed model's parts are placed once for each pass by the skinning
-	(`BonePalette`), and its skinned parts are culled together by its box before each one's own.
+	one mesh and one material is one instanced draw, each instance a 72-byte record of its world matrix's top three rows, its model's
+	tint, its first bone and its surface shader's instance values. The records of a frame are appended to one stream buffer. A posed
+	model's parts are placed once for each pass by the skinning (`BonePalette`), and its skinned parts are culled together by its box
+	before each one's own.
 
 	A surface whose texture failed to load, or whose file's image is missing, is drawn through unlit.vert and failed.frag: its magenta
 	texel alone, opaque, without the lights, the colors or the tint. A lit material's surfaces are drawn through lit.vert and lit.frag (pbr.glsl's metallic-roughness BRDF, tone mapped and encoded to
@@ -37,7 +38,8 @@ import helix.services.shaders.Shader;
 	stream buffer before the screen's pass.
 
 	A material with a surface shader is drawn through its shader's programs (`SurfaceShaders`, installed by the first surface shader),
-	each draw writing the material's and its model's values, and a model with values of its own is drawn in a run of its own. A sprite
+	each draw writing the material's values, and each record containing the instance's values of the shader's instance uniforms, so models
+	with different values are still one draw. A sprite
 	with a material is added as a part, a square facing the camera (`SpriteMaterials`).
 
 	Installed by the first `Model3d`, which installs the walk too, so an application without models doesn't link the meshes' uploads or
@@ -45,8 +47,10 @@ import helix.services.shaders.Shader;
 @:noCompletion
 @:allow(helix.gyre)
 class ModelPass {
-	// A record's bytes: the world matrix's top three rows (12 floats), the tint (4 bytes) and the first bone (a float).
-	static inline final RECORD_BYTES = 56;
+	// A record's bytes: the world matrix's top three rows (12 floats), the tint (4 bytes), the first bone (a float) and the instance
+	// values (4 floats), at INSTANCE_VALUES.
+	static inline final RECORD_BYTES = 72;
+	static inline final INSTANCE_VALUES = 56;
 	// The color a surface is drawn with after its texture failed to load.
 	static inline final FAILED = 0xffff00ff;
 	// The programs, by their sort key: lit first, then unlit, then a surface whose texture failed (its magenta texel alone). A skinned
@@ -63,7 +67,7 @@ class ModelPass {
 	// kind of a surface shader's program that draws into a shadow map (ShadowPasses).
 	static inline final SURFACE_SHADER = 16;
 	static inline final CASTER = 32;
-	// The bits of a part's sort key its program's key occupies, above its material's, its values' and its mesh's ranks.
+	// The bits of a part's sort key its program's key occupies, above its material's and its mesh's ranks.
 	static inline final PROGRAM_BITS = 5;
 	// How a posed model's part is placed (poseModel), its kind & PLACING: at the model's world matrix; not drawn yet (a part under a bone
 	// while its file is read again for it); at its bone's posed place; a rigid skinned part at its joint's skin matrix, drawn as a
@@ -123,10 +127,14 @@ class ModelPass {
 	static var receiveShadows:Null<(pass:ModelPass, p:Program) -> Void>;
 	// The surface shaders' hooks, set by the first surface shader (SurfaceShaders.install): a material's surface shader's program of a
 	// kind (LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), created at its first draw with its own pipelines' table and textures;
-	// and what a draw of it writes besides the material's colors: the seconds played and the material's and the model's values.
+	// what a draw of it writes besides the material's colors: the seconds played and the material's values; and a part's instance
+	// values of the shader's instance uniforms, written into instanceFloats (a model's, its skeleton's owner's, the material's, or 0).
 	// Without initial values, as splitRun.
 	static var surfaceProgram:Null<(pass:ModelPass, material:Material3d, kind:Int) -> Program>;
-	static var writeSurface:Null<(p:Program, material:Material3d, model:Null<Model3d>) -> Void>;
+	static var writeSurface:Null<(p:Program, material:Material3d) -> Void>;
+	static var readInstance:Null<(material:Material3d, model:Null<Model3d>) -> Void>;
+	// The instance values readInstance wrote last, the four floats of a record.
+	static final instanceFloats:Array<Float> = [0, 0, 0, 0];
 	// A run of shadow casters whose material has a surface shader drawn through the shader's caster, the run read from the passes'
 	// fields (ShadowPasses.runLead and the others). Set by the first surface shader, as surfaceProgram.
 	static var surfaceCasters:Null<(passes:ShadowPasses, pass:ModelPass) -> Void>;
@@ -165,14 +173,13 @@ class ModelPass {
 		}
 	}
 
-	// A blended part passed to the blended pass, at the middle of its box in the world, its kind its program's key and its values' key
-	// (so a skinned or a mirrored part, or a model with values of its own, is drawn in a run of its own) and its run's keys its material
-	// and its mesh.
+	// A blended part passed to the blended pass, at the middle of its box in the world, its kind its program's key (so a skinned or a
+	// mirrored part is drawn in a run of its own) and its run's keys its material and its mesh.
 	static function addBlended(pass:ModelPass, additive:Bool):Void {
 		var part = pass.hookPart;
 		var boxes = pass.partBoxes, b = part * 6;
-		BlendedPass.add(BlendedPass.PART + pass.programKeys[part] + pass.ownKeys[part] * 64, part, (boxes[b] + boxes[b + 3]) / 2,
-			(boxes[b + 1] + boxes[b + 4]) / 2, (boxes[b + 2] + boxes[b + 5]) / 2, pass.materialKeys[part], pass.meshKeys[part], additive);
+		BlendedPass.add(BlendedPass.PART + pass.programKeys[part], part, (boxes[b] + boxes[b + 3]) / 2, (boxes[b + 1] + boxes[b + 4]) / 2,
+			(boxes[b + 2] + boxes[b + 5]) / 2, pass.materialKeys[part], pass.meshKeys[part], additive);
 	}
 
 	// A run of the blended pass's parts drawn, by their indices in its order, BlendedPass.runLength of them.
@@ -233,8 +240,8 @@ class ModelPass {
 	var appended = 0;
 	final retired:Array<Int> = [];
 	// The frame's drawn parts: each one's mesh copy, material, texture, model (null for a sprite), world matrix, first bone and tint,
-	// and its sort keys (its program's, the material's handle, its model's values' key or 0, and the mesh's handle, or a sprite's run
-	// below 0), by its index; order is the indices sorted.
+	// and its sort keys (its program's, the material's handle, and the mesh's handle, or a sprite's run below 0), by its index; order is
+	// the indices sorted.
 	final copies:Array<MeshCopy> = [];
 	final materials:Array<Material3d> = [];
 	final partTextures:Array<Int> = [];
@@ -244,7 +251,6 @@ class ModelPass {
 	final partTints:Array<Int> = [];
 	final programKeys:Array<Int> = [];
 	final materialKeys:Array<Int> = [];
-	final ownKeys:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
 	final order:Array<Int> = [];
 	// The layer's count of drawn parts, and of opaque ones, which order contains first; a blended run's parts follow them in order.
@@ -286,12 +292,10 @@ class ModelPass {
 	// How a surface's texture is sampled: filtered linearly between its mipmaps, repeated past its edges.
 	static inline final SURFACE:Sampling = new Sampling(Linear, Repeat, Repeat);
 
-	// The opaque parts' sort by one key each (keySort): their program's key, then their material's, their values' and their mesh's
-	// ranks, retained between frames and in their handles' order, so the order is that of comparing the keys themselves (sorting), which
+	// The opaque parts' sort by one key each (keySort): their program's key, then their material's and their mesh's ranks, retained between frames and in their handles' order, so the order is that of comparing the keys themselves (sorting), which
 	// sorts them when the ranks outgrow a key. The shadows' casters' sort reads the materials' and the meshes' ranks too.
 	final keySort = new KeySort();
 	final materialRanks = new HandleRanks();
-	final ownRanks = new HandleRanks();
 	final meshRanks = new HandleRanks();
 	final sorting:PartOrder;
 
@@ -445,7 +449,6 @@ class ModelPass {
 			+ (mirrors(world) ? MIRRORED : 0)
 			+ (surface ? SURFACE_SHADER : 0);
 		materialKeys[count] = materialKey;
-		ownKeys[count] = surface && model != null ? model.valuesKey : 0;
 		meshKeys[count] = meshKey;
 		if (meshKey < leastMeshKey)
 			leastMeshKey = meshKey;
@@ -490,13 +493,12 @@ class ModelPass {
 		drawRuns(0, offset, OPAQUE);
 	}
 
-	// The opaque parts order contains from 0, count of them, sorted by their program's key, their material's, their values' and their
-	// mesh's ranks, packed into one key each, or by comparing their keys (sorting) when the ranks outgrow a key once those the sort
+	// The opaque parts order contains from 0, count of them, sorted by their program's key, their material's and their mesh's ranks,
+	// packed into one key each, or by comparing their keys (sorting) when the ranks outgrow a key once those the sort
 	// doesn't read are dropped. A part's sprite's run is ranked below the meshes, in its key's order.
 	function sortParts(count:Int):Void {
-		var materials = materialRanks, own = ownRanks, meshes = meshRanks;
+		var materials = materialRanks, meshes = meshRanks;
 		materials.begin();
-		own.begin();
 		meshes.begin();
 		keySort.fit(count);
 		var keys = keySort.keys;
@@ -505,19 +507,17 @@ class ModelPass {
 		// A rank added while the keys are packed changes the ranks packed before it, so the keys are packed again.
 		for (_ in 0...4) {
 			var materialBits = KeySort.bitsFor(materials.count),
-				ownBits = KeySort.bitsFor(own.count + 1),
 				meshBits = KeySort.bitsFor(sprites + meshes.count);
-			var bits = PROGRAM_BITS + materialBits + ownBits + meshBits;
-			materials.changed = own.changed = meshes.changed = false;
+			var bits = PROGRAM_BITS + materialBits + meshBits;
+			materials.changed = meshes.changed = false;
 			for (k in 0...count) {
 				var part = order[k];
-				var ownKey = ownKeys[part], meshKey = meshKeys[part];
+				var meshKey = meshKeys[part];
 				var material = materials.rankOf(materialKeys[part]);
-				var values = ownKey == 0 ? 0 : 1 + own.rankOf(ownKey);
 				var mesh = meshKey < 0 ? sprites + meshKey : sprites + meshes.rankOf(meshKey);
-				keys[k] = (((programKeys[part] << materialBits | material) << ownBits | values) << meshBits) | mesh;
+				keys[k] = ((programKeys[part] << materialBits | material) << meshBits) | mesh;
 			}
-			if (materials.changed || own.changed || meshes.changed)
+			if (materials.changed || meshes.changed)
 				continue;
 			if (bits <= KeySort.keyBits) {
 				keySort.sort(order, count, bits);
@@ -526,7 +526,6 @@ class ModelPass {
 			if (dropped)
 				break;
 			materials.drop();
-			own.drop();
 			meshes.drop();
 			dropped = true;
 		}
@@ -620,7 +619,7 @@ class ModelPass {
 			if (program == LIT || kind & SURFACE_SHADER != 0)
 				writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
 			if (kind & SURFACE_SHADER != 0)
-				writeSurface(p, material, partModels[lead]);
+				writeSurface(p, material);
 			if (program == LIT) {
 				var e = material.emissive;
 				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff), linear((e >> 8) & 0xff), linear(e & 0xff));
@@ -657,7 +656,6 @@ class ModelPass {
 		while (last < count
 			&& programKeys[order[last]] == programKeys[lead]
 			&& materialKeys[order[last]] == materialKeys[lead]
-			&& ownKeys[order[last]] == ownKeys[lead]
 			&& meshKeys[order[last]] == meshKeys[lead])
 			last++;
 		return last;
@@ -739,8 +737,9 @@ class ModelPass {
 		if (copy.vertexBuffer == 0)
 			renderer.useMeshes().upload(copy);
 
-	// A part's record written at a byte offset: its world matrix's rows, its model's tint as four bytes, and its first bone in the bone
-	// palette (0 for a part that isn't skinned).
+	// A part's record written at a byte offset: its world matrix's rows, its model's tint as four bytes, its first bone in the bone
+	// palette (0 for a part that isn't skinned), and its instance values, read for a part drawn through a surface shader (readInstance),
+	// 0 for the others.
 	function writeRecord(at:Int, part:Int):Void {
 		var w = partWorlds[part];
 		var r = records;
@@ -761,6 +760,16 @@ class ModelPass {
 		r.setInt32(at + 48, (tint >>> 24) << 24 | (tint & 0xff) << 16 | (tint & 0xff00) | ((tint >> 16) & 0xff));
 		var bone = partBones[part];
 		r.setFloat(at + 52, bone >= 0 ? bone : 0);
+		if (programKeys[part] & SURFACE_SHADER != 0) {
+			readInstance(materials[part], partModels[part]);
+			var values = instanceFloats;
+			r.setFloat(at + INSTANCE_VALUES, values[0]);
+			r.setFloat(at + INSTANCE_VALUES + 4, values[1]);
+			r.setFloat(at + INSTANCE_VALUES + 8, values[2]);
+			r.setFloat(at + INSTANCE_VALUES + 12, values[3]);
+		} else
+			for (k in 0...4)
+				r.setFloat(at + INSTANCE_VALUES + k * 4, 0);
 	}
 
 	// Whether a world matrix mirrors what it places: its upper three rows and columns have a negative determinant.
@@ -874,8 +883,9 @@ class ModelPass {
 	// A program's pipeline in a state: the mesh's vertices (with their normals for a lit program) and the instances' records, depth
 	// tested, back faces culled; opaque (OPAQUE) with the depth written, or blended by alpha (ALPHA) or added (ADD) without it. A
 	// mirrored part's front faces are wound clockwise, as its world matrix turns the mesh's counter-clockwise faces round. A skinned
-	// program reads each record's first bone too, and the mesh's bones and weights from a third buffer. A surface shader's caster (caster
-	// true) writes the depth alone, both faces drawn.
+	// program reads each record's first bone too, and the mesh's bones and weights from a third buffer. A surface shader's program with
+	// instance uniforms reads each record's instance values. A surface shader's caster (caster true) writes the depth alone, both faces
+	// drawn.
 	function createPipeline(p:Program, lit:Bool, state:Int, mirrored:Bool, skinned:Bool, caster:Bool):Int {
 		var s = p.shader;
 		var vertices:Array<helix.platform.VertexAttribute> = [
@@ -891,6 +901,9 @@ class ModelPass {
 			{slot: s.getAttribute("instanceRow2").slot, format: Float4, offset: 32},
 			{slot: s.getAttribute("instanceTint").slot, format: UByte4Norm, offset: 48}
 		];
+		var values = s.findAttribute("instanceValues");
+		if (values != null)
+			instances.push({slot: values.slot, format: Float4, offset: INSTANCE_VALUES});
 		var buffers:Array<helix.platform.VertexBuffer> = [
 			{
 				stride: GpuMeshes.VERTEX_BYTES,
@@ -967,8 +980,8 @@ class ModelPass {
 	}
 }
 
-/** The order of the models' pass's parts by their indices: by their program, their material's handle, their values' key, then their
-	mesh's. It sorts them when their ranks outgrow a key (`ModelPass.sortParts`). */
+/** The order of the models' pass's parts by their indices: by their program, their material's handle, then their mesh's. It sorts them
+	when their ranks outgrow a key (`ModelPass.sortParts`). */
 @:noCompletion
 @:allow(helix.gyre)
 class PartOrder extends IndexSort {
@@ -986,9 +999,6 @@ class PartOrder extends IndexSort {
 		var materials = pass.materialKeys;
 		if (materials[a] != materials[b])
 			return materials[a] < materials[b];
-		var own = pass.ownKeys;
-		if (own[a] != own[b])
-			return own[a] < own[b];
 		return pass.meshKeys[a] < pass.meshKeys[b];
 	}
 }

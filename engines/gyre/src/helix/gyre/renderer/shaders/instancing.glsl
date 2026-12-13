@@ -1,5 +1,6 @@
-// Gyre's instances, for a vertex stage: each instance a record of its world matrix's top three rows, its tint and its first bone
-// (56 bytes), read as instanceRow0 to instanceRow2 and instanceTint.
+// Gyre's instances, for a vertex stage: each instance a record of its world matrix's top three rows, its tint, its first bone and
+// its surface shader's instance values (72 bytes), read as instanceRow0 to instanceRow2 and instanceTint. The first bone is read by
+// skinning.glsl (instanceBone), and the instance values by a surface shader's templates (instanceValues).
 #ifndef GYRE_INSTANCING_GLSL
 #define GYRE_INSTANCING_GLSL
 

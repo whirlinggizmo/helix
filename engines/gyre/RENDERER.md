@@ -70,10 +70,11 @@ its age, through the camera.
    uploaded at its draw when a particle was born since.
 6. **The shadow passes.** A depth pass for each directional or spot light that casts shadows, and six for each point light (below).
 7. **Opaque.** Parts are sorted by their program (lit, unlit, then a failed texture's; skinned, mirrored and a surface shader's
-   apart), material, values of their own, and mesh: one integer key each, the materials', values' and meshes' ranks retained between
-   frames in their handles' order, sorted by a radix sort of the keys' bytes. A run of one mesh and one material is one
-   instanced draw, a lone model a run of one. An instance record is 56 bytes: the world matrix's top three rows, the tint, and the first
-   bone. A model with values of its own (`Model3d.setFloat`) draws its own run.
+   apart), material and mesh: one integer key each, the materials' and meshes' ranks retained between frames in their handles' order,
+   sorted by a radix sort of the keys' bytes. A run of one mesh and one material is one instanced draw, a lone model a run of one. An
+   instance record is 72 bytes: the world matrix's top three rows, the tint, the first bone, and one vec4 of the surface shader's
+   instance uniforms (`Model3d.setFloat`), so models with different values stay in one run. A program without instance uniforms
+   ignores the last 16 bytes.
 8. **Transparent.** `Alpha` parts and the sprites, back to front by their view depth, sorted by a radix sort of the depths' bits. Depth is
    tested and not written. Consecutive items of one mesh and one material still share a draw. A lit run more than 8 lights reach is
    split in its order, not by place, so its instances stay back to front.
@@ -231,8 +232,13 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
   compiling it. `Resources.createShader` retains the result as a resource, shared by the materials that use it. One surface shader
   produces the six programs and the lit programs' shadowed twins, eight, each created at its first draw and disposed with the
   shader's last use, each compiled with `ShaderOptions.file` so `Shaders.watch` replaces it in development. Its loose uniforms are
-  gathered into `helix_uniforms` and written from the material's and the model's values, the model's over the material's, 0 for one
-  that isn't set. A texture or a block of its own stops the build.
+  gathered into `helix_uniforms` and written from the material's values, 0 for one that isn't set. Its instance uniforms (`instance
+  uniform float flash;`, as Godot 4's) aren't GLSL: the file is preprocessed alone by glslang (`-E`, its `#if`s, macros and includes
+  resolved), the declarations read from its tokens, each written as a variable of the file's own, and the preprocessed text compiled
+  in the templates, its `#line` markers naming the file's lines. The stages assign them from the record's vec4 of instance values
+  before the file's functions. Each record contains the model's value of each, its skeleton's owner's, the material's, or 0. More
+  than four floats, another use of `instance`, a texture or a block of its own stops the build. The file is preprocessed without the
+  stages' and programs' defines.
 - A material with a normal map and a mesh without tangents receives tangents at the first draw (helix-raylib's `LitProgram`), and a
   missing normal map is a flat texel.
 
@@ -332,7 +338,7 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
    contender is added here.
 8. **Shadows,** the three kinds and 4 casters, with the pillar test.
 9. **Particles.**
-10. **Surface shaders:** `compileSurface` and `Resources.createShader`, the model's own values, replacement in development.
+10. **Surface shaders:** `compileSurface` and `Resources.createShader`, the models' instance values, replacement in development.
 
 ## 10. Questions
 

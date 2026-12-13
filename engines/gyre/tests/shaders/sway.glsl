@@ -1,5 +1,5 @@
-// A surface shader of Gyre's tests: each vertex lifted by its own value over time, and the surface darkened.
-uniform float lift;
+// A surface shader of Gyre's tests: each vertex lifted by each model's value over time, and the surface darkened.
+instance uniform float lift;
 
 void vertex(inout vec3 position, inout vec3 normal) {
     position.y += lift * sin(gyre_time());

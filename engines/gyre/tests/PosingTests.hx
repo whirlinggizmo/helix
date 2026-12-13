@@ -227,7 +227,7 @@ class PosingTests {
 			}
 			var records:Bytes = d.instances;
 			for (i in 0...d.instanceCount) {
-				var at = d.bufferOffsets[1] + (d.firstInstance + i) * 56;
+				var at = d.bufferOffsets[1] + (d.firstInstance + i) * 72;
 				var rows = [for (k in 0...12) records.getFloat(at + k * 4)];
 				var tint = records.getInt32(at + 48);
 				var bone = Std.int(records.getFloat(at + 52) + .5);

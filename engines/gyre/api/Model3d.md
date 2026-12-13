@@ -89,24 +89,24 @@ function getColor(name:String):Int
   - `bone`: The bone's name.
   - `out`: Optional. The matrix written to. Created when omitted.
   - returns: The matrix, or null when the skeleton doesn't contain the bone. In that case the out is unchanged.
-- `setFloat`: Sets a float uniform of this model's surface shaders for this model alone, over its materials' value of that name. Models with the same mesh and material are drawn as one instanced draw, and a model with values of its own is drawn in a draw of its own. A uniform a shader doesn't declare is ignored.
-  - `name`: The uniform's name in the shader.
+- `setFloat`: Sets an `instance uniform` of this model's surface shaders for this model alone. Models with the same mesh and material are drawn as one instanced draw, whatever their values. A model bound to this one's skeleton (`bindSkeleton`) uses this value too, unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
+  - `name`: The instance uniform's name in the shader, a `float`.
   - `value`: The value.
-- `getFloat`: Returns a float uniform set on this model.
-  - `name`: The uniform's name in the shader.
-  - returns: The value, or 0 for a uniform that wasn't set on this model.
-- `setVector`: Sets a vec3 uniform of this model's surface shaders for this model alone, over its materials' value of that name.
-  - `name`: The uniform's name in the shader.
+- `getFloat`: Returns a float set on this model alone (`setFloat`).
+  - `name`: The instance uniform's name in the shader.
+  - returns: The value, or 0 for a name that wasn't set on this model.
+- `setVector`: Sets an `instance uniform` of this model's surface shaders for this model alone. Models with the same mesh and material are drawn as one instanced draw, whatever their values. A model bound to this one's skeleton (`bindSkeleton`) uses this value too, unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
+  - `name`: The instance uniform's name in the shader, a `vec3`.
   - `x`: The first component.
   - `y`: The second component.
   - `z`: The third component.
-- `getVector`: Returns a vec3 uniform set on this model.
-  - `name`: The uniform's name in the shader.
+- `getVector`: Returns a vector set on this model alone (`setVector`).
+  - `name`: The instance uniform's name in the shader.
   - `out`: Optional. The vector written to. Created when omitted.
-  - returns: The vector, which is zero for a uniform that wasn't set on this model.
-- `setColor`: Sets a vec4 uniform of this model's surface shaders from a color for this model alone, over its materials' value of that name. The color is converted to linear light.
-  - `name`: The uniform's name in the shader.
+  - returns: The vector, which is zero for a name that wasn't set on this model.
+- `setColor`: Sets an `instance uniform` of this model's surface shaders for this model alone, from a color, which is converted to linear light. Models with the same mesh and material are drawn as one instanced draw, whatever their values. A model bound to this one's skeleton (`bindSkeleton`) uses this value too, unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
+  - `name`: The instance uniform's name in the shader, a `vec4`.
   - `color`: The color, `0xAARRGGBB`.
-- `getColor`: Returns a color uniform set on this model.
-  - `name`: The uniform's name in the shader.
-  - returns: The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set on this model.
+- `getColor`: Returns a color set on this model alone (`setColor`).
+  - `name`: The instance uniform's name in the shader.
+  - returns: The color, `0xAARRGGBB`, or 0 for a name that wasn't set on this model as a color.

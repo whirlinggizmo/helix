@@ -22,8 +22,9 @@ import helix.services.shaders.Shader;
 	compiled into its eight programs, its `vertex` function found or not; the surface shaders installed by the first `createShader`,
 	and a shader that isn't a surface's refused; a material shaded by its surface shader drawn through the shader's lit or unlit
 	program, skinned, mirrored, blended by alpha or added, and through the shadowed lit program and the shader's casters once a light
-	casts shadows; the material's and the model's values written into a draw, the model's over the material's, 0 for one that isn't
-	set, a color in linear light, the seconds played; models with values of their own drawn apart; the shader retained by its
+	casts shadows; the material's values written into a draw, 0 for one that isn't set, a color in linear light, the seconds played;
+	the instance uniforms read from the file and their values in each instance's record (the model's, its skeleton's owner's, the
+	material's, or 0), a plain uniform set on a model ignored, and 200 models with different values in one draw; the shader retained by its
 	materials, a copy of a material retaining its shader and values, the programs disposed with the shader's release, and a program
 	replaced in place created again at its next draw; and sprites drawn with a material as squares of the models' pass, by its values or
 	its surface shader, in its blend, at their region. */
@@ -130,6 +131,19 @@ class SurfaceTests {
 		return block.getFloat(place.offset + component * 4);
 	}
 
+	// A float of an instance's values in a draw's records: its instance values' component.
+	static function instanceValue(draw:Dynamic, instance:Int, component = 0):Float {
+		var records:Bytes = draw.instances;
+		var offset:Int = draw.bufferOffsets[1], first:Int = draw.firstInstance;
+		return records.getFloat(offset + (first + instance) * ModelPass.RECORD_BYTES + ModelPass.INSTANCE_VALUES + component * 4);
+	}
+
+	// Whether a draw's pipeline reads the records' instance values.
+	static function readsValues(draw:Dynamic):Bool {
+		var attributes:Array<Dynamic> = draw.pipeline.buffers[1].attributes;
+		return Lambda.exists(attributes, a -> a.offset == ModelPass.INSTANCE_VALUES && a.format == helix.platform.VertexFormat.Float4);
+	}
+
 	// The boxes' mesh, one for each application.
 	static var boxMesh:Null<Mesh3d> = null;
 	static var boxOf:Null<Application> = null;
@@ -151,9 +165,18 @@ class SurfaceTests {
 		check(SurfaceShaders.isSurface(flash) && programsOf(flash).length == 8 && programsOf(flash)[0] == flash,
 			"a surface compiles into eight programs, the first standing for them");
 		check(Material3d.compileSurface("shaders/flash.glsl") == flash, "a surface compiled twice is the same shader");
-		check(sway.getUniform("lift").active && !sway.hasUniform("flash"), "a vertex function is found and called");
-		check(flash.getUniform("flash").active && flash.getUniform("glow").type == Vec4, "the file's loose uniforms are the program's");
-		check(programsOf(flash)[SurfaceShaders.CASTER].getUniform("flash").active, "a caster runs the surface, for what it discards");
+		check(sway.findAttribute("instanceValues") != null && !sway.hasUniform("lift"), "a vertex function is found and called");
+		check(flash.getUniform("shift").active && flash.getUniform("glow").type == Vec4, "the file's loose uniforms are the program's");
+		check(!flash.hasUniform("flash") && !flash.hasUniform("tone") && flash.findAttribute("instanceValues") != null,
+			"the file's instance uniforms are read from the records, not uniforms");
+		check(SurfaceShaders.instanceNames.get(flash).join(",") == "flash,tone"
+			&& SurfaceShaders.instanceSizes.get(flash).join(",") == "1,3"
+			&& SurfaceShaders.instanceNames.get(sway).join(",") == "lift",
+			"the instance uniforms are registered in their order, with their sizes");
+		check(programsOf(flash)[SurfaceShaders.CASTER].getUniform("shift").active, "a caster runs the surface, for what it discards");
+		var read = InstanceReadings.read();
+		check(read == "flash,tone|1,3|#define GYRE_INSTANCE_VALUES(v) flash = v.x; tone = v.yzw; \n|true|crowded.glsl:6|together.glsl:2|matrix.glsl:2|named.glsl:3|true",
+			'instance uniforms are read from the preprocessed tokens, through #ifdef and macros and across lines, and a fifth float, a mat4 or another use of instance refused at its line ($read)');
 		check(programsOf(sway)[SurfaceShaders.CASTER_SKINNED].hasSampler("bonePalette")
 			&& programsOf(sway)[SurfaceShaders.SHADOWED].hasSampler("shadowMap")
 			&& !programsOf(sway)[SurfaceShaders.LIT].hasSampler("shadowMap"),
@@ -209,9 +232,11 @@ class SurfaceTests {
 		system.now = 0;
 		drawn();
 		var lit = programs[SurfaceShaders.LIT];
-		check(screenDraws.length == 1 && screenDraws[0].instanceCount == 2, "models of one mesh and one material without values of their own are one draw");
+		check(screenDraws.length == 1 && screenDraws[0].instanceCount == 2, "models of one mesh and one material are one draw");
 		var d = screenDraws[0];
-		check(near(uniform(d, lit, "flash"), .5) && near(uniform(d, lit, "shift", 2), 3), "the material's values are written");
+		check(near(uniform(d, lit, "shift", 2), 3), "the material's values are written");
+		check(readsValues(d) && near(instanceValue(d, 0), .5) && near(instanceValue(d, 1), .5) && near(instanceValue(d, 1, 1), 0),
+			"an instance uniform a model doesn't set is the material's value in its record, 0 when the material doesn't set it either");
 		check(near(uniform(d, lit, "glow"), 0.5029, 1e-3) && near(uniform(d, lit, "glow", 3), 128 / 255, 1e-6),
 			"a color is written in linear light, its alpha 0 to 1");
 		check(material.resource.getColor("glow") == 0x80bc0000
@@ -219,23 +244,29 @@ class SurfaceTests {
 		check(near(uniform(d, lit, "gyreTime"), app.playClock.seconds, 1e-3)
 			&& app.playClock.seconds > 0, "the seconds played are written");
 		a.setFloat("flash", .75);
-		check(a.getFloat("flash") == .75 && b.getFloat("flash") == 0 && a.getVector("shift").x == 0, "a model's values are its own");
+		a.setVector("tone", 1, 2, 3);
+		check(a.getFloat("flash") == .75 && b.getFloat("flash") == 0 && a.getVector("tone").z == 3, "a model's values are its own");
 		drawn();
-		check(screenDraws.length == 2 && screenDraws[0].instanceCount == 1 && screenDraws[1].instanceCount == 1,
-			"a model with values of its own is drawn apart");
-		var values = [for (s in screenDraws) uniform(s, lit, "flash")];
+		check(screenDraws.length == 1 && screenDraws[0].instanceCount == 2, "models with values of their own are still one draw");
+		var values = [for (i in 0...2) instanceValue(screenDraws[0], i)];
 		values.sort(Reflect.compare);
-		check(near(values[0], .5) && near(values[1], .75), 'the model\'s value is written over the material\'s ($values)');
-		check(near(uniform(screenDraws[0], lit, "shift", 1), 2) && near(uniform(screenDraws[1], lit, "shift", 1), 2),
-			"a value the model doesn't set is the material's");
+		check(near(values[0], .5) && near(values[1], .75), 'the model\'s value is in its record over the material\'s ($values)');
+		var tones = [for (i in 0...2) instanceValue(screenDraws[0], i, 3)];
+		tones.sort(Reflect.compare);
+		check(near(tones[0], 0) && near(tones[1], 3), 'a vec3 follows the float in the record ($tones)');
+		a.setFloat("flash", .5);
+		a.setVector("tone", 0, 0, 0);
+		drawn();
+		check(screenDraws.length == 1 && screenDraws[0].instanceCount == 2, "a model's values set back are still one draw");
+		a.setVector("shift", 9, 9, 9);
+		drawn();
+		check(screenDraws.length == 1 && near(uniform(screenDraws[0], lit, "shift", 1), 2), "a plain uniform set on a model is ignored");
 		var other = resources.createMaterial3d(handle);
 		var c = box(scene, other, 0, 2, -5);
 		drawn();
-		var otherDraw = [
-			for (s in screenDraws)
-				if (s.instanceCount == 1 && near(uniform(s, lit, "flash"), 0)) s
-		];
-		check(otherDraw.length == 1 && near(uniform(otherDraw[0], lit, "shift"), 0), "a value a material doesn't set is 0");
+		var otherDraw = [for (s in screenDraws) if (s.instanceCount == 1) s];
+		check(otherDraw.length == 1 && near(uniform(otherDraw[0], lit, "shift"), 0) && near(instanceValue(otherDraw[0], 0), 0),
+			"a value a material doesn't set is 0, and so is an instance value the model doesn't set either");
 		other.resource.lit = false;
 		drawn();
 		check([for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.UNLIT])) s].length == 1,
@@ -252,6 +283,27 @@ class SurfaceTests {
 				if (s.pipeline.blend == Blend.ADDITIVE && drawnBy(s, programs[SurfaceShaders.UNLIT])) s
 		].length == 1, "an added material is drawn through its program");
 		c.dispose();
+
+		// 200 models of one mesh and one material, each with a value of its own, are one draw.
+		var crowd = resources.createMaterial3d(handle);
+		var many = [
+			for (i in 0...200) {
+				var m = box(scene, crowd, (i % 20) * .1 - 1, Std.int(i / 20) * .1 - .5, -8);
+				m.setFloat("flash", i / 200);
+				m;
+			}
+		];
+		drawn();
+		var crowdDraws = [for (s in screenDraws) if (s.instanceCount == 200) s];
+		var distinct = new Map<Int, Bool>();
+		if (crowdDraws.length == 1)
+			for (i in 0...200)
+				distinct.set(Math.round(instanceValue(crowdDraws[0], i) * 200), true);
+		check(crowdDraws.length == 1 && [for (k in distinct.keys()) k].length == 200,
+			'200 models with different values are one draw, each record its own value (${screenDraws.length} draws)');
+		for (m in many)
+			m.dispose();
+		resources.release(crowd);
 
 		// A program replaced in place is created again at its next draw; the programs are disposed with the shader's release.
 		var before = screenDraws.length;
@@ -282,14 +334,36 @@ class SurfaceTests {
 		var warden = scene.world.root.add(new Model3d(data));
 		warden.transform.position.set(0, -1, -5);
 		warden.base.play("Wave");
-		warden.materialHandle = resources.cloneMaterial3d(warden.parts[0].materialHandle, swaying);
+		var swayed = resources.cloneMaterial3d(warden.parts[0].materialHandle, swaying);
+		warden.materialHandle = swayed;
 		warden.setFloat("lift", .25);
+		// A second warden bound to the first's skeleton uses its owner's value, and a third its own over its owner's.
+		var bound = warden.add(new Model3d(data));
+		bound.materialHandle = swayed;
+		var own = warden.add(new Model3d(data));
+		own.materialHandle = swayed;
+		check(bound.bindSkeleton(warden) && own.bindSkeleton(warden), "the wardens are bound to the first's skeleton");
+		own.setFloat("lift", .1);
+		swayed.resource.setFloat("lift", .05);
 		var crate = box(scene, resources.createMaterial3d(swaying), 2, -1, -5);
+		var unbound = scene.world.root.add(new Model3d(data));
+		unbound.materialHandle = swayed;
+		unbound.transform.position.set(-2, -1, -5);
+		unbound.base.play("Wave");
 		drawn();
-		check([for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.LIT_SKINNED])) s].length == 1,
-			"a skinned model with a surface shader is drawn through its skinned program");
-		var skinned = [for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.LIT_SKINNED])) s][0];
-		check(near(uniform(skinned, programs[SurfaceShaders.LIT_SKINNED], "lift"), .25), "the skinned draw writes the model's value");
+		var skinnedDraws = [for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.LIT_SKINNED])) s];
+		check(skinnedDraws.length == 1 && skinnedDraws[0].instanceCount == 4,
+			'skinned models with a surface shader are drawn through its skinned program, with different values in one draw (${skinnedDraws.length} draws)');
+		var skinned = skinnedDraws[0];
+		var lifts = [for (i in 0...4) instanceValue(skinned, i)];
+		lifts.sort(Reflect.compare);
+		check(readsValues(skinned) && near(lifts[0], .05) && near(lifts[1], .1) && near(lifts[2], .25) && near(lifts[3], .25),
+			'the records contain the model\'s own value, its owner\'s, then the material\'s ($lifts)');
+		var crateDraw = [for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.LIT])) s];
+		check(crateDraw.length == 1 && near(instanceValue(crateDraw[0], 0), 0), "a model of a material without the value records 0");
+		bound.dispose();
+		own.dispose();
+		unbound.dispose();
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
@@ -306,8 +380,8 @@ class SurfaceTests {
 				if (drawnBy(s, programs[SurfaceShaders.CASTER_SKINNED])) s
 		];
 		check(static_.length == 1 && moving.length == 1, 'the casters are drawn through the shader\'s casters (${casterDraws.length} caster draws)');
-		check(near(uniform(moving[0], programs[SurfaceShaders.CASTER_SKINNED], "lift"), .25) && static_[0].pipeline.depthWrite,
-			"a caster writes the model's value, so its shadow moves as it does");
+		check(readsValues(moving[0]) && near(instanceValue(moving[0], 0), .25) && static_[0].pipeline.depthWrite,
+			"a caster's record contains the model's value, so its shadow moves as it does");
 		var casterProgram = app.renderer.installedSurfaces.copies.get(swaying.toInt())[SurfaceShaders.CASTER];
 		check(casterProgram.surfaceSlot < 0
 			|| static_[0].textures[casterProgram.surfaceSlot] != 0, "a caster binds the material's texture");
@@ -330,11 +404,11 @@ class SurfaceTests {
 		check(ResourceTable.entryOf(glow.toInt()).uses == 1 && ModelPass.addSprites != null,
 			"a sprite retains its material, and the first installs the sprites with materials");
 		drawn();
-		check(screenDraws.length == 1 && screenDraws[0].pipeline.buffers[1].stride == 56 && screenDraws[0].pipeline.depthWrite,
+		check(screenDraws.length == 1 && screenDraws[0].pipeline.buffers[1].stride == 72 && screenDraws[0].pipeline.depthWrite,
 			"an opaque material's sprite is a part of the models' pass, writing the depth");
 		var d = screenDraws[0];
 		var records:Bytes = d.instances,
-			at:Int = d.bufferOffsets[1] + d.firstInstance * 56;
+			at:Int = d.bufferOffsets[1] + d.firstInstance * 72;
 		check(near(records.getFloat(at), 2)
 			&& near(records.getFloat(at + 20), 1)
 			&& near(records.getFloat(at + 12), 0)
@@ -358,10 +432,8 @@ class SurfaceTests {
 		drawn();
 		var added = [for (s in screenDraws) if (s.pipeline.blend == Blend.ADDITIVE) s];
 		// The shadows are installed by the suite before, so a lit surface is drawn through its shadowed program.
-		check(added.length == 1
-			&& drawnBy(added[0], programsOf(flash)[SurfaceShaders.SHADOWED])
-			&& near(uniform(added[0], programsOf(flash)[SurfaceShaders.SHADOWED], "flash"), .25),
-			"a sprite with a surface shader in the Add blend is drawn through the shader, added");
+		check(added.length == 1 && drawnBy(added[0], programsOf(flash)[SurfaceShaders.SHADOWED]) && near(instanceValue(added[0], 0), .25),
+			"a sprite with a surface shader in the Add blend is drawn through the shader, added, with its material's instance value");
 		bar.materialHandle = ResourceHandle.none;
 		check(ResourceTable.entryOf(glow.toInt()).uses == 0, "a sprite's material replaced ends its use");
 		drawn();

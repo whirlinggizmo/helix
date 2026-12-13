@@ -23,8 +23,14 @@ using StringTools;
 	found by compiling it, not by reading its text: the file compiled with a `vertex` of its own name defined compiles only when the
 	file doesn't declare one. A `vertex` declared with another signature stops the build, naming it.
 
-	A surface shader declares loose uniforms of type `float`, `vec3` or `vec4`, which a material's and a model's values set, and
-	doesn't declare a texture or a block of its own: either stops the build, naming it. */
+	A surface shader declares loose uniforms of type `float`, `vec3` or `vec4`, which a material's values set, and doesn't declare a
+	texture or a block of its own: either stops the build, naming it. It declares each model's values as `instance uniform float flash;`
+	(a `float`, a `vec3` or a `vec4`), four floats in all, written into each instance's record. An instance uniform isn't GLSL, so the file
+	is preprocessed alone by glslang (`glslang -E`) and its instance uniforms read from the preprocessed tokens: each is written as a
+	variable of the file's own, and the stages assign the record's values to them before the file's functions are called
+	(`GYRE_INSTANCE_VALUES`). The preprocessed text is placed at the templates' marker line, its lines named as the file's (`#line`), so
+	the compiler's errors name the file's lines. More than four floats, or another use of `instance`, stops the build, naming the file and
+	the line. */
 @:noCompletion
 class SurfaceCompiler {
 	#if macro
@@ -70,12 +76,14 @@ class SurfaceCompiler {
 		returned. */
 	public static function compile(path:String, pos:Position):Expr {
 		var file = ShaderMacros.file(path, pos);
+		var read = readInstances(path, file.name, file.text);
+		if (read.error != null)
+			Context.error(read.error, pos);
 		var vertexTemplate = template("surface.vert"),
 			fragmentTemplate = template("surface.frag");
-		var include = '#include "${Path.withoutDirectory(file.name)}"';
-		var vertexText = vertexTemplate.replace(MARKER, include),
-			fragmentText = fragmentTemplate.replace(MARKER, include);
-		var hook = declaresVertex(file, vertexText, pos);
+		var vertexText = place(vertexTemplate, "surface.vert", file.name, read.text, read.assignment),
+			fragmentText = place(fragmentTemplate, "surface.frag", file.name, read.text, read.assignment);
+		var hook = declaresVertex(file.name, vertexTemplate, read.text, read.assignment, pos);
 		var asset = Path.withoutExtension(path);
 		var shaders = [
 			for (program in PROGRAMS)
@@ -85,25 +93,193 @@ class SurfaceCompiler {
 					file: '$asset.${program.name}.shader'
 				}, pos)
 		];
-		return macro @:pos(pos) @:privateAccess helix.gyre.renderer.SurfaceShaders.register([$a{shaders}]);
+		var names = read.names, sizes = read.sizes;
+		return macro @:pos(pos) @:privateAccess helix.gyre.renderer.SurfaceShaders.register([$a{shaders}], $v{names}, $v{sizes});
 	}
+
+	/** The most floats a shader's instance uniforms contain: one vec4 of each instance's record. */
+	static inline final INSTANCE_FLOATS = 4;
+
+	/** Reads a surface file's instance uniforms from glslang's preprocessed text of it (`glslang -E`): its comments removed, its `#if`s
+		resolved, its macros expanded and its includes inserted. The file is preprocessed alone, before it is placed in the templates, so
+		the stages' and the programs' defines aren't defined in it. Each declaration is the tokens `instance uniform <float|vec3|vec4>
+		<name> ;`, and any other use of `instance` is refused. A refusal names the file and the line, read from the text's `#line`
+		markers.
+
+		@param path  The file's path as the application names it, for messages.
+		@param name  The file's full path, beside which its quoted includes resolve, or a name without a directory.
+		@param text  The file's text.
+		@return  The preprocessed text with each instance uniform written as a variable of the file's own (`float flash;`), its lines
+			marked as the file's; the instance uniforms' names and sizes in floats, in their order in the record's vec4; the define that
+			assigns a vec4 of the record's values to them (`GYRE_INSTANCE_VALUES`), empty without any; and why the file is refused, or null. */
+	public static function readInstances(path:String, name:String, text:String):{
+		text:String,
+		names:Array<String>,
+		sizes:Array<Int>,
+		assignment:String,
+		error:Null<String>
+	} {
+		var preprocessed = preprocess(path, name, text);
+		if (preprocessed.error != null)
+			return refusal(text, preprocessed.error);
+		var out = preprocessed.text;
+		// The tokens outside directives, each its place in the text, its line and its file, the lines read from the #line markers.
+		var tokens:Array<{
+			word:String,
+			at:Int,
+			line:Int,
+			file:String
+		}> = [];
+		var file = path, line = 1, at = 0;
+		var marker = ~/^#line\s+(\d+)(?:\s+"([^"]*)")?/;
+		var token = ~/[A-Za-z_][A-Za-z0-9_]*|[0-9][0-9A-Za-z_.]*|\S/;
+		for (row in out.split("\n")) {
+			if (row.ltrim().startsWith("#")) {
+				if (marker.match(row.ltrim())) {
+					line = Std.parseInt(marker.matched(1)) - 1;
+					var named = marker.matched(2);
+					if (named != null)
+						file = named == preprocessed.source ? path : named;
+				}
+			} else {
+				var from = 0;
+				while (token.matchSub(row, from)) {
+					var place = token.matchedPos();
+					tokens.push({
+						word: token.matched(0),
+						at: at + place.pos,
+						line: line,
+						file: file
+					});
+					from = place.pos + place.len;
+				}
+			}
+			at += row.length + 1;
+			line++;
+		}
+		var names:Array<String> = [], sizes:Array<Int> = [];
+		var assigned = new StringBuf();
+		var written = new StringBuf();
+		var total = 0, copied = 0;
+		var k = 0;
+		while (k < tokens.length) {
+			var t = tokens[k];
+			if (t.word != "instance") {
+				k++;
+				continue;
+			}
+			var words = [for (j in k + 1...k + 5) j < tokens.length ? tokens[j].word : ""];
+			if (words[0] != "uniform"
+				|| (words[1] != "float" && words[1] != "vec3" && words[1] != "vec4")
+				|| !~/^[A-Za-z_][A-Za-z0-9_]*$/.match(words[2])
+				|| words[3] != ";")
+				return refusal(text,
+					'gyre: ${t.file}:${t.line}: an instance uniform is a float, a vec3 or a vec4 and its name, declared alone (instance uniform float flash;)');
+			var size = words[1] == "float" ? 1 : words[1] == "vec3" ? 3 : 4;
+			if (total + size > INSTANCE_FLOATS)
+				return refusal(text,
+					'gyre: ${t.file}:${t.line}: its instance uniforms contain ${total + size} floats. A shader\'s instance uniforms contain four floats in all (a float and a vec3, or one vec4)');
+			assigned.add('${words[2]} = v.${"xyzw".substr(total, size)}; ');
+			names.push(words[2]);
+			sizes.push(size);
+			total += size;
+			// The words instance and uniform written as spaces, so the declaration is a variable of the file's own on its lines.
+			for (word in [t, tokens[k + 1]]) {
+				written.add(out.substring(copied, word.at));
+				for (_ in 0...word.word.length)
+					written.add(" ");
+				copied = word.at + word.word.length;
+			}
+			k += 5;
+		}
+		written.add(out.substr(copied));
+		return {
+			text: written.toString(),
+			names: names,
+			sizes: sizes,
+			assignment: names.length == 0 ? "" : '#define GYRE_INSTANCE_VALUES(v) ${assigned.toString()}\n',
+			error: null
+		};
+	}
+
+	// The file's text preprocessed by glslang alone, its quoted includes resolved beside it and then on the class paths: the text after
+	// glslang's #version line, starting with a #line marker, its markers naming the file by its full path (source); or why it doesn't
+	// preprocess, its errors naming the file.
+	static function preprocess(path:String, name:String, text:String):{text:String, source:String, error:Null<String>} {
+		var scratch = helix.platform.tools.Scratch.make("gyre-surface-");
+		var source = Path.join([scratch, "surface.frag"]);
+		File.saveContent(source, '#version 330\n#line 1\n${text.replace("\r\n", "\n")}');
+		var directory = Path.directory(name);
+		var args = ["-E", "-P#extension GL_GOOGLE_include_directive : enable"];
+		if (directory != "" && FileSystem.exists(directory) && FileSystem.isDirectory(directory))
+			args.push('-I$directory');
+		for (c in Context.getClassPath())
+			args.push('-I${c == "" ? "." : c}');
+		args.push(source);
+		var run = try helix.platform.tools.Scratch.run(helix.platform.tools.ShaderTools.glslang(), args) catch (e:CommandException) {
+			helix.platform.tools.Files.removeDirectory(scratch);
+			return {text: "", source: source, error: 'gyre: $path: ${e.message}'};
+		};
+		helix.platform.tools.Files.removeDirectory(scratch);
+		if (run.code != 0) {
+			var lines = [
+				for (l in '${run.out}${run.err}'.split("\n"))
+					if (l.startsWith("ERROR:")) l.replace(source, path)
+			];
+			return {text: "", source: source, error: 'gyre: $path doesn\'t preprocess\n${lines.join("\n")}'};
+		}
+		var version = run.out.indexOf("#version");
+		var after = version < 0 ? run.out : run.out.substr(run.out.indexOf("\n", version) + 1);
+		var named = name.replace("\\", "/");
+		return {text: after.replace('"$source"', '"$named"'), source: named, error: null};
+	}
+
+	// A refused file's reading: its text, without instance uniforms, and why.
+	static function refusal(text:String, error:String):{
+		text:String,
+		names:Array<String>,
+		sizes:Array<Int>,
+		assignment:String,
+		error:Null<String>
+	}
+		return {
+			text: text,
+			names: [],
+			sizes: [],
+			assignment: "",
+			error: error
+		};
 
 	// One of Gyre's templates, in helix/gyre/renderer/shaders/.
 	static function template(name:String):String
 		return File.getContent(Context.resolvePath('helix/gyre/renderer/shaders/$name'));
 
+	// A template, by its name in helix/gyre/renderer/shaders/, with the file's text and its instance uniforms' assignment at its marker
+	// line: the text's lines counted from 1 and named for the file, and the template's after it as its own, so the compiler's errors
+	// name the file's lines or the template's.
+	static function place(template:String, templateName:String, fileName:String, text:String, assignment:String):String {
+		var at = template.indexOf(MARKER);
+		var before = template.substr(0, at);
+		var after = template.substr(at + MARKER.length);
+		if (after.startsWith("\n"))
+			after = after.substr(1);
+		var file = fileName.replace("\\", "/");
+		return before + '#line 1 "$file"\n$text\n$assignment#line ${before.split("\n").length + 1} "helix/gyre/renderer/shaders/$templateName"\n' + after;
+	}
+
 	// Whether the file declares the vertex function: compiled with a constant of the function's name first, which compiles only when it
 	// doesn't, then with the function called. A vertex function that can't be called as Gyre calls it stops the build. A file that
 	// doesn't compile at all is left to the programs' compiles, which report its errors.
-	static function declaresVertex(file:{name:String, text:String}, vertexText:String, pos:Position):Bool {
-		var clash = vertexText.replace('#include "${Path.withoutDirectory(file.name)}"',
-			'#define vertex gyreVertexName\nconst int gyreVertexName = 0;\n#include "${Path.withoutDirectory(file.name)}"\n#undef vertex');
-		if (compiles(file.name, clash, []))
+	static function declaresVertex(name:String, vertexTemplate:String, text:String, assignment:String, pos:Position):Bool {
+		var clash = place(vertexTemplate, "surface.vert", name, '#define vertex gyreVertexName\nconst int gyreVertexName = 0;\n$text\n#undef vertex',
+			assignment);
+		if (compiles(name, clash, []))
 			return false;
-		if (compiles(file.name, vertexText, ["GYRE_VERTEX_HOOK"]))
+		var vertexText = place(vertexTemplate, "surface.vert", name, text, assignment);
+		if (compiles(name, vertexText, ["GYRE_VERTEX_HOOK"]))
 			return true;
-		if (compiles(file.name, vertexText, []))
-			Context.error('gyre: ${file.name}: its vertex function is declared as void vertex(inout vec3 position, inout vec3 normal)', pos);
+		if (compiles(name, vertexText, []))
+			Context.error('gyre: $name: its vertex function is declared as void vertex(inout vec3 position, inout vec3 normal)', pos);
 		return false;
 	}
 
