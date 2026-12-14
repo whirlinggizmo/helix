@@ -59,7 +59,7 @@ class Application {
 			platformWindow.requestMaximumSize(options.designWidth, options.designHeight);
 		}
 		#end
-		steps = new FixedSteps(options.fixedStep);
+		steps = new FixedSteps(options.fixedStep, options.maxStepsPerFrame);
 		frameTime = new Time(platform.system);
 		playClock = new PlayClock(platform.system);
 		resources = new Resources(this);

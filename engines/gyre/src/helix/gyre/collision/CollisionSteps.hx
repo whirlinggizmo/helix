@@ -41,7 +41,7 @@ class CollisionSteps extends FixedSteps {
 		application.steps = new CollisionSteps(application);
 
 	function new(application:Application) {
-		super(application.options.fixedStep);
+		super(application.options.fixedStep, application.options.maxStepsPerFrame);
 		this.application = application;
 	}
 

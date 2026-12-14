@@ -22,6 +22,10 @@ class ApplicationOptions {
 		a frame as the frame's time requires. */
 	public final fixedStep:Float = 1 / 60;
 
+	/** The most fixed steps a frame executes, 1 or more. Optional, 8 by default, as Godot's. A frame slower than that many steps
+		discards the rest of its time, so the game runs slower rather than each frame executing more steps and running slower still. */
+	public final maxStepsPerFrame:Int = 8;
+
 	/** Whether the window may be resized. Optional, true by default. */
 	public final resizable:Bool = true;
 

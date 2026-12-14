@@ -119,6 +119,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Godot's StaticBody, Unity's static collider | `Collider2d`, `Collider3d` |
 | Godot's CollisionShape3D and Shape3D, Unity's BoxCollider, SphereCollider, CapsuleCollider | a `Collider3d` of a `BoxShape`, `SphereShape` or `CapsuleShape3d`, which colliders may share |
 | Godot's ConcavePolygonShape3D, Unity's MeshCollider | `MeshShape3d`, `Model3d.createMeshColliders` |
+| Godot's max_physics_steps_per_frame | `ApplicationOptions.maxStepsPerFrame` (8 by default) |
 | Godot's import suffixes -col, -colonly, -noimp, -navmesh | the same endings on a glTF node or mesh name (`Model3d`); `-hidden` is Gyre's own: a part not drawn, found by `MeshPart3d.name` |
 | Godot's Performance.get_monitor, Unity's Stats panel, three.js's renderer.info | `app.performance` (`Performance`): each part's milliseconds and the frame's counts |
 | Godot's glTF extras as node metadata (`get_meta`) | `MeshPart3d.extras` and `Material3d.extras` (`GltfExtras`) |

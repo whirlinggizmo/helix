@@ -184,7 +184,7 @@ class ApplicationTests {
 	}
 
 	static function steps():Void {
-		var steps = new FixedSteps(.1);
+		var steps = new FixedSteps(.1, 8);
 		check(steps.advance(.25) == 2 && near(steps.fraction, .5), "two steps of 0.1 in 0.25 s, half a step left");
 		check(steps.advance(.05) == 1 && near(steps.fraction, 0), "the half step completes one more");
 		check(steps.advance(.1) == 1, "a frame as long as the step is one step");
@@ -193,11 +193,20 @@ class ApplicationTests {
 		steps.reset();
 		check(steps.fraction == 0 && steps.advance(.05) == 0, "reset discards what was accumulated");
 		var refused = try {
-			new FixedSteps(0);
+			new FixedSteps(0, 8);
 			false;
 		} catch (_:Dynamic)
 			true;
 		check(refused, "a step of 0 is refused");
+		var capped = new FixedSteps(.1, 3);
+		check(capped.advance(1.05) == 3 && near(capped.fraction, .5), "a slow frame executes the most steps, the rest discarded but the fraction");
+		check(capped.advance(.05) == 1, "the next frame steps as usual");
+		var none = try {
+			new FixedSteps(.1, 0);
+			false;
+		} catch (_:Dynamic)
+			true;
+		check(none, "a frame of 0 steps at most is refused");
 	}
 
 	static function trees():Void {
