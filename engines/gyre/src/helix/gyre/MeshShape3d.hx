@@ -160,6 +160,7 @@ class MeshShape3d extends ColliderShape3d {
 
 	// The triangles found placed in the layer and written to the list.
 	function add(collider:Collider3d, n:Int, out:Array<WorldShape3d>, count:Int, pool:Int):Int {
+		Performance.counting.triangleTestCount += n;
 		var shapes = pools[pool], corners = tree.corners;
 		var xx = collider.xx, xy = collider.xy, xz = collider.xz;
 		var yx = collider.yx, yy = collider.yy, yz = collider.yz;

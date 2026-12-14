@@ -49,6 +49,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [ObjectLayer2d](ObjectLayer2d.md):  Represents an object layer of a `TileMap2d`: the layer's objects, read as data, and its tile objects drawn.
   - [ParticleEmitter2d](ParticleEmitter2d.md):  Represents many small particles moved by the engine in a 2D layer: sparks, dust, smoke.
   - [ParticleEmitter3d](ParticleEmitter3d.md): Represents many small particles moved by the engine: sparks, dust, smoke.
+  - [Performance](Performance.md): Represents what the last frame cost: the milliseconds spent on each part of it and the counts of what it did, read from `Application.performance` at any time, to display on a HUD or to discover what a slow frame spends its time on.
   - [PlayState](PlayState.md): Specifies the state of something that plays over time: an animation layer, a particle emitter, an audio player.
   - [PointLight3d](PointLight3d.md): Represents a light shining every way from one place, such as a lamp or a torch.
   - [Pointer](Pointer.md): Provides the pointer (`Application.pointer`): the mouse, or the first finger down, as one place and one press.

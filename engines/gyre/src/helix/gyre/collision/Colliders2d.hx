@@ -1,5 +1,6 @@
 package helix.gyre.collision;
 
+import helix.gyre.Performance;
 import helix.math.Matrix3;
 import helix.math.Trig;
 
@@ -185,11 +186,12 @@ class Colliders2d {
 
 	// Executes the layer's step.
 	function advance(seconds:Float, paused:Bool):Void {
-		var bodyCount = 0, crowd = false, parents = false, total = live.length;
+		var bodyCount = 0, colliderCount = 0, crowd = false, parents = false, total = live.length;
 		for (i in 0...total) {
 			var collider = live[i];
 			if (collider.colliders != this)
 				continue;
+			colliderCount++;
 			if (!collider.isBody) {
 				follow(collider);
 				continue;
@@ -208,6 +210,7 @@ class Colliders2d {
 			if (body.children.length > 0)
 				parents = true;
 		}
+		Performance.countStep(bodyCount, colliderCount);
 		if (bodyCount == 0)
 			return;
 		for (i in 0...total)

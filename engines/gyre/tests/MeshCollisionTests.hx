@@ -405,6 +405,14 @@ class MeshCollisionTests {
 		var b = body(new SphereShape(.5), 10, 2, 0);
 		step(90);
 		check(b.grounded && near(y(b), .5, .01), 'the ground\'s collider moves with the model: ${y(b)}');
+		helix.gyre.Performance.begin();
+		step();
+		var p = helix.gyre.Performance.counting;
+		check(helix.gyre.Performance.stepBodies >= 1
+			&& helix.gyre.Performance.stepColliders >= 3
+			&& p.triangleTestCount > 0
+			&& p.colliderTestCount > 0,
+			'a step\'s bodies, colliders and tests counted: ${helix.gyre.Performance.stepBodies}, ${p.colliderTestCount}, ${p.triangleTestCount}');
 		var markedModel = scene.world.root.add(new Model3d(marked));
 		var markedColliders = markedModel.createMeshColliders();
 		check(markedColliders.length == 2 && markedColliders[0].name == "Ramp-col" && markedColliders[1].name == "Barrier",

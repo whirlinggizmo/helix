@@ -1,5 +1,6 @@
 package helix.gyre.renderer;
 
+import helix.gyre.Performance;
 import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
 import helix.geometry.Frustum;
@@ -639,6 +640,7 @@ class ModelPass {
 				bound[p.paletteSlot] = paletteTexture;
 				graphics.draw(drawPipeline, skinBuffers, skinOffsets, copy.indexBuffer, 0, copy.indexCount, at - base, drawCounts[d], bound,
 					p.textures != null ? p.samplings : skinSamplings, p.uniforms);
+				Performance.countDraw(copy.indexCount, drawCounts[d]);
 				continue;
 			}
 			drawBuffers[0] = copy.vertexBuffer;
@@ -646,6 +648,7 @@ class ModelPass {
 			bound[p.surfaceSlot] = partTextures[lead];
 			graphics.draw(drawPipeline, drawBuffers, offsets, copy.indexBuffer, 0, copy.indexCount, at - base, drawCounts[d], bound,
 				p.textures != null ? p.samplings : samplings, p.uniforms);
+			Performance.countDraw(copy.indexCount, drawCounts[d]);
 		}
 	}
 

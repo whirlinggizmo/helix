@@ -1,5 +1,6 @@
 package helix.gyre.renderer;
 
+import helix.gyre.Performance;
 import haxe.io.Bytes;
 import helix.gyre.ParticleEmitter3d;
 import helix.math.Matrix4;
@@ -177,6 +178,7 @@ class EmitterDraws {
 			case Add: 2;
 		};
 		graphics.draw(pipelineOf(p, state), buffers, null, quadIndices, 0, 6, 0, e.span, textures, samplings, p.uniforms);
+		Performance.countDraw(6, e.span);
 	}
 
 	// The program and its uniforms' places, created at the first draw.

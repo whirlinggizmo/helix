@@ -69,8 +69,9 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Layer3d](api/Layer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
-- [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`, `createMeshColliders` (a collider for each part, or the parts named `-col` and `-colonly`). A glTF node or mesh name's ending, or an OBJ object or group name's, marks its part: `-noimp` isn't created, `-col` has a collider, `-colonly` has one and isn't drawn, `-hidden` (Gyre's own) isn't drawn and is found by its `MeshPart3d.name`, `-navmesh` is a nav mesh (`MeshPart3d.isNavMesh`), not drawn. Blender's custom properties (glTF extras) mark parts too: `import: false`, `collider: true`, `visible: false`, `navmesh: true`; read any property with `MeshPart3d.extras.getFloat("speed")`, a material's with `Material3d.extras`, and the extras as written with `extras.raw`.
-- [MeshPart3d](api/MeshPart3d.md): one mesh and its material, and its `name` in the file.
+- [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
+- [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`, `createMeshColliders`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark parts; `Model3d` lists them.
+- [MeshPart3d](api/MeshPart3d.md): one mesh and its material; `name`, `extras`, `visible`.
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)`, `setBone`, `weight`, `speed`, `onComplete`.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
 - [Material3d](api/Material3d.md): `color`, `textureHandle`, `metallic`, `roughness`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`.
@@ -119,7 +120,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Godot's CollisionShape3D and Shape3D, Unity's BoxCollider, SphereCollider, CapsuleCollider | a `Collider3d` of a `BoxShape`, `SphereShape` or `CapsuleShape3d`, which colliders may share |
 | Godot's ConcavePolygonShape3D, Unity's MeshCollider | `MeshShape3d`, `Model3d.createMeshColliders` |
 | Godot's import suffixes -col, -colonly, -noimp, -navmesh | the same endings on a glTF node or mesh name (`Model3d`); `-hidden` is Gyre's own: a part not drawn, found by `MeshPart3d.name` |
-| Godot's glTF extras as node metadata (`get_meta`) | `MeshPart3d.extras` and `Material3d.extras` (`GltfExtras`: `getString`, `getFloat`, `getBool`, `getFloats`, `getMembers`, `raw`) |
+| Godot's Performance.get_monitor, Unity's Stats panel, three.js's renderer.info | `app.performance` (`Performance`): each part's milliseconds and the frame's counts |
+| Godot's glTF extras as node metadata (`get_meta`) | `MeshPart3d.extras` and `Material3d.extras` (`GltfExtras`) |
 | Unity's isTrigger, Godot's Area3D | `Collider3d.isTrigger` |
 | Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `isTrigger = true`, `onEnter` |
 | Godot's RayCast, Unity's Physics.Raycast | `Layer3d.castRay`, `Layer2d.castRay` |
@@ -287,6 +289,7 @@ var saves(get, never):Saves
 var config(get, never):Config
 var random(get, never):Random
 var fps(get, never):Float
+var performance(get, never):Performance
 function createAudioGroup(?parent:AudioGroup):AudioGroup
 function run(first:Scene):Void
 function changeScene(next:Scene, ?transition:SceneTransition):Void
@@ -309,6 +312,7 @@ function quit():Void
 - `config`: Gets the options the application was started with: the command line natively, and the page's query in a page. `--enemies=200` and `?enemies=200` are read alike.
 - `random`: Gets the application's random number generator. It is seeded from the option `seed` when that is provided, and from the clock otherwise. The same seed produces the same numbers on every target.
 - `fps`: Gets the frames drawn a second, averaged over the last half second.
+- `performance`: Gets what the last frame cost: each part's milliseconds and the counts of what it did, the draws, the bodies, the bones (`Performance`). Its figures are replaced each frame, from the frame after its first read.
 - `createAudioGroup`: Creates a group of sounds, such as the music or the effects, with its own volume. An `AudioPlayer` is assigned it as its `group`.
   - `parent`: Optional. The group it is under. `masterAudio` by default.
   - returns: The group, at volume 1.
@@ -1994,6 +1998,68 @@ function stop():Void
 - `pause`: Pauses the particles where they are.
 - `resume`: Continues a paused emitter.
 - `stop`: Stops emitting and removes the particles alive. A burst after it is emitted and moves.
+
+## Performance
+
+*class* in [`engines/gyre/src/helix/gyre/Performance.hx`](src/helix/gyre/Performance.hx), `import helix.gyre.Performance;`
+
+Represents what the last frame cost: the milliseconds spent on each part of it and the counts of what it did, read from `Application.performance` at any time, to display on a HUD or to discover what a slow frame spends its time on. Each frame's figures replace the last's. A time's name ends in `Time` and is in milliseconds; the rest are counts.
+
+The times are measured on the CPU: `drawTime` is the commands' recording, not the GPU's work, which appears in `presentTime` when the GPU is behind. `computeAverage` averages the last frames, so a figure on a HUD doesn't change every frame.
+
+```haxe
+var p = app.performance.computeAverage(60, average);
+label.text = '${p.frameTime} ms: physics ${p.physicsTime}, draw ${p.drawTime}, ${p.drawCount} draws';
+```
+
+```haxe
+function new()
+static inline var HISTORY:Int
+var frameTime(default, null):Float
+var updateTime(default, null):Float
+var physicsTime(default, null):Float
+var animationTime(default, null):Float
+var skinningTime(default, null):Float
+var drawTime(default, null):Float
+var presentTime(default, null):Float
+var physicsStepCount(default, null):Int
+var drawCount(default, null):Int
+var shadowDrawCount(default, null):Int
+var instanceCount(default, null):Int
+var triangleCount(default, null):Int
+var bodyCount(default, null):Int
+var colliderCount(default, null):Int
+var colliderTestCount(default, null):Int
+var triangleTestCount(default, null):Int
+var skinnedModelCount(default, null):Int
+var boneCount(default, null):Int
+function computeAverage(frameCount:Int, ?out:Performance):Performance
+```
+
+- `new`: Creates a set of figures, all 0, for `computeAverage` to write to.
+- `HISTORY`: The most frames `computeAverage` averages.
+- `frameTime`: Gets the milliseconds spent on the frame's work, from reading the input to presenting the frame. The time between frames, which also contains the wait for the next, is `Application.fps`'s.
+- `updateTime`: Gets the milliseconds spent in the application's code: the scene's `update` and `fixedUpdate`, and the tweens.
+- `physicsTime`: Gets the milliseconds spent on the fixed steps' collision: the bodies moved and pushed, the touches detected and reported.
+- `animationTime`: Gets the milliseconds spent on the skinned models' animations: their layers sampled and blended, and their bones placed.
+- `skinningTime`: Gets the milliseconds spent on the skinned models' skins: each bone's matrix for the GPU computed from its pose.
+- `drawTime`: Gets the milliseconds spent drawing on the CPU: the layers culled, sorted and their commands recorded, the skins apart (`skinningTime`).
+- `presentTime`: Gets the milliseconds spent ending and presenting the frame: the GPU's work appears here when the CPU waits on it, and the display's when presenting waits for it (vsync).
+- `physicsStepCount`: Gets the number of fixed steps the frame executed: 0, 1, or more after a slow frame.
+- `drawCount`: Gets the number of draws submitted to the GPU, the shadows' included.
+- `shadowDrawCount`: Gets the number of the draws that drew shadow maps.
+- `instanceCount`: Gets the number of instances drawn, over every draw: a draw of 200 models is 200.
+- `triangleCount`: Gets the number of triangles drawn, over every draw and instance.
+- `bodyCount`: Gets the number of bodies moved in a step, 2D and 3D, averaged over the frame's steps; the last frame with steps' while a frame doesn't have any.
+- `colliderCount`: Gets the number of colliders in the stepped layers, bodies included, averaged as `bodyCount`.
+- `colliderTestCount`: Gets the number of colliders the layers' grids found near a body's path, a cast or a query, each then tested: the work of the broad phase passed to the shapes'.
+- `triangleTestCount`: Gets the number of mesh colliders' triangles found near a body's path, a cast or a query, each then tested.
+- `skinnedModelCount`: Gets the number of skinned models whose skins were computed.
+- `boneCount`: Gets the number of bones computed for the skins, over every skinned model.
+- `computeAverage`: Writes the averages of the last frames' figures, each count rounded.
+  - `frameCount`: How many of the last frames to average, from 1 to `HISTORY`; fewer while the application hasn't drawn that many.
+  - `out`: The figures to write to; new ones when omitted.
+  - returns: The averages: `out` when provided.
 
 ## PlayState
 

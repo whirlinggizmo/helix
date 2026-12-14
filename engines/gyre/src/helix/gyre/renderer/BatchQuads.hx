@@ -1,5 +1,6 @@
 package helix.gyre.renderer;
 
+import helix.gyre.Performance;
 import haxe.io.Bytes;
 import helix.geometry.Aabb2d;
 import helix.gyre.BatchFloats;
@@ -408,6 +409,7 @@ class BatchQuads {
 			quads.textures[0] = resolvedTexture;
 			quads.samplings[0] = sampling;
 			graphics.draw(pipeline, quads.buffers, quads.offsets, quads.indices, 0, 6, 0, part, quads.textures, quads.samplings, p.uniforms);
+			Performance.countDraw(6, part);
 			done += part;
 			index++;
 		}
@@ -520,6 +522,7 @@ class BatchQuads {
 			quads.textures[0] = resolvedTexture;
 			quads.samplings[0] = sampling;
 			graphics.draw(pipeline, quads.buffers, quads.offsets, quads.indices, 0, 6, 0, part, quads.textures, quads.samplings, p.uniforms);
+			Performance.countDraw(6, part);
 			done += part;
 			index++;
 		}

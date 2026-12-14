@@ -729,6 +729,37 @@ class SkinningTests {
 		}
 	}
 
+	// Application.performance: a frame's draws as the GPU received them, its skinned models and bones, its times, and the averages.
+	static function performance():Void {
+		var scene = started();
+		var a = warden(scene), b = warden(scene);
+		b.transform.position.set(2, 0, -5);
+		a.base.play("Wave", 0);
+		b.base.play("Lift", 0);
+		frame(.5);
+		// Measured from the frame after the first read.
+		var p = app.performance;
+		check(p.drawCount == 0 && p.frameTime == 0, "the figures 0 before a frame is measured");
+		graphics.forget();
+		frame();
+		var instances = 0, triangles = 0;
+		for (d in graphics.draws) {
+			instances += d.instanceCount;
+			triangles += Std.int(d.count / 3) * d.instanceCount;
+		}
+		check(p.drawCount == graphics.draws.length && p.instanceCount == instances && p.triangleCount == triangles,
+			'the draws counted as submitted: ${p.drawCount} of ${graphics.draws.length}, ${p.instanceCount} instances, ${p.triangleCount} triangles');
+		check(p.skinnedModelCount == 2 && p.boneCount == 2 * a.useSkeleton().data.skins[0].boneIndices.length,
+			'two skinned models\' bones: ${p.skinnedModelCount}, ${p.boneCount}');
+		check(p.physicsStepCount == 1 && p.bodyCount == 0 && p.shadowDrawCount == 0, "a step without bodies, without shadows");
+		check(p.frameTime >= p.drawTime && p.frameTime >= p.updateTime && p.drawTime >= 0 && p.skinningTime >= 0 && p.presentTime >= 0 && p.animationTime >= 0,
+			"the times within the frame's");
+		var average = p.computeAverage(4);
+		check(average.drawCount == p.drawCount && average.skinnedModelCount == 2, "an average of frames alike");
+		var out = new helix.gyre.Performance();
+		check(p.computeAverage(1, out) == out && out.drawCount == p.drawCount && out.frameTime == p.frameTime, "an average of the last frame into out");
+	}
+
 	static function main():Void {
 		installation();
 		playing();
@@ -742,6 +773,7 @@ class SkinningTests {
 		hemisphere();
 		replacing();
 		fastPose();
+		performance();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

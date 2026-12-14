@@ -1,5 +1,6 @@
 package helix.gyre.renderer;
 
+import helix.gyre.Performance;
 import haxe.io.Bytes;
 import helix.platform.Blend;
 import helix.services.shaders.Shader;
@@ -67,6 +68,7 @@ class DepthClear {
 		}
 		graphics.applyViewport(0, 0, renderer.frameWidth, renderer.frameHeight);
 		graphics.draw(pipeline, buffers, null, 0, 0, 3, 0, 1, textures, samplings, program.uniforms);
+		Performance.countDraw(3, 1);
 	}
 
 	// After a lost context: the corners' buffer created again at the next draw.

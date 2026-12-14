@@ -690,8 +690,14 @@ class ModelSkeleton {
 		skinFrame = frame;
 		skinVersion = version;
 		coarseFrame = -1;
-		for (skin in 0...data.skins.length)
+		var start = Performance.now();
+		var counting = Performance.counting;
+		for (skin in 0...data.skins.length) {
 			computeSkin(skin);
+			counting.boneCount += data.skins[skin].boneIndices.length;
+		}
+		counting.skinnedModelCount++;
+		counting.skinningTime += Performance.now() - start;
 	}
 
 	// The matrix a part's place is written into, by its index among the model's parts: a part under a bone's, or a rigid part's.

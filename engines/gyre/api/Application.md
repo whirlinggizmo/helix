@@ -40,6 +40,7 @@ var saves(get, never):Saves
 var config(get, never):Config
 var random(get, never):Random
 var fps(get, never):Float
+var performance(get, never):Performance
 function createAudioGroup(?parent:AudioGroup):AudioGroup
 function run(first:Scene):Void
 function changeScene(next:Scene, ?transition:SceneTransition):Void
@@ -62,6 +63,7 @@ function quit():Void
 - `config`: Gets the options the application was started with: the command line natively, and the page's query in a page. `--enemies=200` and `?enemies=200` are read alike.
 - `random`: Gets the application's random number generator. It is seeded from the option `seed` when that is provided, and from the clock otherwise. The same seed produces the same numbers on every target.
 - `fps`: Gets the frames drawn a second, averaged over the last half second.
+- `performance`: Gets what the last frame cost: each part's milliseconds and the counts of what it did, the draws, the bodies, the bones (`Performance`). Its figures are replaced each frame, from the frame after its first read.
 - `createAudioGroup`: Creates a group of sounds, such as the music or the effects, with its own volume. An `AudioPlayer` is assigned it as its `group`.
   - `parent`: Optional. The group it is under. `masterAudio` by default.
   - returns: The group, at volume 1.

@@ -1,5 +1,6 @@
 package helix.gyre.renderer;
 
+import helix.gyre.Performance;
 import helix.platform.IGraphics;
 
 /** Gyre's renderer: a frame drawn on helix-platform's `IGraphics`: each layer's work before the screen's pass, such as its shadows'
@@ -100,8 +101,10 @@ class Renderer {
 			drawFade();
 		if (drawFailures != null)
 			drawFailures();
+		var presentStart = Performance.now();
 		graphics.endFrame();
 		graphics.present();
+		Performance.counting.presentTime += Performance.now() - presentStart;
 	}
 
 	// The GPU copies of the images, installed by the first image drawn.

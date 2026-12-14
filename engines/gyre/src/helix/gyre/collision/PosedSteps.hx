@@ -27,8 +27,10 @@ class PosedSteps extends StepPart {
 	// The frame's advance of the other posed models, which drawAll calls first.
 	static var advanceOthers:Null<Scene->Void>;
 
-	function new()
+	function new() {
 		super(0);
+		isAnimation = true;
+	}
 
 	// A model is posed in the steps from now: its skeleton removed from the frame's advance.
 	static function take(model:Model3d):Void {

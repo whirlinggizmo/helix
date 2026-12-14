@@ -1,5 +1,7 @@
 package helix.gyre.collision;
 
+import helix.gyre.Performance;
+
 /** The fixed steps of an application with colliders or models posed in steps: after each of the scene's steps, its parts (`StepPart`)
 	are executed in their order: the posed models' poses, then the bodies of its 2D layers and of its 3D layers, each moved and its
 	touches reported.
@@ -61,12 +63,24 @@ class CollisionSteps extends FixedSteps {
 			}
 		} else
 			pausedSeconds = 0;
+		var counting = Performance.counting;
+		counting.physicsStepCount += due;
 		for (index in 0...due) {
 			if (index == due - 1 && Application.recordSteps != null)
 				Application.recordSteps(scene, false);
+			var start = Performance.now();
 			scene.fixedUpdate(step);
-			for (part in parts)
+			var partsStart = Performance.now();
+			counting.updateTime += partsStart - start;
+			for (part in parts) {
 				part.step(scene, step, false);
+				var end = Performance.now();
+				if (part.isAnimation)
+					counting.animationTime += end - partsStart;
+				else
+					counting.physicsTime += end - partsStart;
+				partsStart = end;
+			}
 		}
 		if (due > 0 && Application.recordSteps != null)
 			Application.recordSteps(scene, true);

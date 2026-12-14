@@ -120,6 +120,10 @@ class Application {
 	/** Gets the frames drawn a second, averaged over the last half second. */
 	public var fps(get, never):Float;
 
+	/** Gets what the last frame cost: each part's milliseconds and the counts of what it did, the draws, the bodies, the bones
+		(`Performance`). Its figures are replaced each frame, from the frame after its first read. */
+	public var performance(get, never):Performance;
+
 	/** Creates a group of sounds, such as the music or the effects, with its own volume. An `AudioPlayer` is assigned it as its
 		`group`.
 
@@ -237,6 +241,16 @@ class Application {
 	@:allow(helix.gyre)
 	static var advanceSkeletons:Null<Scene->Void>;
 
+	// The frame's figures published to the application's performance at its end, installed by its first read (Performance.install), so
+	// an application that doesn't read it doesn't contain its averages. Without an initial value, as the hooks above; without a Float
+	// parameter, which hxcpp would box: the frame's times are written to Performance.counting first.
+	@:allow(helix.gyre)
+	static var publishPerformance:Null<Application->Void>;
+
+	// The application's performance, created by its first read.
+	@:allow(helix.gyre)
+	var measured:Null<Performance>;
+
 	// The emitters of the scene's layers advanced by the frame's game seconds (or its real seconds, for an emitter running Always), after
 	// the posed models: set by the first emitter (Emitters.install). Without an initial value, as advanceSkeletons.
 	@:allow(helix.gyre)
@@ -349,6 +363,12 @@ class Application {
 
 	function get_pointer():Pointer
 		return Pointer.install(this);
+
+	function get_performance():Performance {
+		if (measured == null)
+			measured = Performance.install(this);
+		return measured;
+	}
 
 	function get_fps():Float
 		return frameTime.fps;
@@ -570,6 +590,7 @@ class Application {
 	function frame():Bool {
 		if (ended)
 			return false;
+		var frameStart = Performance.now();
 		poll();
 		if (advanceFade != null)
 			advanceFade();
@@ -590,31 +611,48 @@ class Application {
 				updateUi(this, scene);
 			scene.time.poll();
 			var due = steps.advance(delta);
+			Performance.counting.physicsStepCount += due;
 			for (step in 0...due) {
 				if (step == due - 1 && recordSteps != null)
 					recordSteps(scene, false);
+				var stepStart = Performance.now();
 				scene.fixedUpdate(options.fixedStep);
+				Performance.counting.updateTime += Performance.now() - stepStart;
 			}
 			if (due > 0 && recordSteps != null)
 				recordSteps(scene, true);
 			if (stepsEnded != null)
 				stepsEnded(scene);
+			var updateStart = Performance.now();
 			if (!pausedFrame)
 				scene.tweens.update(delta);
 			scene.uiTweens.update(frameTime.realDelta);
 			scene.update(delta);
+			var animationStart = Performance.now();
+			Performance.counting.updateTime += animationStart - updateStart;
 			gameDelta = delta;
-			if (advanceSkeletons != null)
+			if (advanceSkeletons != null) {
 				advanceSkeletons(scene);
+				Performance.counting.animationTime += Performance.now() - animationStart;
+			}
 			if (advanceEmitters != null)
 				advanceEmitters(scene);
 			running(null);
 		}
+		var drawFrameTime = 0.;
 		if (!hidden) {
 			var shown = scene != null ? scene : next != null ? next : first;
+			var drawStart = Performance.now();
 			renderer.drawFrame(scene, shown != null ? shown.background : 0xff000000, platform.window.framebufferWidth, platform.window.framebufferHeight);
+			drawFrameTime = Performance.now() - drawStart;
 		}
-		return endFrame();
+		var running = endFrame();
+		if (publishPerformance != null) {
+			Performance.counting.frameTime = Performance.now() - frameStart;
+			Performance.counting.drawTime = drawFrameTime;
+			publishPerformance(this);
+		}
+		return running;
 	}
 
 	// The scene whose code runs from now, or null after it: its requests are the resources', and an audio player created is its own.

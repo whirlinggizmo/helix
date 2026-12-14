@@ -1,5 +1,6 @@
 package helix.gyre.renderer;
 
+import helix.gyre.Performance;
 import helix.services.shaders.Shader;
 
 /** The surface shaders: each compiled by `Material3d.compileSurface` into eight programs (`SurfaceCompiler`), registered here by the
@@ -158,6 +159,7 @@ class SurfaceShaders {
 		offsets[1] = passes.runOffset;
 		passes.graphics.draw(table[0], buffers, offsets, copy.indexBuffer, 0, copy.indexCount, passes.runFirst, passes.runInstances, bound, p.samplings,
 			p.uniforms);
+		Performance.countShadowDraw(copy.indexCount, passes.runInstances);
 	}
 
 	// The seconds played, read at each frame's start.

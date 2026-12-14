@@ -1,5 +1,6 @@
 package helix.gyre.renderer;
 
+import helix.gyre.Performance;
 import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
 import helix.geometry.Frustum;
@@ -624,6 +625,7 @@ class ShadowPasses {
 			skinTextures[0] = pass.paletteTexture;
 			graphics.draw(skinnedPipeline, skinBuffers, skinOffsets, copy.indexBuffer, 0, copy.indexCount, first, instances, skinTextures, skinSamplings,
 				p.uniforms);
+			Performance.countShadowDraw(copy.indexCount, instances);
 			return;
 		}
 		var p = useProgram();
@@ -632,6 +634,7 @@ class ShadowPasses {
 		drawBuffers[1] = pass.buffer;
 		offsets[1] = offset;
 		graphics.draw(pipeline, drawBuffers, offsets, copy.indexBuffer, 0, copy.indexCount, first, instances, noTextures, noSamplings, p.uniforms);
+		Performance.countShadowDraw(copy.indexCount, instances);
 	}
 
 	// A caster's record at a byte offset: its world matrix's rows, a tint the casters don't read, its first bone, and its instance

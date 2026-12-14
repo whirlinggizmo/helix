@@ -8,6 +8,8 @@ package helix.gyre.collision;
 class StepPart {
 	// Where the part runs among the others in a step: the lower first.
 	final order:Int;
+	// Whether the part poses models (Performance.animationTime) rather than moving colliders (physicsTime).
+	var isAnimation = false;
 
 	function new(order:Int)
 		this.order = order;

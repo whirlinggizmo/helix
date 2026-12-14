@@ -1,5 +1,6 @@
 package helix.gyre.renderer;
 
+import helix.gyre.Performance;
 import haxe.io.Bytes;
 import helix.platform.Blend;
 import helix.platform.IGraphics;
@@ -312,6 +313,7 @@ class QuadBatch {
 			var first = runFirsts[i],
 				last = i + 1 < runCount ? runFirsts[i + 1] : count;
 			graphics.draw(pipeline, buffers, offsets, indices, 0, 6, first, last - first, textures, samplings, p.uniforms);
+			Performance.countDraw(6, last - first);
 		}
 		empty();
 	}
@@ -329,6 +331,7 @@ class QuadBatch {
 			var first = runFirsts[i],
 				last = i + 1 < runCount ? runFirsts[i + 1] : count;
 			graphics.draw(pipelineOf(runPrograms[i]), buffers, offsets, indices, 0, 6, first, last - first, textures, samplings, p.uniforms);
+			Performance.countDraw(6, last - first);
 		}
 		empty();
 	}

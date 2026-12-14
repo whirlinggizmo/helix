@@ -1,5 +1,7 @@
 package helix.gyre.collision;
 
+import helix.gyre.Performance;
+
 /** The colliders of a 3D layer by where they are: a uniform grid of cubic cells, each collider listed in the cells that the box around it
 	reaches. A collider that doesn't move isn't visited again. One that reaches over very many cells is listed apart.
 
@@ -100,6 +102,7 @@ class ColliderGrid3d {
 		if ((c1 - c0 + 1.) * (r1 - r0 + 1.) * (l1 - l0 + 1.) > usedCount + 16) {
 			for (i in 0...itemCount)
 				count = reached(items[i], left, bottom, back, right, top, front, out, count);
+			Performance.counting.colliderTestCount += count;
 			return count;
 		}
 		for (i in 0...wideCount)
@@ -119,6 +122,7 @@ class ColliderGrid3d {
 						entry = nexts[entry];
 					}
 				}
+		Performance.counting.colliderTestCount += count;
 		return count;
 	}
 
