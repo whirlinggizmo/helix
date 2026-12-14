@@ -282,7 +282,7 @@ class Colliders3d {
 	static function shapesOf(collider:Collider3d, left:Float, bottom:Float, back:Float, right:Float, top:Float, front:Float):Int {
 		var shape = collider.worldShape;
 		if (shape.kind == WorldShape3d.MESH)
-			return collider.keptShape.gather(collider, left, bottom, back, right, top, front, near, 0, 1);
+			return collider.keptShape.gather(collider, left, bottom, back, right, top, front, near, 0);
 		if (near.length == 0)
 			near.push(shape);
 		else
@@ -740,7 +740,7 @@ class Colliders3d {
 				continue;
 			var shape = collider.worldShape;
 			if (shape.kind == WorldShape3d.MESH) {
-				var count = collider.keptShape.gatherAlong(collider, x, y, z, dx, dy, dz, near, 0, 1);
+				var count = collider.keptShape.gatherAlong(collider, x, y, z, dx, dy, dz, near, 0);
 				for (k in 0...count)
 					testRay(near[k], x, y, z, dx, dy, dz);
 				continue;

@@ -62,6 +62,7 @@ class MeshShape3d extends ColliderShape3d {
 	// space.
 	function place(collider:Collider3d, lx:Float, ly:Float, lz:Float):Void {
 		var placed = collider.worldShape;
+		placed.placing++;
 		if (tree == null || tree.count == 0) {
 			placed.valid = false;
 			return;
@@ -117,14 +118,12 @@ class MeshShape3d extends ColliderShape3d {
 			+ Math.abs(zz) * hz);
 	}
 
-	// The triangles found by a query, and the triangles of each use, each reused at its place in the list it is written to: those of the
-	// motion (0) and those of a query (1).
+	// The triangles found by a query.
 	static final found:Array<Int> = [];
-	static final pools:Array<Array<WorldTriangle3d>> = [[], []];
 
 	// Writes the collider's triangles whose boxes a box in the layer reaches to a list from an index, and returns the list's count.
 	override function gather(collider:Collider3d, left:Float, bottom:Float, back:Float, right:Float, top:Float, front:Float, out:Array<WorldShape3d>,
-			count:Int, pool:Int):Int {
+			count:Int):Int {
 		var inverse = collider.inverse;
 		if (tree == null || inverse == null)
 			return count;
@@ -142,12 +141,11 @@ class MeshShape3d extends ColliderShape3d {
 			ey = Math.abs(inverse[3]) * hx + Math.abs(inverse[4]) * hy + Math.abs(inverse[5]) * hz,
 			ez = Math.abs(inverse[6]) * hx + Math.abs(inverse[7]) * hy + Math.abs(inverse[8]) * hz;
 		var n = tree.find(cx - ex, cy - ey, cz - ez, cx + ex, cy + ey, cz + ez, found);
-		return add(collider, n, out, count, pool);
+		return add(collider, n, out, count);
 	}
 
 	// Writes the collider's triangles whose boxes a segment in the layer from x, y, z by dx, dy, dz reaches, as gather.
-	override function gatherAlong(collider:Collider3d, x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float, out:Array<WorldShape3d>, count:Int,
-			pool:Int):Int {
+	override function gatherAlong(collider:Collider3d, x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float, out:Array<WorldShape3d>, count:Int):Int {
 		var inverse = collider.inverse;
 		if (tree == null || inverse == null)
 			return count;
@@ -155,55 +153,66 @@ class MeshShape3d extends ColliderShape3d {
 		var n = tree.findAlong(inverse[0] * wx + inverse[1] * wy + inverse[2] * wz, inverse[3] * wx + inverse[4] * wy + inverse[5] * wz,
 			inverse[6] * wx + inverse[7] * wy + inverse[8] * wz, inverse[0] * dx + inverse[1] * dy + inverse[2] * dz,
 			inverse[3] * dx + inverse[4] * dy + inverse[5] * dz, inverse[6] * dx + inverse[7] * dy + inverse[8] * dz, found);
-		return add(collider, n, out, count, pool);
+		return add(collider, n, out, count);
 	}
 
-	// The triangles found placed in the layer and written to the list.
-	function add(collider:Collider3d, n:Int, out:Array<WorldShape3d>, count:Int, pool:Int):Int {
+	// The triangles found written to the list, each placed in the layer when it wasn't at the collider's placing.
+	function add(collider:Collider3d, n:Int, out:Array<WorldShape3d>, count:Int):Int {
 		Performance.counting.triangleTestCount += n;
-		var shapes = pools[pool], corners = tree.corners;
+		var placed = collider.worldShape, corners = tree.corners;
+		var shapes = placed.triangles, placing = placed.placing;
+		if (shapes == null || shapes.length != tree.count)
+			shapes = placed.triangles = [for (_ in 0...tree.count) null];
 		var xx = collider.xx, xy = collider.xy, xz = collider.xz;
 		var yx = collider.yx, yy = collider.yy, yz = collider.yz;
 		var zx = collider.zx, zy = collider.zy, zz = collider.zz;
 		var tx = collider.tx, ty = collider.ty, tz = collider.tz;
 		for (i in 0...n) {
-			while (shapes.length <= count)
-				shapes.push(new WorldTriangle3d());
-			var shape = shapes[count];
-			var c = found[i] * 9;
-			var ax = corners[c], ay = corners[c + 1], az = corners[c + 2];
-			var bx = corners[c + 3], by = corners[c + 4], bz = corners[c + 5];
-			var dx = corners[c + 6], dy = corners[c + 7], dz = corners[c + 8];
-			shape.placeTriangle(xx * ax
-				+ yx * ay
-				+ zx * az
-				+ tx, xy * ax
-				+ yy * ay
-				+ zy * az
-				+ ty, xz * ax
-				+ yz * ay
-				+ zz * az
-				+ tz,
-				xx * bx
-				+ yx * by
-				+ zx * bz
-				+ tx, xy * bx
-				+ yy * by
-				+ zy * bz
-				+ ty, xz * bx
-				+ yz * by
-				+ zz * bz
-				+ tz, xx * dx
-				+ yx * dy
-				+ zx * dz
-				+ tx,
-				xy * dx
-				+ yy * dy
-				+ zy * dz
-				+ ty, xz * dx
-				+ yz * dy
-				+ zz * dz
-				+ tz);
+			var t = found[i];
+			var shape = shapes[t];
+			if (shape == null)
+				shape = shapes[t] = new WorldTriangle3d();
+			if (shape.placing != placing) {
+				shape.placing = placing;
+				var c = t * 9;
+				var ax = corners[c], ay = corners[c + 1], az = corners[c + 2];
+				var bx = corners[c + 3],
+					by = corners[c + 4],
+					bz = corners[c + 5];
+				var dx = corners[c + 6],
+					dy = corners[c + 7],
+					dz = corners[c + 8];
+				shape.placeTriangle(xx * ax
+					+ yx * ay
+					+ zx * az
+					+ tx, xy * ax
+					+ yy * ay
+					+ zy * az
+					+ ty, xz * ax
+					+ yz * ay
+					+ zz * az
+					+ tz,
+					xx * bx
+					+ yx * by
+					+ zx * bz
+					+ tx, xy * bx
+					+ yy * by
+					+ zy * bz
+					+ ty, xz * bx
+					+ yz * by
+					+ zz * bz
+					+ tz, xx * dx
+					+ yx * dy
+					+ zx * dz
+					+ tx,
+					xy * dx
+					+ yy * dy
+					+ zy * dz
+					+ ty, xz * dx
+					+ yz * dy
+					+ zz * dz
+					+ tz);
+			}
 			if (!shape.valid)
 				continue;
 			shape.owner = collider;

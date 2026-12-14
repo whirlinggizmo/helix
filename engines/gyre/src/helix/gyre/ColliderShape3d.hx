@@ -22,12 +22,11 @@ abstract class ColliderShape3d {
 	abstract function place(collider:Collider3d, lx:Float, ly:Float, lz:Float):Void;
 
 	// Writes the shapes of a collider whose box is its triangles' (WorldShape3d.MESH) that a box reaches to a list from an index, and
-	// returns the list's count: the shapes of a pool, each reused at its place in the list (MeshShape3d).
-	function gather(collider:Collider3d, left:Float, bottom:Float, back:Float, right:Float, top:Float, front:Float, out:Array<WorldShape3d>, count:Int,
-			pool:Int):Int
+	// returns the list's count: the collider's own, retained from one gather to the next (MeshShape3d).
+	function gather(collider:Collider3d, left:Float, bottom:Float, back:Float, right:Float, top:Float, front:Float, out:Array<WorldShape3d>, count:Int):Int
 		return count;
 
 	// Writes the shapes of such a collider that a segment from x, y, z by dx, dy, dz reaches, as gather.
-	function gatherAlong(collider:Collider3d, x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float, out:Array<WorldShape3d>, count:Int, pool:Int):Int
+	function gatherAlong(collider:Collider3d, x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float, out:Array<WorldShape3d>, count:Int):Int
 		return count;
 }

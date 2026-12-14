@@ -69,6 +69,10 @@ class WorldShape3d {
 	var owner:Null<Collider3d> = null;
 	// Whether a body couldn't be moved out of it this step.
 	var stuck = false;
+	// A mesh collider's triangles in the layer, by their index in its tree, each created as it is first gathered; and the count of the
+	// collider's placings, a triangle of an earlier placing placed again as it is gathered.
+	var triangles:Null<Array<Null<WorldTriangle3d>>> = null;
+	var placing = 0;
 
 	function new() {}
 

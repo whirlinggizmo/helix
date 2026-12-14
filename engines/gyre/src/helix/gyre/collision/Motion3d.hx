@@ -41,8 +41,8 @@ class Motion3d {
 	// How far up a normal points at least, its y, for the surface to be the body's ground (Body3d.maxSlope).
 	static var groundLimit = 0.;
 
-	// The shapes gathered, and the box they were gathered in.
-	static final shapes:Array<WorldShape3d> = [];
+	// The shapes gathered, the body's, and the box they were gathered in.
+	static var shapes:Array<WorldShape3d> = [];
 	static var shapeCount = 0;
 	static var gathered = false;
 	static var gatheredLeft = 0.;
@@ -86,7 +86,18 @@ class Motion3d {
 		px = moving.px;
 		py = moving.py;
 		pz = moving.pz;
-		gathered = false;
+		// The shapes the body gathered earlier in the step, as a gather would have written them.
+		shapes = moving.gatheredShapes;
+		gathered = moving.gatheredStep == Colliders3d.stepIndex;
+		shapeCount = gathered ? moving.gatheredCount : 0;
+		for (i in 0...shapeCount)
+			shapes[i].stuck = false;
+		gatheredLeft = moving.gatheredLeft;
+		gatheredBottom = moving.gatheredBottom;
+		gatheredBack = moving.gatheredBack;
+		gatheredRight = moving.gatheredRight;
+		gatheredTop = moving.gatheredTop;
+		gatheredFront = moving.gatheredFront;
 		ignored = null;
 		groundLimit = moving.groundY;
 		var shape = moving.worldShape;
@@ -106,11 +117,21 @@ class Motion3d {
 		}
 	}
 
-	// The body's place written.
+	// The body's place written, and the shapes it gathered retained for the step.
 	static function end():Void {
 		body.px = px;
 		body.py = py;
 		body.pz = pz;
+		if (gathered) {
+			body.gatheredStep = Colliders3d.stepIndex;
+			body.gatheredCount = shapeCount;
+			body.gatheredLeft = gatheredLeft;
+			body.gatheredBottom = gatheredBottom;
+			body.gatheredBack = gatheredBack;
+			body.gatheredRight = gatheredRight;
+			body.gatheredTop = gatheredTop;
+			body.gatheredFront = gatheredFront;
+		}
 		body = null;
 	}
 
@@ -163,7 +184,7 @@ class Motion3d {
 			if (!collider.isTrigger && !collider.isBody && Colliders3d.meet(body, collider)) {
 				var shape = collider.worldShape;
 				if (shape.kind == WorldShape3d.MESH) {
-					shapeCount = collider.keptShape.gather(collider, left, bottom, back, right, top, front, shapes, shapeCount, 0);
+					shapeCount = collider.keptShape.gather(collider, left, bottom, back, right, top, front, shapes, shapeCount);
 					continue;
 				}
 				shape.oneWay = collider.oneWay;
@@ -191,9 +212,17 @@ class Motion3d {
 		var length = Math.sqrt(dx * dx + dy * dy + dz * dz);
 		var first = 1 + 8 * skin / length, part = 1.;
 		WorldShape3d.tolerance = skin;
+		// The box the move sweeps, a little wider than the body reaches: a shape whose box is apart from it isn't met, and isn't tested.
+		var pad = 4 * skin;
+		var mx = px + dx / 2, my = py + dy / 2, mz = pz + dz / 2;
+		var ex = hx + r + Math.abs(dx) / 2 + pad,
+			ey = hy + hs + r + Math.abs(dy) / 2 + pad,
+			ez = hz + r + Math.abs(dz) / 2 + pad;
 		for (i in 0...shapeCount) {
 			var shape = shapes[i];
 			if (ignored != null && shape.owner == ignored)
+				continue;
+			if (Math.abs(shape.x - mx) > shape.ax + ex || Math.abs(shape.y - my) > shape.ay + ey || Math.abs(shape.z - mz) > shape.az + ez)
 				continue;
 			if (!shape.sweep(px, py, pz, hx, hy, hz, hs, r, dx, dy, dz))
 				continue;
