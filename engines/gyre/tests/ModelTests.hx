@@ -308,7 +308,7 @@ class ModelTests {
 		own.dispose();
 		check(refused(() -> ownMaterial.ready), "the model's own material is released with the model");
 		check(refused(() -> Model3d.fromMesh(ResourceHandle.none)), "fromMesh requires a mesh");
-		check(new Model3d().createLayer("Hip") == null, "a model without a skeleton doesn't create a layer");
+		check(new Model3d().createAnimationLayer("Hip") == null, "a model without a skeleton doesn't create a layer");
 	}
 
 	static function fileParts():Void {

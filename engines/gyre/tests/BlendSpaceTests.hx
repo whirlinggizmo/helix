@@ -12,8 +12,8 @@ import helix.services.models.ModelData;
 	position read back, a blend space with an animation the model doesn't have refused, a play from a blend space and a stop; an
 	animation's events reported to onEvent with its name, an event at the start as play starts, each loop's again, each once
 	across frames, the end of an animation that doesn't loop before onComplete, an animation blended out silent, the heaviest animation's alone in
-	a blend space, an added animation sharing its data's events; and an animation found by the part after the last "|" of its name, but
-	not when two names end so. */
+	a blend space, an added animation sharing its data's events; and an animation found by the part after the last "|" of its name, by a model and by
+	an animation data (`AnimationData.findAnimation`), but not when two names end with that part. */
 @:access(helix.gyre)
 @:access(SkinningTests)
 class BlendSpaceTests {
@@ -194,7 +194,8 @@ class BlendSpaceTests {
 		other.addAnimations(moves);
 		SkinningTests.frame();
 		var added = moves.resource.animations;
-		var turn = added[0].name == "Wave" ? added[0] : added[1];
+		var turn = moves.resource.findAnimation("Wave");
+		check(turn != null && turn.name == "Wave", "an animation data's animation found by its name");
 		heard.resize(0);
 		other.base.onEvent = (event, animation) -> heard.push('$animation:$event');
 		check(other.base.play("Wave", 0), "the added animation plays");
@@ -223,6 +224,17 @@ class BlendSpaceTests {
 		space.add("Wave", 0, 0);
 		space.add("Lift", 1, 0);
 		check(named.base.playBlendSpace(space), "a blend space locates its animations by the part after the |");
+		var namedClips:ResourceHandle<AnimationData> = app().resources.loadAnimationData("named.gltf"),
+			twiceClips:ResourceHandle<AnimationData> = app().resources.loadAnimationData("twice.gltf");
+		SkinningTests.frame();
+		check(namedClips.resource.findAnimation("Wave").name == "Armature|Wave"
+			&& namedClips.resource.findAnimation("Armature|Lift").name == "Armature|Lift",
+			"an animation data's animation found by the part after its last | and by its whole name");
+		check(twiceClips.resource.findAnimation("Wave") == null
+			&& twiceClips.resource.findAnimation("B|Wave").name == "B|Wave"
+			&& namedClips.resource.findAnimation("Dance") == null
+			&& namedClips.resource.findAnimation("") == null,
+			"an animation data's: a part two names end with, a name it doesn't have and an empty name don't locate any");
 	}
 
 	static function main():Void {

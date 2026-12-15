@@ -13,6 +13,15 @@ class AnimationData {
 	@:allow(helix.gyre)
 	final boneNames:Array<String>;
 
+	/** Returns the animation of a name. When the animations don't contain that name, it returns the one whose name ends in `|` and that name
+		(Blender's `CharacterArmature|Run` is found as `Run`), as long as only one animation's name ends that way. A model locates an
+		animation the same way (`AnimationLayer3d.play`).
+
+		@param name  The name.
+		@return  The animation, or null when there isn't one. */
+	public function findAnimation(name:String):Null<Animation3d>
+		return ModelSkeleton.locate(animations, name);
+
 	@:allow(helix.gyre)
 	function new(animations:Array<Animation3d>, boneNames:Array<String>) {
 		this.animations = animations;

@@ -16,7 +16,7 @@ import helix.services.models.ModelData;
 
 	Models with the same mesh and material are drawn as one instanced draw, so 200 of them cost little more than one.
 
-	A skinned model is posed by animations, played by its layers (`base`, `createLayer`). The animations in its own data are played
+	A skinned model is posed by animations, played by its animation layers (`base`, `createAnimationLayer`). The animations in its own data are played
 	by name, and those of another file are added (`addAnimations`). A character built from several files, each a
 	model of the same skeleton, is posed by one of them: the others are bound to it (`bindSkeleton`) and added under it. A
 	weapon file of that skeleton, its mesh placed under the hand's bone, is bound in the same way.
@@ -49,7 +49,7 @@ import helix.services.models.ModelData;
 	sword.bindSkeleton(warden);
 	warden.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
 	warden.base.play("CharacterArmature|Run");
-	warden.createLayer("Abdomen").play("CharacterArmature|Sword_Slash", 0.2, false);
+	warden.createAnimationLayer("Abdomen").play("CharacterArmature|Sword_Slash", 0.2, false);
 	``` */
 class Model3d extends Node3d {
 	/** Creates a model.
@@ -65,7 +65,7 @@ class Model3d extends Node3d {
 	}
 
 	/** Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the parts are created again, and a material or a
-		mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the layers, their animations
+		mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the animation layers, their animations
 		playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a
 		jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is
 		set to data of the same skeleton. The parts exist as soon as the handle is assigned when its data is ready, and once it is
@@ -106,12 +106,12 @@ class Model3d extends Node3d {
 		the default. The model retains it. */
 	public var materialHandle(default, set):ResourceHandle<Material3d> = ResourceHandle.none;
 
-	/** Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton or its data isn't ready. */
+	/** Gets the animation layer posing the whole skeleton, or null when the model doesn't have a skeleton or its data isn't ready. */
 	public var base(get, never):AnimationLayer3d;
 
-	/** Gets the layers created by `createLayer`, in the order they are applied, after `base`. The array is the model's own. It is
-		changed only through `createLayer`. */
-	public var layers(get, never):Array<AnimationLayer3d>;
+	/** Gets the animation layers created by `createAnimationLayer`, in the order they are applied, after `base`. The array is the
+		model's own. It is changed only through `createAnimationLayer`. */
+	public var animationLayers(get, never):Array<AnimationLayer3d>;
 
 	/** Gets the names of the animations that may be played: those of the model's data, then those added, as the data has them. A
 		layer also locates an animation by the part after its last `|` (`AnimationLayer3d.play`). The array is the model's own. It is
@@ -127,18 +127,18 @@ class Model3d extends Node3d {
 			useSkeleton().addAnimations(animationDataHandle);
 	}
 
-	/** Creates a layer posing one bone and the bones under it, or every bone, over the layers before it. With a layer created for
-		"Abdomen", an attack is played on the upper body while the legs are posed by `base`.
+	/** Creates an animation layer posing one bone and the bones under it, or every bone, over the animation layers before it. With
+		an animation layer created for "Abdomen", an attack is played on the upper body while the legs are posed by `base`.
 
-		@param bone  Optional. The name of the bone the layer starts at, or null for every bone. Null by default.
-		@return  The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone or the model's data isn't ready. */
-	public function createLayer(?bone:String):AnimationLayer3d {
-		return refused("createLayer") ? null : useSkeleton().createLayer(bone);
+		@param bone  Optional. The name of the bone the animation layer starts at, or null for every bone. Null by default.
+		@return  The animation layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone or the model's data isn't ready. */
+	public function createAnimationLayer(?bone:String):AnimationLayer3d {
+		return refused("createAnimationLayer") ? null : useSkeleton().createAnimationLayer(bone);
 	}
 
 	/** Binds this model to another model's skeleton, so this model is drawn in the other's pose, matched by bone name: a skinned
-		mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own layers
-		are then ignored. A model bound to itself, or with `null`, is posed by its own layers again, as is a model whose owner is disposed.
+		mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own animation
+		layers are then ignored. A model bound to itself, or with `null`, is posed by its own animation layers again, as is a model whose owner is disposed.
 
 		@param owner  The model whose pose is followed, or null.
 		@return  False when this model doesn't have a skin or a mesh under a bone, the owner's skeleton doesn't contain a bone its skins
@@ -368,7 +368,7 @@ class Model3d extends Node3d {
 	function get_base():AnimationLayer3d
 		return refused("base") ? null : useSkeleton().base();
 
-	function get_layers():Array<AnimationLayer3d> {
+	function get_animationLayers():Array<AnimationLayer3d> {
 		var skeleton = useSkeleton();
 		skeleton.refresh();
 		return skeleton.layers;

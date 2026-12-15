@@ -201,9 +201,9 @@ class SkinningTests {
 	static function layers():Void {
 		var scene = started();
 		var model = warden(scene);
-		check(model.createLayer("Nope") == null, "a layer on a bone the skeleton doesn't have");
-		var upper = model.createLayer("Arm");
-		check(upper != null && upper.bone == "Arm" && model.layers.length == 1 && model.layers[0] == upper, "a layer is created on a bone");
+		check(model.createAnimationLayer("Nope") == null, "a layer on a bone the skeleton doesn't have");
+		var upper = model.createAnimationLayer("Arm");
+		check(upper != null && upper.bone == "Arm" && model.animationLayers.length == 1 && model.animationLayers[0] == upper, "a layer is created on a bone");
 		model.base.play("Lift", 0);
 		upper.play("Wave", 0);
 		frame(.5);
@@ -227,12 +227,12 @@ class SkinningTests {
 		frame(0);
 		arm = model.computeBoneWorld("Arm");
 		check(near(arm.m0, 1, 1e-3) && near(model.computeBoneWorld("Root").m13, 1, 1e-3), "a stopped layer leaves the base's pose");
-		var whole = model.createLayer();
-		check(whole != null && whole.bone == null && model.layers.length == 2, "a layer without a bone is created");
+		var whole = model.createAnimationLayer();
+		check(whole != null && whole.bone == null && model.animationLayers.length == 2, "a layer without a bone is created");
 		whole.play("Wave", 0);
 		frame(0);
 		check(near(model.computeBoneWorld("Root").m13, 0, 1e-3), "a layer without a bone poses every bone, Root included");
-		check(new Model3d().createLayer() == null, "a model without a skeleton doesn't create a layer without a bone either");
+		check(new Model3d().createAnimationLayer() == null, "a model without a skeleton doesn't create a layer without a bone either");
 	}
 
 	// A third play during a cross-fade: Lift half played (Root at 1), then Wave over 0.4 seconds, then 0.1 seconds later Lift again over
@@ -283,7 +283,7 @@ class SkinningTests {
 		base.resume();
 		frame(.1);
 		check(model.computeBoneWorld("Root").m13 < root - .1, "resumed, the blend continues");
-		var upper = model.createLayer("Arm");
+		var upper = model.createAnimationLayer("Arm");
 		upper.play("Lift", .5);
 		frame(.1);
 		upper.setBone("Root", .5);
@@ -470,23 +470,26 @@ class SkinningTests {
 	static function replacing():Void {
 		var scene = started();
 		var model = warden(scene);
-		var upper = model.createLayer("Arm");
+		var upper = model.createAnimationLayer("Arm");
 		upper.play("Wave", 0);
 		frame(.25);
 		sampledAsBefore(model, "the warden's data");
 		model.modelDataHandle = data("plain.gltf");
 		frame(.25);
 		sampledAsBefore(model, "data of the same skeleton");
-		check(model.layers[0] == upper && upper.state == Playing && upper.animationName == "Wave" && near(upper.time, .5, 1e-3),
+		check(model.animationLayers[0] == upper
+			&& upper.state == Playing
+			&& upper.animationName == "Wave"
+			&& near(upper.time, .5, 1e-3),
 			"data of the same skeleton with the animation retains the layer playing where it is");
 		model.modelDataHandle = data("outfit.gltf");
 		frame(.25);
-		check(model.layers.length == 1 && model.layers[0] == upper, "data of the same skeleton retains the layers");
+		check(model.animationLayers.length == 1 && model.animationLayers[0] == upper, "data of the same skeleton retains the layers");
 		check(model.animationNames.length == 0 && upper.animationName == null && upper.state == Stopped,
 			"an animation the new data doesn't have stops its layer");
 		model.modelDataHandle = data("other.gltf");
 		frame();
-		check(model.layers.length == 0 && model.base.state == Stopped, "data of another skeleton discards the layers");
+		check(model.animationLayers.length == 0 && model.base.state == Stopped, "data of another skeleton discards the layers");
 	}
 
 	// Whether two numbers are the same to the bit: equal, and 0 and -0 apart.
@@ -619,7 +622,7 @@ class SkinningTests {
 		frame(.2);
 		framesAsLayers(model, 20, true, "Lift blended in, then alone");
 		// A second layer.
-		var upper = model.createLayer("Arm");
+		var upper = model.createAnimationLayer("Arm");
 		upper.play("Wave", 0);
 		framesAsLayers(model, 5, false, "a second layer over the base");
 		upper.stop(0);

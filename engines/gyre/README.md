@@ -18,7 +18,7 @@ between its last two fixed steps (`computeWorldPosition` and `computeDrawnPositi
 the metallic-roughness BRDF under `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` (each draw by the 8 lights
 reaching it most of its layer's lights, or the default sun and a dim ambient in a layer without a light), tone mapped, and an unlit one at its color. A
 material's `blend` of `Alpha` draws its surfaces after the opaque ones, back to front with the `Sprite3d` nodes, and `Add` draws
-them last. A skinned model is posed by its `AnimationLayer3d`s (`base`, `createLayer`), plays its file's animations and those added
+them last. A skinned model is posed by its `AnimationLayer3d`s (`base`, `createAnimationLayer`), plays its file's animations and those added
 from another (`addAnimations`), follows another model's skeleton (`bindSkeleton`), and has nodes on its bones (`createBoneNode`,
 `computeBoneWorld`). An animation's track is still when each value of its keys is within a ten-thousandth of the track's largest value from its first
 key's: the model retains its first key's value, and evaluates only the tracks that move. The models of one file share that preparation of its
@@ -124,7 +124,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   it are resources, shared and counted (`resources.loadModelData(path)`). A `Model3d` is an object, constructed with that data: its
   parts refer to the shared meshes and materials, and the file is read once. `Resources` returns resources alone, and an object is
   constructed. A part's mesh or material is replaced on one model alone, a copy of a file's material created with
-  `Resources.cloneMaterial3d`. A generated mesh is placed with `Model3d.fromMesh`. A skinned model is posed by its own layers, and a model from another file of the same skeleton is bound to it.
+  `Resources.cloneMaterial3d`. A generated mesh is placed with `Model3d.fromMesh`. A skinned model is posed by its own animation layers, and a model from another file of the same skeleton is bound to it.
 - **A sound is played by an object.** An `AudioPlayer` is assigned a sound's handle and has the group, volume, pitch, pan and loop,
   as a sprite has its image's handle and its size. Every sound is played by a player, and a player belongs to its scene as its nodes
   do: it is disposed with the scene, and each scene plays its own music. The groups are `Application.masterAudio` and those of

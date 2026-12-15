@@ -67,7 +67,7 @@ class SkinningScene extends Scene {
 		var runner = world.root.add(new Model3d(robot));
 		runner.transform.scale.set(.5, .5, .5);
 		runner.base.play("Robot_Running");
-		runner.createLayer("Head").play("Robot_No");
+		runner.createAnimationLayer("Head").play("Robot_No");
 		var lamp = runner.createBoneNode("Palm2.R").add(new PointLight3d());
 		lamp.color = 0xffff8020;
 		lamp.intensity = 3;

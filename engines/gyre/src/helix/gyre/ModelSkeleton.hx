@@ -13,7 +13,7 @@ import helix.services.models.ModelData;
 	the model, the models bound to another's pose, the nodes that follow its bones, and the bone each of its file's meshes that isn't
 	skinned is placed under.
 
-	Created by the first call of a model's skeleton's members (`Model3d.base`, `createLayer`, `addAnimations`, `bindSkeleton`, ...),
+	Created by the first call of a model's skeleton's members (`Model3d.base`, `createAnimationLayer`, `addAnimations`, `bindSkeleton`, ...),
 	which installs the skinning: each frame, after the scene's update, every posed model in the current scene's layers is advanced by the
 	game's seconds (the real seconds for a model whose mode is `Always`) and posed (`Application.advanceSkeletons`), and the renderer
 	draws its skinned parts by its bones (`BonePalette`). A model whose skeleton is never read is drawn in its bind pose, without
@@ -21,7 +21,7 @@ import helix.services.models.ModelData;
 
 	The parts only some applications use are installed by their own members, as hooks the skeleton calls: the nodes following bones by
 	`createBoneNode`, the binding to another skeleton by `bindSkeleton`, the animations added by `addAnimations`, and the layers'
-	masks by `createLayer` and `AnimationLayer3d.setBone`. An application playing a model's own animations doesn't link any of them. */
+	masks by `createAnimationLayer` and `AnimationLayer3d.setBone`. An application playing a model's own animations doesn't link any of them. */
 @:noCompletion
 @:allow(helix.gyre)
 @:access(helix.gyre.Resources)
@@ -348,24 +348,28 @@ class ModelSkeleton {
 		return new Animation3d(animation.name, tracks, animation.events);
 	}
 
-	// The animation of a name, or of a name whose part after its last "|" is the name when exactly one is (Blender's
-	// "CharacterArmature|Run" found as "Run"), or null.
-	function findAnimation(name:String):Null<Animation3d> {
-		var at = animationNames.indexOf(name);
-		if (at >= 0)
-			return animations[at];
+	// The model's animation of a name, located as `AnimationData.findAnimation` locates one (`locate`).
+	function findAnimation(name:String):Null<Animation3d>
+		return locate(animations, name);
+
+	// The animation of a name among animations. When the animations don't contain that name, the one whose name ends in "|" and that name (Blender's
+	// "CharacterArmature|Run" located as "Run"), as long as only one name ends that way. Null when the animations don't contain one.
+	static function locate(animations:Array<Animation3d>, name:String):Null<Animation3d> {
 		if (name == null || name.length == 0)
 			return null;
-		var found = -1;
-		for (i in 0...animationNames.length) {
-			var full = animationNames[i], bar = full.lastIndexOf("|");
+		for (animation in animations)
+			if (animation.name == name)
+				return animation;
+		var found:Null<Animation3d> = null;
+		for (animation in animations) {
+			var full = animation.name, bar = full.lastIndexOf("|");
 			if (bar >= 0 && full.length - bar - 1 == name.length && full.indexOf(name, bar + 1) == bar + 1) {
-				if (found >= 0)
+				if (found != null)
 					return null;
-				found = i;
+				found = animation;
 			}
 		}
-		return found >= 0 ? animations[found] : null;
+		return found;
 	}
 
 	// The index of a bone of a name, or -1.
@@ -465,7 +469,7 @@ class ModelSkeleton {
 	}
 
 	// A layer posing a bone and those under it, after the others; null without a skeleton or the bone.
-	function createLayer(bone:Null<String>):Null<AnimationLayer3d> {
+	function createAnimationLayer(bone:Null<String>):Null<AnimationLayer3d> {
 		refresh();
 		if (skeleton == null || bone != null && findBone(bone) < 0)
 			return null;

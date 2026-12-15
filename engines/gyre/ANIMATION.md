@@ -21,13 +21,13 @@ running.add("Run_Right", 1, 0);
 
 // Once, on the loaded data the models share: an attack's moment of striking, and footsteps.
 var data = clips.resource;
-data.animations[data.findAnimation("Sword_Slash")].addEvent(.35, "hit");
-data.animations[data.findAnimation("Run")].addEvent(.1, "step");
-data.animations[data.findAnimation("Run")].addEvent(.45, "step");
+data.findAnimation("Sword_Slash").addEvent(.35, "hit");
+data.findAnimation("Run").addEvent(.1, "step");
+data.findAnimation("Run").addEvent(.45, "step");
 
 hero.base.playBlendSpace(running);
 hero.base.onEvent = (event, animation) -> if (event == "step") footstep.play();
-var arms = hero.createLayer("Abdomen");
+var arms = hero.createAnimationLayer("Abdomen");
 arms.onEvent = (event, animation) -> if (event == "hit") strike();
 
 // Each frame: the way the hero moves, in its own directions, and its speed as a fraction of a run.
@@ -74,6 +74,18 @@ class BlendSpace {
 		@param y  The point's place along, such as the hero's way ahead. */
 	public function add(animationName:String, x:Float, y:Float):Void;
 }
+```
+
+`AnimationData` gains a search by name, so events are added to the loaded data's animations:
+
+```haxe
+/** Returns the animation of a name. When the animations don't contain that name, it returns the one whose name ends in `|` and that name
+	(Blender's `CharacterArmature|Run` is found as `Run`), as long as only one animation's name ends that way. A model locates an
+	animation the same way (`AnimationLayer3d.play`).
+
+	@param name  The name.
+	@return  The animation, or null when there isn't one. */
+public function findAnimation(name:String):Null<Animation3d>;
 ```
 
 `AnimationLayer3d` gains these:

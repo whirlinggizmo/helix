@@ -308,7 +308,7 @@ class AnimationLayer3d {
 	var maskRate = 0.;
 	var maskSeconds = 0.;
 
-	// The masks' hooks, set by the first createLayer or setBone (installMasks), so an application playing its models' base layers alone
+	// The masks' hooks, set by the first createAnimationLayer or setBone (installMasks), so an application playing its models' base layers alone
 	// doesn't link them: a layer's mask fitted to its bone and its skeleton's bones, and advanced by maskSeconds. Without initial
 	// values, as the renderer's hooks.
 	static var fitMask:Null<AnimationLayer3d->Void>;

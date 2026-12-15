@@ -315,7 +315,7 @@ class AllocationTests {
 				var dressed = model.add(new Model3d(outfit));
 				dressed.bindSkeleton(model);
 				if (i == 0) {
-					model.createLayer("Arm").play("Lift");
+					model.createAnimationLayer("Arm").play("Lift");
 					model.createBoneNode("Arm").add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(.2, .2, .2))));
 					model.base.play("Lift", 100);
 				}
@@ -633,7 +633,7 @@ class AllocationTests {
 			model.base.onEvent = (event, animation) -> heardEvents++;
 			model.base.playBlendSpace(running, 0);
 			if (i == 0)
-				model.createLayer("Arm").play("Lift");
+				model.createAnimationLayer("Arm").play("Lift");
 			blended.push(model);
 		}
 		var blendFrame = advancedFrame(blendScene);
