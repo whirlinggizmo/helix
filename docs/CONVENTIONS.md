@@ -156,6 +156,10 @@ were discarded.
 - **Words are whole:** short forms (`Vec`, `Mat`, `Quat`, `Rect`, `Box` for a rectangle) aren't used. A box is 3D and a rectangle 2D. An
   axis-aligned box is an `Aabb2d` or an `Aabb3d`, an oriented one an `Obb2d` or an `Obb3d`. A name containing bounds states their shape
   where its type doesn't.
+- **A member names the type it contains, returns or accepts by the type's whole name,** without its kind, whatever its owner is
+  named: Gyre's `Model3d.animationLayers` and `createAnimationLayer` (`AnimationLayer3d`), `AnimationData.findAnimation`
+  (`Animation3d`). A member's name is read apart from its owner, in a doc, a search or an error, so `layers` would be read as a
+  scene's `Layer3d`s, and `find` doesn't state what it locates. The name is then derived from the type alone.
 - **A method computing a value object takes an optional out last and returns the result:** `node.computeBounds()` creates new bounds,
   `node.computeBounds(scratch)` populates scratch and returns it, null meaning there aren't any bounds, not a Bool beside the out. Given
   an out, it doesn't allocate anything, so per-frame code can call it freely; without one it allocates exactly the result. Haxe skips an
