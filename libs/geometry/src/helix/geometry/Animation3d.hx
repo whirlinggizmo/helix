@@ -23,13 +23,42 @@ class Animation3d {
 		return last;
 	}
 
+	/** Gets its events, in the order of their times, events of the same time in the order they were added. It is changed through
+		`addEvent` and `removeEvents`, and shared with the animations created from it (`new`'s `events`). */
+	public final events:Array<AnimationEvent>;
+
 	/** Creates an animation.
 
 		@param name  Its name.
-		@param tracks  Its tracks. */
-	public function new(name:String, tracks:Array<AnimationTrack3d>) {
+		@param tracks  Its tracks.
+		@param events  Optional. Its events, in the order of their times, retained rather than copied, so an animation created from
+			another for another skeleton shares the other's. Empty by default. */
+	public function new(name:String, tracks:Array<AnimationTrack3d>, ?events:Array<AnimationEvent>) {
 		this.name = name;
 		this.tracks = tracks;
+		this.events = events != null ? events : [];
+	}
+
+	/** Adds an event, after the events of earlier or the same times. An event after `duration` is never passed.
+
+		@param time  The moment, in seconds from the animation's start.
+		@param name  Its name. */
+	public function addEvent(time:Float, name:String):Void {
+		var at = events.length;
+		while (at > 0 && events[at - 1].time > time)
+			at--;
+		events.insert(at, new AnimationEvent(time, name));
+	}
+
+	/** Removes its events of a name, or every event.
+
+		@param name  Optional. The events' name, or null for every event. Null by default. */
+	public function removeEvents(?name:String):Void {
+		var kept = 0;
+		for (event in events)
+			if (name != null && event.name != name)
+				events[kept++] = event;
+		events.resize(kept);
 	}
 
 	/** Returns a skeleton's pose at a time: its rest pose, with each track's part of its bone's transform at that time; a bone that isn't

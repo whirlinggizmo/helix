@@ -33,6 +33,8 @@ class ModelSkeleton {
 	// The poses a layer samples its animations into, shared: one model is posed at a time.
 	static final layerPose:Array<Transform3d> = [];
 	static final fromPose:Array<Transform3d> = [];
+	// A blend space's animation sampled before it is blended with those before it (AnimationLayer3d.sampleOwn).
+	static final mixPose:Array<Transform3d> = [];
 	// A bone's place composed through, shared.
 	static final scratch = new Matrix4();
 	// The optional parts' hooks, each set by the member that first requires it. Without initial values, as the renderer's hooks:
@@ -243,7 +245,7 @@ class ModelSkeleton {
 			return;
 		var count = skeleton.bones.length;
 		fit(pose, count);
-		for (scratch in [layerPose, fromPose])
+		for (scratch in [layerPose, fromPose, mixPose])
 			if (scratch.length < count)
 				fit(scratch, count);
 		while (worlds.length < count)
@@ -335,7 +337,7 @@ class ModelSkeleton {
 	}
 
 	// An animation of another skeleton's bones moving this skeleton's bones of the same names; the tracks of a bone this skeleton
-	// doesn't have are left out.
+	// doesn't have are left out. It shares the other's events.
 	function retarget(animation:Animation3d, names:Array<String>):Animation3d {
 		var tracks = [];
 		for (track in animation.tracks) {
@@ -343,13 +345,27 @@ class ModelSkeleton {
 			if (bone >= 0)
 				tracks.push(bone == track.boneIndex ? track : new AnimationTrack3d(bone, track.property, track.interpolation, track.times, track.values));
 		}
-		return new Animation3d(animation.name, tracks);
+		return new Animation3d(animation.name, tracks, animation.events);
 	}
 
-	// The animation of a name, or null.
+	// The animation of a name, or of a name whose part after its last "|" is the name when exactly one is (Blender's
+	// "CharacterArmature|Run" found as "Run"), or null.
 	function findAnimation(name:String):Null<Animation3d> {
 		var at = animationNames.indexOf(name);
-		return at >= 0 ? animations[at] : null;
+		if (at >= 0)
+			return animations[at];
+		if (name == null || name.length == 0)
+			return null;
+		var found = -1;
+		for (i in 0...animationNames.length) {
+			var full = animationNames[i], bar = full.lastIndexOf("|");
+			if (bar >= 0 && full.length - bar - 1 == name.length && full.indexOf(name, bar + 1) == bar + 1) {
+				if (found >= 0)
+					return null;
+				found = i;
+			}
+		}
+		return found >= 0 ? animations[found] : null;
 	}
 
 	// The index of a bone of a name, or -1.

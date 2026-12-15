@@ -12,8 +12,10 @@ class SkinnedFiles {
 		@param extraBone  Whether a bone named Extra precedes Root, so the bones' indices differ from the model's.
 		@param animated  Whether the file has the animations.
 		@param meshes  Whether the file has the meshes: an animations-only file doesn't.
+		@param waveName  The name of the animation turning Arm. "Wave" by default.
+		@param liftName  The name of the animation lifting Root. "Lift" by default.
 		@return  The glTF's JSON. */
-	public static function model(sword = true, extraBone = false, animated = true, meshes = true):String {
+	public static function model(sword = true, extraBone = false, animated = true, meshes = true, waveName = "Wave", liftName = "Lift"):String {
 		var b = new BytesOutput();
 		var views:Array<Dynamic> = [], accessors:Array<Dynamic> = [];
 		// Adds floats as a view and an accessor; returns the accessor's index.
@@ -133,12 +135,12 @@ class SkinnedFiles {
 			var turn = floats([0., 0, 0, 1, 0, 0, Math.sqrt(.5), Math.sqrt(.5)], "VEC4");
 			var lift = floats([0., 0, 0, 0, 2, 0], "VEC3");
 			animations.push({
-				name: "Wave",
+				name: waveName,
 				channels: [{sampler: 0, target: {node: arm, path: "rotation"}}],
 				samplers: [{input: times, output: turn}]
 			});
 			animations.push({
-				name: "Lift",
+				name: liftName,
 				channels: [{sampler: 0, target: {node: root, path: "translation"}}],
 				samplers: [{input: times, output: lift}]
 			});

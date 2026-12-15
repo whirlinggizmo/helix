@@ -72,7 +72,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
 - [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`, `createMeshColliders`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark parts; `Model3d` lists them.
 - [MeshPart3d](api/MeshPart3d.md): one mesh and its material; `name`, `extras`, `visible`.
-- [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)`, `setBone`, `weight`, `speed`, `onComplete`.
+- [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
+- [BlendSpace](api/BlendSpace.md): `add(animationName, x, y)`; animations placed on a plane and blended by a layer's position, in step (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
 - [Material3d](api/Material3d.md): `color`, `textureHandle`, `metallic`, `roughness`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`.
 - [BlendMode](api/BlendMode.md): `Opaque`, `Alpha`, `Add`.
@@ -220,7 +221,13 @@ var time(default, set):Float
 var speed(default, set):Float
 var weight(default, set):Float
 var onComplete:String -> Void
+var onEvent(default, set):(eventName:String, animationName:String) -> Void
+var blendSpace(default, null):Null<BlendSpace>
+var blendX(default, null):Float
+var blendY(default, null):Float
 function play(animationName:String, ?blendSeconds:Float = 0.2, ?loop:Bool = true):Bool
+function playBlendSpace(blendSpace:BlendSpace, ?blendSeconds:Float = 0.2):Bool
+function setBlendPosition(x:Float, y:Float):Void
 function setBone(bone:String, ?blendSeconds:Float = 0.2):Bool
 function pause():Void
 function resume():Void
@@ -228,19 +235,31 @@ function stop(?blendSeconds:Float = 0.2):Void
 ```
 
 - `bone`: Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Model3d.base`. It is changed by `setBone`.
-- `animationName`: Gets the name of the animation playing, or null when the layer is stopped.
+- `animationName`: Gets the name of the animation playing, or null when the layer is stopped. While a blend space plays, the name the blend space assigns the animation of the greatest weight.
 - `state`: Gets the layer's state.
-- `time`: Gets or sets the time in the animation, in seconds, from 0 to the animation's length, clamped.
+- `time`: Gets or sets the time in the animation, in seconds, from 0 to the animation's length, clamped. While a blend space plays, the seconds into the blend's length, its animations' lengths averaged by their weights.
 - `speed`: Gets or sets how fast the animation plays. 1 by default. At 0 the animation is stopped where it is. A negative speed is clamped to 0.
 - `weight`: Gets or sets how strongly the layer's pose replaces the pose of the layers before it, from 0 to 1, clamped. 1 by default.
 - `onComplete`: Gets or sets the function called with the animation's name when an animation that doesn't loop reaches its end, or null. Null by default.
+- `onEvent`: Gets or sets the function called with an event's name and its animation's name (`Animation3d.name`) when the layer's time passes one of the animation's events (`Animation3d.events`), or null. Null by default.
+  It is called for the animation the layer plays, and in a blend space for the animation of the greatest weight alone, so the events of two runs blended aren't both reported. It is called as the layer advances, after the frame's fixed steps and before it is drawn: for each event passed, in their order, an event at the start reported as play starts, each loop's events again, and an event at a loop's end as the loop ends. An event skipped by setting `time` isn't reported, and the events of an animation being blended out aren't either.
+- `blendSpace`: Gets the blend space playing, or null while the layer plays one animation or is stopped.
+- `blendX`: Gets the position in the blend space across, set by `setBlendPosition`.
+- `blendY`: Gets the position in the blend space along, set by `setBlendPosition`.
 - `play`: Plays an animation from its start, blended from the pose before it.
-  - `animationName`: The animation's name, as listed by `Model3d.animationNames`.
+  - `animationName`: The animation's name, as listed by `Model3d.animationNames`, or the part after its last `|` (Blender writes `CharacterArmature|Run` for an armature's action) when exactly one animation's name ends so and the model doesn't contain an animation of that name.
   - `blendSeconds`: Optional. The seconds over which the pose before it is blended out. 0.2 by default.
   - `loop`: Optional. Whether the animation loops. True by default.
   - returns: False when the model doesn't contain the animation. In that case the layer is unchanged.
 
   A play during another play's blend is blended from the pose as blended at that moment, which stands still while it is blended out.
+- `playBlendSpace`: Plays a blend space's animations in step from their start, blended from the pose before it as `play` is, at the layer's blend position. It loops.
+  - `blendSpace`: The blend space.
+  - `blendSeconds`: Optional. The seconds over which the pose before it is blended out. 0.2 by default.
+  - returns: False when the model doesn't contain one of its animations, or the blend space doesn't have any. In that case the layer is unchanged.
+- `setBlendPosition`: Sets the position in the blend space the layer plays, which its animations' weights follow at once. It is retained while another animation or blend space is played. 0, 0 by default.
+  - `x`: The position across.
+  - `y`: The position along.
 - `setBone`: Changes the bones the layer poses while its animation plays on where it is, so an attack moves from the whole body to the upper body when the character starts to move. The bones it gains or loses are blended in or out.
   - `bone`: The name of the bone the layer starts at, or null for every bone.
   - `blendSeconds`: Optional. The seconds over which the change is blended. 0.2 by default.
@@ -557,6 +576,42 @@ Specifies how a surface's color is combined with what's drawn behind it.
 - `Opaque`: What's behind the surface is covered. The surface's alpha is ignored.
 - `Alpha`: The surface is mixed with what's behind it by its alpha.
 - `Add`: The surface's color, scaled by its alpha, is added to what's behind it, so that crossing surfaces glow.
+
+## BlendSpace
+
+*class* in [`engines/gyre/src/helix/gyre/BlendSpace.hx`](src/helix/gyre/BlendSpace.hx), `import helix.gyre.BlendSpace;`
+
+Represents animations placed at points of a plane and blended by a position on it, as Godot's 2D blend space: a character's runs forward, back, left and right placed around its idle, blended by the direction it moves in relative to where it faces.
+
+A layer plays it (`AnimationLayer3d.playBlendSpace`) and sets its position (`AnimationLayer3d.setBlendPosition`). One blend space is shared by every model that plays it, as it names its animations rather than containing them.
+
+The points are joined into triangles, and a position is blended from the three animations at the corners of the triangle it is in, each weighted by how near the position is to it. A position outside the points is moved to the nearest place on their outline. Points that all lie on one line blend the two animations either side of the position, and a single point plays its animation alone.
+
+Its animations are played in step: each at the same fraction of its own length, so two runs' footfalls stay together. The blend's length is its animations' lengths averaged by their weights.
+
+```haxe
+var running = new BlendSpace();
+running.add("Idle", 0, 0);
+running.add("Run", 0, 1);
+running.add("Run_Back", 0, -1);
+running.add("Run_Left", -1, 0);
+running.add("Run_Right", 1, 0);
+hero.base.playBlendSpace(running);
+hero.base.setBlendPosition(right * speed, forward * speed);
+```
+
+```haxe
+function new()
+var animationNames(get, never):haxe.ds.ReadOnlyArray<String>
+function add(animationName:String, x:Float, y:Float):Void
+```
+
+- `new`: Creates a blend space without any animation.
+- `animationNames`: Gets the names of the animations placed, in the order they were added.
+- `add`: Places an animation at a point. An animation can be placed at several points.
+  - `animationName`: The animation's name, as a layer plays it (`AnimationLayer3d.play`).
+  - `x`: The point's place across, such as the hero's right.
+  - `y`: The point's place along, such as the hero's way ahead.
 
 ## Body2d
 
@@ -1601,7 +1656,7 @@ function getColor(name:String):Int
 - `materialHandle`: Gets or sets a material used for every part in place of the part's own, or `ResourceHandle.none` for each part's own, which is the default. The model retains it.
 - `base`: Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton or its data isn't ready.
 - `layers`: Gets the layers created by `createLayer`, in the order they are applied, after `base`. The array is the model's own. It is changed only through `createLayer`.
-- `animationNames`: Gets the names of the animations that may be played: those of the model's data, then those added. The array is the model's own. It is changed only by `modelDataHandle` and `addAnimations`.
+- `animationNames`: Gets the names of the animations that may be played: those of the model's data, then those added, as the data has them. A layer also locates an animation by the part after its last `|` (`AnimationLayer3d.play`). The array is the model's own. It is changed only by `modelDataHandle` and `addAnimations`.
 - `addAnimations`: Adds an asset's animations to those this model may play. An animation added earlier under the same name is replaced. They are added once the resource is ready, and added again when it is replaced.
   - `animationDataHandle`: The animations' handle, from `Resources.loadAnimationData`. Their bones' names are matched to this model's.
 - `createLayer`: Creates a layer posing one bone and the bones under it, or every bone, over the layers before it. With a layer created for "Abdomen", an attack is played on the upper body while the legs are posed by `base`.

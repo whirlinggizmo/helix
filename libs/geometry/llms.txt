@@ -94,6 +94,7 @@ function intersectsBounds(bounds:Aabb3d):Bool
 ```
 
 - `Animation3d`, `AnimationTrack3d`, `Bone3d`, `Skeleton3d` and `Skin3d` are a model's skeleton and animations, as helix-services' `ModelData` reads them from a file.
+- An animation's events (`Animation3d.addEvent`, `AnimationEvent`) are its named moments, such as an attack's strike or a footstep: Unity's animation events and Godot's method tracks. A player reports them as its time passes them.
 
 ## Naming rules
 

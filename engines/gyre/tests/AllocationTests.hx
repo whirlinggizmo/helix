@@ -54,7 +54,7 @@ import helix.gyre.BoxShape;
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), 300 models flashing each frame through an instance
 	uniform with wardens bound to one whose value they use, more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, 2D collision stepped (bodies and a crowd over solids, platforms, moving tiles and triggers, with callbacks and queries), 3D collision stepped through the fixed steps (boxes, spheres and capsules and a crowd over solids, platforms and triggers, climbing steps, and two robots posed in the steps whose bones' colliders push them, drawn between their steps, with callbacks and queries), `Node3d.computeBounds` with an out, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, 2D collision stepped (bodies and a crowd over solids, platforms, moving tiles and triggers, with callbacks and queries), 3D collision stepped through the fixed steps (boxes, spheres and capsules and a crowd over solids, platforms and triggers, climbing steps, and two robots posed in the steps whose bones' colliders push them, drawn between their steps, with callbacks and queries), `Node3d.computeBounds` with an out, wardens playing a blend space whose position moves each frame, with their animations' events reported, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -609,6 +609,49 @@ class AllocationTests {
 		burstAndDraw();
 		check(graphics.drawCount > 0, "an emitter moved and burst each frame: a frame draws");
 		measured("an emitter moved and burst each frame", runs(burstAndDraw, FRAMES));
+		// Wardens playing a blend space, its position moved each frame around its outline and out past it, with an upper layer's
+		// animation, and their animations' events reported each frame.
+		var blendScene = started(scene -> {});
+		var blendData = app.resources.loadModelData("warden.gltf");
+		for (_ in 0...4)
+			frame();
+		var waveAnimation = blendData.resource.animations[blendData.resource.findAnimation("Wave")],
+			liftAnimation = blendData.resource.animations[blendData.resource.findAnimation("Lift")];
+		for (i in 0...10)
+			waveAnimation.addEvent(i * .1, "wave");
+		liftAnimation.addEvent(.5, "lift");
+		var running = new helix.gyre.BlendSpace();
+		running.add("Wave", 0, 0);
+		running.add("Lift", 0, 1);
+		running.add("Wave", 1, 0);
+		running.add("Lift", -1, -1);
+		var heardEvents = 0;
+		var blended:Array<Model3d> = [];
+		for (i in 0...3) {
+			var model = blendScene.world.root.add(new Model3d(blendData));
+			model.transform.position.set(i * 2 - 2, -1, -6);
+			model.base.onEvent = (event, animation) -> heardEvents++;
+			model.base.playBlendSpace(running, 0);
+			if (i == 0)
+				model.createLayer("Arm").play("Lift");
+			blended.push(model);
+		}
+		var blendFrame = advancedFrame(blendScene);
+		var blendStep = 0;
+		var blendAndDraw = () -> {
+			blendStep = (blendStep + 1) % 360;
+			var angle = blendStep * Math.PI / 180, reach = 1 + (blendStep % 3) * .5;
+			for (model in blended)
+				model.base.setBlendPosition(Math.cos(angle) * reach, Math.sin(angle) * reach);
+			app.gameDelta = 1 / 60;
+			blendFrame();
+		};
+		for (_ in 0...120)
+			blendAndDraw();
+		check(heardEvents > 0, 'wardens playing a blend space: their events are reported ($heardEvents)');
+		measured("wardens playing a blend space moved each frame, their events reported", runs(blendAndDraw, FRAMES));
+		waveAnimation.removeEvents();
+		liftAnimation.removeEvents();
 		// 300 models flashing each frame through an instance uniform, each its own value, one draw for all of them, and wardens bound to
 		// one whose value they use, the material's value read for the rest, under a sun casting shadows.
 		var flashScene = started(scene -> {});

@@ -77,7 +77,7 @@ function getColor(name:String):Int
 - `materialHandle`: Gets or sets a material used for every part in place of the part's own, or `ResourceHandle.none` for each part's own, which is the default. The model retains it.
 - `base`: Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton or its data isn't ready.
 - `layers`: Gets the layers created by `createLayer`, in the order they are applied, after `base`. The array is the model's own. It is changed only through `createLayer`.
-- `animationNames`: Gets the names of the animations that may be played: those of the model's data, then those added. The array is the model's own. It is changed only by `modelDataHandle` and `addAnimations`.
+- `animationNames`: Gets the names of the animations that may be played: those of the model's data, then those added, as the data has them. A layer also locates an animation by the part after its last `|` (`AnimationLayer3d.play`). The array is the model's own. It is changed only by `modelDataHandle` and `addAnimations`.
 - `addAnimations`: Adds an asset's animations to those this model may play. An animation added earlier under the same name is replaced. They are added once the resource is ready, and added again when it is replaced.
   - `animationDataHandle`: The animations' handle, from `Resources.loadAnimationData`. Their bones' names are matched to this model's.
 - `createLayer`: Creates a layer posing one bone and the bones under it, or every bone, over the layers before it. With a layer created for "Abdomen", an attack is played on the upper body while the legs are posed by `base`.

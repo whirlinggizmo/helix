@@ -22,13 +22,15 @@ class AnimationLayer3d {
 		changed by `setBone`. */
 	public var bone(default, null):String;
 
-	/** Gets the name of the animation playing, or null when the layer is stopped. */
+	/** Gets the name of the animation playing, or null when the layer is stopped. While a blend space plays, the name the blend space assigns the
+		animation of the greatest weight. */
 	public var animationName(default, null):String = null;
 
 	/** Gets the layer's state. */
 	public var state(default, null):PlayState = Stopped;
 
-	/** Gets or sets the time in the animation, in seconds, from 0 to the animation's length, clamped. */
+	/** Gets or sets the time in the animation, in seconds, from 0 to the animation's length, clamped. While a blend space plays, the
+		seconds into the blend's length, its animations' lengths averaged by their weights. */
 	public var time(default, set):Float = 0;
 
 	/** Gets or sets how fast the animation plays. 1 by default. At 0 the animation is stopped where it is. A negative speed is clamped to 0. */
@@ -41,11 +43,31 @@ class AnimationLayer3d {
 		default. */
 	public var onComplete:String->Void = null;
 
+	/** Gets or sets the function called with an event's name and its animation's name (`Animation3d.name`) when the layer's time passes
+		one of the animation's events (`Animation3d.events`), or null. Null by default.
+
+		It is called for the animation the layer plays, and in a blend space for the animation of the greatest weight alone, so the
+		events of two runs blended aren't both reported. It is called as the layer advances, after the frame's fixed steps and before it
+		is drawn: for each event passed, in their order, an event at the start reported as play starts, each loop's events again, and an
+		event at a loop's end as the loop ends. An
+		event skipped by setting `time` isn't reported, and the events of an animation being blended out aren't either. */
+	public var onEvent(default, set):(eventName:String, animationName:String) -> Void = null;
+
+	/** Gets the blend space playing, or null while the layer plays one animation or is stopped. */
+	public var blendSpace(default, null):Null<BlendSpace> = null;
+
+	/** Gets the position in the blend space across, set by `setBlendPosition`. */
+	public var blendX(default, null):Float = 0;
+
+	/** Gets the position in the blend space along, set by `setBlendPosition`. */
+	public var blendY(default, null):Float = 0;
+
 	/** Plays an animation from its start, blended from the pose before it.
 
 		A play during another play's blend is blended from the pose as blended at that moment, which stands still while it is blended out.
 
-		@param animationName  The animation's name, as listed by `Model3d.animationNames`.
+		@param animationName  The animation's name, as listed by `Model3d.animationNames`, or the part after its last `|` (Blender
+			writes `CharacterArmature|Run` for an armature's action) when exactly one animation's name ends so and the model doesn't contain an animation of that name.
 		@param blendSeconds  Optional. The seconds over which the pose before it is blended out. 0.2 by default.
 		@param loop  Optional. Whether the animation loops. True by default.
 		@return  False when the model doesn't contain the animation. In that case the layer is unchanged. */
@@ -53,9 +75,91 @@ class AnimationLayer3d {
 		var animation = skeleton.findAnimation(animationName);
 		if (animation == null)
 			return false;
+		start(blendSeconds);
+		space = null;
+		blendSpace = null;
+		current = animation;
+		duration = animation.duration;
+		@:bypassAccessor time = 0;
+		this.loop = loop;
+		state = Playing;
+		this.animationName = animationName;
+		return true;
+	}
+
+	/** Plays a blend space's animations in step from their start, blended from the pose before it as `play` is, at the layer's blend
+		position. It loops.
+
+		@param blendSpace  The blend space.
+		@param blendSeconds  Optional. The seconds over which the pose before it is blended out. 0.2 by default.
+		@return  False when the model doesn't contain one of its animations, or the blend space doesn't have any. In that case the layer
+			is unchanged. */
+	public function playBlendSpace(blendSpace:BlendSpace, blendSeconds:Float = 0.2):Bool {
+		if (blendSpace == null)
+			return false;
+		installBlends();
+		if (!findBlended(blendSpace))
+			return false;
+		start(blendSeconds);
+		space = blendSpace;
+		this.blendSpace = blendSpace;
+		phase = 0;
+		loop = true;
+		state = Playing;
+		weighBlend();
+		return true;
+	}
+
+	/** Sets the position in the blend space the layer plays, which its animations' weights follow at once. It is retained while another
+		animation or blend space is played. 0, 0 by default.
+
+		@param x  The position across.
+		@param y  The position along. */
+	public function setBlendPosition(x:Float, y:Float):Void {
+		blendX = x;
+		blendY = y;
+		if (space != null)
+			weighBlend();
+	}
+
+	// The blend spaces' and the events' hooks, set by the first playBlendSpace and the first onEvent set (installBlends, installEvents),
+	// so an application that doesn't play a blend space or listen to events doesn't link them: a layer's blend space found again after
+	// the model's animations changed, its pose sampled, and an animation's events passed reported. Without initial values, as the
+	// masks' hooks.
+	static var relistBlend:Null<AnimationLayer3d->Void>;
+	static var sampleBlend:Null<(AnimationLayer3d, Array<Transform3d>) -> Array<Transform3d>>;
+	static var passEvents:Null<(AnimationLayer3d, Animation3d, Bool) -> Void>;
+
+	// Installs the blend spaces.
+	static function installBlends():Void {
+		relistBlend = layer -> {
+			if (layer.findBlended(layer.space))
+				layer.weighBlend();
+			else {
+				layer.state = Stopped;
+				layer.animationName = null;
+				layer.blendSpace = null;
+				layer.forget();
+			}
+		};
+		sampleBlend = (layer, out) -> layer.sampleBlended(out);
+	}
+
+	// Installs the events.
+	static function installEvents():Void
+		passEvents = (layer, animation, loop) -> layer.reportEvents(animation, layer.passedFrom, layer.passedTo, loop);
+
+	function set_onEvent(value:(eventName:String, animationName:String) -> Void):(eventName:String, animationName:String) -> Void {
+		if (value != null && passEvents == null)
+			installEvents();
+		return onEvent = value;
+	}
+
+	// A play's start: the pose before it blended out over seconds, from where it is, and the layer blended in when it wasn't posing.
+	function start(blendSeconds:Float):Void {
 		var blending = blendSeconds > 0;
 		if (current != null && presence > 0 && blending) {
-			if (previous != null || frozen)
+			if (previous != null || frozen || space != null)
 				freeze();
 			else {
 				previous = current;
@@ -76,13 +180,45 @@ class AnimationLayer3d {
 		presenceRate = blending ? 1 / blendSeconds : 0;
 		if (!blending)
 			presence = 1;
-		current = animation;
-		duration = animation.duration;
-		@:bypassAccessor time = 0;
-		this.loop = loop;
-		state = Playing;
-		this.animationName = animationName;
+	}
+
+	// The blend space's animations found by name into blended, sized to its points, and its version noted: false when one isn't the
+	// model's or it doesn't have any.
+	function findBlended(blendSpace:BlendSpace):Bool {
+		var names = blendSpace.names;
+		if (names.length == 0)
+			return false;
+		for (name in names)
+			if (skeleton.findAnimation(name) == null)
+				return false;
+		blended.resize(0);
+		for (name in names)
+			blended.push(skeleton.findAnimation(name));
+		while (weights.length < names.length)
+			weights.push(0);
+		weights.resize(names.length);
+		spaceVersion = blendSpace.version;
 		return true;
+	}
+
+	// The blend space's weights at the layer's position, its animation of the greatest weight current, and the blend's length; the time
+	// at the same fraction of it.
+	function weighBlend():Void {
+		if (space.version != spaceVersion && !findBlended(space)) {
+			stop(0);
+			return;
+		}
+		space.computeWeights(blendX, blendY, weights);
+		var length = 0., heaviest = 0;
+		for (i in 0...weights.length) {
+			length += weights[i] * blended[i].duration;
+			if (weights[i] > weights[heaviest])
+				heaviest = i;
+		}
+		current = blended[heaviest];
+		animationName = space.names[heaviest];
+		duration = length;
+		@:bypassAccessor time = phase * length;
 	}
 
 	/** Changes the bones the layer poses while its animation plays on where it is, so an attack moves from the whole body to the
@@ -126,6 +262,7 @@ class AnimationLayer3d {
 	public function stop(blendSeconds:Float = 0.2):Void {
 		state = Stopped;
 		animationName = null;
+		blendSpace = null;
 		presenceTarget = 0;
 		presenceRate = blendSeconds > 0 ? 1 / blendSeconds : 0;
 		if (presenceRate == 0)
@@ -138,6 +275,16 @@ class AnimationLayer3d {
 	var current:Null<Animation3d> = null;
 	var duration = 0.;
 	var loop = true;
+	// The blend space whose animations the layer poses, while it plays and is blended out after a stop; its animations by point, their
+	// weights, the version they were found at, and the fraction of the blend's length played.
+	var space:Null<BlendSpace> = null;
+	final blended:Array<Animation3d> = [];
+	final weights:Array<Float> = [];
+	var spaceVersion = -1;
+	var phase = 0.;
+	// The times an advance moved an animation between, in its own seconds, for its events (passEvents).
+	var passedFrom = 0.;
+	var passedTo = 0.;
 	// The animation blended out after a play, where it is, its length, whether it loops, and how far the blend has advanced (0 to 1) and how
 	// fast (a second's change).
 	var previous:Null<Animation3d> = null;
@@ -223,7 +370,7 @@ class AnimationLayer3d {
 		var into = snapshot;
 		while (into.length < count)
 			into.push(new Transform3d());
-		var own = skeleton.sample(current, time, ModelSkeleton.layerPose);
+		var own = sampleOwn(ModelSkeleton.layerPose);
 		var from = previous != null ? skeleton.sample(previous, previousTime, ModelSkeleton.fromPose) : into;
 		for (i in 0...count)
 			blend(from[i], own[i], fade, into[i]);
@@ -237,7 +384,25 @@ class AnimationLayer3d {
 		if (state == Paused)
 			return;
 		var ended = false;
-		if (current != null && (state == Playing || state == Stopped)) {
+		// The animation whose events are passed, and the times it moves between in its own seconds.
+		var reported:Null<Animation3d> = null, from = 0., to = 0., reportedLoop = true;
+		if (space != null && current != null && (state == Playing || state == Stopped)) {
+			var moved = duration > 0 ? seconds * speed / duration : 0;
+			if (state == Playing && onEvent != null && current.events.length > 0) {
+				reported = current;
+				from = phase * current.duration;
+				to = (phase + moved) * current.duration;
+			}
+			phase += moved;
+			phase -= Math.ffloor(phase);
+			@:bypassAccessor time = phase * duration;
+		} else if (current != null && (state == Playing || state == Stopped)) {
+			if (state == Playing && onEvent != null && current.events.length > 0) {
+				reported = current;
+				from = time;
+				to = time + seconds * speed;
+				reportedLoop = loop;
+			}
 			@:bypassAccessor time = step(time + seconds * speed, duration, loop);
 			if (!loop && time >= duration && state == Playing) {
 				state = Complete;
@@ -264,8 +429,49 @@ class AnimationLayer3d {
 			maskSeconds = seconds;
 			advanceMask(this);
 		}
+		if (reported != null) {
+			// Passed in fields, as a Float passed through a function value is boxed natively.
+			passedFrom = from;
+			passedTo = to;
+			passEvents(this, reported, reportedLoop);
+		}
 		if (ended && onComplete != null)
 			onComplete(animationName);
+	}
+
+	// The events an animation passes moving from one time to another, each reported to onEvent in their order: from the first time
+	// (included) to the second (excluded, but for the animation's end when it is reached). A move of more than a loop reports one
+	// loop's events. A play from onEvent ends the reports.
+	function reportEvents(animation:Animation3d, from:Float, to:Float, loop:Bool):Void {
+		var length = animation.duration, events = animation.events;
+		if (length <= 0 || to <= from)
+			return;
+		if (loop && to - from >= length) {
+			from = 0;
+			to = length;
+		}
+		// A loop's end, reached, is passed: its events there before the next loop's at its start.
+		var wrapped = loop && to >= length;
+		var end = wrapped ? length : to;
+		for (i in 0...events.length) {
+			var at = events[i].time;
+			if (at >= from && (at < end || (wrapped || !loop && to >= length) && at <= length)) {
+				onEvent(events[i].name, animation.name);
+				if (current != animation || state != Playing && state != Complete)
+					return;
+			}
+		}
+		if (!wrapped)
+			return;
+		end = to - length;
+		for (i in 0...events.length) {
+			var at = events[i].time;
+			if (at >= 0 && at < end) {
+				onEvent(events[i].name, animation.name);
+				if (current != animation || state != Playing)
+					return;
+			}
+		}
 	}
 
 	// Whether the layer blends anything into a pose.
@@ -275,13 +481,13 @@ class AnimationLayer3d {
 	// Whether the layer's pose replaces every bone's whole, so its animation's sample is the pose apply leaves: its weight and presence
 	// both 1, without a mask, a blend from the animation before or a frozen pose.
 	function replacesPose():Bool
-		return current != null && weight * presence >= 1 && mask == null && previous == null && !frozen;
+		return current != null && space == null && weight * presence >= 1 && mask == null && previous == null && !frozen;
 
 	// The layer's pose blended into a pose, each bone by the layer's weight, its presence and the bone's share of the mask.
 	function apply(pose:Array<Transform3d>):Void {
 		if (!applies())
 			return;
-		var own = skeleton.sample(current, time, ModelSkeleton.layerPose);
+		var own = sampleOwn(ModelSkeleton.layerPose);
 		if (previous != null)
 			blendPoses(skeleton.sample(previous, previousTime, ModelSkeleton.fromPose), own, fade, own);
 		else if (frozen && snapshot.length >= pose.length)
@@ -295,6 +501,33 @@ class AnimationLayer3d {
 		}
 	}
 
+	// The layer's own pose sampled into out: its animation's at its time, or its blend space's animations each at the same fraction of its
+	// length, blended by their weights (a weight's share of those blended so far).
+	function sampleOwn(out:Array<Transform3d>):Array<Transform3d>
+		return space == null ? skeleton.sample(current, time, out) : sampleBlend(this, out);
+
+	// The blend space's animations sampled into out and blended (sampleOwn).
+	function sampleBlended(out:Array<Transform3d>):Array<Transform3d> {
+		var sum = 0.;
+		var mix = ModelSkeleton.mixPose;
+		for (i in 0...weights.length) {
+			var w = weights[i];
+			if (w <= 0)
+				continue;
+			var animation = blended[i];
+			if (sum == 0)
+				skeleton.sample(animation, phase * animation.duration, out);
+			else {
+				skeleton.sample(animation, phase * animation.duration, mix);
+				var amount = w / (sum + w);
+				for (b in 0...out.length)
+					blend(out[b], mix[b], amount, out[b]);
+			}
+			sum += w;
+		}
+		return out;
+	}
+
 	// The animations found again by name in the model's list, after it changed: one that isn't there any more stops the layer.
 	function relist():Void {
 		if (previous != null) {
@@ -306,6 +539,10 @@ class AnimationLayer3d {
 		}
 		if (current == null)
 			return;
+		if (space != null) {
+			relistBlend(this);
+			return;
+		}
 		var found = skeleton.findAnimation(current.name);
 		if (found == null) {
 			state = Stopped;
@@ -321,6 +558,7 @@ class AnimationLayer3d {
 	function forget():Void {
 		presence = 0;
 		current = null;
+		space = null;
 		previous = null;
 		frozen = false;
 		fade = 1;
@@ -353,8 +591,12 @@ class AnimationLayer3d {
 		Quaternion.slerp(from.rotation, to.rotation, amount, out.rotation);
 	}
 
-	function set_time(value:Float):Float
-		return time = value < 0 ? 0 : value > duration ? duration : value;
+	function set_time(value:Float):Float {
+		time = value < 0 ? 0 : value > duration ? duration : value;
+		if (space != null)
+			phase = duration > 0 ? time / duration : 0;
+		return time;
+	}
 
 	function set_speed(value:Float):Float
 		return speed = value > 0 ? value : 0;

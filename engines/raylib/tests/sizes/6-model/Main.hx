@@ -8,9 +8,9 @@ import helix.raylib.Vector3;
 
 /** An application written in raylib on helix-raylib, as a game in raylib would be. Its image is docs/trials/templates/assets/player.png,
 	its model engines/raylib/parity/assets/robot.glb. */
-@:adds("helix.formats.gltf", "helix.formats.text", "helix.geometry.Animation3d", "helix.geometry.AnimationProperty3d", "helix.geometry.AnimationTrack3d",
-	"helix.geometry.Bone3d", "helix.geometry.KeyInterpolation", "helix.geometry.Mesh3d", "helix.geometry.Skeleton3d", "helix.geometry.Skin3d",
-	"helix.raylib.internal.Animations", "helix.raylib.modules.RMath", "helix.raylib.modules.RModelsAsync", "helix.services.models")
+@:adds("helix.formats.gltf", "helix.formats.text", "helix.geometry.Animation3d", "helix.geometry.AnimationEvent", "helix.geometry.AnimationProperty3d",
+	"helix.geometry.AnimationTrack3d", "helix.geometry.Bone3d", "helix.geometry.KeyInterpolation", "helix.geometry.Mesh3d", "helix.geometry.Skeleton3d",
+	"helix.geometry.Skin3d", "helix.raylib.internal.Animations", "helix.raylib.modules.RMath", "helix.raylib.modules.RModelsAsync", "helix.services.models")
 class Main {
 	static function main():Void {
 		InitWindow(800, 450, "sizes");

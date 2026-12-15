@@ -10,7 +10,8 @@ import helix.math.Transform3d;
 /** Checks Skeleton3d, Skin3d, Animation3d and Mesh3d's skinning with the library alone, on an arm constructed by hand (a shoulder at the
 	origin, an elbow 1 above it, a hand 1 above the elbow), against positions worked by hand: bones found by name; the rest pose copied;
 	each bone's place in the model; a skin's matrices the identity at rest; poses at times, linear (a rotation by the shorter arc),
-	stepped and cubic, before the first key and after the last, a bone that isn't moved by any track at rest; the duration; a tube's
+	stepped and cubic, before the first key and after the last, a bone that isn't moved by any track at rest; the duration; events
+	ordered by time, removed and shared; a tube's
 	vertices moved by their weights, those without weight unmoved; out arrays reused, grown and shrunk; joints and weights preserved by
 	merge, copy and unindexing. */
 class AnimationTests {
@@ -59,6 +60,24 @@ class AnimationTests {
 		var s = Math.sin(Math.PI / 4), c = Math.cos(Math.PI / 4);
 		var bend = new Animation3d("bend", [new AnimationTrack3d(1, Rotation, Linear, [0, 1], [0, 0, 0, 1, 0, 0, s, c])]);
 		check(bend.duration == 1 && new Animation3d("none", []).duration == 0, "its duration, its last key's time; 0 without keys");
+
+		// Events: retained in the order of their times, the same time's in the order added; removed by name or all; shared by an animation
+		// created with another's.
+		check(bend.events.length == 0, "an animation without events");
+		bend.addEvent(.5, "b");
+		bend.addEvent(.25, "a");
+		bend.addEvent(.5, "c");
+		bend.addEvent(0, "start");
+		var names = [for (e in bend.events) e.name],
+			times = [for (e in bend.events) e.time];
+		check(names.join(",") == "start,a,b,c" && times.join(",") == "0,0.25,0.5,0.5", "events in the order of their times, ties in the order added");
+		var shared = new Animation3d("bend", bend.tracks, bend.events);
+		bend.addEvent(.75, "late");
+		check(shared.events == bend.events && shared.events.length == 5, "an animation created with another's events shares them");
+		bend.removeEvents("b");
+		check([for (e in shared.events) e.name].join(",") == "start,a,c,late", "events removed by name");
+		bend.removeEvents();
+		check(bend.events.length == 0 && shared.events.length == 0, "every event removed");
 		var half = bend.computePose(arm, .5);
 		var hw = arm.computeWorld(half);
 		var h = Math.sqrt(.5);

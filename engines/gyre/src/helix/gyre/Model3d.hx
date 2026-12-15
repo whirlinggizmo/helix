@@ -113,8 +113,9 @@ class Model3d extends Node3d {
 		changed only through `createLayer`. */
 	public var layers(get, never):Array<AnimationLayer3d>;
 
-	/** Gets the names of the animations that may be played: those of the model's data, then those added. The array is the model's
-		own. It is changed only by `modelDataHandle` and `addAnimations`. */
+	/** Gets the names of the animations that may be played: those of the model's data, then those added, as the data has them. A
+		layer also locates an animation by the part after its last `|` (`AnimationLayer3d.play`). The array is the model's own. It is
+		changed only by `modelDataHandle` and `addAnimations`. */
 	public var animationNames(get, never):Array<String>;
 
 	/** Adds an asset's animations to those this model may play. An animation added earlier under the same name is replaced. They are

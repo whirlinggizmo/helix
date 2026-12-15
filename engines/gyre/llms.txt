@@ -72,7 +72,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
 - [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`, `createMeshColliders`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark parts; `Model3d` lists them.
 - [MeshPart3d](api/MeshPart3d.md): one mesh and its material; `name`, `extras`, `visible`.
-- [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)`, `setBone`, `weight`, `speed`, `onComplete`.
+- [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
+- [BlendSpace](api/BlendSpace.md): `add(animationName, x, y)`; animations placed on a plane and blended by a layer's position, in step (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
 - [Material3d](api/Material3d.md): `color`, `textureHandle`, `metallic`, `roughness`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`.
 - [BlendMode](api/BlendMode.md): `Opaque`, `Alpha`, `Add`.

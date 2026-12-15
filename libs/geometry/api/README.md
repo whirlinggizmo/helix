@@ -8,6 +8,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Aabb2d](Aabb2d.md): Represents an axis-aligned box in 2 dimensions: its least and greatest coordinate on each axis.
   - [Aabb3d](Aabb3d.md):  Represents an axis-aligned box in 3 dimensions: its least and greatest coordinate on each axis.
   - [Animation3d](Animation3d.md):  Represents an animation of a skeleton: tracks moving its bones over time.
+  - [AnimationEvent](AnimationEvent.md): Represents a named moment of an animation: an attack's moment of striking, a footstep.
   - [AnimationProperty3d](AnimationProperty3d.md): Specifies which part of a bone's transform an animation's track moves.
   - [AnimationTrack3d](AnimationTrack3d.md): Represents one track of an animation: keys moving one part of one bone's transform.
   - [Bone3d](Bone3d.md):  Represents a bone of a skeleton: its name, its parent, and where it is at rest.

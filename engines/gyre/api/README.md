@@ -16,6 +16,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [BatchInts](BatchInts.md): Represents an array of a batch's values in integers, such as `UiImageBatch.tints`, read and written by index.
   - [BatchIntsIterator](BatchIntsIterator.md): Represents a `for` loop's place in the values of a `BatchInts`.
   - [BlendMode](BlendMode.md): Specifies how a surface's color is combined with what's drawn behind it.
+  - [BlendSpace](BlendSpace.md): Represents animations placed at points of a plane and blended by a position on it, as Godot's 2D blend space: a character's runs forward, back, left and right placed around its idle, blended by the direction it moves in relative to where it faces.
   - [Body2d](Body2d.md):  Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a bullet.
   - [Body3d](Body3d.md):  Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a ball.
   - [BodyShape3d](BodyShape3d.md): Represents the geometry of a `Body3d`, or of any `Collider3d`: `SphereShape`, `BoxShape` or `CapsuleShape3d`.
