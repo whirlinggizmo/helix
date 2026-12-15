@@ -278,6 +278,9 @@ Code is written to be read, by people and agents, not packed.
       key, button, stick or device a person holds is "held", which is literal: a key held down, a finger holding a stick.
     - **One word for one thing, the API's own.** `blockedBounds` is "the blocked bounds" throughout, never also a box, a rectangle
       or an area. A side effect states what changes ("The zone follows changes to this rectangle's fields"), not a "so" clause.
+    - **Whole clauses, never an ellipsis.** A clause states its subject, verb and object, not a word standing for a phrase said
+      before it: "as long as only one animation's name ends that way", not "when no other animation's is"; "as a model locates an
+      animation", not "as a model does". A sentence ends on what it states, never on "is", "does" or a possessive.
 
     Sample, `LoadCompiledShaderAsync`, where the summary names the call it replaces and the member a reader may require instead, the
     first paragraph is what every caller does, and the example is the build step's shape:
