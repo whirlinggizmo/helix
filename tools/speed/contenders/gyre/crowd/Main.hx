@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.Body3d;
 import helix.gyre.BoxShape;
@@ -108,11 +108,11 @@ class CrowdScene extends Scene {
 				for (i in [a, c, b, b, c, d])
 					indices.push(i);
 			}
-		var ground = new Mesh3d();
+		var ground = new MeshData();
 		ground.positions = positions;
 		ground.indices = indices;
 		ground.normals = ground.computeNormals();
-		var groundMesh = resources.createMesh3d(ground);
+		var groundMesh = resources.createMeshData(ground);
 		var level = root.add(new Collider3d(new MeshShape3d(groundMesh)));
 		var groundMaterial = resources.createMaterial3d();
 		groundMaterial.resource.color = 0xff587a4a;

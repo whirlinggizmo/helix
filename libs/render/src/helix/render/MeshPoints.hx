@@ -14,10 +14,10 @@ import helix.services.shaders.ShaderVertexLayout;
 @:noCompletion
 @:allow(helix.render)
 @:access(helix.render.Batch3d)
-@:access(helix.render.GpuMesh3d)
+@:access(helix.render.GpuMesh)
 class MeshPoints {
 	// The bytes of a corner's record: its corner, then a copy's matrix and color, as an instance's record contains them.
-	static inline final CORNER_STRIDE = 8 + GpuMesh3d.INSTANCE_STRIDE;
+	static inline final CORNER_STRIDE = 8 + GpuMesh.INSTANCE_STRIDE;
 	// A square as two triangles of corners, x and y each.
 	static final CORNERS = [-1., -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
 	// The layout of large points for each mesh layout.
@@ -34,7 +34,7 @@ class MeshPoints {
 
 	/** The pipeline a mesh's large points are drawn by: triangles drawn without an index buffer and without culling either face, in its
 		points' layout, blended, tested and written as the draw's state specifies, or else its material. */
-	static function pipeline(batch:Batch3d, s:Shader, mesh:GpuMesh3d, material:Material3d, state:Null<MeshState3d>):RenderPipeline {
+	static function pipeline(batch:Batch3d, s:Shader, mesh:GpuMesh, material:Material3d, state:Null<MeshState3d>):RenderPipeline {
 		var r = batch.renderer;
 		return r.pipelineFor(s,
 			r.stateFor(Triangles,
@@ -47,7 +47,7 @@ class MeshPoints {
 
 	/** Records a mesh's large points in one view: one draw, or one for each instanced copy, its six corners containing the copy. The
 		corners are written at the first view. */
-	static function record(batch:Batch3d, spec:RenderPipeline, mesh:GpuMesh3d, values:ShaderValues, instanced:Bool, firstInstance:Int, instanceCount:Int,
+	static function record(batch:Batch3d, spec:RenderPipeline, mesh:GpuMesh, values:ShaderValues, instanced:Bool, firstInstance:Int, instanceCount:Int,
 			viewIndex:Int):Void {
 		if (viewIndex == 0)
 			firstCorner = cornersOf(batch, instanced, firstInstance, instanceCount);
@@ -69,7 +69,7 @@ class MeshPoints {
 	}
 
 	/** The layout a mesh's large points are drawn by: its records, as its own layout places them, one an instance, beside the corners. */
-	static function layoutOf(mesh:GpuMesh3d):ShaderVertexLayout {
+	static function layoutOf(mesh:GpuMesh):ShaderVertexLayout {
 		var found = layouts.get(mesh.layout);
 		if (found != null)
 			return found;
@@ -111,7 +111,7 @@ class MeshPoints {
 					var at = k * CORNER_STRIDE;
 					b.setFloat(at, corners[k * 2]);
 					b.setFloat(at + 4, corners[k * 2 + 1]);
-					b.blit(at + 8, batch.instanceTemplate, 0, GpuMesh3d.INSTANCE_STRIDE);
+					b.blit(at + 8, batch.instanceTemplate, 0, GpuMesh.INSTANCE_STRIDE);
 				}
 				batch.pointCorners = batch.renderer.staticBuffer(b, false);
 			}
@@ -123,12 +123,12 @@ class MeshPoints {
 			first = stream.count,
 			from = batch.instances;
 		for (copy in 0...instanceCount) {
-			var record = (firstInstance + copy) * GpuMesh3d.INSTANCE_STRIDE;
+			var record = (firstInstance + copy) * GpuMesh.INSTANCE_STRIDE;
 			for (k in 0...6) {
 				var at = stream.reserve(1), b = stream.bytes;
 				b.setFloat(at, corners[k * 2]);
 				b.setFloat(at + 4, corners[k * 2 + 1]);
-				b.blit(at + 8, from.bytes, record, GpuMesh3d.INSTANCE_STRIDE);
+				b.blit(at + 8, from.bytes, record, GpuMesh.INSTANCE_STRIDE);
 			}
 		}
 		return first;

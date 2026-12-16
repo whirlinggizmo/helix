@@ -206,7 +206,7 @@ class Ray3d {
 		@param out  Optional. Set to the hit; its `triangleIndex` indicates which, counted in the order the indices (or the vertices)
 			list them.
 		@return  The nearest hit; null when it doesn't meet any. */
-	public function intersectMesh(mesh:Mesh3d, ?transform:Matrix4, ?out:RayHit3d):Null<RayHit3d> {
+	public function intersectMesh(mesh:MeshData, ?transform:Matrix4, ?out:RayHit3d):Null<RayHit3d> {
 		var p = mesh.positions, indices = mesh.indices, m = transform;
 		var best = Math.POSITIVE_INFINITY, bestTriangle = -1;
 		var corners = scratch;

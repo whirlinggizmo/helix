@@ -1,6 +1,6 @@
 // helix-render's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one 3D: a cube created in memory, drawn unlit through a camera by the 3D batch, over the 2D.
 import helix.geometry.Camera3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.math.Matrix4;
 import helix.platform.adapters.events.dom.DomEventsAdapter;
 import helix.platform.adapters.filesystem.browser.BrowserFileSystemAdapter;
@@ -12,7 +12,7 @@ import helix.platform.adapters.window.dom.DomWindowAdapter;
 import helix.render.Batch2d;
 import helix.render.Batch3d;
 import helix.render.GpuFont;
-import helix.render.GpuMesh3d;
+import helix.render.GpuMesh;
 import helix.render.Material3d;
 import helix.render.Renderer;
 import helix.render.TextLayout;
@@ -25,8 +25,8 @@ import helix.services.images.ImageData;
 import helix.services.images.Images;
 
 /** An application on helix-render and what it is built on, constructing only what it uses, as a game built on them would. */
-@:adds("helix.geometry.Camera3d", "helix.geometry.Frustum", "helix.geometry.Mesh3d", "helix.geometry.Aabb3d", "helix.math.Quaternion",
-	"helix.math.Transform3d", "helix.math.Trig", "helix.math.Vector3", "helix.render.Batch3d", "helix.render.Fog3d", "helix.render.GpuMesh3d",
+@:adds("helix.geometry.Camera3d", "helix.geometry.Frustum", "helix.geometry.MeshData", "helix.geometry.Aabb3d", "helix.math.Quaternion",
+	"helix.math.Transform3d", "helix.math.Trig", "helix.math.Vector3", "helix.render.Batch3d", "helix.render.Fog3d", "helix.render.GpuMesh",
 	"helix.render.Material3d", "helix.render.MeshState3d", "helix.render.RenderFill", "helix.render.RenderView", "helix.render.View3d",
 	"helix.services.shaders.ShaderBlockValues", "helix.services.shaders.compiled")
 class Main {
@@ -36,7 +36,7 @@ class Main {
 	static var renderer:Renderer;
 	static var batch:Batch2d;
 	static var batch3d:Batch3d;
-	static var cube:GpuMesh3d;
+	static var cube:GpuMesh;
 	static var material:Material3d;
 	static final camera = new Camera3d();
 	static final place = new Matrix4();
@@ -51,7 +51,7 @@ class Main {
 		renderer = new Renderer(graphics);
 		batch = new Batch2d(renderer);
 		batch3d = new Batch3d(renderer);
-		cube = renderer.createMesh(Mesh3d.fromBox(1, 1, 1));
+		cube = renderer.createMesh(MeshData.fromBox(1, 1, 1));
 		material = new Material3d();
 		material.shading = Unlit;
 		camera.transform.position.set(0, 2, 5);

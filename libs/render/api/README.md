@@ -18,7 +18,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Fog3d](Fog3d.md): Represents fog: what is drawn fades toward a color with its distance from the camera.
   - [FogMode3d](FogMode3d.md): Specifies how fog thickens with distance from the camera.
   - [GpuFont](GpuFont.md):  Represents a font ready to draw: helix-services' `FontData` with its atlas on the GPU.
-  - [GpuMesh3d](GpuMesh3d.md):  Represents a mesh on the GPU: its vertices and indices, uploaded once and drawn as often as required (`Batch3d.drawMesh`).
+  - [GpuMesh](GpuMesh.md):  Represents a mesh on the GPU: its vertices and indices, uploaded once and drawn as often as required (`Batch3d.drawMesh`).
   - [GpuModel](GpuModel.md):  Represents a model on the GPU: its meshes uploaded, its images converted to textures, its materials converted to `Material3d`s over them.
   - [HemisphereLight](HemisphereLight.md):  Represents light from the sky above and the ground below: a surface facing up receives the sky's color, one facing down the ground's, one between a blend, not from any one direction.
   - [Light3d](Light3d.md): Represents a light that a `Batch3d` lights its lit materials with: a `DirectionalLight3d`, a `PointLight3d`, a `SpotLight3d` or a `HemisphereLight`.

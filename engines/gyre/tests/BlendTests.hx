@@ -1,5 +1,5 @@
 import haxe.io.Bytes;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.BlendMode;
@@ -149,7 +149,7 @@ class BlendTests {
 	}
 
 	// A box of a mesh and a material at a place.
-	static function box(scene:LayeredScene, mesh:ResourceHandle<Mesh3d>, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
+	static function box(scene:LayeredScene, mesh:ResourceHandle<MeshData>, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
 		var model = scene.world.root.add(Model3d.fromMesh(mesh, material));
 		model.transform.position.set(x, y, z);
 		return model;
@@ -157,7 +157,7 @@ class BlendTests {
 
 	static function installation():Void {
 		var scene = started();
-		var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		box(scene, mesh, app.resources.createMaterial3d(), 0, 0, -5);
 		var draws = drawn();
 		check(SceneWalk.drawBlended == null && ModelPass.blendPart == null && SceneWalk.collectSprite == null,
@@ -179,7 +179,7 @@ class BlendTests {
 	static function backToFront():Void {
 		var scene = started();
 		var resources = app.resources;
-		var mesh = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var mesh = resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		box(scene, mesh, resources.createMaterial3d(), 0, 0, -12);
 		var red = material(0x80ff0000, Alpha),
 			blue = material(0x800000ff, Alpha);
@@ -224,7 +224,7 @@ class BlendTests {
 	static function added():Void {
 		var scene = started();
 		var resources = app.resources;
-		var mesh = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var mesh = resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		var glow = material(0xffff8000, Add),
 			spark = material(0xff00ff80, Add);
 		var glass = material(0x80ffffff, Alpha);
@@ -245,7 +245,7 @@ class BlendTests {
 	static function lights():Void {
 		var scene = started();
 		var resources = app.resources;
-		var mesh = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var mesh = resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		var glass = material(0x80ffffff, Alpha, true);
 		box(scene, mesh, glass, 0, 0, -5);
 		var draws = drawn();
@@ -340,7 +340,7 @@ class BlendTests {
 		check(a.regionWidth == 2 && b.regionWidth == 4 && b.regionHeight == 2, "a region's size is the image's by default");
 
 		// Between blended surfaces, by depth.
-		var mesh = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var mesh = resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		var glass = material(0x80ffffff, Alpha);
 		box(scene, mesh, glass, 0, 0, -12);
 		box(scene, mesh, glass, 0, 0, -7);

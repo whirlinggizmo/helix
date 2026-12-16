@@ -1,14 +1,14 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Aabb3d;
 import helix.math.Matrix4;
 
-/** Checks Mesh3d with the library alone: each shape's triangles facing out (its volume, summed from them, positive and near the
+/** Checks MeshData with the library alone: each shape's triangles facing out (its volume, summed from them, positive and near the
 	shape's), its closed shapes closed (each edge, its seams' doubled vertices as one, on two triangles), every triangle with an area,
 	its points on the shape, its normals of length 1 and out of it, its texture coordinates 0 to 1; normals computed smooth, welded
 	across seams, and flat once unindexed; tangents along u, square to the normal, their w the way v grows; a transform moving points,
 	turning normals and tangents and, mirrored, turning the triangles round; merging; copying; bounds; and each shape into the mesh
 	provided. */
-class Mesh3dTests {
+class MeshDataTests {
 	static var checks = 0;
 
 	static function check(value:Bool, message:String):Void {
@@ -20,11 +20,11 @@ class Mesh3dTests {
 	static function near(a:Float, b:Float, tolerance = 1e-9):Bool
 		return Math.abs(a - b) <= tolerance;
 
-	static inline function corner(m:Mesh3d, k:Int, c:Int):Int
+	static inline function corner(m:MeshData, k:Int, c:Int):Int
 		return m.indices == null ? k * 3 + c : m.indices[k * 3 + c];
 
 	// The volume the triangles enclose, by the divergence theorem: positive when they face out.
-	static function volume(m:Mesh3d):Float {
+	static function volume(m:MeshData):Float {
 		var p = m.positions, sum = 0.;
 		for (k in 0...m.triangleCount) {
 			var a = corner(m, k, 0) * 3,
@@ -37,7 +37,7 @@ class Mesh3dTests {
 	}
 
 	// Whether every edge is on exactly two triangles, once and once the other way, the vertices at one point counted as one.
-	static function closed(m:Mesh3d):Bool {
+	static function closed(m:MeshData):Bool {
 		var p = m.positions,
 			ids = new Map<String, Int>(),
 			edges = new Map<String, Int>();
@@ -65,7 +65,7 @@ class Mesh3dTests {
 	}
 
 	// Each triangle has area; each normal is of length 1 and on the side its triangles face; texture coordinates in 0 to 1.
-	static function sound(m:Mesh3d, name:String, made = true):Void {
+	static function sound(m:MeshData, name:String, made = true):Void {
 		var p = m.positions, n = m.normals, uv = m.texCoords;
 		var area = true, facing = true, unit = true, inside = true;
 		for (k in 0...m.triangleCount) {
@@ -95,7 +95,7 @@ class Mesh3dTests {
 
 	static function main():Void {
 		// Box.
-		var box = Mesh3d.fromBox(2, 1, 3);
+		var box = MeshData.fromBox(2, 1, 3);
 		sound(box, "box");
 		check(box.vertexCount == 24 && box.triangleCount == 12, "box: four vertices a face, two triangles");
 		check(near(volume(box), 6) && closed(box), "box: closed, facing out, its volume");
@@ -109,7 +109,7 @@ class Mesh3dTests {
 		check(topLeft, "box: a face's texture upright, viewed from outside");
 
 		// Plane.
-		var plane = Mesh3d.fromPlane(10, 6, 4, 3);
+		var plane = MeshData.fromPlane(10, 6, 4, 3);
 		sound(plane, "plane");
 		check(plane.vertexCount == 20 && plane.triangleCount == 24, "plane: (columns + 1) by (rows + 1) vertices, two triangles a cell");
 		var flatUp = true;
@@ -119,15 +119,15 @@ class Mesh3dTests {
 				flatUp = flatUp && plane.texCoords[v * 2 + 1] == 0;
 		}
 		check(flatUp, "plane: on y = 0, facing +y, its texture's top at -z");
-		check(Mesh3d.fromPlane(1, 1, 0, -2).triangleCount == 2, "plane: at least a cell each way");
+		check(MeshData.fromPlane(1, 1, 0, -2).triangleCount == 2, "plane: at least a cell each way");
 
 		// Disk.
-		var disk = Mesh3d.fromDisk(2, 6);
+		var disk = MeshData.fromDisk(2, 6);
 		sound(disk, "disk");
 		check(disk.vertexCount == 7 && disk.triangleCount == 6 && near(disk.computeBounds().maxX, 2), "disk: its center and a corner a side");
 
 		// Sphere.
-		var sphere = Mesh3d.fromSphere(1.5, 24, 12);
+		var sphere = MeshData.fromSphere(1.5, 24, 12);
 		sound(sphere, "sphere");
 		check(closed(sphere), "sphere: closed");
 		var v = volume(sphere), exact = 4 / 3 * Math.PI * 1.5 * 1.5 * 1.5;
@@ -145,35 +145,35 @@ class Mesh3dTests {
 		check(onIt, "sphere: points on it, normals out from its center");
 		check(sphere.computeBounds().maxY == 1.5 && sphere.computeBounds().minY == -1.5, "sphere: its poles on y");
 		check(sphere.triangleCount == 24 * 12 * 2 - 2 * 24, "sphere: one triangle a slice at each pole");
-		var given = new Mesh3d();
-		check(Mesh3d.fromSphere(1, 8, 4, given) == given
+		var given = new MeshData();
+		check(MeshData.fromSphere(1, 8, 4, given) == given
 			&& given.triangleCount == 8 * 4 * 2 - 16
-			&& Mesh3d.fromBox(1, 1, 1, given) == given
+			&& MeshData.fromBox(1, 1, 1, given) == given
 			&& given.vertexCount == 24,
 			"a shape into the mesh provided, again");
 
 		// Hemisphere.
-		var dome = Mesh3d.fromHemisphere(2, 16, 6);
+		var dome = MeshData.fromHemisphere(2, 16, 6);
 		sound(dome, "hemisphere");
 		check(near(dome.computeBounds().minY, 0) && near(dome.computeBounds().maxY, 2), "hemisphere: its base on y = 0, its pole at 2");
 
 		// Cylinder, cone, a truncated cone.
-		var cylinder = Mesh3d.fromCylinder(1, 1, 2, 16, 3, true);
+		var cylinder = MeshData.fromCylinder(1, 1, 2, 16, 3, true);
 		sound(cylinder, "cylinder");
 		check(closed(cylinder), "cylinder: closed by its caps");
 		var cv = volume(cylinder);
 		check(cv > 0 && near(cv, 16 * Math.sin(2 * Math.PI / 16) / 2 * 2, 1e-9), "cylinder: facing out, its volume a prism's");
-		var cone = Mesh3d.fromCylinder(1, 0, 2, 16, 1, true);
+		var cone = MeshData.fromCylinder(1, 0, 2, 16, 1, true);
 		sound(cone, "cone");
 		check(closed(cone), "cone: closed by its base alone");
 		check(near(volume(cone), 16 * Math.sin(2 * Math.PI / 16) / 2 * 2 / 3, 1e-9), "cone: its volume a pyramid's");
 		check(cone.normals[1] > 0, "cone: its side's normals lean up");
-		var open = Mesh3d.fromCylinder(1, .5, 2, 8, 2, false);
+		var open = MeshData.fromCylinder(1, .5, 2, 8, 2, false);
 		sound(open, "truncated cone");
 		check(!closed(open) && open.triangleCount == 8 * 2 * 2, "uncapped: open, its side alone");
 
 		// Capsule.
-		var capsule = Mesh3d.fromCapsule(.3, 1, 16, 6);
+		var capsule = MeshData.fromCapsule(.3, 1, 16, 6);
 		sound(capsule, "capsule");
 		check(closed(capsule), "capsule: closed");
 		var cb = capsule.computeBounds();
@@ -182,7 +182,7 @@ class Mesh3dTests {
 		check(volume(capsule) > capsuleVolume * .95 && volume(capsule) < capsuleVolume, "capsule: facing out, near its volume");
 
 		// Torus.
-		var torus = Mesh3d.fromTorus(2, .5, 32, 12);
+		var torus = MeshData.fromTorus(2, .5, 32, 12);
 		sound(torus, "torus");
 		check(closed(torus), "torus: closed");
 		var tv = 2 * Math.PI * Math.PI * 2 * .25;
@@ -191,7 +191,7 @@ class Mesh3dTests {
 		check(near(tb.maxX, 2.5) && near(tb.maxY, .5) && near(tb.minZ, -2.5), "torus: on the XZ plane about y");
 
 		// Torus knot.
-		var knot = Mesh3d.fromTorusKnot(1, .1, 128, 12, 2, 3);
+		var knot = MeshData.fromTorusKnot(1, .1, 128, 12, 2, 3);
 		sound(knot, "trefoil");
 		check(closed(knot), "trefoil: closed");
 		check(volume(knot) > 0, "trefoil: facing out");
@@ -204,7 +204,7 @@ class Mesh3dTests {
 			close = close
 				&& smooth[i * 3] * sphere.normals[i * 3] + smooth[i * 3 + 1] * sphere.normals[i * 3 + 1] + smooth[i * 3 + 2] * sphere.normals[i * 3 + 2] > .99;
 		check(close, "computed and welded: near the sphere's own");
-		var seam = Mesh3d.fromSphere(1, 8, 4),
+		var seam = MeshData.fromSphere(1, 8, 4),
 			unwelded = seam.computeNormals(),
 			welded = seam.computeNormals(0);
 		var differ = false, same = true;
@@ -218,7 +218,7 @@ class Mesh3dTests {
 					}
 			}
 		check(differ && same, "unwelded, a seam's two vertices apart; welded at 0, one normal");
-		var faceted = Mesh3d.fromSphere(1, 8, 6).toUnindexed();
+		var faceted = MeshData.fromSphere(1, 8, 6).toUnindexed();
 		check(faceted.indices == null && faceted.vertexCount == faceted.triangleCount * 3, "unindexed: three vertices a triangle");
 		faceted.normals = faceted.computeNormals();
 		var flat = true;
@@ -227,8 +227,8 @@ class Mesh3dTests {
 				for (i in 0...3)
 					flat = flat && near(faceted.normals[(k * 3 + c) * 3 + i], faceted.normals[k * 9 + i], 1e-12);
 		check(flat, "unindexed, its normals computed: each triangle flat");
-		check(near(volume(faceted), volume(Mesh3d.fromSphere(1, 8, 6)), 1e-12), "unindexed: the same triangles");
-		var near2 = Mesh3d.fromSphere(1, 8, 6).toUnindexed();
+		check(near(volume(faceted), volume(MeshData.fromSphere(1, 8, 6)), 1e-12), "unindexed: the same triangles");
+		var near2 = MeshData.fromSphere(1, 8, 6).toUnindexed();
 		var weldedFar = near2.computeNormals(.01);
 		check(weldedFar[0] * near2.positions[0] + weldedFar[1] * near2.positions[1] + weldedFar[2] * near2.positions[2] > .99,
 			"welded within a distance: smooth again");
@@ -249,16 +249,16 @@ class Mesh3dTests {
 		check(square, "a sphere's tangents: length 1, square to its normals");
 		check(faceted.computeTangents() != null
 			&& faceted.computeTangents().length == faceted.vertexCount * 4, "tangents without indices");
-		check(new Mesh3d().computeTangents() == null, "tangents null without texture coordinates and normals");
+		check(new MeshData().computeTangents() == null, "tangents null without texture coordinates and normals");
 
 		// Transforms.
-		var moved = Mesh3d.fromCylinder(1, 1, 2, 12, 1, true);
+		var moved = MeshData.fromCylinder(1, 1, 2, 12, 1, true);
 		moved.tangents = moved.computeTangents();
 		var m = Matrix4.fromRotation(1, 0, 0, Math.PI / 2).appendTranslation(5, 0, 0);
 		var turned = moved.transform(m);
 		check(turned != moved && near(volume(turned), volume(moved), 1e-9), "moved: the same volume, the original unchanged");
 		check(near(turned.computeBounds().minX, 4) && near(turned.computeBounds().maxZ, 1), "moved: turned on its side and along x");
-		sound(new Mesh3d().copyFrom(turned).transform(new Matrix4(), null), "moved", false);
+		sound(new MeshData().copyFrom(turned).transform(new Matrix4(), null), "moved", false);
 		var mirror = moved.transform(Matrix4.fromScale(-1, 2, 1));
 		check(volume(mirror) > 0 && near(volume(mirror), 2 * volume(moved), 1e-9), "mirrored: its triangles turned round, facing out");
 		var facingOut = true;
@@ -279,28 +279,29 @@ class Mesh3dTests {
 		}
 		check(facingOut, "mirrored: its normals still out");
 		check(mirror.tangents[3] == -moved.tangents[3], "mirrored: its tangents' w turned");
-		var inPlace = Mesh3d.fromBox(1, 1, 1);
+		var inPlace = MeshData.fromBox(1, 1, 1);
 		check(inPlace.transform(Matrix4.fromTranslation(0, 3, 0), inPlace) == inPlace
 			&& near(inPlace.computeBounds().minY, 2.5), "moved in place");
-		var flatMirror = Mesh3d.fromBox(1, 1, 1).toUnindexed().transform(Matrix4.fromScale(1, 1, -1));
+		var flatMirror = MeshData.fromBox(1, 1, 1).toUnindexed().transform(Matrix4.fromScale(1, 1, -1));
 		check(near(volume(flatMirror), 1, 1e-12), "mirrored without indices: its vertices turned round");
 
 		// Merging and copying.
-		var lamp = Mesh3d.merge([
-			Mesh3d.fromCylinder(.1, .1, 3, 12, 1, true),
-			Mesh3d.fromCylinder(.4, 0, .5, 16, 1, false)
+		var lamp = MeshData.merge([
+			MeshData.fromCylinder(.1, .1, 3, 12, 1, true),
+			MeshData.fromCylinder(.4, 0, .5, 16, 1, false)
 		]);
-		check(lamp.vertexCount == Mesh3d.fromCylinder(.1, .1, 3, 12, 1, true).vertexCount + Mesh3d.fromCylinder(.4, 0, .5, 16, 1, false).vertexCount
-			&& lamp.triangleCount == Mesh3d.fromCylinder(.1, .1, 3, 12, 1, true).triangleCount + Mesh3d.fromCylinder(.4, 0, .5, 16, 1, false).triangleCount,
+		check(lamp.vertexCount == MeshData.fromCylinder(.1, .1, 3, 12, 1, true).vertexCount + MeshData.fromCylinder(.4, 0, .5, 16, 1, false).vertexCount
+			&& lamp.triangleCount == MeshData.fromCylinder(.1, .1, 3, 12, 1, true)
+				.triangleCount + MeshData.fromCylinder(.4, 0, .5, 16, 1, false).triangleCount,
 			"merged: both's vertices and triangles");
 		check(lamp.normals != null && lamp.texCoords != null, "merged: what both have retained");
-		var withTangents = Mesh3d.fromBox(1, 1, 1);
+		var withTangents = MeshData.fromBox(1, 1, 1);
 		withTangents.tangents = withTangents.computeTangents();
-		check(Mesh3d.merge([withTangents, Mesh3d.fromBox(1, 1, 1)]).tangents == null, "merged: tangents only when every mesh has them");
-		check(Mesh3d.merge([withTangents, withTangents]).tangents.length == 48 * 4, "merged: tangents every mesh has retained");
-		var bare = new Mesh3d();
+		check(MeshData.merge([withTangents, MeshData.fromBox(1, 1, 1)]).tangents == null, "merged: tangents only when every mesh has them");
+		check(MeshData.merge([withTangents, withTangents]).tangents.length == 48 * 4, "merged: tangents every mesh has retained");
+		var bare = new MeshData();
 		bare.positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
-		var filled = Mesh3d.merge([Mesh3d.fromBox(1, 1, 1).tint(0xff808080), bare]);
+		var filled = MeshData.merge([MeshData.fromBox(1, 1, 1).tint(0xff808080), bare]);
 		check(filled.vertexCount == 27
 			&& filled.normals[24 * 3 + 1] == 1
 			&& filled.normals[24 * 3] == 0
@@ -308,12 +309,12 @@ class Mesh3dTests {
 			"merged: normals and texture coordinates added to the mesh without");
 		check(filled.colors[24 * 4] == 1 && filled.colors[24 * 4 + 3] == 1 && filled.triangleCount == 13,
 			"merged: white added to the mesh without colors, indexed with it");
-		check(Mesh3d.merge([]).vertexCount == 0 && Mesh3d.merge([]).indices == null, "merged: an empty list, an empty mesh");
-		var single = Mesh3d.merge([bare]);
+		check(MeshData.merge([]).vertexCount == 0 && MeshData.merge([]).indices == null, "merged: an empty list, an empty mesh");
+		var single = MeshData.merge([bare]);
 		check(single != bare && single.vertexCount == 3 && single.normals == null && single.indices == null, "merged: one mesh, a copy of what it has");
 
 		// Tinted.
-		var tinted = Mesh3d.fromBox(1, 1, 1).tint(0x80ff0000);
+		var tinted = MeshData.fromBox(1, 1, 1).tint(0x80ff0000);
 		check(tinted.colors.length == 24 * 4
 			&& tinted.colors[0] == 1
 			&& tinted.colors[1] == 0
@@ -327,16 +328,17 @@ class Mesh3dTests {
 			&& tinted.colors[0] == 1,
 			"tinted again: multiplied, the original unchanged");
 		check(tinted.tint(0xffffffff, tinted) == tinted && tinted.colors[0] == 1, "tinted in place");
-		var mixed = Mesh3d.merge([Mesh3d.fromBox(1, 1, 1), Mesh3d.fromBox(1, 1, 1).toUnindexed()]);
+		var mixed = MeshData.merge([MeshData.fromBox(1, 1, 1), MeshData.fromBox(1, 1, 1).toUnindexed()]);
 		check(mixed.indices != null && mixed.triangleCount == 24 && near(volume(mixed), 2, 1e-12), "merged with one unindexed: indexed, both whole");
-		var first = Mesh3d.fromBox(1, 1, 1);
-		check(Mesh3d.merge([first, Mesh3d.fromBox(2, 2, 2)], first) == first && near(volume(first), 9, 1e-12), "merged into the first");
-		var copy = new Mesh3d().copyFrom(sphere);
+		var first = MeshData.fromBox(1, 1, 1);
+		check(MeshData.merge([first, MeshData.fromBox(2, 2, 2)], first) == first
+			&& near(volume(first), 9, 1e-12), "merged into the first");
+		var copy = new MeshData().copyFrom(sphere);
 		copy.positions[0] = 99;
 		check(sphere.positions[0] != 99 && copy.vertexCount == sphere.vertexCount, "copied: its own arrays");
 		var bounds = new Aabb3d();
 		check(sphere.computeBounds(bounds) == bounds
-			&& new Mesh3d().computeBounds().isEmpty, "bounds into those provided; empty without positions");
+			&& new MeshData().computeBounds().isEmpty, "bounds into those provided; empty without positions");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

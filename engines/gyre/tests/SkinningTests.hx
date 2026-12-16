@@ -133,7 +133,7 @@ class SkinningTests {
 		check(draws.length == 2 && !skinned(draws[0]) && !skinned(draws[1]), "a skinned model whose skeleton isn't read is drawn in its bind pose");
 		check(model.base != null, "a model with a skeleton has a base layer");
 		check(Application.advanceSkeletons != null && ModelPass.poseModel != null, "reading a skeleton installs the skinning");
-		check(Model3d.fromMesh(app.resources.createMesh3d(helix.geometry.Mesh3d.fromBox(1, 1, 1))).base == null,
+		check(Model3d.fromMesh(app.resources.createMeshData(helix.geometry.MeshData.fromBox(1, 1, 1))).base == null,
 			"a model without a skeleton doesn't have a base layer");
 	}
 
@@ -414,7 +414,7 @@ class SkinningTests {
 	static function hemisphere():Void {
 		var scene = started();
 		warden(scene).base.play("Wave");
-		scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(helix.geometry.Mesh3d.fromBox(1, 1, 1)))).transform.position.set(2, 0, -5);
+		scene.world.root.add(Model3d.fromMesh(app.resources.createMeshData(helix.geometry.MeshData.fromBox(1, 1, 1)))).transform.position.set(2, 0, -5);
 		var sky = scene.world.root.add(new helix.gyre.HemisphereLight());
 		sky.skyColor = 0xffffffff;
 		sky.intensity = 1;
@@ -451,7 +451,7 @@ class SkinningTests {
 			"a bound model is posed by its owner, its own layers ignored");
 		var other = scene.world.root.add(new Model3d(data("other.gltf")));
 		check(!other.bindSkeleton(owner), "a model whose skin names a bone the owner doesn't have isn't bound");
-		check(!owner.bindSkeleton(scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(helix.geometry.Mesh3d.fromBox(1, 1, 1))))),
+		check(!owner.bindSkeleton(scene.world.root.add(Model3d.fromMesh(app.resources.createMeshData(helix.geometry.MeshData.fromBox(1, 1, 1))))),
 			"a model without a skeleton can't be followed");
 		check(outfit.bindSkeleton(null), "bound to null, a model is posed by its own layers again");
 		frame(0);

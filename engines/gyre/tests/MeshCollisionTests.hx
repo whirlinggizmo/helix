@@ -1,7 +1,7 @@
 import helix.formats.gltf.GltfExtras;
 import Collision3dTests.Scene3d;
 import haxe.io.Bytes;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Ray3d;
 import helix.gyre.Body3d;
 import helix.gyre.BodyShape3d;
@@ -56,10 +56,10 @@ class MeshCollisionTests {
 			Colliders3d.step(scene, STEP, false);
 
 	// A mesh of triangles, each nine numbers.
-	static function meshOf(corners:Array<Float>):ResourceHandle<Mesh3d> {
-		var mesh = new Mesh3d();
+	static function meshOf(corners:Array<Float>):ResourceHandle<MeshData> {
+		var mesh = new MeshData();
 		mesh.positions = corners;
-		return Layer2dTests.app.resources.createMesh3d(mesh);
+		return Layer2dTests.app.resources.createMeshData(mesh);
 	}
 
 	// A quad of four corners, as two triangles.

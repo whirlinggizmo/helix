@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
@@ -51,7 +51,7 @@ class SurfacesScene extends Scene {
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xffa0a0a0;
 		grey.resource.roughness = .9;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromPlane(20, 20, 1, 1)), grey));
 
 		// A box dissolved: its cells below the amount cut away, its shadow with them.
 		var dissolve = resources.createShader(Material3d.compileSurface("shaders/dissolve.glsl"));
@@ -59,13 +59,13 @@ class SurfacesScene extends Scene {
 		dissolving.resource.color = 0xffe0e0e0;
 		dissolving.resource.setFloat("amount", .35);
 		dissolving.resource.setColor("edgeColor", 0xffff8020);
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1.5, 1.5, 1.5)), dissolving)).transform.position.set(-3, .75, 0);
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(1.5, 1.5, 1.5)), dissolving)).transform.position.set(-3, .75, 0);
 
 		// Two pillars of one material, each painted its own color.
 		var paint = resources.createShader(Material3d.compileSurface("shaders/paint.glsl"));
 		var painted = resources.createMaterial3d(paint);
 		painted.resource.setFloat("stripes", 1.5);
-		var pillar = resources.createMesh3d(Mesh3d.fromBox(.7, 2.4, .7));
+		var pillar = resources.createMeshData(MeshData.fromBox(.7, 2.4, .7));
 		var front = world.root.add(Model3d.fromMesh(pillar, painted));
 		front.transform.position.set(-.4, 1.2, 1.2);
 		front.setColor("paint", 0xffd02020);
@@ -87,7 +87,7 @@ class SurfacesScene extends Scene {
 		var reedColor = resources.createMaterial3d(sway);
 		reedColor.resource.color = 0xff60a040;
 		reedColor.resource.setFloat("strength", .04);
-		var reed = resources.createMesh3d(Mesh3d.fromCylinder(.06, .03, 2.2, 6, 8, true));
+		var reed = resources.createMeshData(MeshData.fromCylinder(.06, .03, 2.2, 6, 8, true));
 		for (i in 0...4)
 			world.root.add(Model3d.fromMesh(reed, reedColor)).transform.position.set(1.8 + i * .3, 1.1, 1.6 - i * .2);
 

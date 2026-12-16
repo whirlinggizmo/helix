@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Ray3d;
 import helix.geometry.RayHit3d;
 import helix.geometry.Aabb3d;
@@ -42,7 +42,11 @@ class Ray3dTests {
 	static function sharedEdges():Void {
 		var random = new Random(11);
 		var rays = 0, misses = 0;
-		var meshes = [Mesh3d.fromBox(2, 2, 2), Mesh3d.fromBox(.3, 4, 1.7), Mesh3d.fromSphere(1, 6, 4)];
+		var meshes = [
+			MeshData.fromBox(2, 2, 2),
+			MeshData.fromBox(.3, 4, 1.7),
+			MeshData.fromSphere(1, 6, 4)
+		];
 		var ray = new Ray3d(), hit = new RayHit3d();
 		for (trial in 0...30) {
 			var mesh = meshes[trial % meshes.length];
@@ -52,7 +56,7 @@ class Ray3dTests {
 			var transform = Matrix4.fromRotation(axis.x, axis.y, axis.z, trial % 4 == 0 ? 0 : random.nextRange(0, 6))
 				.append(Matrix4.fromScale(size * random.nextRange(.2, 2), size * random.nextRange(.2, 2), size * random.nextRange(.2, 2)))
 				.append(Matrix4.fromTranslation(size * random.nextRange(-9, 9), size * random.nextRange(-9, 9), size * random.nextRange(-9, 9)));
-			var placed = new Mesh3d().copyFrom(mesh);
+			var placed = new MeshData().copyFrom(mesh);
 			var p = placed.positions,
 				indices = placed.indices,
 				count = placed.triangleCount;
@@ -195,7 +199,7 @@ class Ray3dTests {
 		check(new Ray3d().set(.25, .25, -5, 0, 0, -1).intersectTriangle(0, 0, 0, 1, 0, 0, 0, 1, 0) == null, "behind: a miss");
 
 		// A mesh: a box 2 across, moved to x 10.
-		var cube = Mesh3d.fromBox(2, 2, 2),
+		var cube = MeshData.fromBox(2, 2, 2),
 			placed = Matrix4.fromTranslation(10, 0, 0);
 		var along = new Ray3d().set(0, .5, .25, 1, 0, 0);
 		var hit = along.intersectMesh(cube, placed);
@@ -210,7 +214,7 @@ class Ray3dTests {
 		check(new Ray3d().set(5, .5, .25, 1, 0, 0).intersectMesh(cube) == null, "behind it: a miss");
 		var inside = new Ray3d().set(0, .5, .25, 1, 0, 0).intersectMesh(cube);
 		check(inside != null && near(inside.distance, 1) && at(inside.normal, 1, 0, 0), "from inside a closed mesh: where it exits");
-		var flat = Mesh3d.fromBox(2, 2, 2).toUnindexed();
+		var flat = MeshData.fromBox(2, 2, 2).toUnindexed();
 		var unindexed = along.intersectMesh(flat, placed);
 		check(unindexed != null && near(unindexed.distance, 9) && unindexed.triangleIndex == hitTriangle, "without indices, the same triangle");
 

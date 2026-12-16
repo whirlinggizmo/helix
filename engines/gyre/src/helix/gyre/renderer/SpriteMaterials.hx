@@ -1,7 +1,7 @@
 package helix.gyre.renderer;
 
 import helix.geometry.Aabb3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.renderer.GpuMeshes.MeshCopy;
 import helix.math.Matrix4;
 
@@ -172,7 +172,7 @@ class SpriteMaterials {
 				return squares[k];
 			}
 		}
-		var mesh = new Mesh3d();
+		var mesh = new MeshData();
 		mesh.positions = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0];
 		mesh.normals = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1];
 		mesh.texCoords = [u0, v1, u1, v1, u1, v0, u0, v0];

@@ -12,7 +12,7 @@ Represents a model on the GPU: its meshes uploaded, its images converted to text
 
 ```haxe
 final model:ModelData
-final meshes:Array<GpuMesh3d>
+final meshes:Array<GpuMesh>
 final materials:Array<Material3d>
 final meshMaterialIndices:Array<Int>
 final textures:Array<Null<Texture2d>>

@@ -1,6 +1,6 @@
 // helix-render's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one light: the cube drawn lit, metallic-roughness, under a sun and an ambient light.
 import helix.geometry.Camera3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.math.Matrix4;
 import helix.platform.adapters.events.dom.DomEventsAdapter;
 import helix.platform.adapters.filesystem.browser.BrowserFileSystemAdapter;
@@ -13,7 +13,7 @@ import helix.render.Batch2d;
 import helix.render.Batch3d;
 import helix.render.DirectionalLight3d;
 import helix.render.GpuFont;
-import helix.render.GpuMesh3d;
+import helix.render.GpuMesh;
 import helix.render.Material3d;
 import helix.render.Renderer;
 import helix.render.TextLayout;
@@ -35,7 +35,7 @@ class Main {
 	static var renderer:Renderer;
 	static var batch:Batch2d;
 	static var batch3d:Batch3d;
-	static var cube:GpuMesh3d;
+	static var cube:GpuMesh;
 	static var material:Material3d;
 	static final camera = new Camera3d();
 	static final place = new Matrix4();
@@ -50,7 +50,7 @@ class Main {
 		renderer = new Renderer(graphics);
 		batch = new Batch2d(renderer);
 		batch3d = new Batch3d(renderer);
-		cube = renderer.createMesh(Mesh3d.fromBox(1, 1, 1));
+		cube = renderer.createMesh(MeshData.fromBox(1, 1, 1));
 		material = new Material3d();
 		material.roughness = .4;
 		var sun = new DirectionalLight3d();

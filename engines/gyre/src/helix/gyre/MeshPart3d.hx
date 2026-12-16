@@ -1,12 +1,12 @@
 package helix.gyre;
 
 import helix.formats.gltf.GltfExtras;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 
 /** Represents one part of a `Model3d`: a mesh drawn with a material. */
 class MeshPart3d {
 	/** Gets or sets the mesh drawn, a shared resource. Assigning another mesh changes this model alone. The part retains it. */
-	public var meshHandle(default, set):ResourceHandle<Mesh3d> = ResourceHandle.none;
+	public var meshHandle(default, set):ResourceHandle<MeshData> = ResourceHandle.none;
 
 	/** Gets or sets the material the mesh is drawn with. A file's material is shared with the other models created with the same file's
 		data, until another material is assigned to this part (`Resources.cloneMaterial3d` for a copy). When the file changes in
@@ -36,7 +36,7 @@ class MeshPart3d {
 	// Created by its model, which retains the mesh and the material through it.
 
 	@:allow(helix.gyre)
-	function new(meshHandle:ResourceHandle<Mesh3d>, materialHandle:ResourceHandle<Material3d>) {
+	function new(meshHandle:ResourceHandle<MeshData>, materialHandle:ResourceHandle<Material3d>) {
 		this.meshHandle = meshHandle;
 		this.materialHandle = materialHandle;
 	}
@@ -55,7 +55,7 @@ class MeshPart3d {
 		Resources.endObjectUse(materialHandle);
 	}
 
-	function set_meshHandle(value:ResourceHandle<Mesh3d>):ResourceHandle<Mesh3d> {
+	function set_meshHandle(value:ResourceHandle<MeshData>):ResourceHandle<MeshData> {
 		if (!ended && value != meshHandle) {
 			Resources.beginObjectUse(value);
 			Resources.endObjectUse(meshHandle);

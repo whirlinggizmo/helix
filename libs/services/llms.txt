@@ -127,7 +127,7 @@ function every(seconds:Float, f:() -> Void):Timer
 - The type a loader delivers is the service's name in the singular with Data after it: `ImageData`, `AudioData`, `FontData`, `ModelData`, `TileMapData`. Data means a file's contents decoded in memory.
 - `AudioStream` is the exception. It is read from its file as it plays, so it isn't held in memory.
 - One playing of `AudioData` or of an `AudioStream` is a `Voice`.
-- `2d` and `3d` end a name and are written as words: `Mesh3d`, `Camera2d`, `Texture2d`.
+- `2d` and `3d` end a name and are written as words: `MeshData`, `Camera2d`, `Texture2d`.
 - Gpu begins the name of the GPU's copy of a type that also exists in memory: `GpuFont`, `GpuModel`. A type that exists on the GPU alone doesn't have it (`Texture2d`). These GPU types are helix-render's, not helix-services'.
 
 ## Names from other frameworks

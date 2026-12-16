@@ -101,7 +101,7 @@ vec3 computeEnvironmentLight(vec3 direction, float roughness);
 
 **Order and batching.** Draws are drawn in the order they are called; the draws aren't sorted, so the application draws what is opaque first and what is blended after, farthest first. Each mesh is a GPU draw of its own a view, an instanced one one for all its copies. The batch draws join one GPU draw while they share a texture, the draw state and the shader values without a write to them between, and while they aren't separated by any other draw; a transform passed to one, and `customData`, don't split anything, as they are applied to the vertices as each draw is issued. `Renderer.clearTarget` may be called with the batch open, and is recorded where it is called.
 
-**Culling.** With `culling` on, a draw whose box is out of every view's frustum (`View3d.isInView`) is skipped: a mesh's bounds moved by its transform, each instanced copy apart, a model mesh by mesh, a billboard by the sphere it can turn in, points, lines, shapes, sprites and text by the box around them, a draw list by its box. A skinned mesh's box is its joints': each joint's box of the vertices it moves, recorded at `Renderer.createMesh`, moved by the joint's skinning matrix, all joined; a morphed mesh's grows by its targets' reach. That box can be larger than the posed mesh; `GpuMesh3d.computeBounds` returns the exact one. A shadow pass culls its casters against the light's volume, not the views'.
+**Culling.** With `culling` on, a draw whose box is out of every view's frustum (`View3d.isInView`) is skipped: a mesh's bounds moved by its transform, each instanced copy apart, a model mesh by mesh, a billboard by the sphere it can turn in, points, lines, shapes, sprites and text by the box around them, a draw list by its box. A skinned mesh's box is its joints': each joint's box of the vertices it moves, recorded at `Renderer.createMesh`, moved by the joint's skinning matrix, all joined; a morphed mesh's grows by its targets' reach. That box can be larger than the posed mesh; `GpuMesh.computeBounds` returns the exact one. A shadow pass culls its casters against the light's volume, not the views'.
 
 ```haxe
 var batch = new Batch3d(renderer);
@@ -147,8 +147,8 @@ function begin(camera:Camera3d):Void
 function beginViews(views:Array<View3d>):Void
 function end():Void
 function drawBackground():Void
-function drawMesh(mesh:GpuMesh3d, material:Material3d, transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?tint:Int, ?state:MeshState3d):Void
-function drawMeshInstanced(mesh:GpuMesh3d, material:Material3d, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4, ?firstInstanceIndex:Int = 0, ?instanceCount:Int):Void
+function drawMesh(mesh:GpuMesh, material:Material3d, transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?tint:Int, ?state:MeshState3d):Void
+function drawMeshInstanced(mesh:GpuMesh, material:Material3d, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4, ?firstInstanceIndex:Int = 0, ?instanceCount:Int):Void
 function drawModel(model:GpuModel, transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?tint:Int, ?state:MeshState3d):Void
 function drawLine(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float, color:Int):Void
 function drawLines(positions:Array<Float>, color:Int, ?colors:Array<Int>, ?width:Float = 1., ?strip:Bool = false, ?transform:Matrix4):Void

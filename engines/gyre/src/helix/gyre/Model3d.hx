@@ -1,7 +1,7 @@
 package helix.gyre;
 
 import helix.geometry.Aabb3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.renderer.ModelPass;
 import helix.math.Matrix4;
 import helix.math.Vector3;
@@ -74,11 +74,11 @@ class Model3d extends Node3d {
 
 	/** Creates a model with one part: a mesh the application generated, drawn with a material. The part retains each.
 
-		@param meshHandle  The mesh's handle, from `Resources.createMesh3d`, such as `resources.createMesh3d(Mesh3d.fromPlane(40, 40, 1, 1))`.
+		@param meshHandle  The mesh's handle, from `Resources.createMeshData`, such as `resources.createMeshData(MeshData.fromPlane(40, 40, 1, 1))`.
 		@param materialHandle  Optional. The material's handle, from `Resources.createMaterial3d`. When omitted, a material is created
 			with `createMaterial3d`'s defaults, used by this model alone and released with it.
 		@return  The model. */
-	public static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?materialHandle:ResourceHandle<Material3d>):Model3d {
+	public static function fromMesh(meshHandle:ResourceHandle<MeshData>, ?materialHandle:ResourceHandle<Material3d>):Model3d {
 		var entry = ResourceTable.entryOf(meshHandle.toInt());
 		if (entry == null)
 			throw 'gyre: Model3d.fromMesh requires a mesh\'s handle, not ResourceHandle.none';
@@ -438,9 +438,9 @@ class Model3d extends Node3d {
 	// retained with the resource; null for a mesh without vertices or a handle that isn't ready.
 
 	@:allow(helix.gyre)
-	static function boundsOf(meshHandle:ResourceHandle<Mesh3d>):Null<Aabb3d> {
+	static function boundsOf(meshHandle:ResourceHandle<MeshData>):Null<Aabb3d> {
 		var entry = ResourceTable.entryOf(meshHandle.toInt());
-		var mesh:Null<Mesh3d> = entry != null ? entry.resource : null;
+		var mesh:Null<MeshData> = entry != null ? entry.resource : null;
 		if (mesh == null || mesh.vertexCount == 0)
 			return null;
 		if (entry.boundsOf != mesh) {

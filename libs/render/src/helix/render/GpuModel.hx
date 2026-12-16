@@ -17,7 +17,7 @@ class GpuModel {
 	public final model:ModelData;
 
 	/** Gets the meshes, beside the model's `meshes`. */
-	public final meshes:Array<GpuMesh3d>;
+	public final meshes:Array<GpuMesh>;
 
 	/** Gets the materials, beside the model's `materials`, and one more, white, when a mesh doesn't have one in the file. */
 	public final materials:Array<Material3d>;
@@ -32,7 +32,7 @@ class GpuModel {
 	public final bounds = new Aabb3d();
 
 	@:allow(helix.render)
-	function new(model:ModelData, meshes:Array<GpuMesh3d>, materials:Array<Material3d>, meshMaterialIndices:Array<Int>, textures:Array<Null<Texture2d>>) {
+	function new(model:ModelData, meshes:Array<GpuMesh>, materials:Array<Material3d>, meshMaterialIndices:Array<Int>, textures:Array<Null<Texture2d>>) {
 		this.model = model;
 		this.meshes = meshes;
 		this.materials = materials;

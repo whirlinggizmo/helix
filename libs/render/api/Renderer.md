@@ -3,7 +3,7 @@
 [Back to the library](README.md)
 
 *class* in [`libs/render/src/helix/render/Renderer.hx`](../src/helix/render/Renderer.hx), `import helix.render.Renderer;`
-Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../geometry/api/Mesh3d.md), [`import helix.platform.IDecodedImage;`](../../platform/api/IDecodedImage.md), [`import helix.platform.IGraphics;`](../../platform/api/IGraphics.md), [`import helix.platform.TextureFormat;`](../../platform/api/TextureFormat.md), [`import helix.services.fonts.FontData;`](../../services/api/FontData.md), [`import helix.services.images.ImageData;`](../../services/api/ImageData.md), [`import helix.services.models.ModelData;`](../../services/api/ModelData.md).
+Types of other libraries it names: [`import helix.geometry.MeshData;`](../../geometry/api/MeshData.md), [`import helix.platform.IDecodedImage;`](../../platform/api/IDecodedImage.md), [`import helix.platform.IGraphics;`](../../platform/api/IGraphics.md), [`import helix.platform.TextureFormat;`](../../platform/api/TextureFormat.md), [`import helix.services.fonts.FontData;`](../../services/api/FontData.md), [`import helix.services.images.ImageData;`](../../services/api/ImageData.md), [`import helix.services.models.ModelData;`](../../services/api/ModelData.md).
 
 
 Provides drawing over the platform's graphics: the textures, meshes and fonts an application draws with, and the frame they are drawn in, pass by pass.
@@ -43,7 +43,7 @@ function createTextureMipmapped(image:ImageData):Texture2d
 function createRenderTarget(width:Int, height:Int, ?format:TextureFormat = Rgba8, ?depth:TargetDepth = Buffer, ?msaaSampleCount:Int):RenderTarget2d
 function createCubeTexture(faces:Array<ImageData>):CubeTexture
 function createCubeTextureMipmapped(faces:Array<ImageData>):CubeTexture
-function createMesh(mesh:Mesh3d, ?updatedOften:Bool = false):GpuMesh3d
+function createMesh(mesh:MeshData, ?updatedOften:Bool = false):GpuMesh
 function createModel(model:ModelData, ?colorSpace:ColorSpace = Auto):GpuModel
 function createModelMipmapped(model:ModelData, ?colorSpace:ColorSpace = Auto):GpuModel
 function createEnvironmentMap(bake:EnvironmentBake3d):EnvironmentMap3d
@@ -105,7 +105,7 @@ function dispose():Void
   - returns: The uploaded mesh.
   - throws `String`: A mesh without positions, or whose arrays do not match its vertex count.
 
-  The mesh's arrays are copied, so it may be changed or discarded after; `GpuMesh3d.update` sends it again. Its positions are retained on the CPU, and a skinned mesh's joints and weights, with each joint's box of the vertices it moves, for culling and `GpuMesh3d.computeBounds`.
+  The mesh's arrays are copied, so it may be changed or discarded after; `GpuMesh.update` sends it again. Its positions are retained on the CPU, and a skinned mesh's joints and weights, with each joint's box of the vertices it moves, for culling and `GpuMesh.computeBounds`.
 - `createModel`: Uploads a model: each mesh, each image as a texture without mipmaps, as raylib's `LoadModel` creates them, and each material as a `Material3d` over them; `createModelMipmapped` creates its textures with mipmaps.
   - `model`: The model, as helix-services' `Models` reads it.
   - `colorSpace`: Optional. How the file's color factors and vertex colors are read. `Auto`, the default, as the format specifies: glTF's are linear, its factors encoded to sRGB for the materials' 0xAARRGGBB colors and its vertex colors read as linear (`Material3d.colorSpace` Linear); an OBJ file's are sRGB. `Srgb` reads them as stored, as raylib does: each factor times 255 into the color unconverted, and the materials' `colorSpace` Srgb, so base color, texture and vertex color are multiplied as stored and an unlit model with `toneMapped` off displays the file's numbers in an sRGB target as raylib does. `Linear` reads every file's as linear.

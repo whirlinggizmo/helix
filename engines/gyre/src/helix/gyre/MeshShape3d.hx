@@ -1,6 +1,6 @@
 package helix.gyre;
 
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.collision.MeshTree3d;
 import helix.gyre.collision.WorldShape3d;
 import helix.gyre.collision.WorldTriangle3d;
@@ -24,25 +24,25 @@ class MeshShape3d extends ColliderShape3d {
 	/** Creates a mesh's shape.
 
 		@param meshHandle  The mesh. */
-	public function new(meshHandle:ResourceHandle<Mesh3d>) {
+	public function new(meshHandle:ResourceHandle<MeshData>) {
 		super();
 		this.meshHandle = meshHandle;
 	}
 
 	/** Gets or sets the mesh. The colliders using the shape follow a change, once the mesh is ready. */
-	public var meshHandle(default, set):ResourceHandle<Mesh3d>;
+	public var meshHandle(default, set):ResourceHandle<MeshData>;
 
-	function set_meshHandle(value:ResourceHandle<Mesh3d>):ResourceHandle<Mesh3d> {
+	function set_meshHandle(value:ResourceHandle<MeshData>):ResourceHandle<MeshData> {
 		changes++;
 		return meshHandle = value;
 	}
 
 	// The tree of the mesh's triangles, or null while the mesh isn't ready, and the mesh it was read from.
 	var tree:Null<MeshTree3d> = null;
-	var treeMesh:Null<Mesh3d> = null;
+	var treeMesh:Null<MeshData> = null;
 
 	// The mesh the handle refers to now, or null while it loads or once it is released.
-	function currentMesh():Null<Mesh3d> {
+	function currentMesh():Null<MeshData> {
 		var handle = meshHandle.toInt();
 		return handle == 0 || ResourceTable.isReleased(handle) ? null : meshHandle.resource;
 	}

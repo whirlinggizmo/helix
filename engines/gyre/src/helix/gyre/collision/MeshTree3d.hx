@@ -1,6 +1,6 @@
 package helix.gyre.collision;
 
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 
 /** A mesh's triangles in its own space, in a tree of boxes (a bounding volume hierarchy), so a query of a box or a segment visits the few
 	triangles it reaches. Built once for a mesh's data and shared by every collider of the shape (`MeshShape3d`). A triangle without an area is
@@ -27,7 +27,7 @@ class MeshTree3d {
 	static final stack:Array<Int> = [];
 
 	// The tree of a mesh's triangles.
-	function new(mesh:Mesh3d) {
+	function new(mesh:MeshData) {
 		builds++;
 		var positions = mesh.positions, indices = mesh.indices;
 		var total = Std.int((indices != null ? indices.length : Std.int(positions.length / 3)) / 3);

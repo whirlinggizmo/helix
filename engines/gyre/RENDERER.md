@@ -60,7 +60,7 @@ its age, through the camera.
    rate, as helix-legacy's `CameraFollow3D`, and advanced once a frame), then the view, the
    projection for the design size's fit, and the frustum.
 4. **Culling.** Each part's box in the world is tested against the frustum. A skinned part's box is grown from its bones' boxes in the
-   current pose (helix-render's `GpuMesh3d` records a box for each joint), and a rigid skinned part's is its mesh's box placed by its
+   current pose (helix-render's `GpuMesh` records a box for each joint), and a rigid skinned part's is its mesh's box placed by its
    joint. A posed model's skinned parts are covered by one box first: outside the frustum, none is drawn, and inside every plane, each
    is drawn without a test of its own. A sprite is tested by its sphere (one drawn with a material by its square's box), an emitter by the box its
    particles can reach.
@@ -179,7 +179,7 @@ both sides and places each triangle in the world.
 
 ## 3. GPU copies of resources
 
-- **A table for each kind, by the handle:** textures (an `ImageData` with its mipmaps), meshes (a `Mesh3d` as one interleaved
+- **A table for each kind, by the handle:** textures (an `ImageData` with its mipmaps), meshes (a `MeshData` as one interleaved
   static buffer and an index buffer, its bounds retained), font atlases, a surface shader's programs and pipelines, and a
   `ModelData`'s meshes and images through the same tables. A material doesn't have a GPU copy: its values are written into each
   draw's block.
@@ -203,7 +203,7 @@ both sides and places each triangle in the world.
   file's image is a resource of its own, retained by the data and by each material that draws it, and its copy is created at the first
   draw without mipmaps and disposed with the image's last use. A file's material used after the data's release still draws its image,
   and the material doesn't retain the data, which retains the material. A material's `textureHandle` is drawn with its mipmaps (`ImageData.getMipmaps`), a copy apart from the UI's.
-- **A file's meshes and materials receive handles.** `MeshPart3d.meshHandle` is a `ResourceHandle<Mesh3d>` and
+- **A file's meshes and materials receive handles.** `MeshPart3d.meshHandle` is a `ResourceHandle<MeshData>` and
   `MeshPart3d.materialHandle` a `ResourceHandle<Material3d>`, so `Resources` registers each mesh and material of a `ModelData` as a
   resource of its own, used by the model's data and shared by every model created with it. A per-model copy is
   `Resources.cloneMaterial3d`.
@@ -259,7 +259,7 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
 | helix-raylib | `internal/DefaultFont.hx` | the built-in font (question 2) |
 | helix-raylib | `modules/RTextureDraws.hx` (the nine-patch) | `UiSkin`'s nine slices |
 | helix-render | `TextLayout.hx`, `GpuFont.hx` | the labels' layout and the font kinds |
-| helix-render | `GpuMesh3d.hx` (each joint's box) | the skinned parts' culling |
+| helix-render | `GpuMesh.hx` (each joint's box) | the skinned parts' culling |
 | helix-render | `Batch3d.hx` (instance records, the run sort), `shaders/material.glsl` | the opaque pass and `surface.glsl` |
 | helix-legacy | `render3d/Renderer3D.hx` | the walk: world matrices only where changed, the sort, the records |
 | helix-legacy | `render3d/CameraFollow3D.hx`, `render3d/View3D.hx` | `Camera3d.follow`, `project`, `computeRay` |

@@ -24,7 +24,7 @@ function intersectPlane(plane:Plane, ?out:RayHit3d):Null<RayHit3d>
 function intersectSphere(sphere:Sphere, ?out:RayHit3d):Null<RayHit3d>
 function intersectBounds(bounds:Aabb3d, ?out:RayHit3d):Null<RayHit3d>
 function intersectTriangle(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float, cy:Float, cz:Float, ?out:RayHit3d):Null<RayHit3d>
-function intersectMesh(mesh:Mesh3d, ?transform:Matrix4, ?out:RayHit3d):Null<RayHit3d>
+function intersectMesh(mesh:MeshData, ?transform:Matrix4, ?out:RayHit3d):Null<RayHit3d>
 ```
 
 - `new`: Creates a ray from the origin along -z.

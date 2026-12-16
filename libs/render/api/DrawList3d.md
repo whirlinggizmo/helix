@@ -23,8 +23,8 @@ function new()
 final bounds:Aabb3d
 var callCount(default, null):Int
 function makeEmpty():DrawList3d
-function drawMesh(mesh:GpuMesh3d, material:Material3d, transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?tint:Int, ?state:MeshState3d):Void
-function drawMeshInstanced(mesh:GpuMesh3d, material:Material3d, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4, ?firstInstanceIndex:Int = 0, ?instanceCount:Int):Void
+function drawMesh(mesh:GpuMesh, material:Material3d, transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?tint:Int, ?state:MeshState3d):Void
+function drawMeshInstanced(mesh:GpuMesh, material:Material3d, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4, ?firstInstanceIndex:Int = 0, ?instanceCount:Int):Void
 function drawModel(model:GpuModel, transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?tint:Int, ?state:MeshState3d):Void
 function drawLine(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float, color:Int):Void
 function drawLines(positions:Array<Float>, color:Int, ?colors:Array<Int>, ?width:Float = 1., ?strip:Bool = false, ?transform:Matrix4):Void

@@ -1,7 +1,7 @@
 import haxe.io.Bytes;
 import helix.geometry.Camera2d;
 import helix.geometry.Camera3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Aabb3d;
 import helix.math.Matrix3;
 import helix.math.Matrix4;
@@ -574,7 +574,7 @@ class RenderTests {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
 			b = new Batch3d(r);
-		var mesh = r.createMesh(Mesh3d.fromBox(1, 1, 1));
+		var mesh = r.createMesh(MeshData.fromBox(1, 1, 1));
 		check(mesh.vertexCount == 24 && mesh.triangleCount == 12 && near(mesh.bounds.maxX, .5), "a box's mesh: its counts and box");
 		var material = new Material3d();
 		var camera = new Camera3d();
@@ -600,7 +600,7 @@ class RenderTests {
 		check(g.draws[1].instanceCount == 1 && g.draws[1].firstInstance == 0, "instanced copies out of view omitted: " + g.draws[1].instanceCount);
 		check(g.draws[2].pipeline.primitive == Lines && g.draws[2].count == 72, "a mesh's edges in polygon mode Lines");
 		// Skinning: two joints, a vertex on each.
-		var skinned = new Mesh3d();
+		var skinned = new MeshData();
 		skinned.positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
 		skinned.jointIndices = [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
 		skinned.weights = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
@@ -652,7 +652,7 @@ class RenderTests {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
 			b = new Batch3d(r);
-		var mesh = r.createMesh(Mesh3d.fromBox(1, 1, 1));
+		var mesh = r.createMesh(MeshData.fromBox(1, 1, 1));
 		var material = new Material3d();
 		material.shading = Unlit;
 		var camera = new Camera3d();
@@ -685,7 +685,7 @@ class RenderTests {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
 			b = new Batch3d(r);
-		var mesh = r.createMesh(Mesh3d.fromBox(1, 1, 1));
+		var mesh = r.createMesh(MeshData.fromBox(1, 1, 1));
 		var material = new Material3d();
 		var camera = new Camera3d();
 		camera.transform.position.set(0, 0, 10);

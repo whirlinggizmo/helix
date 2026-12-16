@@ -64,7 +64,7 @@ were discarded.
 | An action | a verb | `window.close()`, `audio.stop(voice)`, `assets.read(path, done)` |
 | A count or a limit | a property naming what it counts, ending in `Count`; an array of counts ends in `Counts`; the limit first | `events.gamepadCount`, `graphics.msaaSampleCount`, `graphics.maxMsaaSampleCount`, `wav.channelCount` |
 | How far a sequence runs | `length`, or a name ending in `Length`, in the sequence's own elements (a string's characters, an array's items, a buffer's bytes), its positions 0 to the length less one | `bytes.length`, `bytes(buffer, messageLength, arrivalTime)` |
-| An index | a property naming what it indexes, ending in `Index`; an array of indices ends in `Indices`. A mesh's vertex indices stay `indices`, as glTF and raylib name them | `GltfNode.meshIndex`, `GltfMaterial.baseColorImageIndex`, `ModelData.meshMaterialIndices`, `Mesh3d.indices` |
+| An index | a property naming what it indexes, ending in `Index`; an array of indices ends in `Indices`. A mesh's vertex indices stay `indices`, as glTF and raylib name them | `GltfNode.meshIndex`, `GltfMaterial.baseColorImageIndex`, `ModelData.meshMaterialIndices`, `MeshData.indices` |
 | Populate what it's given | a verb, not a property | `camera.computeRay(x, y, ray)`, `node.computeWorld(out)` |
 | A command for what follows in a pass | `applyX(...)` (sokol's word) | `graphics.applyViewport(...)`, `graphics.applyScissor(...)` |
 | A call issued on its own, not in response to a request | an `onX` property, null when there isn't one; never a method | `window.onClose = save` |
@@ -74,7 +74,7 @@ were discarded.
   `isTrigger`. A word that fits after "a" is a noun and takes `isX` ("a trigger"), and one that doesn't is an adjective and stays bare
   ("a visible" doesn't fit).
 - **A parameter containing a count or an index is named as such a property would be:** `window.getDisplayX(displayIndex)`,
-  `Mesh3d.fromSphere(radius, sliceCount, stackCount)`, `gltf.setBuffer(bufferIndex, bytes)`. A handle, an id or a slot isn't either, and
+  `MeshData.fromSphere(radius, sliceCount, stackCount)`, `gltf.setBuffer(bufferIndex, bytes)`. A handle, an id or a slot isn't either, and
   retains its own noun (`audio.stop(voice)`, `gamepads.getAxis(slot, axis)`, `touch.getX(id)`); a number of bytes is a size, named for
   its unit (`capacityBytes`, `usedBytes`). A count and a length differ: a count is how many of a kind there are, the things apart
   (`boneCount`, `vertexCount`), and a length is how far one sequence runs, indexed from 0 (`messageLength`, the part of a buffer a
@@ -132,7 +132,7 @@ were discarded.
   APIs generally do: in names, doc comments and docs, never "folder" (the desktop's word) or "dir" (an abbreviation):
   `getApplicationDirectory`, `assetDirectory`. Only a third party's own name retains its word.
 - **2D and 3D are named apart:** a type of one kind ends in its kind, whether or not the other kind has a counterpart yet (`Aabb2d` and
-  `Aabb3d`, and as much `Mesh3d`, `Camera2d`), so a name's kind is never guessed, and a counterpart arriving later doesn't rename
+  `Aabb3d`, and as much `Ray3d`, `Camera2d`), so a name's kind is never guessed, and a counterpart arriving later doesn't rename
   anything. That applies to a type that belongs to one of a kind, and to a family named by a file of one kind. The kind always ends the
   name, a name built on another type's included: `AnimationTrack3d` and `TextureRegion2d`, as Godot writes `MeshInstance3D` and Unity
   `RaycastHit2D`. An array of 2D textures is the recorded exception: it is a `Texture2dArray`, as GLSL (`sampler2DArray`), WebGL
@@ -145,21 +145,24 @@ were discarded.
   of its images. An engine's model placed in a scene is of a kind (Gyre's `Model3d`). A service is named for its field, plural, without
   a kind (`Models`, `Fonts`). A call that loads a resource is `load` with the type's whole name
   (`loadModelData`, `loadFontData`). `tools/check_names.py` checks it, its lists of the plain ones each giving the reason.
-- **What a service loads from a file is its `Data` (the stage rule):** the type a helix-services loader returns is the service's name in
-  the singular with `Data` after it, without a kind: `ImageData`, `FontData`, `ModelData`, `AudioData`. `Data` marks the loaded stage:
-  a file's contents decoded in memory, before anything is prepared for the GPU or placed in a scene. What the data contains is named for
-  itself (`Mesh3d`, `Skeleton3d`, `Animation3d`, `Glyph`, `Kerning`, `ModelImage`), and so is one playing of a sound (`Voice`). The
-  GPU's copy of a type that also exists in memory has the prefix `Gpu` (`GpuFont`, `GpuModel`, `GpuMesh3d`). A type that exists on the
-  GPU alone doesn't have the prefix (`Texture2d`, `Shader`). Two exceptions are recorded. A `Shader` is a compiled program, not a
-  file's contents. An `AudioStream` is read from its file as it plays (`Audio.stream`), so it isn't in memory. The loaders' types are
-  checked by `tools/check_names.py`.
+- **A resource's contents in memory are its `Data` (the stage rule):** the type a helix-services loader returns is the service's name
+  in the singular with `Data` after it, without a kind: `ImageData`, `FontData`, `ModelData`, `AudioData`. `Data` marks the stage in
+  memory: a resource's contents, decoded from a file or generated, before anything is prepared for the GPU or placed in a scene. A
+  resource of that stage that a scene places is named so too (`MeshData`, which Gyre's `Mesh3d` draws). What the data contains
+  otherwise is named for itself (`Skeleton3d`, `Animation3d`, `Glyph`, `Kerning`, `ModelImage`), and so is one playing of a sound
+  (`Voice`). The GPU's copy of a type that also exists in memory has the prefix `Gpu` (`GpuFont`, `GpuModel`, `GpuMesh`). A type that
+  exists on the GPU alone doesn't have the prefix (`Texture2d`, `Shader`). Two exceptions are recorded. A `Shader` is a compiled
+  program, not a file's contents. An `AudioStream` is read from its file as it plays (`Audio.stream`), so it isn't in memory. The
+  loaders' types are checked by `tools/check_names.py`.
 - **Words are whole:** short forms (`Vec`, `Mat`, `Quat`, `Rect`, `Box` for a rectangle) aren't used. A box is 3D and a rectangle 2D. An
   axis-aligned box is an `Aabb2d` or an `Aabb3d`, an oriented one an `Obb2d` or an `Obb3d`. A name containing bounds states their shape
   where its type doesn't.
-- **A member names the type it contains, returns or accepts by the type's whole name,** without its kind, whatever its owner is
-  named: Gyre's `Model3d.animationLayers` and `createAnimationLayer` (`AnimationLayer3d`), `AnimationData.findAnimation`
-  (`Animation3d`). A member's name is read apart from its owner, in a doc, a search or an error, so `layers` would be read as a
-  scene's `Layer3d`s, and `find` doesn't state what it locates. The name is then derived from the type alone.
+- **A member names the type it contains, returns or accepts by the type's whole name,** without its kind or its `Data` ending,
+  whatever its owner is named (`meshHandle` of a `MeshData`, `modelHandle` of a `ModelData`): Gyre's `Model3d.animationLayers` and
+  `createAnimationLayer` (`AnimationLayer3d`), `AnimationData.findAnimation` (`Animation3d`). A member's name is read apart from its
+  owner, in a doc, a search or an error, so `layers` would be read as a scene's `Layer3d`s, and `find` doesn't state what it locates.
+  The name is then derived from the type alone. A call that loads or creates a resource retains the whole name, `Data` included
+  (`loadModelData`, `createMeshData`).
 - **A method computing a value object takes an optional out last and returns the result:** `node.computeBounds()` creates new bounds,
   `node.computeBounds(scratch)` populates scratch and returns it, null meaning there aren't any bounds, not a Bool beside the out. Given
   an out, it doesn't allocate anything, so per-frame code can call it freely; without one it allocates exactly the result. Haxe skips an
@@ -178,13 +181,13 @@ were discarded.
   it. A member is never named `destroy`, `cleanup` or `shutdown`. `close` is retained where `open` is its pair (`IWindow.close`, a
   device's `helix_audio_open` and `helix_audio_close`); a third party's names (`sg_shutdown`, `SDL_DestroyGPUDevice`) stay theirs.
 - **Capitals:** a name is upper camel case (a type) or lower camel case (a member), and every part of it is written as a word, its
-  first letter alone a capital: an acronym, an abbreviation, a product name, and the kinds `2d` and `3d` (`Mesh3d`, `Camera2d`,
+  first letter alone a capital: an acronym, an abbreviation, a product name, and the kinds `2d` and `3d` (`Ray3d`, `Camera2d`,
   `Texture2d`), as Haxe's standard library writes acronyms (`haxe.Json`, `haxe.Http`, `Xml`, `Utf8`, `Md5`): `Ui`, `Gpu`, `Url`, `Html`,
   `id`, `Sdl3`, `Dom`, `WebGl2`, `IndexedDb`. Length doesn't decide it and a name is never an exception, so any name can be written
   without looking it up. Prose retains its own spelling: 2D, 3D, and a product's (WebGL2, IndexedDB, SDL3, Box2D). A familiar API's own
   names retain its spelling (raylib's `GetFPS`, `GetCollisionRec`, `Camera3D`). Names it lacks follow the rule, and its names never
   receive a second spelling. helix-raylib writes `2D` and `3D` as raylib does in its own names too, so its `LoadEmitter3D` reads as
-  raylib's `BeginMode3D` does. A library's type used there retains the library's spelling (`Mesh3d`).
+  raylib's `BeginMode3D` does. A library's type used there retains the library's spelling (`Ray3d`).
 
 ## Units
 

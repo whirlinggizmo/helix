@@ -12,7 +12,7 @@ import helix.geometry.AnimationProperty3d;
 import helix.geometry.AnimationTrack3d;
 import helix.geometry.Bone3d;
 import helix.geometry.KeyInterpolation;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Skeleton3d;
 import helix.geometry.Skin3d;
 import helix.math.Transform3d;
@@ -27,7 +27,7 @@ import helix.services.images.Images;
 	application that receives a name as it executes chooses between them itself.
 
 	The file is read by helix-formats' `GltfFile`. Each node of its scene applies its transform, and its parents', to its meshes'
-	positions, normals and tangents (`Mesh3d.transform`), so a model's meshes are drawn as they are; a skinned mesh's vertices stay as
+	positions, normals and tangents (`MeshData.transform`), so a model's meshes are drawn as they are; a skinned mesh's vertices stay as
 	the file stores them, its skin's matrices placing it. Its skins become a skeleton (`ModelData.skeleton`), and its animations of that
 	skeleton's bones `Animation3d`s. Only triangles are read; morph targets aren't yet.
 
@@ -306,8 +306,8 @@ class Models {
 	// A part's triangles as a mesh: a vertex for each corner whose position, texture coordinate and normal differ, the triangles indexing
 	// them; v turned to run down the image; normals normalized, or computed when a corner doesn't have one; colors from the
 	// positions'.
-	static function objMesh(file:ObjFile, corners:haxe.ds.ReadOnlyArray<Int>):Mesh3d {
-		var mesh = new Mesh3d();
+	static function objMesh(file:ObjFile, corners:haxe.ds.ReadOnlyArray<Int>):MeshData {
+		var mesh = new MeshData();
 		var positions = [], texCoords = [], normals = [], colors = [], indices = [];
 		var made = new Map<String, Int>(),
 			anyTexCoords = false,
@@ -395,7 +395,7 @@ class Models {
 			if (node.meshIndex >= 0)
 				for (primitive in all[node.meshIndex].primitives)
 					if (primitive.mode == 4) {
-						var mesh = new Mesh3d();
+						var mesh = new MeshData();
 						mesh.positions = primitive.positions;
 						mesh.normals = primitive.normals;
 						mesh.tangents = primitive.tangents;

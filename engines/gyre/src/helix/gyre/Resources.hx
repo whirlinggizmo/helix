@@ -2,7 +2,7 @@ package helix.gyre;
 
 import haxe.io.Bytes;
 import helix.formats.text.Utf8Text;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.log.Log;
 import helix.services.audio.AudioData;
 import helix.services.audio.AudioStream;
@@ -28,7 +28,7 @@ import helix.services.shaders.Shader;
 	objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
 
 	There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded
-	again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`,
+	again. A resource created in code is retained in the same way, without a path (`createMeshData`, `createImageData`, `createAudioData`,
 	`createShader`, `createMaterial3d`, `cloneMaterial3d`, `createSpriteSheet`). Every resource is counted alike. The scene whose code
 	requests or creates it retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player,
 	a material using a texture or a shader, or a sprite sheet using its image. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture
@@ -289,13 +289,13 @@ class Resources {
 		return new ResourceHandle(create(new SpriteSheet(imageHandle, cellWidth, cellHeight, null), sheet -> endUse((sheet : SpriteSheet).imageHandle)));
 	}
 
-	/** Retains a mesh created in code, such as `Mesh3d.fromSphere(0.1, 8, 6)`, as a resource, so it and its copy on the GPU are
+	/** Retains a mesh created in code, such as `MeshData.fromSphere(0.1, 8, 6)`, as a resource, so it and its copy on the GPU are
 		counted and released as a loaded one is. One mesh used by many nodes is retained once: a second call with the same mesh returns
 		the same handle.
 
 		@param mesh  The mesh.
 		@return  The mesh's handle. */
-	public function createMesh3d(mesh:Mesh3d):ResourceHandle<Mesh3d> {
+	public function createMeshData(mesh:MeshData):ResourceHandle<MeshData> {
 		return new ResourceHandle(create(mesh, _ -> {}));
 	}
 

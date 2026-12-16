@@ -18,7 +18,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Geometry2d](Geometry2d.md):  Provides tests on points, segments, triangles, polygons and circles in a plane, their points passed as plain numbers.
   - [Geometry3d](Geometry3d.md):  Provides tests on points, segments and triangles in space, their points passed as plain numbers, as `Geometry2d` does in a plane.
   - [KeyInterpolation](KeyInterpolation.md): Specifies how an animation's track proceeds from one key to the next.
-  - [Mesh3d](Mesh3d.md):  Represents a mesh: a surface composed of triangles, as arrays a GPU or a file uses: positions, and for each vertex its normal, texture coordinates, tangent and color when it has them; and the indices of each triangle's corners, unless the vertices are the triangles in order.
+  - [MeshData](MeshData.md):  Represents a mesh's data in memory: a surface composed of triangles, as arrays a GPU or a file uses: positions, and for each vertex its normal, texture coordinates, tangent and color when it has them; and the indices of each triangle's corners, unless the vertices are the triangles in order.
   - [Plane](Plane.md):  Represents a plane: a point is on the plane when `normal` dot the point, plus `distance`, is 0, and in front of the plane when that sum is above 0.
   - [Ray3d](Ray3d.md):  Represents a ray: a point it starts from and a direction it extends in, for picking and line of sight.
   - [RayHit3d](RayHit3d.md):  Represents where a ray meets something (`Ray3d`'s tests): how far along it, the point, and the surface's normal there.

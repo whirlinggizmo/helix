@@ -67,7 +67,7 @@ class ModelSkeleton {
 			return false;
 		var part = model.parts[index];
 		var entry = ResourceTable.entryOf(part.meshHandle.toInt());
-		var mesh:Null<helix.geometry.Mesh3d> = entry != null ? entry.resource : null;
+		var mesh:Null<helix.geometry.MeshData> = entry != null ? entry.resource : null;
 		if (mesh == null)
 			return false;
 		var skin = skeleton.skinOf(index);
@@ -177,7 +177,7 @@ class ModelSkeleton {
 	// joint, or BonePalette's BLENDED, UNCOVERED or UNSKINNED). The box around the covered parts' joints, 8 numbers a joint: its skin,
 	// its index in the skin and its box's least x, y and z and most, in the meshes' space. Each skin's least and most joint the blended
 	// parts are moved by, written to the palette (-1 for a skin without one).
-	final fittedMeshes:Array<Null<helix.geometry.Mesh3d>> = [];
+	final fittedMeshes:Array<Null<helix.geometry.MeshData>> = [];
 	final fittedJoints:Array<Int> = [];
 	final coarseBoxes:Array<Float> = [];
 	final paletteLeast:Array<Int> = [];
@@ -827,7 +827,7 @@ class ModelSkeleton {
 
 	// Each bone's box around the vertices of a skinned mesh it moves (a weight above 0), in the mesh's space: seven numbers a bone that
 	// moves any, its index and its box's least x, y and z and most.
-	static function computeJointBoxes(mesh:helix.geometry.Mesh3d):Array<Float> {
+	static function computeJointBoxes(mesh:helix.geometry.MeshData):Array<Float> {
 		var joints = mesh.jointIndices,
 			weights = mesh.weights,
 			positions = mesh.positions;

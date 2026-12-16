@@ -1,6 +1,6 @@
 import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Body2d;
 import helix.gyre.Body3d;
@@ -175,7 +175,7 @@ class AllocationTests {
 		return handle;
 	}
 
-	static function box(scene:LayeredScene, mesh:ResourceHandle<Mesh3d>, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
+	static function box(scene:LayeredScene, mesh:ResourceHandle<MeshData>, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
 		var model = scene.world.root.add(Model3d.fromMesh(mesh, material));
 		model.transform.position.set(x, y, z);
 		return model;
@@ -256,7 +256,7 @@ class AllocationTests {
 			var textured = material(0xffffffff);
 			textured.resource.lit = false;
 			textured.resource.textureHandle = app.resources.createImageData(image);
-			box(scene, app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), textured, 0, 0, -5);
+			box(scene, app.resources.createMeshData(MeshData.fromBox(1, 1, 1)), textured, 0, 0, -5);
 		});
 		built.set("a file's lit model and its image", scene -> {
 			var data = app.resources.loadModelData("parts.gltf");
@@ -265,13 +265,13 @@ class AllocationTests {
 			scene.world.root.add(new Model3d(data)).transform.position.set(0, 0, -4);
 		});
 		built.set("models of several materials, sorted", scene -> {
-			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+			var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1));
 			var materials = [material(0xffff0000), material(0xff00ff00), material(0xff0000ff)];
 			for (i in 0...9)
 				box(scene, mesh, materials[i % 3], i - 4, 0, -8);
 		});
 		built.set("a ring of posts under twelve lamps, split by place", scene -> {
-			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.5, 2, .5));
+			var mesh = app.resources.createMeshData(MeshData.fromBox(.5, 2, .5));
 			var stone = material(0xff808080);
 			for (i in 0...12) {
 				var angle = i * Math.PI / 6;
@@ -282,7 +282,7 @@ class AllocationTests {
 			}
 		});
 		built.set("blended models, by alpha and added", scene -> {
-			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+			var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1));
 			var glass = material(0x80ffffff),
 				red = material(0x80ff0000),
 				glow = material(0xff204080),
@@ -316,7 +316,7 @@ class AllocationTests {
 				dressed.bindSkeleton(model);
 				if (i == 0) {
 					model.createAnimationLayer("Arm").play("Lift");
-					model.createBoneNode("Arm").add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(.2, .2, .2))));
+					model.createBoneNode("Arm").add(Model3d.fromMesh(app.resources.createMeshData(MeshData.fromBox(.2, .2, .2))));
 					model.base.play("Lift", 100);
 				}
 			}
@@ -336,14 +336,14 @@ class AllocationTests {
 		built.set(ROBOTS, scene -> robots(scene, false));
 		built.set(ROBOTS_LIT, scene -> robots(scene, true));
 		built.set("301 opaque lit boxes, the last a run of its own past index 255, under a sun", scene -> {
-			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
+			var mesh = app.resources.createMeshData(MeshData.fromBox(.1, .1, .1));
 			var stone = material(0xff808080), marble = material(0xffc0c0c0);
 			for (i in 0...301)
 				box(scene, mesh, i < 300 ? stone : marble, (i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
 			scene.world.root.add(new DirectionalLight3d());
 		});
 		built.set("300 lit boxes blended by alpha, one run, under a sun", scene -> {
-			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
+			var mesh = app.resources.createMeshData(MeshData.fromBox(.1, .1, .1));
 			var glass = material(0x80ffffff);
 			glass.resource.blend = Alpha;
 			for (i in 0...300)
@@ -351,7 +351,7 @@ class AllocationTests {
 			scene.world.root.add(new DirectionalLight3d());
 		});
 		built.set("300 lit boxes, each of its own material, under a sun: 300 draws, each with its choice of lights", scene -> {
-			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
+			var mesh = app.resources.createMeshData(MeshData.fromBox(.1, .1, .1));
 			for (i in 0...300)
 				box(scene, mesh, material(0xff000000 | i), (i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
 			scene.world.root.add(new DirectionalLight3d());
@@ -372,18 +372,18 @@ class AllocationTests {
 			}
 		});
 		built.set("a camera following a model", scene -> {
-			var model = box(scene, app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), material(0xffffffff), 0, 0, -6);
+			var model = box(scene, app.resources.createMeshData(MeshData.fromBox(1, 1, 1)), material(0xffffffff), 0, 0, -6);
 			scene.world.camera.follow(model, 0, 2, 4);
 		});
 		built.set("shadows of a sun, a spot light and a point light, cast by boxes and a skinned model", scene -> {
 			var warden = app.resources.loadModelData("warden.gltf");
 			for (_ in 0...4)
 				frame();
-			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+			var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1));
 			var stone = material(0xff808080);
 			for (i in 0...6)
 				box(scene, mesh, stone, i - 3, -1, -6 - i % 2);
-			box(scene, app.resources.createMesh3d(Mesh3d.fromBox(20, .1, 20)), material(0xffc0c0c0), 0, -1.6, -8);
+			box(scene, app.resources.createMeshData(MeshData.fromBox(20, .1, 20)), material(0xffc0c0c0), 0, -1.6, -8);
 			var model = scene.world.root.add(new Model3d(warden));
 			model.transform.position.set(0, -1.5, -5);
 			model.base.play("Wave");
@@ -402,7 +402,7 @@ class AllocationTests {
 			var image = app.resources.loadImageData("sprite.png");
 			for (_ in 0...4)
 				frame();
-			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+			var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1));
 			var stone = material(0xff808080);
 			var front = scene.addLayer(new Layer3d());
 			front.camera.transform.position.set(0, 0, 0);
@@ -443,7 +443,7 @@ class AllocationTests {
 			var faded = app.resources.createMaterial3d(flash);
 			faded.resource.blend = Alpha;
 			faded.resource.color = 0x80ffffff;
-			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+			var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1));
 			for (i in 0...6) {
 				var post = box(scene, mesh, i % 2 == 0 ? flashing : swaying, i - 3, -1, -6 - i % 2);
 				if (i == 1)
@@ -659,7 +659,7 @@ class AllocationTests {
 		var swayShader = app.resources.createShader(Material3d.compileSurface("shaders/sway.glsl"));
 		var flashMaterial = app.resources.createMaterial3d(flashShader);
 		flashMaterial.resource.setFloat("flash", .1);
-		var flashMesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
+		var flashMesh = app.resources.createMeshData(MeshData.fromBox(.1, .1, .1));
 		var flashing = [
 			for (i in 0...300)
 				box(flashScene, flashMesh, flashMaterial, (i % 20) * .1 - 1, Std.int(i / 20) * .1 - .75, -8)
@@ -1035,7 +1035,7 @@ class AllocationTests {
 			robots(scene, false);
 			carrier = scene.world.root.add(new Node3d());
 			carrier.transform.scale.set(-1, 1, 1);
-			var mesh = app.resources.createMesh3d(Mesh3d.fromSphere(.5, 8, 6)), color = material(0xff808080);
+			var mesh = app.resources.createMeshData(MeshData.fromSphere(.5, 8, 6)), color = material(0xff808080);
 			for (i in 0...20) {
 				var ball = carrier.add(Model3d.fromMesh(mesh, color));
 				ball.transform.position.set(i % 5 * 1.5 - 3, Std.int(i / 5) - 2, -8);
@@ -1351,7 +1351,7 @@ class AllocationTests {
 		// Bodies walking on a level of triangles (MeshShape3d), turned, with hills and a wall, climbing and jumping, through the
 		// application's fixed steps.
 		var level3d = started(scene -> {});
-		var levelMesh = new Mesh3d();
+		var levelMesh = new MeshData();
 		var levelCorners:Array<Float> = [];
 		for (i in 0...30)
 			for (k in 0...30) {
@@ -1371,7 +1371,7 @@ class AllocationTests {
 				}
 			}
 		levelMesh.positions = levelCorners;
-		var levelCollider = level3d.world.root.add(new Collider3d(new MeshShape3d(app.resources.createMesh3d(levelMesh))));
+		var levelCollider = level3d.world.root.add(new Collider3d(new MeshShape3d(app.resources.createMeshData(levelMesh))));
 		helix.math.Quaternion.fromAxisAngle(0, 1, 0, .2, levelCollider.transform.rotation);
 		var walkers:Array<Body3d> = [];
 		for (i in 0...30) {
@@ -1449,7 +1449,7 @@ class AllocationTests {
 		// A model's bounds three nodes down, computed into an out.
 		started(scene -> {});
 		var top = new Node3d(), middle = top.add(new Node3d());
-		var model = middle.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromSphere(1, 16, 8))));
+		var model = middle.add(Model3d.fromMesh(app.resources.createMeshData(MeshData.fromSphere(1, 16, 8))));
 		middle.transform.position.set(1, 0, 0);
 		model.transform.position.set(0, 2, 0);
 		var out = new Aabb3d();

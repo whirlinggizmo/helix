@@ -1,6 +1,6 @@
 import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.Model3d;
@@ -231,7 +231,7 @@ class ParticleTests {
 		sparks.blend = Opaque;
 		var glass = app.resources.createMaterial3d();
 		glass.resource.blend = Alpha;
-		var pane = scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, .1)), glass));
+		var pane = scene.world.root.add(Model3d.fromMesh(app.resources.createMeshData(MeshData.fromBox(1, 1, .1)), glass));
 		pane.transform.position.set(0, 0, -7);
 		glow.burst(2, 0, 0, -6);
 		smoke.burst(2, 0, 0, -8);

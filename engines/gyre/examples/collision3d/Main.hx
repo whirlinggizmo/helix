@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.Body3d;
 import helix.gyre.Collider3d;
@@ -83,7 +83,7 @@ class RoomScene extends Scene {
 		robot.base.play("Robot_Punch");
 		block(new BoxShape(.6, .9, .6), 0xff6c757d, -.35, .45, -2.25);
 		ball = root.add(new Body3d(new SphereShape(.25)));
-		ball.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromSphere(.25, 16, 8)), colored(0xfff4d35e)));
+		ball.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromSphere(.25, 16, 8)), colored(0xfff4d35e)));
 		ball.transform.position.set(-.35, 1.15, -2.35);
 		ball.gravity = 20;
 		ball.onEnter = other -> if (!knocked && other.parent != null && other.parent.parent == robot) {
@@ -93,7 +93,7 @@ class RoomScene extends Scene {
 		};
 
 		player = root.add(new Body3d(new CapsuleShape3d(.4, 1.8)));
-		player.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromCapsule(.4, 1, 16, 4)), colored(0xffe63946)));
+		player.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromCapsule(.4, 1, 16, 4)), colored(0xffe63946)));
 		player.transform.position.set(-3, 3, 3);
 		player.gravity = 20;
 		player.stepHeight = .3;
@@ -114,7 +114,7 @@ class RoomScene extends Scene {
 	// A solid box drawn in a color, at a place.
 	function block(shape:BoxShape, color:Int, x:Float, y:Float, z:Float):Collider3d {
 		var collider = world.root.add(new Collider3d(shape));
-		collider.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(shape.width, shape.height, shape.depth)), colored(color)));
+		collider.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(shape.width, shape.height, shape.depth)), colored(color)));
 		collider.transform.position.set(x, y, z);
 		return collider;
 	}

@@ -27,7 +27,7 @@ class Skin3d {
 
 	/** Returns the matrices a mesh of this skin is moved by, from each bone's place in the model (`Skeleton3d.computeWorld`): each of its
 		bones' inverse bind, then its place, so a skinned vertex arrives in the model's space. For a shader's joint matrices, or
-		`Mesh3d.computeSkinned`.
+		`MeshData.computeSkinned`.
 
 		@param world  Each of the skeleton's bones' place in the model.
 		@param out  Optional. Set to the matrices, reused, grown or shrunk to fit.

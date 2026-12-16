@@ -29,7 +29,7 @@ import helix.services.shaders.ShaderUniform;
 @:access(helix.render.RenderFill)
 @:access(helix.render.RenderView)
 @:access(helix.render.RenderStream)
-@:access(helix.render.GpuMesh3d)
+@:access(helix.render.GpuMesh)
 @:access(helix.render.Texture2d)
 class BatchShadows {
 	// The most lights casting in a batch, and the most maps they have.
@@ -402,7 +402,7 @@ class BatchShadows {
 	}
 
 	/** Draws a mesh's depth into each map whose volume contains it, placed, skinned and cut as its color draw is. */
-	function castMesh(mesh:GpuMesh3d, material:Material3d, transform:Matrix4, state:Null<MeshState3d>, bounds:Aabb3d, skinning:Null<Array<Matrix4>>,
+	function castMesh(mesh:GpuMesh, material:Material3d, transform:Matrix4, state:Null<MeshState3d>, bounds:Aabb3d, skinning:Null<Array<Matrix4>>,
 			boneTexture:Int, boneOffset:Int):Void {
 		if (!casts(material))
 			return;
@@ -442,7 +442,7 @@ class BatchShadows {
 	}
 
 	/** Draws a mesh's instanced copies' depth into every map, those copies a map's volume contains. */
-	function castInstanced(mesh:GpuMesh3d, material:Material3d, transforms:Array<Matrix4>, parent:Null<Matrix4>, firstIndex:Int, copyCount:Int):Void {
+	function castInstanced(mesh:GpuMesh, material:Material3d, transforms:Array<Matrix4>, parent:Null<Matrix4>, firstIndex:Int, copyCount:Int):Void {
 		if (!casts(material))
 			return;
 		if (mesh.disposed)
@@ -461,7 +461,7 @@ class BatchShadows {
 			if (!reached)
 				continue;
 			var at = stream.reserve(1), b = stream.bytes;
-			b.blit(at, batch.instanceTemplate, 0, GpuMesh3d.INSTANCE_STRIDE);
+			b.blit(at, batch.instanceTemplate, 0, GpuMesh.INSTANCE_STRIDE);
 			Batch3d.writeMatrix(b, at, copy);
 			kept++;
 		}

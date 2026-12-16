@@ -1,5 +1,5 @@
 import haxe.io.Bytes;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
@@ -95,7 +95,7 @@ class LayerTests {
 
 	// A lit box of size 1 in a layer, at a place.
 	static function box(layer:Layer3d, x:Float, y:Float, z:Float):Model3d {
-		var model = layer.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1))));
+		var model = layer.root.add(Model3d.fromMesh(app.resources.createMeshData(MeshData.fromBox(1, 1, 1))));
 		model.transform.position.set(x, y, z);
 		return model;
 	}

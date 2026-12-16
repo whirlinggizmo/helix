@@ -1,5 +1,5 @@
 import haxe.io.Bytes;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.math.Color;
 import helix.math.Matrix4;
 import helix.platform.IEvents;
@@ -162,8 +162,8 @@ class PixelTests {
 		return renderer.createRenderTarget(SIZE, SIZE, Rgba8, depth ? Buffer : None);
 
 	// A quad mesh in the xy plane, in pixels, its vertices white.
-	static function quad(x:Float, y:Float, w:Float, h:Float):Mesh3d {
-		var m = new Mesh3d();
+	static function quad(x:Float, y:Float, w:Float, h:Float):MeshData {
+		var m = new MeshData();
 		m.positions = [x, y, 0, x + w, y, 0, x + w, y + h, 0, x, y + h, 0];
 		m.texCoords = [0, 0, 1, 0, 1, 1, 0, 1];
 		m.indices = [0, 1, 2, 0, 2, 3];
@@ -631,7 +631,7 @@ class PixelTests {
 	}
 
 	// Draws a mesh in a batch of its own, lit by these lights alone.
-	static function drawLit(mesh:GpuMesh3d, material:Material3d, x:Float, y:Float, lights:Array<Light3d>):Void {
+	static function drawLit(mesh:GpuMesh, material:Material3d, x:Float, y:Float, lights:Array<Light3d>):Void {
 		batch3d.lights.resize(0);
 		for (l in lights)
 			batch3d.lights.push(l);
@@ -643,7 +643,7 @@ class PixelTests {
 
 	/** Adds the cases of lit materials, each light kind, and large points: colors computed from three.js's formulas, each shading
 		drawn on the plane z 0 facing the eye in the target's pixels, a quarter of the target a cell. */
-	static function litCases(threeD:RenderTarget2d, small:GpuMesh3d):Void {
+	static function litCases(threeD:RenderTarget2d, small:GpuMesh):Void {
 		// A quad turned to face the eye: under a view whose y points down, its corners wound the other way.
 		var facing = quad(0, 0, 32, 32);
 		facing.indices = [0, 2, 1, 0, 3, 2];
@@ -806,8 +806,8 @@ class PixelTests {
 		var half = quad(0, 0, 32, 64);
 		half.indices = [0, 2, 1, 0, 3, 2];
 		var halfPlane = renderer.createMesh(half);
-		var box = renderer.createMesh(Mesh3d.fromBox(12, 16, 4));
-		var small = renderer.createMesh(Mesh3d.fromBox(8, 16, 4));
+		var box = renderer.createMesh(MeshData.fromBox(12, 16, 4));
+		var small = renderer.createMesh(MeshData.fromBox(8, 16, 4));
 		var sheet = renderer.createMesh(quad(0, 0, 16, 16));
 		// Two texels: the left one clear, the right one opaque.
 		var halves = ImageData.filled(2, 1, 0x00ffffff).setPixel(1, 0, 0xffffffff);

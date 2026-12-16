@@ -1,5 +1,5 @@
 import haxe.io.Bytes;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.BlendMode;
@@ -145,16 +145,16 @@ class SurfaceTests {
 	}
 
 	// The boxes' mesh, one for each application.
-	static var boxMesh:Null<Mesh3d> = null;
+	static var boxMesh:Null<MeshData> = null;
 	static var boxOf:Null<Application> = null;
 
 	// A box of a material at a place, every box of an application one mesh.
 	static function box(scene:LayeredScene, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
 		if (boxOf != app) {
 			boxOf = app;
-			boxMesh = Mesh3d.fromBox(1, 1, 1);
+			boxMesh = MeshData.fromBox(1, 1, 1);
 		}
-		var model = scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(boxMesh), material));
+		var model = scene.world.root.add(Model3d.fromMesh(app.resources.createMeshData(boxMesh), material));
 		model.transform.position.set(x, y, z);
 		return model;
 	}
@@ -193,7 +193,7 @@ class SurfaceTests {
 		drawn();
 		check(app.renderer.installedSurfaces == null, "the surface shaders aren't installed by a material without one");
 		check(refused(() -> resources.createShader(Type.createEmptyInstance(Shader))), "a shader that isn't a surface shader is refused");
-		check(refused(() -> resources.createMaterial3d(cast resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)))), "a handle that isn't a shader's is refused");
+		check(refused(() -> resources.createMaterial3d(cast resources.createMeshData(MeshData.fromBox(1, 1, 1)))), "a handle that isn't a shader's is refused");
 		var flash = Material3d.compileSurface("shaders/flash.glsl");
 		var handle = resources.createShader(flash);
 		check(app.renderer.installedSurfaces != null

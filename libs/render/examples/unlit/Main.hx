@@ -1,5 +1,5 @@
 import helix.geometry.Camera3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.math.Matrix4;
 import helix.platform.IEvents;
 import helix.platform.IGraphics;
@@ -7,7 +7,7 @@ import helix.platform.ISystem;
 import helix.platform.IWindow;
 import helix.render.Batch3d;
 import helix.render.DrawList3d;
-import helix.render.GpuMesh3d;
+import helix.render.GpuMesh;
 import helix.render.Material3d;
 import helix.render.MeshState3d;
 import helix.render.Renderer;
@@ -27,7 +27,7 @@ class Main {
 	static var system:ISystem;
 	static var renderer:Renderer;
 	static var batch:Batch3d;
-	static var cube:GpuMesh3d;
+	static var cube:GpuMesh;
 	static final camera = new Camera3d();
 	static final grid = new DrawList3d();
 	static final white = new Material3d();
@@ -74,7 +74,7 @@ class Main {
 			framesLeft = Std.parseInt(frames);
 		renderer = new Renderer(graphics);
 		batch = new Batch3d(renderer);
-		cube = renderer.createMesh(Mesh3d.fromBox(1, 1, 1));
+		cube = renderer.createMesh(MeshData.fromBox(1, 1, 1));
 		// Unlit, as stored: colors arrive as provided.
 		white.shading = Unlit;
 		white.colorSpace = Srgb;

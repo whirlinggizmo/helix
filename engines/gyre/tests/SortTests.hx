@@ -1,5 +1,5 @@
 import haxe.io.Bytes;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.BlendMode;
@@ -362,7 +362,7 @@ class SortTests {
 		var flash = resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
 		var meshes = [
 			for (k in 0...6)
-				resources.createMesh3d(k % 2 == 0 ? Mesh3d.fromBox(.5 + k * .1, .5, .5) : Mesh3d.fromSphere(.4, 6 + k, 4))
+				resources.createMeshData(k % 2 == 0 ? MeshData.fromBox(.5 + k * .1, .5, .5) : MeshData.fromSphere(.4, 6 + k, 4))
 		];
 		var materials:Array<ResourceHandle<Material3d>> = [];
 		var models:Array<Model3d> = [];

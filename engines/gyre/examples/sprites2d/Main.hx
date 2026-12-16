@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
 import helix.gyre.Layer2d;
@@ -134,7 +134,7 @@ class FieldScene extends Scene {
 		var teal = resources.createMaterial3d();
 		teal.resource.lit = false;
 		teal.resource.color = 0xff2a9d8f;
-		cube = cubes.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(2, 2, 2)), teal));
+		cube = cubes.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(2, 2, 2)), teal));
 		cubes.camera.transform.position.set(1.5, 0, 6);
 
 		// The front layer: its camera isn't moved, so its units are the window's design pixels from the top left.

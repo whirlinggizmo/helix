@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
@@ -54,7 +54,7 @@ class SkinningScene extends Scene {
 
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xff707070;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromPlane(20, 20, 1, 1)), grey));
 
 		var robot = resources.loadModelData("robot.glb");
 		var still = world.root.add(new Model3d(robot));

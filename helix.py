@@ -23,7 +23,7 @@ from check_layers import LAYERS, TESTS as LAYER_TESTS  # noqa: E402
 pins.use_haxelib()
 # Each library's tests, run with that library alone on the interpreter and Node, and with --native in hxcpp.
 TESTS=(('helix-platform','PlatformTests'),('helix-log','LogTests'),*(('helix-math',m) for m in ('TrigTests','RandomTests','CurveTests','VectorTests','Matrix4Tests','Matrix3Tests','Transform2dTests','QuaternionTests','Transform3dTests','InterpolateTests','MathToolsTests','SpringTests','NoiseTests','Grid2dTests','ColorTests')),
-      *(('helix-geometry',m) for m in ('AabbTests','PlaneTests','SphereTests','GeometryTests','Geometry3dTests','Camera2dTests','FrustumTests','Camera3dTests','Ray3dTests','Mesh3dTests','AnimationTests')),
+      *(('helix-geometry',m) for m in ('AabbTests','PlaneTests','SphereTests','GeometryTests','Geometry3dTests','Camera2dTests','FrustumTests','Camera3dTests','Ray3dTests','MeshDataTests','AnimationTests')),
       *(('helix-tweens',m) for m in ('TweenTests','TweenSequenceTests')),
       *(('helix-formats',m) for m in ('Utf8TextTests','GltfTests','ObjTests','BmFontTests','TrueTypeTests','DeflateTests','PngTests','QoiTests','QoaTests','GifTests','WavTests','AudioHeaderTests','TiledTests')),
       *(('helix-services',m) for m in ('ConfigTests','TimeTests','InputTests','VirtualGamepadTests','GesturesTests','SavesTests','AssetsTests','AudioTests','ImagesTests','ImageTests','ModelsTests','TileMapsTests','FontsTests','WindowTests','ShaderTests')),

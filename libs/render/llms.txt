@@ -13,7 +13,7 @@
 
 ## When reading or changing helix-render itself
 
-- `Renderer` is constructed over helix-platform's `IGraphics`: `new Renderer(graphics)`. It creates `Texture2d`, `RenderTarget2d`, `GpuMesh3d`, `GpuModel` and `GpuFont` from helix-services' `ImageData`, `ModelData` and `FontData`, and helix-geometry's `Mesh3d`.
+- `Renderer` is constructed over helix-platform's `IGraphics`: `new Renderer(graphics)`. It creates `Texture2d`, `RenderTarget2d`, `GpuMesh`, `GpuModel` and `GpuFont` from helix-services' `ImageData`, `ModelData` and `FontData`, and helix-geometry's `MeshData`.
 - A frame is recorded between `beginFrame` and `endFrame` and reaches the GPU at `endFrame`. `Batch2d` and `Batch3d` draw between their `begin` and `end`.
 
 ```haxe

@@ -16,7 +16,7 @@ import helix.services.shaders.ShaderPipelineState;
 import helix.services.shaders.ShaderPrograms;
 import helix.services.shaders.ShaderValues;
 import helix.services.shaders.ShaderVertexLayout;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.platform.IGraphics;
 import helix.platform.TextureFormat;
 import helix.services.fonts.FontData;
@@ -230,15 +230,15 @@ class Renderer {
 
 	/** Uploads a mesh's vertices and indices.
 
-		The mesh's arrays are copied, so it may be changed or discarded after; `GpuMesh3d.update` sends it again. Its positions are
+		The mesh's arrays are copied, so it may be changed or discarded after; `GpuMesh.update` sends it again. Its positions are
 		retained on the CPU, and a skinned mesh's joints and weights, with each joint's box of the vertices it moves, for culling and
-		`GpuMesh3d.computeBounds`.
+		`GpuMesh.computeBounds`.
 		@param mesh  The mesh: positions, and its normals, texture coordinates, tangents, colors, joints and weights when it has them.
 		@param updatedOften  Optional. Whether it will be updated often, as each frame for vertices moved on the CPU; defaults to false.
 		@return  The uploaded mesh.
 		@throws String  A mesh without positions, or whose arrays do not match its vertex count. */
-	public function createMesh(mesh:Mesh3d, updatedOften = false):GpuMesh3d {
-		var gpu = new GpuMesh3d();
+	public function createMesh(mesh:MeshData, updatedOften = false):GpuMesh {
+		var gpu = new GpuMesh();
 		gpu.renderer = this;
 		gpu.upload(mesh);
 		live.set(gpu, gpu.dispose);

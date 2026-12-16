@@ -1,12 +1,12 @@
-# Mesh3d
+# MeshData
 
 [Back to the library](README.md)
 
-*class* in [`libs/geometry/src/helix/geometry/Mesh3d.hx`](../src/helix/geometry/Mesh3d.hx), `import helix.geometry.Mesh3d;`
+*class* in [`libs/geometry/src/helix/geometry/MeshData.hx`](../src/helix/geometry/MeshData.hx), `import helix.geometry.MeshData;`
 Types of other libraries it names: [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
 
 
-Represents a mesh: a surface composed of triangles, as arrays a GPU or a file uses: positions, and for each vertex its normal, texture coordinates, tangent and color when it has them; and the indices of each triangle's corners, unless the vertices are the triangles in order. A triangle's front is the side its corners are counterclockwise from.
+Represents a mesh's data in memory: a surface composed of triangles, as arrays a GPU or a file uses: positions, and for each vertex its normal, texture coordinates, tangent and color when it has them; and the indices of each triangle's corners, unless the vertices are the triangles in order. A triangle's front is the side its corners are counterclockwise from.
 
 The `fromX` functions create the usual shapes, centered on the origin, +y up, a shape about an axis turning about y, and two triangles across each cell of their slices and stacks. Each has normals of length 1 from the shape itself, texture coordinates (u along the slices from 0 to 1, v from the top, 0, to the bottom, 1, as images are stored), and indices, without tangents or colors; the vertices on a seam are doubled, so each side has its own texture coordinates. They use `Trig`, so a shape is the same on every target. Each accepts an optional out, last, whose arrays it reuses.
 
@@ -14,16 +14,16 @@ A model read from a file (helix-services' `ModelData`) stores its meshes as thes
 
 ```haxe
 function new()
-static function fromBox(width:Float, height:Float, depth:Float, ?out:Mesh3d):Mesh3d
-static function fromPlane(width:Float, depth:Float, columnCount:Int, rowCount:Int, ?out:Mesh3d):Mesh3d
-static function fromDisk(radius:Float, sliceCount:Int, ?out:Mesh3d):Mesh3d
-static function fromSphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3d):Mesh3d
-static function fromHemisphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3d):Mesh3d
-static function fromCylinder(bottomRadius:Float, topRadius:Float, height:Float, sliceCount:Int, stackCount:Int, capped:Bool, ?out:Mesh3d):Mesh3d
-static function fromCapsule(radius:Float, height:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3d):Mesh3d
-static function fromTorus(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, ?out:Mesh3d):Mesh3d
-static function fromTorusKnot(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, p:Int, q:Int, ?out:Mesh3d):Mesh3d
-static function merge(meshes:Array<Mesh3d>, ?out:Mesh3d):Mesh3d
+static function fromBox(width:Float, height:Float, depth:Float, ?out:MeshData):MeshData
+static function fromPlane(width:Float, depth:Float, columnCount:Int, rowCount:Int, ?out:MeshData):MeshData
+static function fromDisk(radius:Float, sliceCount:Int, ?out:MeshData):MeshData
+static function fromSphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:MeshData):MeshData
+static function fromHemisphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:MeshData):MeshData
+static function fromCylinder(bottomRadius:Float, topRadius:Float, height:Float, sliceCount:Int, stackCount:Int, capped:Bool, ?out:MeshData):MeshData
+static function fromCapsule(radius:Float, height:Float, sliceCount:Int, stackCount:Int, ?out:MeshData):MeshData
+static function fromTorus(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, ?out:MeshData):MeshData
+static function fromTorusKnot(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, p:Int, q:Int, ?out:MeshData):MeshData
+static function merge(meshes:Array<MeshData>, ?out:MeshData):MeshData
 var positions:Array<Float>
 var normals:Null<Array<Float>>
 var texCoords:Null<Array<Float>>
@@ -34,14 +34,14 @@ var jointIndices:Null<Array<Int>>
 var weights:Null<Array<Float>>
 var vertexCount(get, never):Int
 var triangleCount(get, never):Int
-function tint(color:Int, ?out:Mesh3d):Mesh3d
-function remapJointIndices(newJointIndices:Array<Int>, ?out:Mesh3d):Mesh3d
-function copyFrom(other:Mesh3d):Mesh3d
-function transform(matrix:Matrix4, ?out:Mesh3d):Mesh3d
-function toUnindexed(?out:Mesh3d):Mesh3d
+function tint(color:Int, ?out:MeshData):MeshData
+function remapJointIndices(newJointIndices:Array<Int>, ?out:MeshData):MeshData
+function copyFrom(other:MeshData):MeshData
+function transform(matrix:Matrix4, ?out:MeshData):MeshData
+function toUnindexed(?out:MeshData):MeshData
 function computeNormals(?weldDistance:Float, ?out:Array<Float>):Array<Float>
 function computeTangents(?out:Array<Float>):Null<Array<Float>>
-function computeSkinned(skinning:Array<Matrix4>, ?out:Mesh3d):Mesh3d
+function computeSkinned(skinning:Array<Matrix4>, ?out:MeshData):MeshData
 function computeBounds(?out:Aabb3d):Aabb3d
 ```
 

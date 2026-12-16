@@ -3,14 +3,14 @@
 > Gyre is helix's retained engine for 2D and 3D games, in Haxe. An application is a set of scenes, each with its layers (`Layer3d`, `Layer2d`) of nodes and a tree of UI nodes drawn over them, played by a loop the engine owns. Gyre is built: each type's doc comments are its spec, presented on its page in `api/`.
 
 - One package, `helix.gyre`: `import helix.gyre.Model3d;`. Each type's page, `api/<Type>.md`, has its members and their doc comments. [api/README.md](api/README.md) lists every type.
-- Built on helix's libraries, unchanged: helix-services (input actions, sound groups, saves, the window), helix-tweens, helix-math (vectors, matrices, `Random`) and helix-geometry (`Mesh3d`, `Ray3d`, `Aabb2d`). An application imports Gyre's `Camera2d` and `Camera3d`, not helix-geometry's. A library's type is imported from its own package (`import helix.services.shaders.Shader;`, `import helix.services.images.ImageData;`), and each Gyre page lists the imports of those its members name.
+- Built on helix's libraries, unchanged: helix-services (input actions, sound groups, saves, the window), helix-tweens, helix-math (vectors, matrices, `Random`) and helix-geometry (`MeshData`, `Ray3d`, `Aabb2d`). An application imports Gyre's `Camera2d` and `Camera3d`, not helix-geometry's. A library's type is imported from its own package (`import helix.services.shaders.Shader;`, `import helix.services.images.ImageData;`), and each Gyre page lists the imports of those its members name.
 
 ## The rules that name things
 
 - **Asset, resource, object.** An asset is a file. A resource is data loaded from an asset or created in code, shared through a handle: a mesh, an image, a sound, a material. An object is the application's own: a node, an audio player. A resource is retained by the scene that requests it and each object assigned it, and released with its last use.
 - **An application works with handles.** `Resources` returns a `ResourceHandle<T>` at once, valid while its asset loads. A handle is assigned to an object. It has `ready`, `failed` and `resource`, and `ResourceHandle.none` doesn't refer to any resource.
 - **A property or parameter that refers to a resource ends in Handle:** `modelDataHandle`, `imageHandle`, `fontHandle`, `materialHandle`, `audioDataHandle`, `sheetHandle`.
-- **A load is `load` with the type's whole name:** `loadImageData` returns `ResourceHandle<ImageData>`. A format read in place of the usual one names it first: `loadBmFontData`. A resource created in code is `create` with its type's name: `createMesh3d`, `createMaterial3d`.
+- **A load is `load` with the type's whole name:** `loadImageData` returns `ResourceHandle<ImageData>`. A format read in place of the usual one names it first: `loadBmFontData`. A resource created in code is `create` with its type's name: `createMeshData`, `createMaterial3d`.
 - **An object is constructed** and named for its kind: `new Model3d(handle)`, `new AudioPlayer(handle)`.
 - **A value is a property.** A call that fills an optional `out` is `computeX(?out)`, and doesn't allocate with one. A call issued by the engine is an `onX` property.
 - **What plays over time** has `play`, `pause`, `resume`, `stop` and a `PlayState`. `Scene.paused` pauses the scene: each layer, node and audio player has a `processMode` (`ProcessMode`: `Inherit`, `Pausable`, `Always`).
@@ -60,7 +60,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## Resources
 
-- [Resources](api/Resources.md): `loadModelData`, `loadAnimationData`, `loadImageData`, `loadAudioData`, `loadAudioStream`, `loadFontData`, `loadBmFontData`, `loadTextData`, `loadSpriteSheet`, `loadTileMapData`; `createMesh3d`, `createMaterial3d`, `createShader`, `createSpriteSheet`; `release`.
+- [Resources](api/Resources.md): `loadModelData`, `loadAnimationData`, `loadImageData`, `loadAudioData`, `loadAudioStream`, `loadFontData`, `loadBmFontData`, `loadTextData`, `loadSpriteSheet`, `loadTileMapData`; `createMeshData`, `createMaterial3d`, `createShader`, `createSpriteSheet`; `release`.
 - [ResourceHandle](api/ResourceHandle.md): `ready`, `failed`, `resource`, `none`.
 - [AnimationData](api/AnimationData.md) (`animations`, `findAnimation`), [TextData](api/TextData.md): resources read from a file.
 - [SpriteSheet](api/SpriteSheet.md): cells and clips, from Aseprite's JSON or cut in code.
@@ -1537,13 +1537,13 @@ function getColor(name:String):Int
 ## MeshPart3d
 
 *class* in [`engines/gyre/src/helix/gyre/MeshPart3d.hx`](src/helix/gyre/MeshPart3d.hx), `import helix.gyre.MeshPart3d;`
-Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../libs/formats/api/GltfExtras.md), [`import helix.geometry.Mesh3d;`](../../libs/geometry/api/Mesh3d.md).
+Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../libs/formats/api/GltfExtras.md), [`import helix.geometry.MeshData;`](../../libs/geometry/api/MeshData.md).
 
 
 Represents one part of a `Model3d`: a mesh drawn with a material.
 
 ```haxe
-var meshHandle(default, set):ResourceHandle<Mesh3d>
+var meshHandle(default, set):ResourceHandle<MeshData>
 var materialHandle(default, set):ResourceHandle<Material3d>
 var name(default, null):String
 var extras(default, null):GltfExtras
@@ -1561,7 +1561,7 @@ var visible:Bool
 ## MeshShape3d
 
 *class* in [`engines/gyre/src/helix/gyre/MeshShape3d.hx`](src/helix/gyre/MeshShape3d.hx), `import helix.gyre.MeshShape3d;`, extends `ColliderShape3d`
-Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../libs/geometry/api/Mesh3d.md).
+Types of other libraries it names: [`import helix.geometry.MeshData;`](../../libs/geometry/api/MeshData.md).
 
 
 Represents the triangles of a mesh, the shape of a `Collider3d`: a level, a ramp, a building. They are in the collider node's own space, as a `Model3d` of the same mesh is drawn, so the node's move, turn and scale apply. A `Body3d` doesn't accept it.
@@ -1575,8 +1575,8 @@ Both sides of each triangle stop bodies. Bodies slide along the triangles, walk 
 The triangles are read once for each mesh, into a tree shared by every collider of the shape, and read again when the handle's mesh is replaced (a changed asset loaded again) or another handle is set. Moving the collider doesn't read them again. The shape doesn't retain the mesh: a model drawing it, or the scene that created it, does. While the mesh isn't ready, or once it is released, the colliders of the shape aren't tested. `Model3d.createMeshColliders` creates them for a model's parts.
 
 ```haxe
-function new(meshHandle:ResourceHandle<Mesh3d>)
-var meshHandle(default, set):ResourceHandle<Mesh3d>
+function new(meshHandle:ResourceHandle<MeshData>)
+var meshHandle(default, set):ResourceHandle<MeshData>
 ```
 
 - `new`: Creates a mesh's shape.
@@ -1586,7 +1586,7 @@ var meshHandle(default, set):ResourceHandle<Mesh3d>
 ## Model3d
 
 *class* in [`engines/gyre/src/helix/gyre/Model3d.hx`](src/helix/gyre/Model3d.hx), `import helix.gyre.Model3d;`, extends `Node3d`
-Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../libs/geometry/api/Mesh3d.md), [`import helix.math.Matrix4;`](../../libs/math/api/Matrix4.md), [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md), [`import helix.services.models.ModelData;`](../../libs/services/api/ModelData.md).
+Types of other libraries it names: [`import helix.geometry.MeshData;`](../../libs/geometry/api/MeshData.md), [`import helix.math.Matrix4;`](../../libs/math/api/Matrix4.md), [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md), [`import helix.services.models.ModelData;`](../../libs/services/api/ModelData.md).
 
 
 Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
@@ -1624,7 +1624,7 @@ warden.createAnimationLayer("Abdomen").play("CharacterArmature|Sword_Slash", 0.2
 
 ```haxe
 function new(?modelDataHandle:ResourceHandle<ModelData>)
-static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?materialHandle:ResourceHandle<Material3d>):Model3d
+static function fromMesh(meshHandle:ResourceHandle<MeshData>, ?materialHandle:ResourceHandle<Material3d>):Model3d
 var modelDataHandle(default, set):ResourceHandle<ModelData>
 var parts(get, never):Array<MeshPart3d>
 var tint:Int
@@ -1651,7 +1651,7 @@ function getColor(name:String):Int
 - `new`: Creates a model.
   - `modelDataHandle`: Optional. The handle of the model's data, from `Resources.loadModelData`. A model without one doesn't have parts.
 - `fromMesh`: Creates a model with one part: a mesh the application generated, drawn with a material. The part retains each.
-  - `meshHandle`: The mesh's handle, from `Resources.createMesh3d`, such as `resources.createMesh3d(Mesh3d.fromPlane(40, 40, 1, 1))`.
+  - `meshHandle`: The mesh's handle, from `Resources.createMeshData`, such as `resources.createMeshData(MeshData.fromPlane(40, 40, 1, 1))`.
   - `materialHandle`: Optional. The material's handle, from `Resources.createMaterial3d`. When omitted, a material is created with `createMaterial3d`'s defaults, used by this model alone and released with it.
   - returns: The model.
 - `modelDataHandle`: Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the parts are created again, and a material or a mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the animation layers, their animations playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is set to data of the same skeleton. The parts exist as soon as the handle is assigned when its data is ready, and once it is ready otherwise.
@@ -2311,7 +2311,7 @@ var resource(get, never):Null<T>
 ## Resources
 
 *class* in [`engines/gyre/src/helix/gyre/Resources.hx`](src/helix/gyre/Resources.hx), `import helix.gyre.Resources;`
-Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../libs/geometry/api/Mesh3d.md), [`import helix.services.audio.AudioData;`](../../libs/services/api/AudioData.md), [`import helix.services.audio.AudioStream;`](../../libs/services/api/AudioStream.md), [`import helix.services.fonts.FontData;`](../../libs/services/api/FontData.md), [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md), [`import helix.services.models.ModelData;`](../../libs/services/api/ModelData.md), [`import helix.services.shaders.Shader;`](../../libs/services/api/Shader.md), [`import helix.services.tilemaps.TileMapData;`](../../libs/services/api/TileMapData.md).
+Types of other libraries it names: [`import helix.geometry.MeshData;`](../../libs/geometry/api/MeshData.md), [`import helix.services.audio.AudioData;`](../../libs/services/api/AudioData.md), [`import helix.services.audio.AudioStream;`](../../libs/services/api/AudioStream.md), [`import helix.services.fonts.FontData;`](../../libs/services/api/FontData.md), [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md), [`import helix.services.models.ModelData;`](../../libs/services/api/ModelData.md), [`import helix.services.shaders.Shader;`](../../libs/services/api/Shader.md), [`import helix.services.tilemaps.TileMapData;`](../../libs/services/api/TileMapData.md).
 
 
 Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts, text and sprite sheets), and those created in code (meshes, images, sounds, sprite sheets, surface shaders and materials).
@@ -2322,7 +2322,7 @@ Each kind of resource is read by its own load call, and the code that reads a ki
 
 Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is assigned the handle, and doesn't draw the resource until the resource is ready. A model's meshes and an image aren't drawn while they load. An image whose load failed is drawn solid magenta, so the failure stands out. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
 
-There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`, `createShader`, `createMaterial3d`, `cloneMaterial3d`, `createSpriteSheet`). Every resource is counted alike. The scene whose code requests or creates it retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player, a material using a texture or a shader, or a sprite sheet using its image. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture and its shader end when it is released. A request or a creation is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded again. A scene's use of a resource created in code ends early with `release`. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
+There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMeshData`, `createImageData`, `createAudioData`, `createShader`, `createMaterial3d`, `cloneMaterial3d`, `createSpriteSheet`). Every resource is counted alike. The scene whose code requests or creates it retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player, a material using a texture or a shader, or a sprite sheet using its image. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture and its shader end when it is released. A request or a creation is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded again. A scene's use of a resource created in code ends early with `release`. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
 
 A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data.
 
@@ -2340,7 +2340,7 @@ function loadBmFontData(path:String):ResourceHandle<FontData>
 function loadTextData(path:String):ResourceHandle<TextData>
 function loadSpriteSheet(path:String):ResourceHandle<SpriteSheet>
 function createSpriteSheet(imageHandle:ResourceHandle<ImageData>, cellWidth:Int, cellHeight:Int):ResourceHandle<SpriteSheet>
-function createMesh3d(mesh:Mesh3d):ResourceHandle<Mesh3d>
+function createMeshData(mesh:MeshData):ResourceHandle<MeshData>
 function createImageData(image:ImageData):ResourceHandle<ImageData>
 function createAudioData(samples:haxe.io.Bytes, channelCount:Int):ResourceHandle<AudioData>
 function createShader(shader:Shader):ResourceHandle<Shader>
@@ -2396,7 +2396,7 @@ function loadTileMapData(path:String):ResourceHandle<TileMapData>
   - `cellHeight`: A cell's height, in the image's pixels.
   - returns: The sheet's handle, for `AnimatedSprite2d`.
   - throws `String`: `ResourceHandle.none`, a released image's handle, or a cell less than a pixel across.
-- `createMesh3d`: Retains a mesh created in code, such as `Mesh3d.fromSphere(0.1, 8, 6)`, as a resource, so it and its copy on the GPU are counted and released as a loaded one is. One mesh used by many nodes is retained once: a second call with the same mesh returns the same handle.
+- `createMeshData`: Retains a mesh created in code, such as `MeshData.fromSphere(0.1, 8, 6)`, as a resource, so it and its copy on the GPU are counted and released as a loaded one is. One mesh used by many nodes is retained once: a second call with the same mesh returns the same handle.
   - `mesh`: The mesh.
   - returns: The mesh's handle.
 - `createImageData`: Retains an image created in code as a resource, so it is drawn by a sprite, a UI image or a material, and it and its copy on the GPU are counted and released as a loaded one is. A second call with the same image returns the same handle.

@@ -155,7 +155,7 @@ class PosingTests {
 
 	// A one-vertex mesh's rigid joint, its weights and joints (2, 3, 4 and 5 unless provided) read; -1 for one that blends.
 	static function classifiedRigid(weights:Array<Float>, ?joints:Array<Int>):Int {
-		var mesh = new helix.geometry.Mesh3d();
+		var mesh = new helix.geometry.MeshData();
 		mesh.positions = [0, 0, 0];
 		mesh.weights = weights;
 		mesh.jointIndices = joints != null ? joints : [2, 3, 4, 5];

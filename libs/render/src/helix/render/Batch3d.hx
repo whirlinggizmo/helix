@@ -209,7 +209,7 @@ import helix.services.shaders.ShaderVertexLayout;
 	by its transform, each instanced copy apart, a model mesh by mesh, a billboard by the sphere it can turn in, points, lines, shapes,
 	sprites and text by the box around them, a draw list by its box. A skinned mesh's box is its joints': each joint's box of the
 	vertices it moves, recorded at `Renderer.createMesh`, moved by the joint's skinning matrix, all joined; a morphed mesh's grows by its
-	targets' reach. That box can be larger than the posed mesh; `GpuMesh3d.computeBounds` returns the exact one. A shadow pass culls its
+	targets' reach. That box can be larger than the posed mesh; `GpuMesh.computeBounds` returns the exact one. A shadow pass culls its
 	casters against the light's volume, not the views'.
 
 	```haxe
@@ -336,8 +336,8 @@ class Batch3d {
 		batchShader = RenderShaders.compileOwn("batch3d.vert", "batch3d.frag");
 		narrow = renderer.stream("batch3d", 40, layoutOf(false));
 		wide = renderer.stream("wide3d", 60, layoutOf(true));
-		instances = renderer.stream("instances", GpuMesh3d.INSTANCE_STRIDE, layoutOf(false));
-		instanceTemplate = Bytes.alloc(GpuMesh3d.INSTANCE_STRIDE);
+		instances = renderer.stream("instances", GpuMesh.INSTANCE_STRIDE, layoutOf(false));
+		instanceTemplate = Bytes.alloc(GpuMesh.INSTANCE_STRIDE);
 		for (i in 0...16)
 			instanceTemplate.setFloat(i * 4, i % 5 == 0 ? 1 : 0);
 		instanceTemplate.setInt32(64, -1);
@@ -523,7 +523,7 @@ class Batch3d {
 		@param state  Optional. State this draw uses in place of the material's (`MeshState3d`), read now; the material's when
 			omitted.
 		@throws String  A disposed mesh, or a texture of the material disposed. */
-	public function drawMesh(mesh:GpuMesh3d, material:Material3d, transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?tint:Int,
+	public function drawMesh(mesh:GpuMesh, material:Material3d, transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?tint:Int,
 			?state:MeshState3d):Void {
 		requireOpen();
 		if (morphWeights != null && morphWeights.length > 0)
@@ -554,7 +554,7 @@ class Batch3d {
 		@param instanceCount  Optional. How many copies are drawn from it, as an InstancedMesh's `count`; every one to the end of
 			`transforms` when omitted. 0 doesn't draw anything.
 		@throws String  A disposed mesh, a texture of the material disposed, or copies past the end of `transforms`. */
-	public function drawMeshInstanced(mesh:GpuMesh3d, material:Material3d, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4,
+	public function drawMeshInstanced(mesh:GpuMesh, material:Material3d, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4,
 			firstInstanceIndex = 0, ?instanceCount:Int):Void {
 		requireOpen();
 		var count = instanceCount == null ? transforms.length - firstInstanceIndex : instanceCount;
@@ -579,7 +579,7 @@ class Batch3d {
 			if (lit)
 				posed.union(transformBox(mesh.bounds, copy, box), posed);
 			var at = instances.reserve(1), b = instances.bytes;
-			b.blit(at, instanceTemplate, 0, GpuMesh3d.INSTANCE_STRIDE);
+			b.blit(at, instanceTemplate, 0, GpuMesh.INSTANCE_STRIDE);
 			writeMatrix(b, at, copy);
 			bytesOf(b, at + 64, colors == null ? 0xffffffff : colors[i]);
 			kept++;
@@ -1118,22 +1118,22 @@ class Batch3d {
 	static var makeLighting:Null<Batch3d->Void> = null;
 
 	var lightingBegin:Null<Array<View3d>->Void> = null;
-	var lightingPrepare:Null<(Null<Shader>, Null<Material3d>, Null<GpuMesh3d>, Null<Aabb3d>, Null<Matrix4>) -> Null<Shader>> = null;
+	var lightingPrepare:Null<(Null<Shader>, Null<Material3d>, Null<GpuMesh>, Null<Aabb3d>, Null<Matrix4>) -> Null<Shader>> = null;
 	var lightWriter:Null<ShaderValues->Void> = null;
 
 	// The shadow casters, hooks a BatchShadows sets once a light has cast (BatchShadows.install): a mesh drawn once, with its box in
 	// its own units and its skin's palette and first bone where the color draw has written them (0, 0 where it hasn't), and a mesh's
 	// instanced copies, each passed before the view culls them, so what is out of view still casts into it.
-	var shadowMesh:Null<(GpuMesh3d, Material3d, Matrix4, Null<MeshState3d>, Aabb3d, Null<Array<Matrix4>>, Int, Int) -> Void> = null;
-	var shadowInstanced:Null<(GpuMesh3d, Material3d, Array<Matrix4>, Null<Matrix4>, Int, Int) -> Void> = null;
+	var shadowMesh:Null<(GpuMesh, Material3d, Matrix4, Null<MeshState3d>, Aabb3d, Null<Array<Matrix4>>, Int, Int) -> Void> = null;
+	var shadowInstanced:Null<(GpuMesh, Material3d, Array<Matrix4>, Null<Matrix4>, Int, Int) -> Void> = null;
 
 	// Meshes drawn as large points, hooks MeshPoints sets once the application sets a point size (MeshPoints.install): the pipeline a
 	// mesh's points are drawn by, and the recording of its draws in a view. A large point's six corners, each with a copy placed where
 	// it is and white, read by a mesh drawn once as large points; the corners of each copy of an instanced one.
 	@:allow(helix.render)
-	static var pointsPipeline:Null<(Batch3d, Shader, GpuMesh3d, Material3d, Null<MeshState3d>) -> RenderDraw.RenderPipeline> = null;
+	static var pointsPipeline:Null<(Batch3d, Shader, GpuMesh, Material3d, Null<MeshState3d>) -> RenderDraw.RenderPipeline> = null;
 	@:allow(helix.render)
-	static var pointsRecord:Null<(Batch3d, RenderDraw.RenderPipeline, GpuMesh3d, ShaderValues, Bool, Int, Int, Int) -> Void> = null;
+	static var pointsRecord:Null<(Batch3d, RenderDraw.RenderPipeline, GpuMesh, ShaderValues, Bool, Int, Int, Int) -> Void> = null;
 
 	var pointCorners = 0;
 	var copyCorners:Null<RenderStream> = null;
@@ -1666,7 +1666,7 @@ class Batch3d {
 	}
 
 	// The pipeline a mesh's faces, edges or one-pixel points are drawn by, its state the draw's or else its material's.
-	function meshPipeline(s:Shader, mesh:GpuMesh3d, material:Material3d, state:Null<MeshState3d>, primitive:helix.platform.Primitive,
+	function meshPipeline(s:Shader, mesh:GpuMesh, material:Material3d, state:Null<MeshState3d>, primitive:helix.platform.Primitive,
 			indexBuffer:Int):RenderDraw.RenderPipeline {
 		var blend = state != null && state.blend != null ? state.blend : material.blend;
 		var depthTest = state != null && state.depthTest != null ? state.depthTest : material.depthTest;
@@ -1678,7 +1678,7 @@ class Batch3d {
 
 	// A mesh's draw, once a view: its material's names or its application's shader, its state, skinned when matrices are provided;
 	// instanced copies from the frame's stream when it has some; its lights chosen by its box, in the units its transform places.
-	function meshDraw(mesh:GpuMesh3d, material:Material3d, transform:Matrix4, skinning:Null<Array<Matrix4>>, tint:Null<Int>, state:Null<MeshState3d>,
+	function meshDraw(mesh:GpuMesh, material:Material3d, transform:Matrix4, skinning:Null<Array<Matrix4>>, tint:Null<Int>, state:Null<MeshState3d>,
 			firstInstance:Int, instanceCount:Int, instanced:Bool, bounds:Aabb3d):Void {
 		if (mesh.disposed)
 			throw "helix-render: a draw of a disposed mesh";

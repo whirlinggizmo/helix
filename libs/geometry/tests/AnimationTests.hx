@@ -1,13 +1,13 @@
 import helix.geometry.Animation3d;
 import helix.geometry.AnimationTrack3d;
 import helix.geometry.Bone3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Skeleton3d;
 import helix.geometry.Skin3d;
 import helix.math.Matrix4;
 import helix.math.Transform3d;
 
-/** Checks Skeleton3d, Skin3d, Animation3d and Mesh3d's skinning with the library alone, on an arm constructed by hand (a shoulder at the
+/** Checks Skeleton3d, Skin3d, Animation3d and MeshData's skinning with the library alone, on an arm constructed by hand (a shoulder at the
 	origin, an elbow 1 above it, a hand 1 above the elbow), against positions worked by hand: bones found by name; the rest pose copied;
 	each bone's place in the model; a skin's matrices the identity at rest; poses at times, linear (a rotation by the shorter arc),
 	stepped and cubic, before the first key and after the last, a bone that isn't moved by any track at rest; the duration; events
@@ -114,7 +114,7 @@ class AnimationTests {
 		check(near(sloped.computePose(arm, 1)[0].position.x, 1), "cubic, tangents a line's slope: the line");
 
 		// A tube 0.2 in radius from y 0 to y 2: below y 1 it follows the shoulder, above it the elbow.
-		var tube = Mesh3d.fromCylinder(.2, .2, 2, 8, 4, false).transform(Matrix4.fromTranslation(0, 1, 0));
+		var tube = MeshData.fromCylinder(.2, .2, 2, 8, 4, false).transform(Matrix4.fromTranslation(0, 1, 0));
 		tube.jointIndices = [];
 		tube.weights = [];
 		for (v in 0...tube.vertexCount) {
@@ -144,7 +144,7 @@ class AnimationTests {
 			"its other arrays the mesh's, its positions its own");
 		var reused = bent.positions;
 		check(tube.computeSkinned(moving, bent) == bent && bent.positions == reused, "moved again into the same mesh, its arrays reused");
-		var unweighted = Mesh3d.fromBox(1, 1, 1);
+		var unweighted = MeshData.fromBox(1, 1, 1);
 		check(unweighted.computeSkinned(moving).positions.join(",") == unweighted.positions.join(","), "a mesh without joints left where it is");
 		var threw = try {
 			tube.computeSkinned(moving, tube);
@@ -161,14 +161,14 @@ class AnimationTests {
 		check(arm.computeWorld(pose, big) == big && big.length == 3, "an out shrunk");
 
 		// Joints and weights preserved.
-		var a = Mesh3d.fromBox(1, 1, 1), b = Mesh3d.fromBox(1, 1, 1);
+		var a = MeshData.fromBox(1, 1, 1), b = MeshData.fromBox(1, 1, 1);
 		a.jointIndices = [for (i in 0...a.vertexCount * 4) i % 4 == 0 ? 1 : 0];
 		a.weights = [for (i in 0...a.vertexCount * 4) i % 4 == 0 ? 1. : 0];
 		b.jointIndices = a.jointIndices.copy();
 		b.weights = a.weights.copy();
-		var merged = Mesh3d.merge([a, b]);
+		var merged = MeshData.merge([a, b]);
 		check(merged.jointIndices.length == 48 * 4 && merged.weights.length == 48 * 4, "merged: joints and weights, both's");
-		var withBare = Mesh3d.merge([a, Mesh3d.fromBox(1, 1, 1)]);
+		var withBare = MeshData.merge([a, MeshData.fromBox(1, 1, 1)]);
 		check(withBare.jointIndices.length == 48 * 4
 			&& withBare.jointIndices[0] == 1
 			&& withBare.jointIndices[24 * 4] == 0
@@ -176,7 +176,7 @@ class AnimationTests {
 			"merged with a mesh without: its vertices joint 0, weight 0");
 
 		// Joint indices remapped.
-		var remapping = new Mesh3d();
+		var remapping = new MeshData();
 		remapping.positions = [0, 0, 0, 1, 0, 0, 2, 0, 0];
 		remapping.jointIndices = [0, 1, 0, 0, 2, 1, 0, 0, 2, 0, 0, 0];
 		remapping.weights = [.5, .5, 0, 0, .75, .25, 0, 0, 1, 0, 0, 0];
@@ -188,11 +188,11 @@ class AnimationTests {
 		check(remapped.jointIndices[8] == 0 && remapped.weights[8] == 0 && remapping.jointIndices[4] == 2,
 			"remapped: a vertex left without any has weights 0, and the original is unchanged");
 		check(remapping.remapJointIndices([3, 7, -1], remapping) == remapping && remapping.jointIndices[0] == 3, "remapped in place");
-		check(Mesh3d.fromBox(1, 1, 1).remapJointIndices([0]).jointIndices == null, "remapped without joints: null");
+		check(MeshData.fromBox(1, 1, 1).remapJointIndices([0]).jointIndices == null, "remapped without joints: null");
 		var flat = a.toUnindexed();
 		check(flat.jointIndices.length == flat.vertexCount * 4 && flat.weights.length == flat.vertexCount * 4 && flat.jointIndices[0] == 1,
 			"unindexed: spread");
-		var copied = new Mesh3d().copyFrom(a);
+		var copied = new MeshData().copyFrom(a);
 		check(copied.jointIndices.join(",") == a.jointIndices.join(",") && copied.jointIndices != a.jointIndices, "copied: its own");
 		var mirrored = flat.transform(Matrix4.fromScale(-1, 1, 1));
 		check(mirrored.jointIndices.length == flat.jointIndices.length, "mirrored: joints turned round with the triangles");

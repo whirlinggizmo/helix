@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.Layer3d;
 import helix.gyre.Model3d;
@@ -44,10 +44,10 @@ class ParticlesScene extends Scene {
 
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xff606060;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromPlane(20, 20, 1, 1)), grey));
 		var dark = resources.createMaterial3d();
 		dark.resource.color = 0xff303848;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(2, 1.6, .6)), dark)).transform.position.set(2.2, .8, 2);
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(2, 1.6, .6)), dark)).transform.position.set(2.2, .8, 2);
 
 		// A fountain of sparks, added, falling back under gravity.
 		var fountain = world.root.add(new ParticleEmitter3d(400));
@@ -78,7 +78,7 @@ class ParticlesScene extends Scene {
 		// A ball bouncing in fixed steps; each landing bursts embers from one emitter that emits by its bursts alone.
 		var white = resources.createMaterial3d();
 		white.resource.color = 0xffe0e0e0;
-		ball = world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromSphere(.3, 16, 12)), white));
+		ball = world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromSphere(.3, 16, 12)), white));
 		ball.transform.position.set(0, height, -3);
 		embers = world.root.add(new ParticleEmitter3d(300));
 		embers.rate = 0;

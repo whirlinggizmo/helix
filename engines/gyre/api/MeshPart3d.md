@@ -3,13 +3,13 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/MeshPart3d.hx`](../src/helix/gyre/MeshPart3d.hx), `import helix.gyre.MeshPart3d;`
-Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../../libs/formats/api/GltfExtras.md), [`import helix.geometry.Mesh3d;`](../../../libs/geometry/api/Mesh3d.md).
+Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../../libs/formats/api/GltfExtras.md), [`import helix.geometry.MeshData;`](../../../libs/geometry/api/MeshData.md).
 
 
 Represents one part of a `Model3d`: a mesh drawn with a material.
 
 ```haxe
-var meshHandle(default, set):ResourceHandle<Mesh3d>
+var meshHandle(default, set):ResourceHandle<MeshData>
 var materialHandle(default, set):ResourceHandle<Material3d>
 var name(default, null):String
 var extras(default, null):GltfExtras

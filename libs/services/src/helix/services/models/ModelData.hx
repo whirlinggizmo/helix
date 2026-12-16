@@ -3,7 +3,7 @@ package helix.services.models;
 import helix.formats.gltf.GltfExtras;
 import helix.formats.gltf.GltfMaterial;
 import helix.geometry.Animation3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Skeleton3d;
 import helix.geometry.Skin3d;
 import helix.math.Matrix4;
@@ -19,7 +19,7 @@ class ModelData {
 		skinned mesh's (`meshSkinIndices`), whose vertices are as the file stores them, in the space its skin binds them in, as glTF has it.
 		An OBJ file's are a mesh for each object, group and material (`ObjFile.computeParts`), in the order of their first faces, their
 		texture coordinates' v running down the image as glTF's do. */
-	public final meshes:Array<Mesh3d>;
+	public final meshes:Array<MeshData>;
 
 	/** Gets the index of each mesh's material in `materials`, beside it in `meshes`; -1 for a mesh without one (an OBJ file's faces
 		before any `usemtl`). */
@@ -75,7 +75,7 @@ class ModelData {
 	public final images:Array<Null<ModelImage>>;
 
 	@:allow(helix.services.models)
-	function new(path:String, meshes:Array<Mesh3d>, meshMaterialIndices:Array<Int>, meshSkinIndices:Array<Int>, meshTransforms:Array<Matrix4>,
+	function new(path:String, meshes:Array<MeshData>, meshMaterialIndices:Array<Int>, meshSkinIndices:Array<Int>, meshTransforms:Array<Matrix4>,
 			meshNodeNames:Array<String>, meshNames:Array<String>, meshNodeExtras:Array<GltfExtras>, meshExtras:Array<GltfExtras>, skeleton:Null<Skeleton3d>,
 			skins:Array<Skin3d>, animations:Array<Animation3d>, materials:Array<GltfMaterial>, images:Array<Null<ModelImage>>) {
 		this.path = path;

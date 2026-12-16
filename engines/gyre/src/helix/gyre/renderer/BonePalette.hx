@@ -29,7 +29,7 @@ import helix.services.shaders.Shader;
 
 	Installed by the first read of a model's skeleton (`ModelSkeleton.install`), so an application whose models aren't posed doesn't
 	link it, and draws its skinned models in their bind pose. Cribbed from helix-raylib's `Skinning` (the palette's layout) and
-	helix-render's `GpuMesh3d` (a box for each bone). */
+	helix-render's `GpuMesh` (a box for each bone). */
 @:noCompletion
 @:allow(helix.gyre)
 @:access(helix.gyre.ModelSkeleton)

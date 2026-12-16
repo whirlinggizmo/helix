@@ -3,14 +3,14 @@
 > Gyre is helix's retained engine for 2D and 3D games, in Haxe. An application is a set of scenes, each with its layers (`Layer3d`, `Layer2d`) of nodes and a tree of UI nodes drawn over them, played by a loop the engine owns. Gyre is built: each type's doc comments are its spec, presented on its page in `api/`.
 
 - One package, `helix.gyre`: `import helix.gyre.Model3d;`. Each type's page, `api/<Type>.md`, has its members and their doc comments. [api/README.md](api/README.md) lists every type.
-- Built on helix's libraries, unchanged: helix-services (input actions, sound groups, saves, the window), helix-tweens, helix-math (vectors, matrices, `Random`) and helix-geometry (`Mesh3d`, `Ray3d`, `Aabb2d`). An application imports Gyre's `Camera2d` and `Camera3d`, not helix-geometry's. A library's type is imported from its own package (`import helix.services.shaders.Shader;`, `import helix.services.images.ImageData;`), and each Gyre page lists the imports of those its members name.
+- Built on helix's libraries, unchanged: helix-services (input actions, sound groups, saves, the window), helix-tweens, helix-math (vectors, matrices, `Random`) and helix-geometry (`MeshData`, `Ray3d`, `Aabb2d`). An application imports Gyre's `Camera2d` and `Camera3d`, not helix-geometry's. A library's type is imported from its own package (`import helix.services.shaders.Shader;`, `import helix.services.images.ImageData;`), and each Gyre page lists the imports of those its members name.
 
 ## The rules that name things
 
 - **Asset, resource, object.** An asset is a file. A resource is data loaded from an asset or created in code, shared through a handle: a mesh, an image, a sound, a material. An object is the application's own: a node, an audio player. A resource is retained by the scene that requests it and each object assigned it, and released with its last use.
 - **An application works with handles.** `Resources` returns a `ResourceHandle<T>` at once, valid while its asset loads. A handle is assigned to an object. It has `ready`, `failed` and `resource`, and `ResourceHandle.none` doesn't refer to any resource.
 - **A property or parameter that refers to a resource ends in Handle:** `modelDataHandle`, `imageHandle`, `fontHandle`, `materialHandle`, `audioDataHandle`, `sheetHandle`.
-- **A load is `load` with the type's whole name:** `loadImageData` returns `ResourceHandle<ImageData>`. A format read in place of the usual one names it first: `loadBmFontData`. A resource created in code is `create` with its type's name: `createMesh3d`, `createMaterial3d`.
+- **A load is `load` with the type's whole name:** `loadImageData` returns `ResourceHandle<ImageData>`. A format read in place of the usual one names it first: `loadBmFontData`. A resource created in code is `create` with its type's name: `createMeshData`, `createMaterial3d`.
 - **An object is constructed** and named for its kind: `new Model3d(handle)`, `new AudioPlayer(handle)`.
 - **A value is a property.** A call that fills an optional `out` is `computeX(?out)`, and doesn't allocate with one. A call issued by the engine is an `onX` property.
 - **What plays over time** has `play`, `pause`, `resume`, `stop` and a `PlayState`. `Scene.paused` pauses the scene: each layer, node and audio player has a `processMode` (`ProcessMode`: `Inherit`, `Pausable`, `Always`).
@@ -60,7 +60,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## Resources
 
-- [Resources](api/Resources.md): `loadModelData`, `loadAnimationData`, `loadImageData`, `loadAudioData`, `loadAudioStream`, `loadFontData`, `loadBmFontData`, `loadTextData`, `loadSpriteSheet`, `loadTileMapData`; `createMesh3d`, `createMaterial3d`, `createShader`, `createSpriteSheet`; `release`.
+- [Resources](api/Resources.md): `loadModelData`, `loadAnimationData`, `loadImageData`, `loadAudioData`, `loadAudioStream`, `loadFontData`, `loadBmFontData`, `loadTextData`, `loadSpriteSheet`, `loadTileMapData`; `createMeshData`, `createMaterial3d`, `createShader`, `createSpriteSheet`; `release`.
 - [ResourceHandle](api/ResourceHandle.md): `ready`, `failed`, `resource`, `none`.
 - [AnimationData](api/AnimationData.md) (`animations`, `findAnimation`), [TextData](api/TextData.md): resources read from a file.
 - [SpriteSheet](api/SpriteSheet.md): cells and clips, from Aseprite's JSON or cut in code.

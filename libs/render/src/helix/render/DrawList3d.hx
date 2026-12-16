@@ -55,7 +55,7 @@ class DrawList3d {
 		@param tint  Optional. A color, 0xAARRGGBB, multiplying the material's `baseColor` for this draw alone; white when omitted.
 		@param state  Optional. State this draw uses in place of the material's (`MeshState3d`), copied; the material's when
 			omitted. */
-	public function drawMesh(mesh:GpuMesh3d, material:Material3d, transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?tint:Int,
+	public function drawMesh(mesh:GpuMesh, material:Material3d, transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?tint:Int,
 			?state:MeshState3d):Void {
 		var t = copy(transform),
 			s = skinning == null ? null : [for (m in skinning) copy(m)],
@@ -79,7 +79,7 @@ class DrawList3d {
 		@param instanceCount  Optional. How many copies are recorded from it; every one to the end of `transforms` when omitted. 0
 			doesn't draw anything.
 		@throws String  Copies past the end of `transforms`. */
-	public function drawMeshInstanced(mesh:GpuMesh3d, material:Material3d, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4,
+	public function drawMeshInstanced(mesh:GpuMesh, material:Material3d, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4,
 			firstInstanceIndex = 0, ?instanceCount:Int):Void {
 		var count = instanceCount == null ? transforms.length - firstInstanceIndex : instanceCount;
 		if (firstInstanceIndex < 0 || count < 0 || firstInstanceIndex + count > transforms.length)

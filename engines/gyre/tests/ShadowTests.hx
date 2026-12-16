@@ -1,5 +1,5 @@
 import haxe.io.Bytes;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
@@ -93,7 +93,7 @@ class ShadowTests {
 
 	// A lit box of a size at a place.
 	static function box(scene:LayeredScene, size:Float, x:Float, y:Float, z:Float):Model3d {
-		var model = scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(size, size, size))));
+		var model = scene.world.root.add(Model3d.fromMesh(app.resources.createMeshData(MeshData.fromBox(size, size, size))));
 		model.transform.position.set(x, y, z);
 		return model;
 	}
@@ -222,10 +222,10 @@ class ShadowTests {
 
 	static function kinds():Void {
 		var scene = started();
-		var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		for (i in 0...3)
 			scene.world.root.add(Model3d.fromMesh(mesh)).transform.position.set(i * 2 - 2, 0, -6);
-		var glass = Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)));
+		var glass = Model3d.fromMesh(app.resources.createMeshData(MeshData.fromBox(1, 1, 1)));
 		glass.parts[0].materialHandle.resource.blend = Alpha;
 		scene.world.root.add(glass).transform.position.set(0, 2, -6);
 		var sun = scene.world.root.add(new DirectionalLight3d());

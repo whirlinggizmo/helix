@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
@@ -50,19 +50,19 @@ class ShadowsScene extends Scene {
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xffa0a0a0;
 		grey.resource.roughness = .9;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromPlane(20, 20, 1, 1)), grey));
 
 		var red = resources.createMaterial3d();
 		red.resource.color = 0xffb04030;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(.8, 3, .8)), red)).transform.position.set(0, 1.5, 0);
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(.8, 3, .8)), red)).transform.position.set(0, 1.5, 0);
 
 		var blue = resources.createMaterial3d();
 		blue.resource.color = 0xff3060c0;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1.2, 1.2, 1.2)), blue)).transform.position.set(-3.5, .6, 0);
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(1.2, 1.2, 1.2)), blue)).transform.position.set(-3.5, .6, 0);
 
 		var crate = resources.createMaterial3d();
 		crate.resource.color = 0xffc8a060;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(.5, .5, .5)), crate)).transform.position.set(1.5, .25, 1.7);
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(.5, .5, .5)), crate)).transform.position.set(1.5, .25, 1.7);
 
 		var robot = world.root.add(new Model3d(resources.loadModelData("robot.glb")));
 		robot.transform.position.set(3.5, 0, -.5);
@@ -74,7 +74,7 @@ class ShadowsScene extends Scene {
 		var glass = resources.createMaterial3d();
 		glass.resource.color = 0x6040e060;
 		glass.resource.blend = Alpha;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1.6, 1.2, .05)), glass)).transform.position.set(-1.6, .6, 2);
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(1.6, 1.2, .05)), glass)).transform.position.set(-1.6, .6, 2);
 
 		var sun = world.root.add(new DirectionalLight3d());
 		sun.color = 0xfffff0d8;

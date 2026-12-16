@@ -61,7 +61,7 @@ that requires them. It remains on main with its examples, tests and checks. Ever
 7. Morph targets.
 
 Waiting on the libraries below (docs/ROADMAP.md): `TargetDepth.Texture` until the platform samples depth; the second texture
-coordinates (`occlusionTexture` and `lightTexture` read the first set until helix-geometry's `Mesh3d` contains a second).
+coordinates (`occlusionTexture` and `lightTexture` read the first set until helix-geometry's `MeshData` contains a second).
 
 ## A frame
 

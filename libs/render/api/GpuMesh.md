@@ -1,14 +1,14 @@
-# GpuMesh3d
+# GpuMesh
 
 [Back to the library](README.md)
 
-*class* in [`libs/render/src/helix/render/GpuMesh3d.hx`](../src/helix/render/GpuMesh3d.hx), `import helix.render.GpuMesh3d;`
-Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../geometry/api/Aabb3d.md), [`import helix.geometry.Mesh3d;`](../../geometry/api/Mesh3d.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+*class* in [`libs/render/src/helix/render/GpuMesh.hx`](../src/helix/render/GpuMesh.hx), `import helix.render.GpuMesh;`
+Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../geometry/api/Aabb3d.md), [`import helix.geometry.MeshData;`](../../geometry/api/MeshData.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
 
 
 Represents a mesh on the GPU: its vertices and indices, uploaded once and drawn as often as required (`Batch3d.drawMesh`).
 
-`Renderer.createMesh` creates one from helix-geometry's `Mesh3d`, and `Renderer.createModel` one for each of a model's meshes. The application frees it with `dispose`. It retains its positions on the CPU, and a skinned mesh its joints and weights, for `computeBounds`; for a skinned mesh it also records each joint's box of the vertices it moves, which `Batch3d` culls by.
+`Renderer.createMesh` creates one from helix-geometry's `MeshData`, and `Renderer.createModel` one for each of a model's meshes. The application frees it with `dispose`. It retains its positions on the CPU, and a skinned mesh its joints and weights, for `computeBounds`; for a skinned mesh it also records each joint's box of the vertices it moves, which `Batch3d` culls by.
 
 ```haxe
 var vertexCount(default, null):Int
@@ -16,7 +16,7 @@ var triangleCount(default, null):Int
 final bounds:Aabb3d
 var hasJoints(default, null):Bool
 var morphTargetCount(default, null):Int
-function update(mesh:Mesh3d):Void
+function update(mesh:MeshData):Void
 function computeBounds(transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?out:Aabb3d):Aabb3d
 function dispose():Void
 ```

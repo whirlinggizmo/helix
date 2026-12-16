@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.Layer3d;
 import helix.gyre.Model3d;
@@ -44,9 +44,9 @@ class TransparencyScene extends Scene {
 
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xff808080;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromPlane(20, 20, 1, 1)), grey));
 
-		var cube = resources.createMesh3d(Mesh3d.fromBox(1.4, 1.4, 1.4));
+		var cube = resources.createMeshData(MeshData.fromBox(1.4, 1.4, 1.4));
 		var red = resources.createMaterial3d();
 		red.resource.color = 0xffc0392b;
 		world.root.add(Model3d.fromMesh(cube, red)).transform.position.set(-2.5, .7, -3);
@@ -55,7 +55,7 @@ class TransparencyScene extends Scene {
 		world.root.add(Model3d.fromMesh(cube, white)).transform.position.set(2.5, .7, 1);
 
 		// Three panes at different depths, overlapping in the view.
-		var pane = resources.createMesh3d(Mesh3d.fromBox(3, 2.4, .1));
+		var pane = resources.createMeshData(MeshData.fromBox(3, 2.4, .1));
 		var tints = [0x803070ff, 0x8030d050, 0x80ffb020];
 		for (i in 0...3) {
 			var glass = resources.createMaterial3d();
@@ -65,7 +65,7 @@ class TransparencyScene extends Scene {
 		}
 
 		// A row of glass cubes of one mesh and one material: one instanced draw, back to front.
-		var small = resources.createMesh3d(Mesh3d.fromBox(.5, .5, .5));
+		var small = resources.createMeshData(MeshData.fromBox(.5, .5, .5));
 		var clear = resources.createMaterial3d();
 		clear.resource.color = 0x60c0e0ff;
 		clear.resource.blend = Alpha;
@@ -73,7 +73,7 @@ class TransparencyScene extends Scene {
 			world.root.add(Model3d.fromMesh(small, clear)).transform.position.set(-4 + i * .4, .25, 3 - i * 1.2);
 
 		// Two glowing orbs, added.
-		var ball = resources.createMesh3d(Mesh3d.fromSphere(.5, 24, 16));
+		var ball = resources.createMeshData(MeshData.fromSphere(.5, 24, 16));
 		var glow = resources.createMaterial3d();
 		glow.resource.color = 0xc0ff7020;
 		glow.resource.lit = false;

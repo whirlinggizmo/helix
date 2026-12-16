@@ -23,7 +23,7 @@ function computeSkinning(world:Array<Matrix4>, ?out:Array<Matrix4>):Array<Matrix
 - `name`: Gets its name: empty when it doesn't have one.
 - `boneIndices`: Gets the indices of its bones in the skeleton's `bones`.
 - `inverseBinds`: Gets each of its bones' inverse bind matrix, moving a vertex from the mesh's space to the bone's as the mesh was bound.
-- `computeSkinning`: Returns the matrices a mesh of this skin is moved by, from each bone's place in the model (`Skeleton3d.computeWorld`): each of its bones' inverse bind, then its place, so a skinned vertex arrives in the model's space. For a shader's joint matrices, or `Mesh3d.computeSkinned`.
+- `computeSkinning`: Returns the matrices a mesh of this skin is moved by, from each bone's place in the model (`Skeleton3d.computeWorld`): each of its bones' inverse bind, then its place, so a skinned vertex arrives in the model's space. For a shader's joint matrices, or `MeshData.computeSkinned`.
   - `world`: Each of the skeleton's bones' place in the model.
   - `out`: Optional. Set to the matrices, reused, grown or shrunk to fit.
   - returns: The matrices, by this skin's bone.

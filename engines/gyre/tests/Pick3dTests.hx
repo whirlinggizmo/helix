@@ -1,5 +1,5 @@
 import haxe.io.Bytes;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Ray3d;
 import helix.geometry.RayHit3d;
 import helix.gyre.Application;
@@ -140,14 +140,14 @@ class Pick3dTests {
 		return scene;
 	}
 
-	static function model(parent:Node3d, mesh:Mesh3d, x:Float, y:Float, z:Float, ?material:ResourceHandle<Material3d>):Model3d {
-		var node = parent.add(Model3d.fromMesh(app.resources.createMesh3d(mesh), material));
+	static function model(parent:Node3d, mesh:MeshData, x:Float, y:Float, z:Float, ?material:ResourceHandle<Material3d>):Model3d {
+		var node = parent.add(Model3d.fromMesh(app.resources.createMeshData(mesh), material));
 		node.transform.position.set(x, y, z);
 		return node;
 	}
 
 	static function box(parent:Node3d, x:Float, y:Float, z:Float, size = 2.):Model3d
-		return model(parent, Mesh3d.fromBox(size, size, size), x, y, z);
+		return model(parent, MeshData.fromBox(size, size, size), x, y, z);
 
 	static function ray(x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):Ray3d
 		return new Ray3d().set(x, y, z, dx, dy, dz);
@@ -221,7 +221,7 @@ class Pick3dTests {
 	static function faces():Void {
 		var floor:Model3d = null, room:Model3d = null;
 		var scene = started(s -> {
-			floor = model(s.world.root, Mesh3d.fromPlane(4, 4, 1, 1), 0, 0, -6);
+			floor = model(s.world.root, MeshData.fromPlane(4, 4, 1, 1), 0, 0, -6);
 			room = box(s.world.root, 0, 20, -6, 6);
 		});
 		var world = scene.world;
@@ -242,7 +242,7 @@ class Pick3dTests {
 		check(world.pickRay(up) == floor && world.pickRay(down) == null, "and so under a mirrored parent");
 		check(world.pickRay(ray(0, 20, -6, 1, .2, .3)) == null, "a closed model isn't hit from inside it");
 		// Scaled unevenly: the point, the distance and the normal are the world's.
-		var tall = model(world.root, Mesh3d.fromBox(2, 2, 2), 10, 0, 0);
+		var tall = model(world.root, MeshData.fromBox(2, 2, 2), 10, 0, 0);
 		tall.transform.scale.set(3, .5, 2);
 		check(world.pickRay(ray(10, 5, 1, 0, -1, 0), hit) == tall
 			&& near(hit.distance, 4.5)
@@ -252,7 +252,7 @@ class Pick3dTests {
 		Quaternion.fromAxisAngle(0, 0, 1, Math.PI / 4, parent.transform.rotation);
 		parent.transform.scale.set(4, 1, 1);
 		parent.transform.position.set(40, 0, 0);
-		var slanted = parent.add(model(world.root, Mesh3d.fromBox(2, 2, 2), 0, 0, 0));
+		var slanted = parent.add(model(world.root, MeshData.fromBox(2, 2, 2), 0, 0, 0));
 		Quaternion.fromAxisAngle(0, 0, 1, .6, slanted.transform.rotation);
 		check(world.pickRay(ray(40, 30, 0, 0, -1, 0), hit) == slanted, "a model skewed by its parents' scales is hit");
 		var matrix = slanted.computeWorld();
@@ -390,10 +390,10 @@ class Pick3dTests {
 		check(world.pickRay(ray(1.5, 0, 0, 0, 0, 1)) == null, "a ray beside the model doesn't hit it");
 		// From within a model's box, beside the model, with a model found before it inside it.
 		box(world.root, -30, 0, 0, .2);
-		var ball = model(world.root, Mesh3d.fromSphere(1, 16, 12), -30, 0, 0);
+		var ball = model(world.root, MeshData.fromSphere(1, 16, 12), -30, 0, 0);
 		check(world.pickRay(ray(-29.1, .9, .9, -1, -.9, -.95)) == ball, "a ray from within a model's box hits the model");
 		// A ray along a face doesn't hit the face, and hits the edge it meets.
-		var floor = model(world.root, Mesh3d.fromPlane(4, 4, 1, 1), 30, 0, 0);
+		var floor = model(world.root, MeshData.fromPlane(4, 4, 1, 1), 30, 0, 0);
 		check(world.pickRay(ray(20, 0, 0, 1, 0, 0)) == null, "a ray along a plane doesn't hit it");
 		check(world.pickRay(ray(20, 1e-3, 0, 1, -1e-4, 0), hit) == floor && near(hit.distance, 10, 1e-6), "one almost along it does");
 	}
@@ -417,7 +417,7 @@ class Pick3dTests {
 		decoder.hold = true;
 		var textured = resources.createMaterial3d();
 		textured.resource.textureHandle = resources.loadImageData("image.png");
-		var target = model(world.root, Mesh3d.fromBox(2, 2, 2), 0, 0, -5, textured);
+		var target = model(world.root, MeshData.fromBox(2, 2, 2), 0, 0, -5, textured);
 		frame();
 		check(picked() == null, "a model whose texture loads isn't drawn or hit");
 		decoder.hold = false;
@@ -455,7 +455,7 @@ class Pick3dTests {
 		// A mesh without its positions, and one released.
 		target.parts[0].meshHandle.resource.positions = [];
 		check(picked() == null, "a model whose mesh's positions were discarded isn't hit");
-		var mesh = resources.createMesh3d(Mesh3d.fromBox(2, 2, 2));
+		var mesh = resources.createMeshData(MeshData.fromBox(2, 2, 2));
 		target.parts[0].meshHandle = mesh;
 		check(picked() == target, "a part's new mesh is hit");
 		mesh.resource.indices = null;
@@ -885,12 +885,12 @@ class Pick3dTests {
 			var scene = started(scene -> {
 				var meshes = [
 					for (mesh in [
-						Mesh3d.fromBox(2, 1, 3),
-						Mesh3d.fromSphere(1.2, 8, 6),
-						Mesh3d.fromPlane(4, 3, 2, 2),
-						Mesh3d.fromCylinder(1, .3, 3, 7, 1, false)
+						MeshData.fromBox(2, 1, 3),
+						MeshData.fromSphere(1.2, 8, 6),
+						MeshData.fromPlane(4, 3, 2, 2),
+						MeshData.fromCylinder(1, .3, 3, 7, 1, false)
 					])
-						app.resources.createMesh3d(mesh)
+						app.resources.createMeshData(mesh)
 				];
 				var parents = [scene.world.root, scene.world.root.add(new Node3d())];
 				parents.push(parents[1].add(new Node3d()));

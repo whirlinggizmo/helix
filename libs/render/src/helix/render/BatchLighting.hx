@@ -41,7 +41,7 @@ class BatchLighting {
 	// The names the draw being created populates, and its material and mesh, as prepare located them.
 	var drawFill:Null<LitFill> = null;
 	var drawMaterial:Null<Material3d> = null;
-	var drawMesh:Null<GpuMesh3d> = null;
+	var drawMesh:Null<GpuMesh> = null;
 	// Whether each mesh layout contains tangents, for the normal map.
 	final tangents = new ObjectMap<ShaderVertexLayout, Bool>();
 	// A draw's box in the world, or the first view's eye, for its lights.
@@ -70,7 +70,7 @@ class BatchLighting {
 		shading, or emissive light to add) or null for the unlit one; and the batch's `lightWriter` set to `write` where that shader reads
 		a lit name, the lights reaching its box in the world chosen (a batch draw's, without a box, those reaching the first view's eye),
 		or to null. */
-	function prepare(custom:Null<Shader>, material:Null<Material3d>, mesh:Null<GpuMesh3d>, bounds:Null<Aabb3d>, transform:Null<Matrix4>):Null<Shader> {
+	function prepare(custom:Null<Shader>, material:Null<Material3d>, mesh:Null<GpuMesh>, bounds:Null<Aabb3d>, transform:Null<Matrix4>):Null<Shader> {
 		batch.lightWriter = null;
 		var s = custom;
 		if (s == null && material != null && (material.shading != Unlit || material.emissiveColor & 0xffffff != 0))
@@ -266,7 +266,7 @@ class BatchLighting {
 	}
 
 	/** Writes a material's lit names on a draw's values, where its shader declares them. */
-	function writeMaterial(f:LitFill, values:ShaderValues, m:Material3d, mesh:GpuMesh3d):Void {
+	function writeMaterial(f:LitFill, values:ShaderValues, m:Material3d, mesh:GpuMesh):Void {
 		var white = renderer.white.handle;
 		inline function map(s:ShaderSampler, t:Null<Texture2d>, srgb:Int, auto:Bool):Int {
 			if (s.declared)

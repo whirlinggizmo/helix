@@ -3,7 +3,7 @@ package helix.geometry;
 import helix.math.Matrix4;
 import helix.math.Trig;
 
-/** Represents a mesh: a surface composed of triangles, as arrays a GPU or a file uses: positions, and for each vertex its normal,
+/** Represents a mesh's data in memory: a surface composed of triangles, as arrays a GPU or a file uses: positions, and for each vertex its normal,
 	texture coordinates, tangent and color when it has them; and the indices of each triangle's corners, unless the vertices are the
 	triangles in order. A triangle's front is the side its corners are counterclockwise from.
 
@@ -14,7 +14,7 @@ import helix.math.Trig;
 	target. Each accepts an optional out, last, whose arrays it reuses.
 
 	A model read from a file (helix-services' `ModelData`) stores its meshes as these, each with its material's index beside it. */
-class Mesh3d {
+class MeshData {
 	/** Gets or sets the positions, x, y and z each. */
 	public var positions:Array<Float> = [];
 
@@ -63,7 +63,7 @@ class Mesh3d {
 		@param depth  Along z.
 		@param out  Optional. Set to the box.
 		@return  The box: four vertices a face, each face's texture its whole. */
-	public static function fromBox(width:Float, height:Float, depth:Float, ?out:Mesh3d):Mesh3d {
+	public static function fromBox(width:Float, height:Float, depth:Float, ?out:MeshData):MeshData {
 		var m = start(out);
 		var half = [width / 2, height / 2, depth / 2];
 		// Each face: its normal, the way right across it and the way up it, so right crossed with up is the normal.
@@ -95,7 +95,7 @@ class Mesh3d {
 		@param rowCount  Cells along z, at least 1.
 		@param out  Optional. Set to the plane.
 		@return  The plane; its texture's top at -z. */
-	public static function fromPlane(width:Float, depth:Float, columnCount:Int, rowCount:Int, ?out:Mesh3d):Mesh3d {
+	public static function fromPlane(width:Float, depth:Float, columnCount:Int, rowCount:Int, ?out:MeshData):MeshData {
 		var m = start(out);
 		columnCount = columnCount < 1 ? 1 : columnCount;
 		rowCount = rowCount < 1 ? 1 : rowCount;
@@ -114,7 +114,7 @@ class Mesh3d {
 		@param sliceCount  Its sides, at least 3.
 		@param out  Optional. Set to the disk.
 		@return  The disk: a vertex at its center and one at each corner, the texture a circle touching its edges. */
-	public static function fromDisk(radius:Float, sliceCount:Int, ?out:Mesh3d):Mesh3d {
+	public static function fromDisk(radius:Float, sliceCount:Int, ?out:MeshData):MeshData {
 		var m = start(out);
 		disk(m, radius, 0, sliceCount < 3 ? 3 : sliceCount, true);
 		return m;
@@ -127,7 +127,7 @@ class Mesh3d {
 		@param stackCount  Pole to pole, at least 2.
 		@param out  Optional. Set to the sphere.
 		@return  The sphere. */
-	public static function fromSphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3d):Mesh3d {
+	public static function fromSphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:MeshData):MeshData {
 		var m = start(out);
 		stackCount = stackCount < 2 ? 2 : stackCount;
 		var rows = [
@@ -148,7 +148,7 @@ class Mesh3d {
 		@param stackCount  Pole to base, at least 1.
 		@param out  Optional. Set to the hemisphere.
 		@return  The hemisphere. */
-	public static function fromHemisphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3d):Mesh3d {
+	public static function fromHemisphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:MeshData):MeshData {
 		var m = start(out);
 		stackCount = stackCount < 1 ? 1 : stackCount;
 		var rows = [
@@ -172,7 +172,8 @@ class Mesh3d {
 		@param capped  Whether its ends are closed, each by a disk; an end of radius 0 doesn't have one.
 		@param out  Optional. Set to the cylinder.
 		@return  The cylinder. */
-	public static function fromCylinder(bottomRadius:Float, topRadius:Float, height:Float, sliceCount:Int, stackCount:Int, capped:Bool, ?out:Mesh3d):Mesh3d {
+	public static function fromCylinder(bottomRadius:Float, topRadius:Float, height:Float, sliceCount:Int, stackCount:Int, capped:Bool,
+			?out:MeshData):MeshData {
 		var m = start(out);
 		stackCount = stackCount < 1 ? 1 : stackCount;
 		sliceCount = sliceCount < 3 ? 3 : sliceCount;
@@ -204,7 +205,7 @@ class Mesh3d {
 		@param stackCount  In each half sphere, at least 1.
 		@param out  Optional. Set to the capsule.
 		@return  The capsule. */
-	public static function fromCapsule(radius:Float, height:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3d):Mesh3d {
+	public static function fromCapsule(radius:Float, height:Float, sliceCount:Int, stackCount:Int, ?out:MeshData):MeshData {
 		var m = start(out);
 		stackCount = stackCount < 1 ? 1 : stackCount;
 		// Texture coordinates down the profile by its length: a quarter circle, the side, a quarter circle.
@@ -239,7 +240,7 @@ class Mesh3d {
 		@param sideCount  Around the tube, at least 3.
 		@param out  Optional. Set to the torus.
 		@return  The torus. */
-	public static function fromTorus(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, ?out:Mesh3d):Mesh3d {
+	public static function fromTorus(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, ?out:MeshData):MeshData {
 		var m = start(out);
 		sliceCount = sliceCount < 3 ? 3 : sliceCount;
 		sideCount = sideCount < 3 ? 3 : sideCount;
@@ -271,7 +272,7 @@ class Mesh3d {
 		@param q  Turns through the ring, at least 1.
 		@param out  Optional. Set to the knot.
 		@return  The knot. */
-	public static function fromTorusKnot(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, p:Int, q:Int, ?out:Mesh3d):Mesh3d {
+	public static function fromTorusKnot(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, p:Int, q:Int, ?out:MeshData):MeshData {
 		var m = start(out);
 		sliceCount = sliceCount < 3 ? 3 : sliceCount;
 		sideCount = sideCount < 3 ? 3 : sideCount;
@@ -330,7 +331,7 @@ class Mesh3d {
 		@param meshes  The meshes, in order.
 		@param out  Optional. Set to the merged mesh. May be one of the meshes.
 		@return  The merged mesh. */
-	public static function merge(meshes:Array<Mesh3d>, ?out:Mesh3d):Mesh3d {
+	public static function merge(meshes:Array<MeshData>, ?out:MeshData):MeshData {
 		var vertexTotal = 0, indexTotal = 0;
 		var anyNormals = false,
 			anyTexCoords = false,
@@ -402,7 +403,7 @@ class Mesh3d {
 			base += count;
 		}
 		if (out == null)
-			out = new Mesh3d();
+			out = new MeshData();
 		out.positions = positions;
 		out.normals = normals;
 		out.texCoords = texCoords;
@@ -419,9 +420,9 @@ class Mesh3d {
 		@param color  The color, `0xAARRGGBB`.
 		@param out  Optional. Set to the tinted mesh. May be this one.
 		@return  The tinted mesh. */
-	public function tint(color:Int, ?out:Mesh3d):Mesh3d {
+	public function tint(color:Int, ?out:MeshData):MeshData {
 		if (out == null)
-			out = new Mesh3d();
+			out = new MeshData();
 		if (out != this)
 			out.copyFrom(this);
 		var a = (color >>> 24) / 255,
@@ -459,9 +460,9 @@ class Mesh3d {
 		@param newJointIndices  The new index of each joint, by its old index, or -1.
 		@param out  Optional. Set to the remapped mesh. May be this one.
 		@return  The remapped mesh. */
-	public function remapJointIndices(newJointIndices:Array<Int>, ?out:Mesh3d):Mesh3d {
+	public function remapJointIndices(newJointIndices:Array<Int>, ?out:MeshData):MeshData {
 		if (out == null)
-			out = new Mesh3d();
+			out = new MeshData();
 		if (out != this)
 			out.copyFrom(this);
 		var joints = out.jointIndices, weights = out.weights;
@@ -492,7 +493,7 @@ class Mesh3d {
 
 		@param other  The mesh.
 		@return  This mesh. */
-	public function copyFrom(other:Mesh3d):Mesh3d {
+	public function copyFrom(other:MeshData):MeshData {
 		positions = other.positions.copy();
 		normals = other.normals == null ? null : other.normals.copy();
 		texCoords = other.texCoords == null ? null : other.texCoords.copy();
@@ -511,9 +512,9 @@ class Mesh3d {
 		@param matrix  The transform.
 		@param out  Optional. Set to the moved mesh; may be this one.
 		@return  The moved mesh. */
-	public function transform(matrix:Matrix4, ?out:Mesh3d):Mesh3d {
+	public function transform(matrix:Matrix4, ?out:MeshData):MeshData {
 		if (out == null)
-			out = new Mesh3d();
+			out = new MeshData();
 		if (out != this)
 			out.copyFrom(this);
 		var m = matrix, p = out.positions;
@@ -558,9 +559,9 @@ class Mesh3d {
 
 		@param out  Optional. Set to the result; may be this one.
 		@return  The mesh. */
-	public function toUnindexed(?out:Mesh3d):Mesh3d {
+	public function toUnindexed(?out:MeshData):MeshData {
 		if (out == null)
-			out = new Mesh3d();
+			out = new MeshData();
 		var order = indices;
 		inline function spread(values:Null<Array<Float>>, size:Int):Null<Array<Float>>
 			return values == null ? null : order == null ? values.copy() : [for (i in order) for (c in 0...size) values[i * size + c]];
@@ -715,9 +716,9 @@ class Mesh3d {
 			other arrays this mesh's own, not copied, so a mesh moved every frame doesn't allocate. It may not be this mesh.
 		@return  The moved mesh.
 		@throws String  The out is this mesh. */
-	public function computeSkinned(skinning:Array<Matrix4>, ?out:Mesh3d):Mesh3d {
+	public function computeSkinned(skinning:Array<Matrix4>, ?out:MeshData):MeshData {
 		if (out == null)
-			out = new Mesh3d();
+			out = new MeshData();
 		if (out == this)
 			throw "computeSkinned: the out may not be the mesh it moves";
 		out.positions = own(out.positions, positions);
@@ -904,9 +905,9 @@ class Mesh3d {
 	}
 
 	// A mesh to create a shape in, its arrays emptied: the one provided, or a new one.
-	static function start(out:Null<Mesh3d>):Mesh3d {
+	static function start(out:Null<MeshData>):MeshData {
 		if (out == null)
-			out = new Mesh3d();
+			out = new MeshData();
 		out.positions.resize(0);
 		out.normals = empty(out.normals);
 		out.texCoords = empty(out.texCoords);
@@ -924,7 +925,7 @@ class Mesh3d {
 		return values;
 	}
 
-	static inline function vertex(m:Mesh3d, x:Float, y:Float, z:Float, nx:Float, ny:Float, nz:Float, u:Float, v:Float):Void {
+	static inline function vertex(m:MeshData, x:Float, y:Float, z:Float, nx:Float, ny:Float, nz:Float, u:Float, v:Float):Void {
 		m.positions.push(x);
 		m.positions.push(y);
 		m.positions.push(z);
@@ -937,7 +938,7 @@ class Mesh3d {
 
 	// Two triangles a cell of a grid of vertices from first, columns + 1 a row, row 0 the top as the front is viewed. A row flat
 	// (without width, a pole) produces one triangle of each cell, with the pole's vertex to the cell's right.
-	static function grid(m:Mesh3d, first:Int, columns:Int, rows:Int, flat:Null<Array<Bool>>):Void {
+	static function grid(m:MeshData, first:Int, columns:Int, rows:Int, flat:Null<Array<Bool>>):Void {
 		for (j in 0...rows)
 			for (i in 0...columns) {
 				var a = first + j * (columns + 1) + i, b = a + 1, c = a + columns + 1, d = c + 1;
@@ -956,7 +957,7 @@ class Mesh3d {
 
 	// A surface turned about y, its profile's rows from the top down; a row of radius 0 is a pole, each of its vertices' u in the middle of
 	// the slice to its left, the one its triangle covers (the first, not on a triangle, at 0).
-	static function lathe(m:Mesh3d, rows:Array<Row>, slices:Int):Void {
+	static function lathe(m:MeshData, rows:Array<Row>, slices:Int):Void {
 		slices = slices < 3 ? 3 : slices;
 		var first = m.vertexCount;
 		for (row in rows)
@@ -972,7 +973,7 @@ class Mesh3d {
 	}
 
 	// A disk at a height, facing up or down, from its center.
-	static function disk(m:Mesh3d, radius:Float, y:Float, slices:Int, up:Bool):Void {
+	static function disk(m:MeshData, radius:Float, y:Float, slices:Int, up:Bool):Void {
 		var first = m.vertexCount, ny = up ? 1 : -1;
 		vertex(m, 0, y, 0, 0, ny, 0, .5, .5);
 		for (i in 0...slices) {

@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.Layer3d;
 import helix.gyre.Model3d;
@@ -49,20 +49,20 @@ class ModelsScene extends Scene {
 		var floorColor = resources.createMaterial3d();
 		floorColor.resource.lit = false;
 		floorColor.resource.color = 0xff2a9d8f;
-		var floor = world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(16, 16, 1, 1)), floorColor));
+		var floor = world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromPlane(16, 16, 1, 1)), floorColor));
 		floor.pickable = false;
 
 		var checks = resources.createMaterial3d();
 		checks.resource.lit = false;
 		checks.resource.textureHandle = resources.createImageData(ImageData.checked(64, 64, 16, 16, 0xfff4a261, 0xff264653));
-		var crate = world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(2, 2, 2)), checks));
+		var crate = world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(2, 2, 2)), checks));
 		crate.transform.position.set(0, 1, 0);
 		crate.name = "the checkered box";
 
 		var yellow = resources.createMaterial3d();
 		yellow.resource.lit = false;
 		yellow.resource.color = 0xffe9c46a;
-		var post = resources.createMesh3d(Mesh3d.fromBox(.8, .8, .8));
+		var post = resources.createMeshData(MeshData.fromBox(.8, .8, .8));
 		for (i in 0...RING) {
 			var turn = i * 2 * Math.PI / RING;
 			var box = world.root.add(Model3d.fromMesh(post, yellow));
@@ -72,7 +72,7 @@ class ModelsScene extends Scene {
 		var red = resources.createMaterial3d();
 		red.resource.lit = false;
 		red.resource.color = 0xffe63946;
-		ball = world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromSphere(.6, 16, 12)), red));
+		ball = world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromSphere(.6, 16, 12)), red));
 		ball.transform.position.set(-3, 1, 3);
 		trace("the models: a checkered box on a floor, a ring of boxes drawn as one instanced draw, and a ball bobbing in fixed steps");
 	}

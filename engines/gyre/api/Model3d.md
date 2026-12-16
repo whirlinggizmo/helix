@@ -3,7 +3,7 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Model3d.hx`](../src/helix/gyre/Model3d.hx), `import helix.gyre.Model3d;`, extends `Node3d`
-Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../../libs/geometry/api/Mesh3d.md), [`import helix.math.Matrix4;`](../../../libs/math/api/Matrix4.md), [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md), [`import helix.services.models.ModelData;`](../../../libs/services/api/ModelData.md).
+Types of other libraries it names: [`import helix.geometry.MeshData;`](../../../libs/geometry/api/MeshData.md), [`import helix.math.Matrix4;`](../../../libs/math/api/Matrix4.md), [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md), [`import helix.services.models.ModelData;`](../../../libs/services/api/ModelData.md).
 
 
 Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
@@ -41,7 +41,7 @@ warden.createAnimationLayer("Abdomen").play("CharacterArmature|Sword_Slash", 0.2
 
 ```haxe
 function new(?modelDataHandle:ResourceHandle<ModelData>)
-static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?materialHandle:ResourceHandle<Material3d>):Model3d
+static function fromMesh(meshHandle:ResourceHandle<MeshData>, ?materialHandle:ResourceHandle<Material3d>):Model3d
 var modelDataHandle(default, set):ResourceHandle<ModelData>
 var parts(get, never):Array<MeshPart3d>
 var tint:Int
@@ -68,7 +68,7 @@ function getColor(name:String):Int
 - `new`: Creates a model.
   - `modelDataHandle`: Optional. The handle of the model's data, from `Resources.loadModelData`. A model without one doesn't have parts.
 - `fromMesh`: Creates a model with one part: a mesh the application generated, drawn with a material. The part retains each.
-  - `meshHandle`: The mesh's handle, from `Resources.createMesh3d`, such as `resources.createMesh3d(Mesh3d.fromPlane(40, 40, 1, 1))`.
+  - `meshHandle`: The mesh's handle, from `Resources.createMeshData`, such as `resources.createMeshData(MeshData.fromPlane(40, 40, 1, 1))`.
   - `materialHandle`: Optional. The material's handle, from `Resources.createMaterial3d`. When omitted, a material is created with `createMaterial3d`'s defaults, used by this model alone and released with it.
   - returns: The model.
 - `modelDataHandle`: Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the parts are created again, and a material or a mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the animation layers, their animations playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is set to data of the same skeleton. The parts exist as soon as the handle is assigned when its data is ready, and once it is ready otherwise.

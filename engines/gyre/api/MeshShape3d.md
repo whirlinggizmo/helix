@@ -3,7 +3,7 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/MeshShape3d.hx`](../src/helix/gyre/MeshShape3d.hx), `import helix.gyre.MeshShape3d;`, extends `ColliderShape3d`
-Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../../libs/geometry/api/Mesh3d.md).
+Types of other libraries it names: [`import helix.geometry.MeshData;`](../../../libs/geometry/api/MeshData.md).
 
 
 Represents the triangles of a mesh, the shape of a `Collider3d`: a level, a ramp, a building. They are in the collider node's own space, as a `Model3d` of the same mesh is drawn, so the node's move, turn and scale apply. A `Body3d` doesn't accept it.
@@ -17,8 +17,8 @@ Both sides of each triangle stop bodies. Bodies slide along the triangles, walk 
 The triangles are read once for each mesh, into a tree shared by every collider of the shape, and read again when the handle's mesh is replaced (a changed asset loaded again) or another handle is set. Moving the collider doesn't read them again. The shape doesn't retain the mesh: a model drawing it, or the scene that created it, does. While the mesh isn't ready, or once it is released, the colliders of the shape aren't tested. `Model3d.createMeshColliders` creates them for a model's parts.
 
 ```haxe
-function new(meshHandle:ResourceHandle<Mesh3d>)
-var meshHandle(default, set):ResourceHandle<Mesh3d>
+function new(meshHandle:ResourceHandle<MeshData>)
+var meshHandle(default, set):ResourceHandle<MeshData>
 ```
 
 - `new`: Creates a mesh's shape.

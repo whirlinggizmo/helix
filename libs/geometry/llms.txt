@@ -40,12 +40,12 @@ if (frustum.intersectsBounds(bounds))
 
 - `Plane` is `normal` and `distance`: a point is in front when `normal` dot the point, plus `distance`, is above 0. `Plane.fromPointNormal` and `Plane.fromPoints` create one.
 - `Sphere` is `center` and `radius`. `Sphere.fromBounds` and `Sphere.fromPoints` create one.
-- `Mesh3d` stores flat arrays: `positions`, `normals`, `texCoords`, `tangents`, `colors`, `indices`, and `jointIndices` and `weights` for skinning. A triangle's front is the side its corners are counterclockwise from.
-- `Mesh3d.fromBox`, `fromPlane`, `fromSphere`, `fromCylinder`, `fromCapsule`, `fromTorus` and the others create the usual shapes, centered on the origin. `merge`, `transform`, `computeNormals`, `computeTangents` and `computeBounds` work on a mesh.
+- `MeshData` stores flat arrays: `positions`, `normals`, `texCoords`, `tangents`, `colors`, `indices`, and `jointIndices` and `weights` for skinning. A triangle's front is the side its corners are counterclockwise from.
+- `MeshData.fromBox`, `fromPlane`, `fromSphere`, `fromCylinder`, `fromCapsule`, `fromTorus` and the others create the usual shapes, centered on the origin. `merge`, `transform`, `computeNormals`, `computeTangents` and `computeBounds` work on a mesh.
 - `Geometry2d` and `Geometry3d` are static tests on points, segments, triangles and polygons, passed as plain numbers.
 
 ```haxe
-final ball = Mesh3d.fromSphere(0.5, 24, 12);
+final ball = MeshData.fromSphere(0.5, 24, 12);
 final bounds = ball.computeBounds();
 final reach = new Sphere(0, 0, 0, 12);
 final floor = Plane.fromPointNormal(0, 2, 0, 0, 1, 0);
@@ -77,7 +77,7 @@ function set(x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):Ray3d
 function intersectPlane(plane:Plane, ?out:RayHit3d):Null<RayHit3d>
 function intersectSphere(sphere:Sphere, ?out:RayHit3d):Null<RayHit3d>
 function intersectBounds(bounds:Aabb3d, ?out:RayHit3d):Null<RayHit3d>
-function intersectMesh(mesh:Mesh3d, ?transform:Matrix4, ?out:RayHit3d):Null<RayHit3d>
+function intersectMesh(mesh:MeshData, ?transform:Matrix4, ?out:RayHit3d):Null<RayHit3d>
 // RayHit3d
 var distance:Float
 final point:Vector3
@@ -99,7 +99,7 @@ function intersectsBounds(bounds:Aabb3d):Bool
 ## Naming rules
 
 - A box is 3D and a rectangle 2D. An axis-aligned box is `Aabb3d`, and in 2D `Aabb2d`. AABB, Box3, BoundingBox and Rect aren't types here.
-- 2D and 3D end a name as words: `Camera2d`, `Camera3d`, `Mesh3d`, `Ray3d`.
+- 2D and 3D end a name as words: `Camera2d`, `Camera3d`, `MeshData`, `Ray3d`.
 - A call that fills an optional out is `computeX(?out)` or `getX(?out)`: `computeBounds`, `computeRay`, `getClosestPoint`.
 
 ## Names from other frameworks
@@ -114,8 +114,8 @@ function intersectsBounds(bounds:Aabb3d):Bool
 | GetScreenToWorldRay, ScreenPointToRay | `Camera3d.computeRay` (view coordinates -1 to 1) |
 | GetWorldToScreen, WorldToScreenPoint | `Camera3d.project` |
 | Camera2D, Camera3D, PerspectiveCamera | `Camera2d`, `Camera3d` |
-| Mesh, BufferGeometry | `Mesh3d` |
-| GenMeshCube, BoxGeometry | `Mesh3d.fromBox` |
+| Mesh, BufferGeometry | `MeshData` |
+| GenMeshCube, BoxGeometry | `MeshData.fromBox` |
 | CheckCollisionBoxes | `Aabb3d.intersects` |
 | CheckCollisionPointPoly | `Geometry2d.isPointInPolygon` |
 

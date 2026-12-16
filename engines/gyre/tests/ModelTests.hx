@@ -1,6 +1,6 @@
 import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.ApplicationOptions;
 import helix.gyre.ApplicationPlatform;
@@ -290,7 +290,7 @@ class ModelTests {
 		copy.color = 0xffffffff;
 		check(m.color == 0xff336699, "a change to the copy isn't applied to the material");
 		check(refused(() -> resources.cloneMaterial3d(ResourceHandle.none)), "a copy of ResourceHandle.none is refused");
-		var model = scene.world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), copyHandle));
+		var model = scene.world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(1, 1, 1)), copyHandle));
 		resources.release(copyHandle);
 		check(copyHandle.ready && wallEntry.uses == 2, "a material a model's part uses outlives the scene's use");
 		model.dispose();
@@ -299,7 +299,7 @@ class ModelTests {
 		check(wallEntry.uses == 0, "the first material's use of the texture ends with it");
 
 		// A model's own material.
-		var mesh = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var mesh = resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		var own = Model3d.fromMesh(mesh);
 		var ownMaterial = own.parts[0].materialHandle;
 		check(own.parts.length == 1
@@ -354,7 +354,7 @@ class ModelTests {
 		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
 		started(scene);
 		var resources = app.resources;
-		var box = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var box = resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		var blue = resources.createMaterial3d();
 		blue.resource.color = 0xff0000ff;
 		var green = resources.createMaterial3d();
@@ -454,7 +454,7 @@ class ModelTests {
 		var scene = new ModelScene();
 		var model:Model3d = null;
 		scene.onEnter = s -> {
-			model = s.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1))));
+			model = s.world.root.add(Model3d.fromMesh(app.resources.createMeshData(MeshData.fromBox(1, 1, 1))));
 			model.transform.position.set(0, 0, -10);
 		};
 		scene.onStep = s -> model.transform.position.x += 1;
@@ -543,7 +543,7 @@ class ModelTests {
 		check(imageEntry.uses == 2, "a file's image is used by its data and its material");
 		// A model of another mesh drawn with the file's material, and one drawn with a copy of it, each created apart from the file's data, moved into
 		// the next scene.
-		var box = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var box = resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		var shared = Model3d.fromMesh(box, materialHandle);
 		var copyHandle = resources.cloneMaterial3d(materialHandle);
 		var copied = Model3d.fromMesh(box, copyHandle);
@@ -586,7 +586,7 @@ class ModelTests {
 		var scene = new ModelScene();
 		started(scene);
 		var resources = app.resources;
-		var box = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var box = resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		var material = resources.createMaterial3d();
 		for (x in [-2., 0, 2])
 			scene.world.root.add(Model3d.fromMesh(box, material)).transform.position.set(x, 0, -6);
@@ -627,7 +627,7 @@ class ModelTests {
 
 	static function bounds():Void {
 		var resources = app.resources;
-		var model = Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(2, 2, 2)));
+		var model = Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(2, 2, 2)));
 		model.transform.position.set(10, 0, 0);
 		var box = model.computeBounds();
 		check(box != null && near(box.minX, 9) && near(box.maxX, 11) && near(box.maxY, 1), "a model's bounds are its mesh's in the world");

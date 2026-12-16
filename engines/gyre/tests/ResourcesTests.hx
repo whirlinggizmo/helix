@@ -1,5 +1,5 @@
 import haxe.io.Bytes;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Resources;
 import helix.log.Log;
@@ -191,8 +191,8 @@ class ResourcesTests {
 
 		// Before any scene's requests: retained while the application runs.
 		var notes = resources.loadTextData("notes.json");
-		var early = Mesh3d.fromBox(2, 2, 2);
-		var earlyHandle = resources.createMesh3d(early);
+		var early = MeshData.fromBox(2, 2, 2);
+		var earlyHandle = resources.createMeshData(early);
 		check(app.installedAssets != null && app.installedImages == null, "a text installs the assets alone");
 
 		var first = resources.beginSceneRequests();
@@ -289,19 +289,19 @@ class ResourcesTests {
 		check(kicks.toInt() != rigged.toInt(), "a file's animations and its model are resources apart");
 
 		// Resources created in code.
-		var sphere = Mesh3d.fromSphere(1, 8, 6);
-		var mesh = resources.createMesh3d(sphere);
+		var sphere = MeshData.fromSphere(1, 8, 6);
+		var mesh = resources.createMeshData(sphere);
 		check(mesh.ready && mesh.resource == sphere, "a created resource is ready at once");
-		check(resources.createMesh3d(sphere) == mesh, "the same mesh returns the same handle");
+		check(resources.createMeshData(sphere) == mesh, "the same mesh returns the same handle");
 		check(refused(() -> resources.release(hero)), "release refuses a loaded resource's handle");
 		resources.release(mesh);
 		check(refused(() -> mesh.ready), "a released resource's handle is refused");
 		check(released.length == 1
 			&& released[0].handle == mesh.toInt()
-			&& (released[0].resource : Mesh3d) == sphere, "the release listeners are called");
+			&& (released[0].resource : MeshData) == sphere, "the release listeners are called");
 		check(refused(() -> resources.release(mesh)), "a released handle is refused by release");
-		var box = Mesh3d.fromBox(1, 1, 1);
-		var boxHandle = resources.createMesh3d(box);
+		var box = MeshData.fromBox(1, 1, 1);
+		var boxHandle = resources.createMeshData(box);
 		check(boxHandle.toInt() != mesh.toInt(), "the slot's next handle isn't the released one");
 		check(refused(() -> mesh.resource), "the released handle remains refused once its slot is reused");
 		resources.beginUse(boxHandle);
@@ -328,10 +328,10 @@ class ResourcesTests {
 		var flashing = resources.createMaterial3d(flashHandle);
 		check(flashing.ready && flashing.resource.shaderHandle == flashHandle, "a material with a surface shader is ready at once");
 		check(resources.createMaterial3d().ready, "a material without a shader is ready at once");
-		var kept = Mesh3d.fromPlane(1, 1, 1, 1);
-		var keptHandle = resources.createMesh3d(kept);
-		var dropped = Mesh3d.fromPlane(2, 2, 1, 1);
-		var droppedHandle = resources.createMesh3d(dropped);
+		var kept = MeshData.fromPlane(1, 1, 1, 1);
+		var keptHandle = resources.createMeshData(kept);
+		var dropped = MeshData.fromPlane(2, 2, 1, 1);
+		var droppedHandle = resources.createMeshData(dropped);
 
 		// A scene change: the next scene's requests, then the first's end.
 		resources.beginUse(house);
@@ -340,7 +340,7 @@ class ResourcesTests {
 		check(resources.loadImageData("hero.png") == hero
 			&& hero.ready
 			&& hero.resource == heroImage, "a resource both scenes request isn't loaded again");
-		check(resources.createMesh3d(kept) == keptHandle, "a mesh created again by the next scene returns the same handle");
+		check(resources.createMeshData(kept) == keptHandle, "a mesh created again by the next scene returns the same handle");
 		check(resources.pendingCount == 0, "it isn't pending");
 		released.resize(0);
 		resources.endSceneRequests(first);

@@ -8,18 +8,18 @@ Geometry for games: pure Haxe, built on [helix-math](../math/README.md).
   to pick with.
 - `Frustum`: the volume in a camera's view, whether a point, a sphere or bounds are in it, and its six planes.
 - `Ray3d`, `RayHit3d`: rays and where they meet a plane, a sphere, bounds, a triangle or a mesh.
-- `Mesh3d`: surfaces of triangles: the usual shapes created (box, plane, disk, sphere, hemisphere, cylinder and cone, capsule, torus,
+- `MeshData`: surfaces of triangles: the usual shapes created (box, plane, disk, sphere, hemisphere, cylinder and cone, capsule, torus,
   torus knot), merged and moved, their normals and tangents computed.
 - `Geometry2d`: segments crossing, points in triangles and polygons, distances to segments, circles touching them.
 - `Geometry3d`: the nearest point on a segment and on a triangle, and where two segments are nearest each other.
 
 ```haxe
 import helix.geometry.Camera3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Ray3d;
 import helix.geometry.RayHit3d;
 
-var ball = Mesh3d.fromSphere(0.5, 24, 12);
+var ball = MeshData.fromSphere(0.5, 24, 12);
 var ray = camera.computeRay(pointerX / width * 2 - 1, 1 - pointerY / height * 2, width / height, new Ray3d());
 var hit = ray.intersectMesh(ball, placement, new RayHit3d());
 ```

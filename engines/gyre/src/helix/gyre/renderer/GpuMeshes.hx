@@ -2,14 +2,14 @@ package helix.gyre.renderer;
 
 import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.platform.IGraphics;
 
 /** The GPU's copies of the meshes drawn, by their resources' handles: each mesh one static buffer of interleaved vertices and one of
 	indices, created at its first draw, not at its load, so a mesh that isn't drawn doesn't occupy the GPU. Each copy retains its mesh's
 	bounds, by which the parts are culled. A copy is disposed when its resource is replaced (a changed model file, its handle unchanged),
 	and created again at its next draw from the new mesh. A copy is disposed when its resource is released. After a lost context, every
-	copy's buffers are created again at its next draw. Cribbed from helix-raylib's `MeshGpu` and helix-render's `GpuMesh3d`. */
+	copy's buffers are created again at its next draw. Cribbed from helix-raylib's `MeshGpu` and helix-render's `GpuMesh`. */
 @:noCompletion
 @:allow(helix.gyre)
 class GpuMeshes {
@@ -30,7 +30,7 @@ class GpuMeshes {
 
 	// The copy of a mesh's handle, its bounds the resource's (Model3d.boundsOf); null for a handle that isn't a mesh's, or a mesh
 	// without triangles. Its buffers are created by upload.
-	function copyOf(handle:ResourceHandle<Mesh3d>):Null<MeshCopy> {
+	function copyOf(handle:ResourceHandle<MeshData>):Null<MeshCopy> {
 		var key = handle.toInt();
 		var copy = copies.get(key);
 		if (copy != null)
@@ -108,7 +108,7 @@ class GpuMeshes {
 @:noCompletion
 @:allow(helix.gyre)
 class MeshCopy {
-	final mesh:Mesh3d;
+	final mesh:MeshData;
 	final bounds:Aabb3d;
 	var vertexBuffer = 0;
 	var indexBuffer = 0;
@@ -122,7 +122,7 @@ class MeshCopy {
 	var leastJoint = -1;
 	var mostJoint = -1;
 
-	function new(mesh:Mesh3d, bounds:Aabb3d) {
+	function new(mesh:MeshData, bounds:Aabb3d) {
 		this.mesh = mesh;
 		this.bounds = bounds;
 	}

@@ -1,16 +1,16 @@
 package helix.render;
 
 import helix.math.MathTools;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Aabb3d;
 import helix.math.Matrix4;
 
 /** Represents a mesh on the GPU: its vertices and indices, uploaded once and drawn as often as required (`Batch3d.drawMesh`).
 
-	`Renderer.createMesh` creates one from helix-geometry's `Mesh3d`, and `Renderer.createModel` one for each of a model's meshes. The
+	`Renderer.createMesh` creates one from helix-geometry's `MeshData`, and `Renderer.createModel` one for each of a model's meshes. The
 	application frees it with `dispose`. It retains its positions on the CPU, and a skinned mesh its joints and weights, for
 	`computeBounds`; for a skinned mesh it also records each joint's box of the vertices it moves, which `Batch3d` culls by. */
-class GpuMesh3d {
+class GpuMesh {
 	/** Gets the number of vertices. */
 	public var vertexCount(default, null):Int;
 
@@ -35,7 +35,7 @@ class GpuMesh3d {
 		replaced in place; another is uploaded again.
 		@param mesh  The mesh. It may have other arrays and another vertex count than before.
 		@throws String  A mesh without positions, or a disposed one. */
-	public function update(mesh:Mesh3d):Void {
+	public function update(mesh:MeshData):Void {
 		if (disposed)
 			throw "helix-render: update of a disposed mesh";
 		var old = [buffer, indexBuffer, edgeBuffer];
@@ -63,7 +63,7 @@ class GpuMesh3d {
 		if (disposed)
 			throw "helix-render: computeBounds of a disposed mesh";
 		if (morphWeights != null && morphWeights.length > 0)
-			throw "helix-render: GpuMesh3d.computeBounds with morph weights is not yet built (stage 7, morph targets)";
+			throw "helix-render: GpuMesh.computeBounds with morph weights is not yet built (stage 7, morph targets)";
 		if (out == null)
 			out = new Aabb3d();
 		out.makeEmpty();
@@ -233,7 +233,7 @@ class GpuMesh3d {
 	// Uploads a mesh: one buffer of records, its indices, and what is retained on the CPU.
 
 	@:allow(helix.render)
-	function upload(mesh:Mesh3d):Void {
+	function upload(mesh:MeshData):Void {
 		var count = Std.int(mesh.positions.length / 3);
 		if (count == 0 || mesh.positions.length % 3 != 0)
 			throw "helix-render: a mesh without positions, x, y and z each";

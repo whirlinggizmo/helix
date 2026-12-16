@@ -1,5 +1,5 @@
 import haxe.io.Bytes;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
@@ -159,7 +159,7 @@ class LightTests {
 
 	// A lit box in front of the camera, at a place.
 	static function box(scene:LayeredScene, x:Float, y:Float, z:Float):Model3d {
-		var model = scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1))));
+		var model = scene.world.root.add(Model3d.fromMesh(app.resources.createMeshData(MeshData.fromBox(1, 1, 1))));
 		model.transform.position.set(x, y, z);
 		return model;
 	}
@@ -317,7 +317,7 @@ class LightTests {
 		var scene = new LightScene();
 		started(scene);
 		var resources = app.resources;
-		var mesh = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var mesh = resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		var material = resources.createMaterial3d();
 		// Four boxes of one mesh and one material far apart, each with eight lamps of short range around it.
 		var places = [-30., -10, 10, 30];

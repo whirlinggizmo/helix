@@ -2,7 +2,7 @@ package helix.gyre.renderer;
 
 import helix.geometry.Aabb3d;
 import helix.geometry.Frustum;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Ray3d;
 import helix.geometry.RayHit3d;
 import helix.math.Matrix4;
@@ -268,7 +268,7 @@ class Pick3d {
 	}
 
 	// A part's vertices skinned into placed, in the model's space: each moved by its joints' skin matrices by its weights over their sum.
-	static function skin(model:Model3d, index:Int, mesh:Mesh3d):Void {
+	static function skin(model:Model3d, index:Int, mesh:MeshData):Void {
 		var skeleton:ModelSkeleton = cast model.posing;
 		var matrices = skeleton.skinnings[skeleton.data.meshSkinIndices[index]];
 		var positions = mesh.positions,
@@ -313,7 +313,7 @@ class Pick3d {
 
 	// A part's triangles tested against the local ray: Möller and Trumbore's test, from a triangle's front alone. The matrix places the
 	// positions in the world, null for positions already there.
-	static function testMesh(model:Model3d, mesh:Mesh3d, p:Array<Float>, matrix:Null<Matrix4>):Void {
+	static function testMesh(model:Model3d, mesh:MeshData, p:Array<Float>, matrix:Null<Matrix4>):Void {
 		var indices = mesh.indices;
 		var origin = local.origin, direction = local.direction;
 		var ox = origin.x, oy = origin.y, oz = origin.z;

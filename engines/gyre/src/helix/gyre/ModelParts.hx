@@ -1,7 +1,7 @@
 package helix.gyre;
 
 import helix.formats.gltf.GltfExtras;
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.services.models.ModelData;
 import helix.services.models.ModelImage;
 
@@ -18,7 +18,7 @@ class ModelParts {
 	static final byData = new haxe.ds.ObjectMap<ModelData, ModelParts>();
 
 	// The handle of each mesh, beside it in the data's meshes.
-	final meshHandles:Array<ResourceHandle<Mesh3d>> = [];
+	final meshHandles:Array<ResourceHandle<MeshData>> = [];
 	// The handle of each mesh's material, beside it in the data's meshes: the file's material, or the data's default material for a
 	// mesh without one.
 	final partMaterials:Array<ResourceHandle<Material3d>> = [];

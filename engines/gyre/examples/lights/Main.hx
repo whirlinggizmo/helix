@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
@@ -49,9 +49,9 @@ class LightsScene extends Scene {
 
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xff909090;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(24, 24, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromPlane(24, 24, 1, 1)), grey));
 
-		var ball = resources.createMesh3d(Mesh3d.fromSphere(1, 32, 24));
+		var ball = resources.createMeshData(MeshData.fromSphere(1, 32, 24));
 		var white = resources.createMaterial3d();
 		white.resource.roughness = .5;
 		world.root.add(Model3d.fromMesh(ball, white)).transform.position.set(0, 1, 0);
@@ -65,9 +65,9 @@ class LightsScene extends Scene {
 		var red = resources.createMaterial3d();
 		red.resource.color = 0xffc0392b;
 		red.resource.roughness = .6;
-		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1.6, 1.6, 1.6)), red)).transform.position.set(3.5, .8, 0);
+		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(1.6, 1.6, 1.6)), red)).transform.position.set(3.5, .8, 0);
 
-		var post = resources.createMesh3d(Mesh3d.fromBox(.6, 1.6, .6));
+		var post = resources.createMeshData(MeshData.fromBox(.6, 1.6, .6));
 		var stone = resources.createMaterial3d();
 		stone.resource.color = 0xffe0e0e0;
 		for (i in 0...RING) {
