@@ -327,7 +327,7 @@ class BoneCollidersTests {
 /** A scene with one 3D layer, counting its fixed steps. */
 class SteppedScene extends Scene {
 	/** Gets the scene's 3D layer, added as the scene is created. */
-	public final world = new helix.gyre.Layer3d();
+	public final world = new helix.gyre.SceneLayer3d();
 
 	/** Gets or sets the count of fixed steps. */
 	public var steps = 0;
@@ -335,7 +335,7 @@ class SteppedScene extends Scene {
 	/** Creates the scene and adds its layer. */
 	public function new() {
 		super();
-		addLayer(world);
+		addSceneLayer(world);
 	}
 
 	override public function fixedUpdate(step:Float):Void

@@ -2,7 +2,7 @@
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.Scene;
@@ -26,7 +26,7 @@ class Main {
 	front of the camera playing its dance, and the lights. */
 class LitScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	public function new() {
 		super();
@@ -38,7 +38,7 @@ class LitScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;

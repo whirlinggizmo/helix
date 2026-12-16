@@ -3,7 +3,7 @@ import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Node3d;
 import helix.gyre.ParticleEmitter3d;
@@ -20,7 +20,7 @@ import helix.services.assets.FileSystemSource;
 	paused scene, whose layer running `Always` continues; and each layer's camera following its own target. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
-class LayerTests {
+class SceneLayerTests {
 	static var checks = 0;
 
 	static function check(value:Bool, message:String):Void {
@@ -87,14 +87,14 @@ class LayerTests {
 	}
 
 	// A 3D layer added to the scene, its camera at the origin facing -z.
-	static function layer(scene:Scene):Layer3d {
-		var added = scene.addLayer(new Layer3d());
+	static function layer(scene:Scene):SceneLayer3d {
+		var added = scene.addSceneLayer(new SceneLayer3d());
 		added.camera.transform.position.set(0, 0, 0);
 		return added;
 	}
 
 	// A lit box of size 1 in a layer, at a place.
-	static function box(layer:Layer3d, x:Float, y:Float, z:Float):Model3d {
+	static function box(layer:SceneLayer3d, x:Float, y:Float, z:Float):Model3d {
 		var model = layer.root.add(Model3d.fromMesh(app.resources.createMeshData(MeshData.fromBox(1, 1, 1))));
 		model.transform.position.set(x, y, z);
 		return model;
@@ -142,7 +142,7 @@ class LayerTests {
 
 	static function withoutLayers():Void {
 		var scene = started();
-		check(scene.layers.length == 0, "a scene starts without layers");
+		check(scene.sceneLayers.length == 0, "a scene starts without layers");
 		drawn();
 		check(log.indexOf("begin screen 100 75 clear FF202020") >= 0, 'a scene without layers clears to its background (${log})');
 		check(graphics.draws.length == 0, "a scene without layers or UI doesn't draw anything");
@@ -154,7 +154,7 @@ class LayerTests {
 	static function order():Void {
 		var scene = started();
 		var back = layer(scene), front = layer(scene);
-		check(scene.layers.length == 2 && scene.layers[0] == back && scene.layers[1] == front, "the layers are in the order they were added");
+		check(scene.sceneLayers.length == 2 && scene.sceneLayers[0] == back && scene.sceneLayers[1] == front, "the layers are in the order they were added");
 		box(back, 0, 0, -5);
 		box(front, 0, 0, -5);
 		drawn();
@@ -176,20 +176,20 @@ class LayerTests {
 		check(near(uniform(models[1], "viewProjection", 3, 0), front.camera.drawnViewProjection.m12),
 			"the front layer's draw is placed through its camera's position");
 		// Added again, a layer is moved above the others.
-		scene.addLayer(back);
-		check(scene.layers.length == 2 && scene.layers[0] == front && scene.layers[1] == back, "a layer added again is moved above the others");
+		scene.addSceneLayer(back);
+		check(scene.sceneLayers.length == 2 && scene.sceneLayers[0] == front && scene.sceneLayers[1] == back, "a layer added again is moved above the others");
 		drawn();
 		models = modelDraws();
 		check(sequence() == "MCM"
 			&& near(uniform(models[0], "viewProjection", 0, 0), front.camera.drawnViewProjection.m0), "the moved layer is drawn last");
 		// A layer added to another scene is removed from the first.
 		var other = new Scene();
-		other.addLayer(back);
-		check(scene.layers.length == 1 && other.layers[0] == back && back.scene == other, "a layer added to another scene leaves the first");
+		other.addSceneLayer(back);
+		check(scene.sceneLayers.length == 1 && other.sceneLayers[0] == back && back.scene == other, "a layer added to another scene leaves the first");
 		drawn();
 		check(sequence() == "M", "the scene draws its remaining layer, without a clear");
-		scene.addLayer(back);
-		check(other.layers.length == 0, "and returns");
+		scene.addSceneLayer(back);
+		check(other.sceneLayers.length == 0, "and returns");
 	}
 
 	static function lights():Void {
@@ -293,15 +293,15 @@ class LayerTests {
 		var back = layer(scene), front = layer(scene);
 		box(back, 0, 0, -5);
 		var kept = box(front, 0, 0, -5);
-		scene.removeLayer(front);
-		check(scene.layers.length == 1 && front.scene == null, "a removed layer leaves the scene");
+		scene.removeSceneLayer(front);
+		check(scene.sceneLayers.length == 1 && front.scene == null, "a removed layer leaves the scene");
 		check(!front.root.disposed && !kept.disposed && !front.camera.disposed, "a removed layer and its nodes aren't disposed");
 		drawn();
 		check(sequence() == "M", "a removed layer isn't drawn");
-		scene.removeLayer(front);
-		scene.removeLayer(null);
-		check(scene.layers.length == 1, "removing a layer that isn't the scene's is ignored");
-		scene.addLayer(front);
+		scene.removeSceneLayer(front);
+		scene.removeSceneLayer(null);
+		check(scene.sceneLayers.length == 1, "removing a layer that isn't the scene's is ignored");
+		scene.addSceneLayer(front);
 		drawn();
 		check(sequence() == "MCM", "added again, it is drawn again");
 	}
@@ -312,7 +312,7 @@ class LayerTests {
 		var a = box(back, 0, 0, -5),
 			b = box(front, 0, 0, -5),
 			c = box(removed, 0, 0, -5);
-		scene.removeLayer(removed);
+		scene.removeSceneLayer(removed);
 		app.changeScene(new Scene());
 		for (_ in 0...4)
 			frame();

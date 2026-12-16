@@ -1,6 +1,6 @@
 // Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun, and its sort by key), the meshes' GPU copies and the glTF reader.
 import helix.gyre.Application;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Scene;
 import helix.gyre.UiImage;
@@ -12,7 +12,7 @@ import helix.gyre.UiPanel;
 @:adds("helix.formats.gltf", "helix.formats.obj", "helix.formats.text.Utf8Text", "helix.geometry.Aabb3d", "helix.geometry.Animation3d",
 	"helix.geometry.AnimationEvent", "helix.geometry.AnimationProperty3d", "helix.geometry.AnimationTrack3d", "helix.geometry.Bone3d",
 	"helix.geometry.Camera3d", "helix.geometry.Frustum", "helix.geometry.KeyInterpolation", "helix.geometry.MeshData", "helix.geometry.Skeleton3d",
-	"helix.geometry.Skin3d", "helix.gyre.Camera3d", "helix.gyre.Layer3d", "helix.gyre.Material3d", "helix.gyre.Mesh3d", "helix.gyre.Model3d",
+	"helix.geometry.Skin3d", "helix.gyre.Camera3d", "helix.gyre.SceneLayer3d", "helix.gyre.Material3d", "helix.gyre.Mesh3d", "helix.gyre.Model3d",
 	"helix.gyre.ModelParts", "helix.gyre.Node3d", "helix.gyre.renderer.CameraView", "helix.gyre.renderer.DepthClear", "helix.gyre.renderer.GpuMeshes",
 	"helix.gyre.renderer.HandleRanks", "helix.gyre.renderer.KeySort", "helix.gyre.renderer.MeshCopy", "helix.gyre.renderer.ModelPass",
 	"helix.gyre.renderer.SceneWalk", "helix.gyre.renderer.SurfaceTextures", "helix.math.Matrix4", "helix.math.Matrix4Storage", "helix.math.Quaternion",
@@ -27,7 +27,7 @@ class Main {
 	in front of the camera. */
 class ModelScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	public function new() {
 		super();
@@ -39,7 +39,7 @@ class ModelScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;

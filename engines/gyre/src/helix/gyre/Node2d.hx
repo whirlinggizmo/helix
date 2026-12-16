@@ -9,7 +9,7 @@ import helix.math.Vector2;
 
 /** Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
 
-	A node is drawn while it is under a layer's `root` (`Layer2d.root`) and visible. Its world transform is its own transform applied after
+	A node is drawn while it is under a layer's `root` (`SceneLayer2d.root`) and visible. Its world transform is its own transform applied after
 	its parent's world transform. A layer's units are design pixels at a zoom of 1, `x` grows to the right and `y` downward, and a turn is
 	in radians, clockwise on the screen.
 
@@ -33,7 +33,7 @@ class Node2d extends Node {
 	/** Gets or sets the node's process mode: whether the node and the nodes under it stop while the scene is paused. `Inherit` by
 		default.
 
-		A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`Layer.processMode`). A camera's follow
+		A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`SceneLayer.processMode`). A camera's follow
 		and shake read it. `Always` is set on a node that runs while the scene is paused. */
 	public var processMode:ProcessMode = Inherit;
 
@@ -52,7 +52,7 @@ class Node2d extends Node {
 		are drawn in the tree's order. A layer whose nodes all leave it at 0 is drawn in the tree's order without being sorted. */
 	public var zIndex(default, set):Int = 0;
 
-	/** Gets or sets a value indicating whether `Layer2d.pick` can return the node and the nodes under it. True by default. A node set
+	/** Gets or sets a value indicating whether `SceneLayer2d.pick` can return the node and the nodes under it. True by default. A node set
 		false and the nodes under it are drawn, and the node drawn under them at a place is returned instead. */
 	public var pickable:Bool = true;
 
@@ -238,7 +238,7 @@ class Node2d extends Node {
 	var snapped = true;
 
 	// The node's transform before and after the last fixed step, 5 values each (position, rotation and scale), recorded by the steps'
-	// records (Layer.recordLayers); null until the first record.
+	// records (SceneLayer.recordLayers); null until the first record.
 	@:allow(helix.gyre)
 	var steps:Null<Array<Float>> = null;
 
@@ -269,7 +269,7 @@ class Node2d extends Node {
 
 	// The layer whose root the node is, set by the layer; null for any other node.
 	@:allow(helix.gyre)
-	var rootOf:Null<Layer> = null;
+	var rootOf:Null<SceneLayer> = null;
 
 	// The node's quads written into the quad batch, through the camera's view the walk computed: each kind that draws writes its own.
 
@@ -277,7 +277,7 @@ class Node2d extends Node {
 	function drawQuads(renderer:Renderer):Void {}
 
 	// Whether a place in the node's local units is within what the node draws: each kind that draws tests its own. Called by
-	// `Layer2d.pick` alone, so an application without picking doesn't link the kinds' tests.
+	// `SceneLayer2d.pick` alone, so an application without picking doesn't link the kinds' tests.
 
 	@:allow(helix.gyre)
 	function hits(x:Float, y:Float):Bool

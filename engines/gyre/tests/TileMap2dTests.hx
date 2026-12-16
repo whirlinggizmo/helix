@@ -14,7 +14,7 @@ import helix.log.Log;
 import helix.log.LogLevel;
 import helix.math.Vector2;
 import helix.services.tilemaps.TileMapData;
-import Layer2dTests.Scene2d;
+import SceneLayer2dTests.Scene2d;
 
 /** Checks Gyre's `TileMap2d` (SCENE2D.md step 8) over the renderer tests' fakes and their stand-in GPU that draws quads into pixels
 	(`PixelGraphics`): a map loaded in a scene's preload with its tilesets and images, a node for each of its layers, groups' offsets,
@@ -23,12 +23,12 @@ import Layer2dTests.Scene2d;
 	the tiles of one image one draw, two images two, and the cells outside the view not written, a large map's quads those its view
 	displays; cells read and set, refused outside the layer and for an id outside the tilesets, the cell at a place and a cell's middle; a
 	tint, the opacity down the tree and a parallax; an object layer's objects read and its tile object drawn; an image layer repeated
-	across the view; `Layer2d.pick` and `computeBounds` over a map; a map loading, failed, its image failed, a map that isn't
+	across the view; `SceneLayer2d.pick` and `computeBounds` over a map; a map loading, failed, its image failed, a map that isn't
 	orthogonal, a map and its tileset's image loaded again, a lost context, and the uses ended with the map. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(RendererTests)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 class TileMap2dTests {
 	static var checks = 0;
 
@@ -45,13 +45,13 @@ class TileMap2dTests {
 	static inline final WHITE = 0xffffffff;
 
 	static function frame(seconds = 1 / 60):Void
-		Layer2dTests.frame(seconds);
+		SceneLayer2dTests.frame(seconds);
 
 	static function drawn(seconds = 1 / 60):Void
-		Layer2dTests.drawn(seconds);
+		SceneLayer2dTests.drawn(seconds);
 
 	static function at(x:Float, y:Float):Int
-		return Layer2dTests.at(x, y);
+		return SceneLayer2dTests.at(x, y);
 
 	// The warnings logged while code runs.
 	static function warningsOf(code:Void->Void):Array<String> {
@@ -66,7 +66,7 @@ class TileMap2dTests {
 	// The draws of this frame that drew a quad.
 	static function drawCount():Int {
 		var counted = [];
-		for (q in Layer2dTests.quads())
+		for (q in SceneLayer2dTests.quads())
 			if (counted.indexOf(q.draw) < 0)
 				counted.push(q.draw);
 		return counted.length;
@@ -163,7 +163,7 @@ class TileMap2dTests {
 				RendererTests.files.files.set(path, Bytes.ofString(text));
 			return platform;
 		};
-		var app = Layer2dTests.app = new Application({
+		var app = SceneLayer2dTests.app = new Application({
 			title: "Tiles",
 			designWidth: 100,
 			designHeight: 75,
@@ -180,8 +180,8 @@ class TileMap2dTests {
 	// A scene whose preload requests a map, and whose enter adds it to the layer.
 	static function mapScene(path:String, created:TileMap2d->Void):Scene2d {
 		var scene = new Scene2d();
-		scene.onPreload = s -> Layer2dTests.app.resources.loadTileMapData(path);
-		scene.onEnter = s -> created(s.world.root.add(new TileMap2d(Layer2dTests.app.resources.loadTileMapData(path))));
+		scene.onPreload = s -> SceneLayer2dTests.app.resources.loadTileMapData(path);
+		scene.onEnter = s -> created(s.world.root.add(new TileMap2d(SceneLayer2dTests.app.resources.loadTileMapData(path))));
 		return scene;
 	}
 
@@ -272,7 +272,7 @@ class TileMap2dTests {
 		map.findTileLayer("ground").setCell(3, 1, 2);
 		drawn();
 		check(at(32, 15) == at(2, 15), "every cell of it in step");
-		Layer2dTests.app.scene.paused = true;
+		SceneLayer2dTests.app.scene.paused = true;
 		var before = at(2, 15);
 		for (_ in 0...6)
 			frame(.1);
@@ -292,17 +292,17 @@ class TileMap2dTests {
 		var map:TileMap2d = null;
 		start(mapScene("maps/large.tmj", m -> map = m));
 		drawn();
-		var quads = Layer2dTests.quads().length;
+		var quads = SceneLayer2dTests.quads().length;
 		check(quads > 0 && quads <= 11 * 9 && drawCount() == 1, 'a 500 by 500 map writes the cells its view displays, in one draw: $quads quads');
-		var layer = Layer2dTests.app.scene.layers[0];
-		var world = cast(layer, helix.gyre.Layer2d);
+		var layer = SceneLayer2dTests.app.scene.sceneLayers[0];
+		var world = cast(layer, helix.gyre.SceneLayer2d);
 		world.camera.transform.position.set(2500, 2500);
 		drawn();
-		var moved = Layer2dTests.quads().length;
+		var moved = SceneLayer2dTests.quads().length;
 		check(moved > 0 && moved <= 11 * 9 && at(50, 37) == WHITE, 'the view moved to the map\'s middle: $moved quads');
 		world.camera.zoom = .5;
 		drawn();
-		check(Layer2dTests.quads().length <= 21 * 16 + 21, "zoomed out, the cells its wider view displays");
+		check(SceneLayer2dTests.quads().length <= 21 * 16 + 21, "zoomed out, the cells its wider view displays");
 		var box = map.computeBounds();
 		check(box.minX == 0 && box.minY == 0 && box.maxX == 5000 && box.maxY == 5000, "the map's bounds: every cell");
 	}
@@ -310,7 +310,7 @@ class TileMap2dTests {
 	static function mixed():Void {
 		start(mapScene("maps/mixed.tmj", m -> {}));
 		drawn();
-		check(drawCount() == 2 && Layer2dTests.quads().length == 4, "two images in a layer: a draw for each, the tiles of one image together");
+		check(drawCount() == 2 && SceneLayer2dTests.quads().length == 4, "two images in a layer: a draw for each, the tiles of one image together");
 		check(at(2, 5) == RED && at(15, 5) == WHITE && at(22, 5) == RED && at(35, 5) == WHITE, "each tile in its cell");
 	}
 
@@ -320,15 +320,15 @@ class TileMap2dTests {
 		drawn();
 		// The tall tile at column 0, row 3: its bottom on the row's bottom (40), 20 high, moved 5 right by its tileset's offset.
 		check(at(7, 25) == GREEN && at(14, 38) == GREEN && at(2, 30) == BACKGROUND && at(7, 18) == BACKGROUND, "a tile larger than its cell, offset");
-		var world = cast(Layer2dTests.app.scene.layers[0], helix.gyre.Layer2d);
+		var world = cast(SceneLayer2dTests.app.scene.sceneLayers[0], helix.gyre.SceneLayer2d);
 		// The view moved up 45: the cell (30 to 40) draws at 75 to 85, below the view, and the tile's top half within it.
 		world.camera.transform.position.set(50, 37.5 - 45);
 		drawn();
 		check(at(7, 70) == GREEN, "drawn while its cell is below the view and the tile reaches into it");
 		world.camera.transform.position.set(50, 37.5);
 		frame();
-		check(world.pick(7, 25) == map.findTileLayer("tall")
-			&& world.pick(2, 30) == null, "Layer2d.pick returns it where its tile is drawn, not its cell");
+		check(world.pick(7, 25) == map.findTileLayer("tall") && world.pick(2, 30) == null,
+			"SceneLayer2d.pick returns it where its tile is drawn, not its cell");
 	}
 
 	static function tintAndParallax():Void {
@@ -342,22 +342,22 @@ class TileMap2dTests {
 		// 18.75 down from its tile at 0, 30.
 		check(at(5, 5) == RED && at(55, 53) == WHITE && at(5, 35) == BACKGROUND, "a tint; the far layer moved by its parallax");
 		check(at(5, 62) == BLUE && at(55, 62) == BLUE && at(95, 62) == BLUE, "an image layer repeated across the view");
-		var world = cast(Layer2dTests.app.scene.layers[0], helix.gyre.Layer2d);
+		var world = cast(SceneLayer2dTests.app.scene.sceneLayers[0], helix.gyre.SceneLayer2d);
 		world.camera.transform.position.set(50 + 20, 37.5 + 20);
 		drawn();
 		check(at(55, 47) == WHITE && at(55, 53) == BACKGROUND, "the far layer stays across the view and moves half as far down");
 		check(at(5, 42) == BLUE && at(95, 42) == BLUE, "the repeated image follows the camera, still across the view");
-		check(world.pick(55, 47) == far, "Layer2d.pick returns it where its parallax draws it");
+		check(world.pick(55, 47) == far, "SceneLayer2d.pick returns it where its parallax draws it");
 	}
 
 	static function picking():Void {
 		var map:TileMap2d = null;
 		start(mapScene("maps/level.tmj", m -> map = m));
 		frame();
-		var world = cast(Layer2dTests.app.scene.layers[0], helix.gyre.Layer2d);
-		check(world.pick(2, 5) == map.findTileLayer("ground"), "Layer2d.pick returns a filled cell's layer");
+		var world = cast(SceneLayer2dTests.app.scene.sceneLayers[0], helix.gyre.SceneLayer2d);
+		check(world.pick(2, 5) == map.findTileLayer("ground"), "SceneLayer2d.pick returns a filled cell's layer");
 		check(world.pick(55, 45) == null, "an empty cell doesn't");
-		check(world.pick(65, 65) == map.findObjectLayer("things"), "Layer2d.pick returns a tile object's layer");
+		check(world.pick(65, 65) == map.findObjectLayer("things"), "SceneLayer2d.pick returns a tile object's layer");
 		map.findTileLayer("ground").pickable = false;
 		check(world.pick(2, 5) == null, "a layer that isn't pickable");
 		var box = map.findTileLayer("ground").computeBounds();
@@ -371,7 +371,7 @@ class TileMap2dTests {
 		var scene = new Scene2d();
 		start(scene);
 		RendererTests.decoder.hold = true;
-		map = scene.world.root.add(new TileMap2d(Layer2dTests.app.resources.loadTileMapData("maps/level.tmj")));
+		map = scene.world.root.add(new TileMap2d(SceneLayer2dTests.app.resources.loadTileMapData("maps/level.tmj")));
 		for (_ in 0...4)
 			frame();
 		check(map.layers.length == 0 && map.findTileLayer("ground") == null && map.tileWidth == 0 && map.computeBounds() == null,
@@ -386,10 +386,10 @@ class TileMap2dTests {
 			iso:TileMap2d = null,
 			bad:TileMap2d = null;
 		var warnings = warningsOf(() -> {
-			failed = scene.world.root.add(new TileMap2d(Layer2dTests.app.resources.loadTileMapData("maps/broken.tmj")));
-			lost = scene.world.root.add(new TileMap2d(Layer2dTests.app.resources.loadTileMapData("maps/lost.tmj")));
-			bad = scene.world.root.add(new TileMap2d(Layer2dTests.app.resources.loadTileMapData("maps/badimage.tmj")));
-			iso = scene.world.root.add(new TileMap2d(Layer2dTests.app.resources.loadTileMapData("maps/iso.tmj")));
+			failed = scene.world.root.add(new TileMap2d(SceneLayer2dTests.app.resources.loadTileMapData("maps/broken.tmj")));
+			lost = scene.world.root.add(new TileMap2d(SceneLayer2dTests.app.resources.loadTileMapData("maps/lost.tmj")));
+			bad = scene.world.root.add(new TileMap2d(SceneLayer2dTests.app.resources.loadTileMapData("maps/badimage.tmj")));
+			iso = scene.world.root.add(new TileMap2d(SceneLayer2dTests.app.resources.loadTileMapData("maps/iso.tmj")));
 			bad.transform.position.set(0, 50);
 			for (_ in 0...5)
 				frame();
@@ -413,7 +413,7 @@ class TileMap2dTests {
 		var replaced = level().split('"data": [1,2147483649,').join('"data": [3,3,');
 		check(replaced != level(), "the changed map differs");
 		RendererTests.files.files.set("maps/level.tmj", Bytes.ofString(replaced));
-		Layer2dTests.app.assets.notifyChanged("maps/level.tmj");
+		SceneLayer2dTests.app.assets.notifyChanged("maps/level.tmj");
 		for (_ in 0...5)
 			frame();
 		drawn();
@@ -422,14 +422,14 @@ class TileMap2dTests {
 			"a map loaded again creates its layers again, the cells set discarded");
 		check(at(2, 5) == WHITE && at(15, 5) == WHITE, "the new cells drawn");
 		RendererTests.files.files.set("maps/plain.png", Bytes.ofString("10x10 ff0000ff"));
-		Layer2dTests.app.assets.notifyChanged("maps/plain.png");
+		SceneLayer2dTests.app.assets.notifyChanged("maps/plain.png");
 		for (_ in 0...5)
 			frame();
 		drawn();
 		check(at(2, 5) == BLUE, "a tileset's image changed loads the map again");
 		RendererTests.files.files.set("maps/plain.tsj",
 			Bytes.ofString(PLAIN.split("plain.png").join("strips.png").split('"imagewidth": 10').join('"imagewidth": 20')));
-		Layer2dTests.app.assets.notifyChanged("maps/plain.tsj");
+		SceneLayer2dTests.app.assets.notifyChanged("maps/plain.tsj");
 		for (_ in 0...5)
 			frame();
 		drawn();
@@ -451,7 +451,7 @@ class TileMap2dTests {
 		map.dispose();
 		check(entry.uses == uses - 1 && TileMap2d.live.indexOf(map) < 0, "a disposed map ends its data's use");
 		var scene = new Scene2d();
-		Layer2dTests.app.changeScene(scene);
+		SceneLayer2dTests.app.changeScene(scene);
 		for (_ in 0...4)
 			frame();
 		check(entry.released && TileMapParts.of(data) == null && ResourceTable.isReleased(image.toInt()),
@@ -464,10 +464,10 @@ class TileMap2dTests {
 		start(mapScene("maps/level.tmj", m -> map = m));
 		drawn();
 		var data = map.dataHandle.resource;
-		Layer2dTests.app.quit();
+		SceneLayer2dTests.app.quit();
 		frame();
 		frame();
-		check(Layer2dTests.app.ended && TileMapParts.of(data) == null && TileMap2d.live.indexOf(map) < 0, "the application ends with a map, releasing it");
+		check(SceneLayer2dTests.app.ended && TileMapParts.of(data) == null && TileMap2d.live.indexOf(map) < 0, "the application ends with a map, releasing it");
 	}
 
 	static function main():Void {

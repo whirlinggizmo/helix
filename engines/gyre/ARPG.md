@@ -11,7 +11,7 @@ change to the renderer or the platform is written as a proposal first. Spreading
 
 ## M1. One room, one hero
 
-Has: the level's mesh collision, `Body3d` with steps and slopes, `Layer3d.pickRay` for the cursor's place on the ground, the camera, and
+Has: the level's mesh collision, `Body3d` with steps and slopes, `SceneLayer3d.pickRay` for the cursor's place on the ground, the camera, and
 animation layers with bone masks and crossfades (`AnimationLayer3d`), so an attack plays on the upper body while the legs walk.
 
 Needs: a 2D blend space (the walk clips blended by the angle between moving and facing, and by speed), animation events (a named time
@@ -19,7 +19,7 @@ in a clip), and the suite's character with directional walk clips.
 
 ## M2. A pack fight
 
-Has: `Layer3d.findColliders` for an attack's shape, and `ParticleEmitter3d`'s bursts.
+Has: `SceneLayer3d.findColliders` for an attack's shape, and `ParticleEmitter3d`'s bursts.
 
 Needs: a nav mesh built from the level and paths found on it, steering, root motion, and an animation state machine.
 

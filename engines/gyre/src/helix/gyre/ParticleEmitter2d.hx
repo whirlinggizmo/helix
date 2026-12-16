@@ -19,7 +19,7 @@ import helix.services.images.ImageData;
 	particles are drawn at the emitter's place in the layer's order, the oldest first, and multiplied by the emitter's opacity and its
 	parents'. Particles of an image next to sprites of that image and blend in the draw order are drawn in one draw with them. A particle
 	outside the camera's view isn't drawn. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter
-	is visible again. `Layer2d.pick` doesn't return an emitter.
+	is visible again. `SceneLayer2d.pick` doesn't return an emitter.
 
 	The emitter uses its image's resource while the image is assigned, and the use ends when the emitter is disposed. While its image
 	loads, the particles move and aren't drawn. After the image's load failed, each particle is a magenta square. */

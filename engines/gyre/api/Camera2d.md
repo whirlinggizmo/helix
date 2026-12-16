@@ -6,7 +6,7 @@
 Types of other libraries it names: [`import helix.math.Vector2;`](../../../libs/math/api/Vector2.md).
 
 
-Represents the view a 2D layer's nodes are drawn through. A layer has one, `Layer2d.camera`.
+Represents the view a 2D layer's nodes are drawn through. A layer has one, `SceneLayer2d.camera`.
 
 The camera's position is the middle of the view, in the layer's units, and its rotation turns the view: the layer is drawn turned the other way. Its scale is ignored, and `zoom` sizes what it displays. The view is the window's visible area, so a larger window displays more of the layer at the same zoom.
 
@@ -37,7 +37,7 @@ function isInView(x:Float, y:Float, ?margin:Float = 0):Bool
   - `offsetX`: The view's middle's offset from the node on x, in the layer's units.
   - `offsetY`: The offset on y.
 
-  The camera is moved after the fixed steps and before `update`, so `isInView` and `Layer2d.computeWindowPoint` in `update` read the camera of this frame. When `update` moves the node or the camera, the move is computed again before the frame is drawn, once a frame.
+  The camera is moved after the fixed steps and before `update`, so `isInView` and `SceneLayer2d.computeWindowPoint` in `update` read the camera of this frame. When `update` moves the node or the camera, the move is computed again before the frame is drawn, once a frame.
 
   The first frame after a new target is set places the camera at once. The camera moves by the game's seconds, so it stays while the scene is paused, unless its `processMode` is `Always`. A disposed target ends the follow. The dead zone (`setDeadZone`) and the bounds (`setBounds`) apply to the follow.
 - `setDeadZone`: Sets the dead zone: the camera doesn't move while its target stays within this box around the view's middle, and moves to place the target at its edge once the target leaves it. A box of 0 by 0, the default, places the target at the view's middle.

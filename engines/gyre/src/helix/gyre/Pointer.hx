@@ -24,7 +24,7 @@ import helix.services.window.Window;
 @:allow(helix.gyre)
 @:access(helix.gyre.Application)
 class Pointer {
-	/** Gets the pointer's x, in design pixels, the place passed to `Layer2d.pick`. A lifted finger's last place remains. */
+	/** Gets the pointer's x, in design pixels, the place passed to `SceneLayer2d.pick`. A lifted finger's last place remains. */
 	public var x(default, null):Float = 0;
 
 	/** Gets the pointer's y, in design pixels. */

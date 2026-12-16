@@ -1,8 +1,8 @@
-# Layer3d
+# SceneLayer3d
 
 [Back to the library](README.md)
 
-*class* in [`engines/gyre/src/helix/gyre/Layer3d.hx`](../src/helix/gyre/Layer3d.hx), `import helix.gyre.Layer3d;`, extends `Layer`
+*class* in [`engines/gyre/src/helix/gyre/SceneLayer3d.hx`](../src/helix/gyre/SceneLayer3d.hx), `import helix.gyre.SceneLayer3d;`, extends `SceneLayer`
 Types of other libraries it names: [`import helix.geometry.Ray3d;`](../../../libs/geometry/api/Ray3d.md), [`import helix.geometry.RayHit3d;`](../../../libs/geometry/api/RayHit3d.md).
 
 
@@ -12,10 +12,10 @@ The layer's lights light its own nodes alone, and its shadows are cast by its ow
 
 ```haxe
 class PlayScene extends Scene {
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	override function enter() {
-		addLayer(world);
+		addSceneLayer(world);
 		var barrel = world.root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
 		world.camera.follow(barrel, 0, 4, 8);
 	}

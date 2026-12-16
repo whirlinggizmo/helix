@@ -80,7 +80,7 @@ class SpriteDraws {
 
 	// The sprites placed this frame added to the blended pass, those outside the camera's frustum and those whose image loads left
 	// out; a run's key is the sprite's image.
-	static function add(renderer:Renderer, layer:Layer3d):Void {
+	static function add(renderer:Renderer, layer:SceneLayer3d):Void {
 		var frustum = layer.camera.drawnFrustum;
 		viewProjection = layer.camera.drawnViewProjection;
 		if (frustum == null)

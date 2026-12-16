@@ -24,7 +24,7 @@ import helix.math.Trig;
 	random, whose bodies' places are the same to the bit on every target. */
 @:access(helix.gyre)
 @:access(helix.gyre.collision)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 @:access(RendererTests)
 @:access(Collision3dTests)
 class MeshCollisionTests {
@@ -59,7 +59,7 @@ class MeshCollisionTests {
 	static function meshOf(corners:Array<Float>):ResourceHandle<MeshData> {
 		var mesh = new MeshData();
 		mesh.positions = corners;
-		return Layer2dTests.app.resources.createMeshData(mesh);
+		return SceneLayer2dTests.app.resources.createMeshData(mesh);
 	}
 
 	// A quad of four corners, as two triangles.
@@ -390,10 +390,10 @@ class MeshCollisionTests {
 			{node: "", mesh: "Gone-noimp", y: 3.5},
 			{node: "SpawnZone-hidden", mesh: "SpawnMesh", y: 5}
 		]));
-		var plain = Layer2dTests.app.resources.loadModelData("plain.gltf");
-		var marked = Layer2dTests.app.resources.loadModelData("marked.gltf");
+		var plain = SceneLayer2dTests.app.resources.loadModelData("plain.gltf");
+		var marked = SceneLayer2dTests.app.resources.loadModelData("marked.gltf");
 		for (_ in 0...8)
-			Layer2dTests.frame();
+			SceneLayer2dTests.frame();
 		check(plain.ready && marked.ready, "the files are loaded");
 		var model = scene.world.root.add(new Model3d(plain));
 		var colliders = model.createMeshColliders();
@@ -485,10 +485,10 @@ class MeshCollisionTests {
 			{node: "Floor", mesh: "FloorMesh", y: 0},
 			{node: "Floor-navmesh", mesh: "NavMesh", y: 0}
 		]));
-		var extras = Layer2dTests.app.resources.loadModelData("extras.gltf");
-		var navOnly = Layer2dTests.app.resources.loadModelData("navonly.gltf");
+		var extras = SceneLayer2dTests.app.resources.loadModelData("extras.gltf");
+		var navOnly = SceneLayer2dTests.app.resources.loadModelData("navonly.gltf");
 		for (_ in 0...8)
-			Layer2dTests.frame();
+			SceneLayer2dTests.frame();
 		var e = scene.world.root.add(new Model3d(extras));
 		var parts = e.meshes;
 		check([for (p in parts) p.name].join(",") == "Ground,Ramp,Barrier,Spawn,Shown,Walk,Path-navmesh",
@@ -499,7 +499,7 @@ class MeshCollisionTests {
 		var mud = parts[0].materialHandle.resource;
 		check(mud.extras.raw == "mud"
 			&& parts[1].materialHandle.resource.extras == GltfExtras.empty, "a file's material's extras, its raw text");
-		check(Layer2dTests.app.resources.cloneMaterial3d(parts[0].materialHandle).resource.extras == mud.extras, "a copy has the same extras");
+		check(SceneLayer2dTests.app.resources.cloneMaterial3d(parts[0].materialHandle).resource.extras == mud.extras, "a copy has the same extras");
 		check(parts[0].visible && parts[1].visible && !parts[2].visible && !parts[3].visible && parts[4].visible,
 			"visible: false isn't drawn; a node's visible: true over its mesh's false");
 		check(!parts[0].isNavMesh && parts[5].isNavMesh && parts[6].isNavMesh && !parts[5].visible && !parts[6].visible,

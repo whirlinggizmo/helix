@@ -2,7 +2,7 @@
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
 import helix.gyre.Circle2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Line2d;
 import helix.gyre.Rectangle2d;
 import helix.gyre.Scene;
@@ -23,7 +23,7 @@ class Main {
 /** The scene: its image and its sheet requested in its preload, then 14-2d-circle's, with a line through three points. */
 class LineScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 
 	public function new() {
 		super();
@@ -36,7 +36,7 @@ class LineScene extends Scene {
 
 	override public function enter():Void {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;

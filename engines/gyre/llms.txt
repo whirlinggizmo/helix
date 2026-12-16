@@ -1,6 +1,6 @@
 # Gyre
 
-> Gyre is helix's retained engine for 2D and 3D games, in Haxe. An application is a set of scenes, each with its layers (`Layer3d`, `Layer2d`) of nodes and a tree of UI nodes drawn over them, played by a loop the engine owns. Gyre is built: each type's doc comments are its spec, presented on its page in `api/`.
+> Gyre is helix's retained engine for 2D and 3D games, in Haxe. An application is a set of scenes, each with its layers (`SceneLayer3d`, `SceneLayer2d`) of nodes and a tree of UI nodes drawn over them, played by a loop the engine owns. Gyre is built: each type's doc comments are its spec, presented on its page in `api/`.
 
 - One package, `helix.gyre`: `import helix.gyre.Model3d;`. Each type's page, `api/<Type>.md`, has its members and their doc comments. [api/README.md](api/README.md) lists every type.
 - Built on helix's libraries, unchanged: helix-services (input actions, sound groups, saves, the window), helix-tweens, helix-math (vectors, matrices, `Random`) and helix-geometry (`MeshData`, `Ray3d`, `Aabb2d`). An application imports Gyre's `Camera2d` and `Camera3d`, not helix-geometry's. A library's type is imported from its own package (`import helix.services.shaders.Shader;`, `import helix.services.images.ImageData;`), and each Gyre page lists the imports of those its members name.
@@ -26,7 +26,7 @@ class Main {
 }
 
 class PlayScene extends Scene {
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 	var warden:Model3d;
 	override function preload(resources:Resources) {
 		resources.loadModelData("assets/characters/Adventurer_Head.glb");
@@ -34,7 +34,7 @@ class PlayScene extends Scene {
 	}
 	override function enter() {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		warden = world.root.add(new Model3d(resources.loadModelData("assets/characters/Adventurer_Head.glb")));
 		warden.animations.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
 		warden.animator.play("Run");
@@ -52,10 +52,10 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`.
 - [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`.
-- [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
+- [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
 - [SceneTransition](api/SceneTransition.md): `Cut`, or `Fade(seconds, color)`.
 - [Pointer](api/Pointer.md): the mouse or the first finger: `x`, `y` in design pixels, `down`, `pressed`, `released`, `overUi`.
-- [Layer](api/Layer.md): what both layers share: `name`, `visible`, `processMode`.
+- [SceneLayer](api/SceneLayer.md): what both layers share: `name`, `visible`, `processMode`.
 - [ProcessMode](api/ProcessMode.md), [PlayState](api/PlayState.md): pausing and playing.
 
 ## Resources
@@ -67,7 +67,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## 3D
 
-- [Layer3d](api/Layer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`.
+- [SceneLayer3d](api/SceneLayer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
 - [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
 - [Model3d](api/Model3d.md): `new Model3d(modelHandle)` or `Model3d.fromMesh`; `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
@@ -85,7 +85,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## 2D
 
-- [Layer2d](api/Layer2d.md): `root`, `camera`, `pick(x, y)`, `computeWorldPoint`, `castRay`, `findColliders`.
+- [SceneLayer2d](api/SceneLayer2d.md): `root`, `camera`, `pick(x, y)`, `computeWorldPoint`, `castRay`, `findColliders`.
 - [Node2d](api/Node2d.md): `transform`, `opacity`, `zIndex`, `sortChildrenByY`, `pickable`. [Node](api/Node.md): what every node shares.
 - [Camera2d](api/Camera2d.md): `zoom`, `follow`, `setBounds`, `fit`, `shake`.
 - [Sprite2d](api/Sprite2d.md): an image or a region of one. [AnimatedSprite2d](api/AnimatedSprite2d.md): `play(clip)` of a `SpriteSheet`.
@@ -99,7 +99,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Collider2d](api/Collider2d.md): a solid or a trigger: `shape`, `isTrigger`, `oneWay`, `group`, `mask`, `onEnter`, `onExit`. Its shape is a [ColliderShape2d](api/ColliderShape2d.md): [CircleShape](api/CircleShape.md) or [RectangleShape](api/RectangleShape.md), the geometry alone, which colliders may share (`new Collider2d(new RectangleShape(400, 20))`).
 - [Body2d](api/Body2d.md): moved by its `velocity`: `gravity`, `grounded`, `blockedX`, `blockedY`, `airTime`, `maxSlope`.
-- [ColliderHit2d](api/ColliderHit2d.md): what `Layer2d.castRay` meets.
+- [ColliderHit2d](api/ColliderHit2d.md): what `SceneLayer2d.castRay` meets.
 - [Collider3d](api/Collider3d.md), [Body3d](api/Body3d.md), [ColliderHit3d](api/ColliderHit3d.md): the same in a 3D layer, up +y. A collider's shape is a [ColliderShape3d](api/ColliderShape3d.md): [SphereShape](api/SphereShape.md), [BoxShape](api/BoxShape.md), [CapsuleShape3d](api/CapsuleShape3d.md) or [MeshShape3d](api/MeshShape3d.md), a mesh's triangles (a level). A body's is a [BodyShape3d](api/BodyShape3d.md), any but a mesh (`new Body3d(new CapsuleShape3d(0.4, 1.8))`). One shape may be shared by many colliders, and editing its size (`shape.radius = 0.5`) moves each of them.
 
 ## UI
@@ -128,8 +128,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Godot's glTF extras as node metadata (`get_meta`) | `Mesh3d.extras` and `Material3d.extras` (`GltfExtras`) |
 | Unity's isTrigger, Godot's Area3D | `Collider3d.isTrigger` |
 | Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `isTrigger = true`, `onEnter` |
-| Godot's RayCast, Unity's Physics.Raycast | `Layer3d.castRay`, `Layer2d.castRay` |
-| three.js's Raycaster on what is drawn | `Layer3d.pick`, `Layer2d.pick` |
+| Godot's RayCast, Unity's Physics.Raycast | `SceneLayer3d.castRay`, `SceneLayer2d.castRay` |
+| three.js's Raycaster on what is drawn | `SceneLayer3d.pick`, `SceneLayer2d.pick` |
 | Godot's BoneAttachment3D | `Model3d.createBoneNode` |
 | Godot's instance uniform, Unity's MaterialPropertyBlock (a flash for one model) | `instance uniform float flash;` in a surface shader, `Model3d.setShaderValue`, one draw |
 | Godot's AnimatedSprite2D, y-sort, TileMapLayer | `AnimatedSprite2d`, `Node2d.sortChildrenByY`, `TileMap2d` |

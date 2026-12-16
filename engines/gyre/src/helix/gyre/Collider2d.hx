@@ -44,13 +44,13 @@ class Collider2d extends Node2d {
 
 	/** Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped
 		by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body2d` it only
-		states whether `Layer2d.castRay` passes through it. */
+		states whether `SceneLayer2d.castRay` passes through it. */
 	public var isTrigger:Bool = false;
 
 	/** Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
 
 		Above is the layer's, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever the
-		body's `Body2d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `Layer2d.castRay` meets
+		body's `Body2d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `SceneLayer2d.castRay` meets
 		it alike. */
 	public var oneWay:Bool = false;
 

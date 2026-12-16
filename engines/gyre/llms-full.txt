@@ -1,6 +1,6 @@
 # Gyre
 
-> Gyre is helix's retained engine for 2D and 3D games, in Haxe. An application is a set of scenes, each with its layers (`Layer3d`, `Layer2d`) of nodes and a tree of UI nodes drawn over them, played by a loop the engine owns. Gyre is built: each type's doc comments are its spec, presented on its page in `api/`.
+> Gyre is helix's retained engine for 2D and 3D games, in Haxe. An application is a set of scenes, each with its layers (`SceneLayer3d`, `SceneLayer2d`) of nodes and a tree of UI nodes drawn over them, played by a loop the engine owns. Gyre is built: each type's doc comments are its spec, presented on its page in `api/`.
 
 - One package, `helix.gyre`: `import helix.gyre.Model3d;`. Each type's page, `api/<Type>.md`, has its members and their doc comments. [api/README.md](api/README.md) lists every type.
 - Built on helix's libraries, unchanged: helix-services (input actions, sound groups, saves, the window), helix-tweens, helix-math (vectors, matrices, `Random`) and helix-geometry (`MeshData`, `Ray3d`, `Aabb2d`). An application imports Gyre's `Camera2d` and `Camera3d`, not helix-geometry's. A library's type is imported from its own package (`import helix.services.shaders.Shader;`, `import helix.services.images.ImageData;`), and each Gyre page lists the imports of those its members name.
@@ -26,7 +26,7 @@ class Main {
 }
 
 class PlayScene extends Scene {
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 	var warden:Model3d;
 	override function preload(resources:Resources) {
 		resources.loadModelData("assets/characters/Adventurer_Head.glb");
@@ -34,7 +34,7 @@ class PlayScene extends Scene {
 	}
 	override function enter() {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		warden = world.root.add(new Model3d(resources.loadModelData("assets/characters/Adventurer_Head.glb")));
 		warden.animations.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
 		warden.animator.play("Run");
@@ -52,10 +52,10 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`.
 - [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`.
-- [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
+- [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
 - [SceneTransition](api/SceneTransition.md): `Cut`, or `Fade(seconds, color)`.
 - [Pointer](api/Pointer.md): the mouse or the first finger: `x`, `y` in design pixels, `down`, `pressed`, `released`, `overUi`.
-- [Layer](api/Layer.md): what both layers share: `name`, `visible`, `processMode`.
+- [SceneLayer](api/SceneLayer.md): what both layers share: `name`, `visible`, `processMode`.
 - [ProcessMode](api/ProcessMode.md), [PlayState](api/PlayState.md): pausing and playing.
 
 ## Resources
@@ -67,7 +67,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## 3D
 
-- [Layer3d](api/Layer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`.
+- [SceneLayer3d](api/SceneLayer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
 - [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
 - [Model3d](api/Model3d.md): `new Model3d(modelHandle)` or `Model3d.fromMesh`; `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
@@ -85,7 +85,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## 2D
 
-- [Layer2d](api/Layer2d.md): `root`, `camera`, `pick(x, y)`, `computeWorldPoint`, `castRay`, `findColliders`.
+- [SceneLayer2d](api/SceneLayer2d.md): `root`, `camera`, `pick(x, y)`, `computeWorldPoint`, `castRay`, `findColliders`.
 - [Node2d](api/Node2d.md): `transform`, `opacity`, `zIndex`, `sortChildrenByY`, `pickable`. [Node](api/Node.md): what every node shares.
 - [Camera2d](api/Camera2d.md): `zoom`, `follow`, `setBounds`, `fit`, `shake`.
 - [Sprite2d](api/Sprite2d.md): an image or a region of one. [AnimatedSprite2d](api/AnimatedSprite2d.md): `play(clip)` of a `SpriteSheet`.
@@ -99,7 +99,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Collider2d](api/Collider2d.md): a solid or a trigger: `shape`, `isTrigger`, `oneWay`, `group`, `mask`, `onEnter`, `onExit`. Its shape is a [ColliderShape2d](api/ColliderShape2d.md): [CircleShape](api/CircleShape.md) or [RectangleShape](api/RectangleShape.md), the geometry alone, which colliders may share (`new Collider2d(new RectangleShape(400, 20))`).
 - [Body2d](api/Body2d.md): moved by its `velocity`: `gravity`, `grounded`, `blockedX`, `blockedY`, `airTime`, `maxSlope`.
-- [ColliderHit2d](api/ColliderHit2d.md): what `Layer2d.castRay` meets.
+- [ColliderHit2d](api/ColliderHit2d.md): what `SceneLayer2d.castRay` meets.
 - [Collider3d](api/Collider3d.md), [Body3d](api/Body3d.md), [ColliderHit3d](api/ColliderHit3d.md): the same in a 3D layer, up +y. A collider's shape is a [ColliderShape3d](api/ColliderShape3d.md): [SphereShape](api/SphereShape.md), [BoxShape](api/BoxShape.md), [CapsuleShape3d](api/CapsuleShape3d.md) or [MeshShape3d](api/MeshShape3d.md), a mesh's triangles (a level). A body's is a [BodyShape3d](api/BodyShape3d.md), any but a mesh (`new Body3d(new CapsuleShape3d(0.4, 1.8))`). One shape may be shared by many colliders, and editing its size (`shape.radius = 0.5`) moves each of them.
 
 ## UI
@@ -128,8 +128,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Godot's glTF extras as node metadata (`get_meta`) | `Mesh3d.extras` and `Material3d.extras` (`GltfExtras`) |
 | Unity's isTrigger, Godot's Area3D | `Collider3d.isTrigger` |
 | Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `isTrigger = true`, `onEnter` |
-| Godot's RayCast, Unity's Physics.Raycast | `Layer3d.castRay`, `Layer2d.castRay` |
-| three.js's Raycaster on what is drawn | `Layer3d.pick`, `Layer2d.pick` |
+| Godot's RayCast, Unity's Physics.Raycast | `SceneLayer3d.castRay`, `SceneLayer2d.castRay` |
+| three.js's Raycaster on what is drawn | `SceneLayer3d.pick`, `SceneLayer2d.pick` |
 | Godot's BoneAttachment3D | `Model3d.createBoneNode` |
 | Godot's instance uniform, Unity's MaterialPropertyBlock (a flash for one model) | `instance uniform float flash;` in a surface shader, `Model3d.setShaderValue`, one draw |
 | Godot's AnimatedSprite2D, y-sort, TileMapLayer | `AnimatedSprite2d`, `Node2d.sortChildrenByY`, `TileMap2d` |
@@ -217,7 +217,7 @@ function findAnimation(name:String):Null<Animation3d>
 
 Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
 
-A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's `Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still `Playing`. A layer advances while its model is in one of the current scene's layers (`Scene.layers`), by the game's seconds, or by the real seconds when the model's mode is `Always`.
+A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's `Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still `Playing`. A layer advances while its model is in one of the current scene's layers (`Scene.sceneLayers`), by the game's seconds, or by the real seconds when the model's mode is `Always`.
 
 ```haxe
 var bone(default, null):String
@@ -846,7 +846,7 @@ var depth(default, set):Float
 Types of other libraries it names: [`import helix.math.Vector2;`](../../libs/math/api/Vector2.md).
 
 
-Represents the view a 2D layer's nodes are drawn through. A layer has one, `Layer2d.camera`.
+Represents the view a 2D layer's nodes are drawn through. A layer has one, `SceneLayer2d.camera`.
 
 The camera's position is the middle of the view, in the layer's units, and its rotation turns the view: the layer is drawn turned the other way. Its scale is ignored, and `zoom` sizes what it displays. The view is the window's visible area, so a larger window displays more of the layer at the same zoom.
 
@@ -877,7 +877,7 @@ function isInView(x:Float, y:Float, ?margin:Float = 0):Bool
   - `offsetX`: The view's middle's offset from the node on x, in the layer's units.
   - `offsetY`: The offset on y.
 
-  The camera is moved after the fixed steps and before `update`, so `isInView` and `Layer2d.computeWindowPoint` in `update` read the camera of this frame. When `update` moves the node or the camera, the move is computed again before the frame is drawn, once a frame.
+  The camera is moved after the fixed steps and before `update`, so `isInView` and `SceneLayer2d.computeWindowPoint` in `update` read the camera of this frame. When `update` moves the node or the camera, the move is computed again before the frame is drawn, once a frame.
 
   The first frame after a new target is set places the camera at once. The camera moves by the game's seconds, so it stays while the scene is paused, unless its `processMode` is `Always`. A disposed target ends the follow. The dead zone (`setDeadZone`) and the bounds (`setBounds`) apply to the follow.
 - `setDeadZone`: Sets the dead zone: the camera doesn't move while its target stays within this box around the view's middle, and moves to place the target at its edge once the target leaves it. A box of 0 by 0, the default, places the target at the view's middle.
@@ -912,7 +912,7 @@ function isInView(x:Float, y:Float, ?margin:Float = 0):Bool
 Types of other libraries it names: [`import helix.geometry.Ray3d;`](../../libs/geometry/api/Ray3d.md), [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md).
 
 
-Represents the point of view a 3D layer's nodes are drawn from. A layer has one, `Layer3d.camera`.
+Represents the point of view a 3D layer's nodes are drawn from. A layer has one, `SceneLayer3d.camera`.
 
 The view's aspect follows the window. The vertical field of view is retained when the window is resized, so the same height of the world is framed at every size.
 
@@ -1065,9 +1065,9 @@ var onExit:Null<Collider2d -> Void>
 - `new`: Creates a collider.
   - `shape`: The shape.
 - `shape`: Gets or sets the shape, which other colliders may share.
-- `isTrigger`: Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body2d` it only states whether `Layer2d.castRay` passes through it.
+- `isTrigger`: Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body2d` it only states whether `SceneLayer2d.castRay` passes through it.
 - `oneWay`: Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
-  Above is the layer's, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever the body's `Body2d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `Layer2d.castRay` meets it alike.
+  Above is the layer's, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever the body's `Body2d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `SceneLayer2d.castRay` meets it alike.
 - `enabled`: Gets or sets a value indicating whether the collider is tested. True by default. A body set false doesn't move.
 - `group`: Gets or sets the bits of the groups that the collider belongs to. 1 by default.
 - `mask`: Gets or sets the bits of the groups that the collider meets. -1, every group, by default. Two colliders meet when each one's mask includes the other's group. A solid tile is of group 1, and meets every group.
@@ -1114,9 +1114,9 @@ var onExit:Null<Collider3d -> Void>
 - `new`: Creates a collider.
   - `shape`: The shape.
 - `shape`: Gets or sets the shape, which other colliders may share. A body's is a `BodyShape3d`: a `MeshShape3d` set on a body throws.
-- `isTrigger`: Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body3d` it only states whether `Layer3d.castRay` passes through it.
+- `isTrigger`: Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body3d` it only states whether `SceneLayer3d.castRay` passes through it.
 - `oneWay`: Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
-  Above is the layer's +y, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever the body's `Body3d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `Layer3d.castRay` meets it alike.
+  Above is the layer's +y, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever the body's `Body3d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `SceneLayer3d.castRay` meets it alike.
 - `enabled`: Gets or sets a value indicating whether the collider is tested. True by default. A body set false doesn't move.
 - `group`: Gets or sets the bits of the groups that the collider belongs to. 1 by default.
 - `mask`: Gets or sets the bits of the groups that the collider meets. -1, every group, by default. Two colliders meet when each one's mask includes the other's group.
@@ -1131,7 +1131,7 @@ var onExit:Null<Collider3d -> Void>
 
 *class* in [`engines/gyre/src/helix/gyre/ColliderHit2d.hx`](src/helix/gyre/ColliderHit2d.hx), `import helix.gyre.ColliderHit2d;`
 
-Represents where a ray meets something solid (`Layer2d.castRay`): a collider or a tile, the place, the surface's normal there and how far along the ray.
+Represents where a ray meets something solid (`SceneLayer2d.castRay`): a collider or a tile, the place, the surface's normal there and how far along the ray.
 
 ```haxe
 function new()
@@ -1163,7 +1163,7 @@ var distance:Float
 Types of other libraries it names: [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md).
 
 
-Represents where a ray meets a solid collider (`Layer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
+Represents where a ray meets a solid collider (`SceneLayer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
 
 ```haxe
 function new()
@@ -1260,178 +1260,6 @@ final parallaxY:Float
 - `tint`: Gets or sets the color the image is multiplied by, 0xAARRGGBB: the layer's tint multiplied by its groups'.
 - `parallaxX`: Gets how far the layer moves on x for a move of the camera: the layer's parallax multiplied by its groups'.
 - `parallaxY`: Gets how far the layer moves on y for a move of the camera.
-
-## Layer
-
-*class* in [`engines/gyre/src/helix/gyre/Layer.hx`](src/helix/gyre/Layer.hx), `import helix.gyre.Layer;`
-
-Represents one tree of a scene and the camera it is drawn through. A scene's layers are drawn first to last, and the UI is drawn over them all.
-
-A layer is created as its kind, `Layer3d` or `Layer2d`, and added to a scene with `Scene.addLayer`. A later layer is drawn over an earlier one: a 3D layer clears the depth before it is drawn, and a 2D layer doesn't test or write the depth. A layer in a scene is disposed with the scene's nodes, and a layer removed with `Scene.removeLayer` isn't disposed.
-
-```haxe
-var name:String
-var visible:Bool
-var processMode:ProcessMode
-```
-
-- `name`: Gets or sets the layer's name. Empty by default.
-- `visible`: Gets or sets a value indicating whether the layer is drawn. True by default. The nodes of a layer that isn't visible aren't walked or drawn, and their animations and particles continue.
-- `processMode`: Gets or sets the layer's process mode: whether the animations and particles of the layer's nodes, and its 2D camera's follow and shake, stop while the scene is paused, as a node's `processMode` does for the nodes under it. `Inherit` by default, which runs as `Pausable`.
-  The layer's `root` and the nodes under it at `Inherit` run as the layer does. `Always` is set on a layer that runs while the scene is paused, such as a pause menu's 3D preview.
-
-## Layer2d
-
-*class* in [`engines/gyre/src/helix/gyre/Layer2d.hx`](src/helix/gyre/Layer2d.hx), `import helix.gyre.Layer2d;`, extends `Layer`
-Types of other libraries it names: [`import helix.math.Vector2;`](../../libs/math/api/Vector2.md).
-
-
-Represents a layer of 2D nodes: a tree and the camera it is drawn through.
-
-The layer's unit is one design pixel at a zoom of 1, `x` grows to the right and `y` downward, as in the UI, and a turn is in radians, clockwise on the screen. The camera's position is the middle of the view, and a new layer's camera displays the layer's origin at the window's top left corner, so a sprite at 100, 80 is drawn where a `UiImage` at 100, 80 is.
-
-A 2D layer is drawn at its place in the scene's layers: over the layers before it and under those after it, and under the UI. Its nodes are drawn in the tree's order (`Node2d.sortChildrenByY`, `Node2d.zIndex`), without the depth: a 2D layer doesn't test or write the depth, and a 3D layer after it clears the depth as it does after any layer.
-
-```haxe
-class Level extends Scene {
-	final world = new Layer2d();
-
-	override function enter() {
-		addLayer(world);
-		var ship = world.root.add(new Sprite2d(application.resources.loadImageData("ship.png")));
-		world.camera.follow(ship, 0, 0);
-	}
-}
-```
-
-```haxe
-function new()
-var root(default, null):Node2d
-var camera(default, null):Camera2d
-function computeWorldPoint(x:Float, y:Float, ?out:Vector2):Vector2
-function computeWindowPoint(x:Float, y:Float, ?out:Vector2):Vector2
-function pick(x:Float, y:Float):Node2d
-function findColliders(x:Float, y:Float, radius:Float, ?mask:Int = -1, ?out:Array<Collider2d>):Array<Collider2d>
-function castRay(fromX:Float, fromY:Float, toX:Float, toY:Float, ?mask:Int = -1, ?out:ColliderHit2d):Null<ColliderHit2d>
-```
-
-- `new`: Creates a layer with an empty tree and its camera.
-- `root`: Gets the root of the layer's 2D nodes. A node is drawn while it is under the root and visible.
-- `camera`: Gets the camera the layer's nodes are drawn through. It is a child of `root`. Its position is half the window's visible area until the application moves it, so the layer's origin is the window's top left corner.
-- `computeWorldPoint`: Converts a place in the window's design pixels into the layer's units, through the layer's camera as drawn this frame: where a click or a tap lands in the layer.
-  - `x`: The place's x, in design pixels, as `Window.toDesignX` returns it.
-  - `y`: The place's y, in design pixels.
-  - `out`: Optional. The vector written to. Created when omitted.
-  - returns: The place, in the layer's units.
-- `computeWindowPoint`: Converts a place in the layer's units into the window's design pixels, as the camera draws it this frame: where a UI node is placed over a node of the layer.
-  - `x`: The place's x, in the layer's units.
-  - `y`: The place's y.
-  - `out`: Optional. The vector written to. Created when omitted.
-  - returns: The place, in design pixels, as `Window.toDesignX` returns them. A UI node at the top left of the scene's UI is at `Window.visibleX` and `Window.visibleY` in these pixels.
-- `pick`: Returns the topmost node drawn at a place in the window's design pixels, where a click or a tap lands on the layer.
-  - `x`: The place's x, in design pixels, as `Window.toDesignX` returns it.
-  - `y`: The place's y, in design pixels.
-  - returns: The node, or null when there isn't one at the place, when the place is outside the window's visible area, or when the layer isn't drawn: outside an entered scene, or not visible.
-
-  The nodes are tested in the order the layer draws them (the tree's order, `Node2d.sortChildrenByY` and `Node2d.zIndex`), each where it is drawn this frame, as `Node2d.computeDrawnPosition` places it, through the camera as drawn: its follow, zoom, turn and shake. A sprite is hit within its quad, an animated sprite within its frame's quad, a sprite batch within any of its quads, a rectangle, a circle and a polygon within their edges, a line within its segments and joints, and a text within its box. An outlined shape is hit on its outline alone. In `Scene.fixedUpdate`, a node moved by the step is hit at its new place.
-
-  A node isn't hit while the node or a node above it isn't visible, is drawn at an opacity of 0, or has `Node2d.pickable` false. A sprite or a batch whose image loads, or a text whose font loads, isn't hit, and one whose load failed is hit where its magenta is drawn. The pixels of an image and the alpha of a color aren't read.
-
-  _Note that the UI and the scene's other layers aren't tested: an application tests the UI first, then the layers from the last to the first._
-- `findColliders`: Returns the colliders that a circle reaches: solids, triggers and bodies, in any order. A layer's tiles aren't colliders.
-  - `x`: The circle's middle's x, in the layer's units.
-  - `y`: The circle's middle's y.
-  - `radius`: The circle's radius. 0 is a point.
-  - `mask`: Optional. The bits of the groups to return (`Collider2d.group`). Every group by default.
-  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
-  - returns: The array, empty when there aren't any.
-
-  The colliders' places are read before the first call in each `Scene.fixedUpdate` and each `Scene.update`, and after a collider is created. One moved between two calls in the same step is found at its new place in the next. `castRay` reads them alike.
-- `castRay`: Returns the first solid that a ray meets between two places: a solid collider, a body, or a tile of a solid layer (`TileLayer2d.solid`), which is of group 1. It passes through a trigger.
-  - `fromX`: The x the ray starts at, in the layer's units.
-  - `fromY`: The y the ray starts at.
-  - `toX`: The x it ends at.
-  - `toY`: The y it ends at.
-  - `mask`: Optional. The bits of the groups to meet (`Collider2d.group`). Every group by default.
-  - `out`: Optional. The hit written to. Created when omitted.
-  - returns: The hit, or null when the ray doesn't meet anything. In that case the out is unchanged.
-
-  What the ray starts inside isn't met, so a body doesn't meet itself from its middle. A collider that is `Collider2d.oneWay` is met from above alone. Where two are met at once, the one returned is either.
-
-## Layer3d
-
-*class* in [`engines/gyre/src/helix/gyre/Layer3d.hx`](src/helix/gyre/Layer3d.hx), `import helix.gyre.Layer3d;`, extends `Layer`
-Types of other libraries it names: [`import helix.geometry.Ray3d;`](../../libs/geometry/api/Ray3d.md), [`import helix.geometry.RayHit3d;`](../../libs/geometry/api/RayHit3d.md).
-
-
-Represents a layer of 3D nodes: a tree and the camera it is drawn from.
-
-The layer's lights light its own nodes alone, and its shadows are cast by its own nodes. The depth is cleared before the layer is drawn, so its nodes are drawn over the layers before it.
-
-```haxe
-class PlayScene extends Scene {
-	final world = new Layer3d();
-
-	override function enter() {
-		addLayer(world);
-		var barrel = world.root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
-		world.camera.follow(barrel, 0, 4, 8);
-	}
-}
-```
-
-```haxe
-function new()
-var root(default, null):Node3d
-var camera(default, null):Camera3d
-function pick(x:Float, y:Float, ?out:RayHit3d):Null<Node3d>
-function pickRay(ray:Ray3d, ?out:RayHit3d):Null<Node3d>
-function findColliders(x:Float, y:Float, z:Float, radius:Float, ?mask:Int = -1, ?out:Array<Collider3d>):Array<Collider3d>
-function castRay(ray:Ray3d, maxDistance:Float, ?mask:Int = -1, ?out:ColliderHit3d):Null<ColliderHit3d>
-```
-
-- `new`: Creates a layer with an empty tree and its camera.
-- `root`: Gets the root of the layer's 3D nodes. A node is drawn while it is under the root and visible.
-- `camera`: Gets the camera the layer's nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the origin, facing down the -z axis.
-- `pick`: Returns the nearest model or sprite drawn at a place in the window's design pixels, where a click or a tap lands on the layer.
-  - `x`: The place's x, in design pixels, as `Window.toDesignX` returns it.
-  - `y`: The place's y, in design pixels.
-  - `out`: Optional. The hit written to, unchanged when there isn't one: its point and its distance from the camera, in world units, and the normal of the triangle or the sprite, toward the camera.
-  - returns: The node, or null when there isn't one at the place, when the place is outside the window's visible area, or when the layer isn't drawn: outside an entered scene, or not visible.
-
-  Each node is tested where it is drawn this frame, through the camera as drawn, between its `near` and `far` distances. A model is hit on its triangles, but not on the sides that face away from the camera, as they aren't drawn. An animated model is hit in the pose last drawn, as the animations are advanced after `Scene.update`. A sprite is hit within its rectangle. Particles and lights aren't hit. Of two nodes at the same distance, the later in the tree's order is returned.
-
-  A node isn't hit while the node or a node above it isn't visible, or has `Node3d.pickable` false. A model or a sprite whose resources load isn't hit, and one whose image failed is hit where its magenta is drawn. The pixels of an image and the alpha of a color aren't read, so a transparent surface is hit. A vertex a surface shader moves is hit where it is before its `vertex` function.
-
-  _Note that the UI and the scene's other layers aren't tested: an application tests the UI first, then the layers from the last to the first._
-- `pickRay`: Returns the nearest model or sprite a ray hits, for a line of sight or a shot. See `pick` for the node at a place in the window.
-  - `ray`: The ray, in world units. Its direction may be of any length but 0.
-  - `out`: Optional. The hit written to, unchanged when there isn't one: its point in world units, its distance in the direction's lengths (world units for a direction of length 1), and the normal of the triangle or the sprite, toward the ray's origin.
-  - returns: The node, or null when the ray doesn't hit one, or when the layer isn't drawn: outside an entered scene, or not visible.
-
-  The nodes are tested as `pick` tests them, from the ray's origin on, in the camera's view or outside it. A sprite is placed facing the layer's camera, and is hit from both sides.
-
-  With a direction from one place to another, not normalized, a hit at a distance below 1 is between the two.
-- `findColliders`: Returns the colliders that a sphere reaches: solid ones, triggers and bodies. A model isn't met, only the colliders following its bones (`Model3d.createBoneColliders`).
-  - `x`: The sphere's middle's x, in world units.
-  - `y`: The sphere's middle's y.
-  - `z`: The sphere's middle's z.
-  - `radius`: The sphere's radius. 0 is a point.
-  - `mask`: Optional. The bits of the groups to return (`Collider3d.group`). Every group by default.
-  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
-  - returns: The array, empty when there aren't any.
-
-  The colliders are read where they are now, as the scene's code placed them since the last step, and those it created. `castRay` reads them alike.
-- `castRay`: Returns the first solid collider that a ray meets: a solid collider or a body. It passes through a trigger.
-  - `ray`: The ray, in world units. Its direction may be of any length but 0.
-  - `maxDistance`: How far along the ray it is tested, in world units.
-  - `mask`: Optional. The bits of the groups to meet (`Collider3d.group`). Every group by default.
-  - `out`: Optional. The hit written to. Created when omitted.
-  - returns: The hit, or null when the ray doesn't meet anything within the distance. In that case the out is unchanged.
-
-  It meets the colliders' shapes, as bodies do, not what is drawn: `pickRay` meets the models' triangles and the sprites instead, whether or not they have colliders. A model is met by `castRay` only through its colliders, such as those following its bones.
-
-  What the ray starts inside isn't met, so a body doesn't meet itself from its middle. A collider that is `Collider3d.oneWay` is met from above alone. Where two are met at once, the one returned is either.
 
 ## Light3d
 
@@ -1625,7 +1453,7 @@ Represents the triangles of a mesh, the shape of a `Collider3d`: a level, a ramp
 var level = world.root.add(new Collider3d(new MeshShape3d(levelMeshHandle)));
 ```
 
-Both sides of each triangle stop bodies. Bodies slide along the triangles, walk up slopes to `Body3d.maxSlope`, climb steps to `Body3d.stepHeight`, and move with a moving or turning mesh collider, as with any solid. `Layer3d.castRay` and `Layer3d.findColliders` meet the triangles, and report the collider.
+Both sides of each triangle stop bodies. Bodies slide along the triangles, walk up slopes to `Body3d.maxSlope`, climb steps to `Body3d.stepHeight`, and move with a moving or turning mesh collider, as with any solid. `SceneLayer3d.castRay` and `SceneLayer3d.findColliders` meet the triangles, and report the collider.
 
 The triangles are read once for each mesh, into a tree shared by every collider of the shape, and read again when the handle's mesh is replaced (a changed asset loaded again) or another handle is set. Moving the collider doesn't read them again. The shape doesn't retain the mesh: a model drawing it, or the scene that created it, does. While the mesh isn't ready, or once it is released, the colliders of the shape aren't tested. `Model3d.createMeshColliders` creates them for a model's parts.
 
@@ -1771,7 +1599,7 @@ Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../libs/
 
 Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
 
-A node is drawn while it is under a layer's `root` (`Layer2d.root`) and visible. Its world transform is its own transform applied after its parent's world transform. A layer's units are design pixels at a zoom of 1, `x` grows to the right and `y` downward, and a turn is in radians, clockwise on the screen.
+A node is drawn while it is under a layer's `root` (`SceneLayer2d.root`) and visible. Its world transform is its own transform applied after its parent's world transform. A layer's units are design pixels at a zoom of 1, `x` grows to the right and `y` downward, and a turn is in radians, clockwise on the screen.
 
 A node is drawn before its children, and the children in their order, so a later node is drawn over an earlier one. `sortChildrenByY` draws a node's children from the smallest `y` to the largest, and `zIndex` draws a node over the nodes of the layer with a smaller sum.
 
@@ -1801,12 +1629,12 @@ function computeBounds(?out:Aabb2d):Aabb2d
 - `new`: Creates an empty node at the origin, with an identity transform.
 - `transform`: Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place (`node.transform.position.set(100, 80)`).
 - `processMode`: Gets or sets the node's process mode: whether the node and the nodes under it stop while the scene is paused. `Inherit` by default.
-  A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`Layer.processMode`). A camera's follow and shake read it. `Always` is set on a node that runs while the scene is paused.
+  A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`SceneLayer.processMode`). A camera's follow and shake read it. `Always` is set on a node that runs while the scene is paused.
 - `opacity`: Gets or sets the node's opacity, from 0 to 1, clamped. 1 by default. It multiplies the alpha of the node and of every node under it, so a parent at 0.5 draws its children at half their own opacity.
 - `sortChildrenByY`: Gets or sets a value indicating whether the node's children are drawn from the smallest `y` to the largest, instead of in their order, for a view from above. False by default. Children at the same `y` are drawn in their order. The `y` read is each child's position as drawn this frame, in the node's units.
 - `zIndex`: Gets or sets the node's z index, which is added to its parent's. 0 by default.
   A node is drawn over every node of the layer whose sum is smaller, whatever their places in the tree, and nodes with equal sums are drawn in the tree's order. A layer whose nodes all leave it at 0 is drawn in the tree's order without being sorted.
-- `pickable`: Gets or sets a value indicating whether `Layer2d.pick` can return the node and the nodes under it. True by default. A node set false and the nodes under it are drawn, and the node drawn under them at a place is returned instead.
+- `pickable`: Gets or sets a value indicating whether `SceneLayer2d.pick` can return the node and the nodes under it. True by default. A node set false and the nodes under it are drawn, and the node drawn under them at a place is returned instead.
 - `parent`: Gets the node's parent, or null when the node isn't in a tree.
 - `children`: Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add` and `remove`.
 - `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.
@@ -1851,7 +1679,7 @@ Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../libs/
 
 Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
 
-A node is drawn while it is under a layer's `root` (`Layer3d.root`) and visible. Its world transform is its own transform applied after its parent's world transform.
+A node is drawn while it is under a layer's `root` (`SceneLayer3d.root`) and visible. Its world transform is its own transform applied after its parent's world transform.
 
 A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any frame rate. One changed in `enter` or `update` is drawn as it is. The `computeWorld` computations read the transforms as set, and the `computeDrawn` ones where the node is drawn this frame. A node added to a tree, or moved with `resetInterpolation`, is drawn at its new place without passing through the places between.
 
@@ -1879,8 +1707,8 @@ function computeBounds(?out:Aabb3d):Aabb3d
 - `transform`: Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place (`node.transform.position.set(0, 1, 0)`).
 - `resetInterpolation`: Draws the node at its transform from the next frame, without interpolating from where it was drawn, for a node placed elsewhere at once, such as a pooled enemy spawned again. The nodes under it are drawn at their new places too.
 - `processMode`: Gets or sets the node's process mode: whether the animations and particles of the node and the nodes under it stop while the scene is paused. `Inherit` by default.
-  A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`Layer.processMode`), so a tree left at `Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview.
-- `pickable`: Gets or sets a value indicating whether `Layer3d.pick` and `Layer3d.pickRay` can return the node and the nodes under it. True by default. A node set false and the nodes under it are drawn, and the nearest node behind them is returned instead.
+  A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`SceneLayer.processMode`), so a tree left at `Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview.
+- `pickable`: Gets or sets a value indicating whether `SceneLayer3d.pick` and `SceneLayer3d.pickRay` can return the node and the nodes under it. True by default. A node set false and the nodes under it are drawn, and the nearest node behind them is returned instead.
 - `parent`: Gets the node's parent, or null when the node isn't in a tree.
 - `children`: Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add` and `remove`.
 - `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.
@@ -1972,7 +1800,7 @@ Represents many small particles moved by the engine in a 2D layer: sparks, dust,
 
 One emitter is created for a kind of effect and burst wherever the effect happens, so 50 hits' sparks are one emitter. Particles are moved in the layer, not with the emitter: a particle emitted before the emitter moves or turns stays on its own path. An emitter follows its `Node2d.processMode`: while the scene is paused, a pausable emitter and its particles are stopped where they are, and its state is unchanged.
 
-Each particle is a soft round dot, or the emitter's image, `size` units wide and unturned in the layer. Its place, its velocity, its lifetime and its color at birth are fixed when it is emitted, and `size`, `gravity` and `endColor` apply to every particle alive. The particles are drawn at the emitter's place in the layer's order, the oldest first, and multiplied by the emitter's opacity and its parents'. Particles of an image next to sprites of that image and blend in the draw order are drawn in one draw with them. A particle outside the camera's view isn't drawn. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again. `Layer2d.pick` doesn't return an emitter.
+Each particle is a soft round dot, or the emitter's image, `size` units wide and unturned in the layer. Its place, its velocity, its lifetime and its color at birth are fixed when it is emitted, and `size`, `gravity` and `endColor` apply to every particle alive. The particles are drawn at the emitter's place in the layer's order, the oldest first, and multiplied by the emitter's opacity and its parents'. Particles of an image next to sprites of that image and blend in the draw order are drawn in one draw with them. A particle outside the camera's view isn't drawn. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again. `SceneLayer2d.pick` doesn't return an emitter.
 
 The emitter uses its image's resource while the image is assigned, and the use ends when the emitter is disposed. While its image loads, the particles move and aren't drawn. After the image's load failed, each particle is a magenta square.
 
@@ -2216,7 +2044,7 @@ var released(default, null):Bool
 var overUi(get, never):Bool
 ```
 
-- `x`: Gets the pointer's x, in design pixels, the place passed to `Layer2d.pick`. A lifted finger's last place remains.
+- `x`: Gets the pointer's x, in design pixels, the place passed to `SceneLayer2d.pick`. A lifted finger's last place remains.
 - `y`: Gets the pointer's y, in design pixels.
 - `present`: Gets a value indicating whether the mouse is over the window, or a finger is down or lifted this frame.
 - `down`: Gets a value indicating whether the mouse's left button or the finger is down.
@@ -2480,23 +2308,23 @@ Represents one part of an application, such as a game's title, its play or its g
 
 This class is extended, and the methods a scene requires are overridden. Resources are requested in `preload`, and each is ready when `enter` is called. The application's state is retained in the scene's own fields, not in its nodes. The nodes are only what is drawn.
 
-A scene's nodes are in its layers, each a tree and the camera it is drawn through, a `Layer3d` or a `Layer2d`, and in its `ui`. A scene without a layer draws its background and its UI.
+A scene's nodes are in its layers, each a tree and the camera it is drawn through, a `SceneLayer3d` or a `SceneLayer2d`, and in its `ui`. A scene without a layer draws its background and its UI.
 
 ```haxe
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Resources;
 import helix.gyre.Scene;
 
 class PlayScene extends Scene {
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	override function preload(resources:Resources) {
 		resources.loadModelData("assets/models/barrel.glb");
 	}
 
 	override function enter() {
-		addLayer(world);
+		addSceneLayer(world);
 		world.root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
 	}
 }
@@ -2505,7 +2333,7 @@ class PlayScene extends Scene {
 ```haxe
 function new()
 var application(default, null):Application
-var layers(default, null):Array<Layer>
+var sceneLayers(default, null):Array<SceneLayer>
 var ui(default, null):UiNode
 var background:Int
 var paused:Bool
@@ -2513,8 +2341,8 @@ var pausedNow(get, never):Bool
 var time(default, null):Time
 var tweens(default, null):Tweens
 var uiTweens(default, null):Tweens
-function addLayer(layer:T):T
-function removeLayer(layer:Layer):Void
+function addSceneLayer(layer:T):T
+function removeSceneLayer(layer:SceneLayer):Void
 function preload(resources:Resources):Void
 function enter():Void
 function fixedUpdate(step:Float):Void
@@ -2524,21 +2352,21 @@ function exit():Void
 
 - `new`: Creates a scene. Its nodes are created in `enter`, once the application and the scene's resources are available.
 - `application`: Gets the application playing this scene, or null before the scene is entered.
-- `layers`: Gets the scene's layers, drawn first to last. The UI is drawn over them. The array is the scene's own. It is changed only through `addLayer` and `removeLayer`.
+- `sceneLayers`: Gets the scene's layers, drawn first to last. The UI is drawn over them. The array is the scene's own. It is changed only through `addSceneLayer` and `removeSceneLayer`.
 - `ui`: Gets the root of the scene's UI, which is drawn over the layers and laid out in the design size.
 - `background`: Gets or sets the color the view is cleared to before the layers are drawn, `0xAARRGGBB`. Dark grey by default.
 - `paused`: Gets or sets a value indicating whether the scene is paused, which is how a game is paused as a whole. False by default, and set to false when the scene is entered.
-  While the scene is paused, frames are still drawn and `update` is still called with a delta of 0, so a pause menu's input is read. The fixed steps aren't executed. The scene's timers and `tweens` stop, and so do the animations and particles of each node that runs as `Pausable` (`Node3d.processMode`, `Layer.processMode`), and the voices of each `AudioPlayer` whose `processMode` is `Pausable`. Each stops where it is and continues from there once the pause ends. The time that passes while paused is discarded, not executed later. The UI, `uiTweens`, and the nodes, layers and players whose `processMode` is `Always` continue.
+  While the scene is paused, frames are still drawn and `update` is still called with a delta of 0, so a pause menu's input is read. The fixed steps aren't executed. The scene's timers and `tweens` stop, and so do the animations and particles of each node that runs as `Pausable` (`Node3d.processMode`, `SceneLayer.processMode`), and the voices of each `AudioPlayer` whose `processMode` is `Pausable`. Each stops where it is and continues from there once the pause ends. The time that passes while paused is discarded, not executed later. The UI, `uiTweens`, and the nodes, layers and players whose `processMode` is `Always` continue.
 
   A thing's own `pause` is its own state (`PlayState.Paused`), which the scene's pause doesn't change.
 - `pausedNow`: Gets a value indicating whether the scene is paused now, for any reason. The reasons are: `paused` is true, the window is hidden (a page's tab or a phone's application in the background), or the window isn't focused while `Application.pauseWhenUnfocused` is set. Each reason pauses the scene as `paused` does, and the value of `paused` is unchanged. While the window is hidden, the voices of every `AudioPlayer` are stopped too, whatever its `processMode`.
 - `time`: Gets the scene's timers (`time.after(0.8, strike)`, `time.every(30, raiseCap)`). They are read on the game's clock, the seconds played, so they stop while the scene is paused, and they are cancelled when the scene is exited.
 - `tweens`: Gets the scene's tweens. They are advanced by the seconds played, so they stop while the scene is paused, and they are disposed when the scene is exited.
 - `uiTweens`: Gets the UI's tweens. They are advanced by the real seconds, so they continue while the scene is paused, as the UI does, such as a card sliding in on a pause menu, and they are disposed when the scene is exited.
-- `addLayer`: Adds a layer above the scene's others, and returns it. A layer already in a scene is removed from that scene first, so a layer added again to its own scene is moved above the others.
+- `addSceneLayer`: Adds a layer above the scene's others, and returns it. A layer already in a scene is removed from that scene first, so a layer added again to its own scene is moved above the others.
   - `layer`: The layer to add.
   - returns: The layer, so that a layer is created, added and assigned in one line.
-- `removeLayer`: Removes a layer from the scene. A layer that isn't the scene's is ignored.
+- `removeSceneLayer`: Removes a layer from the scene. A layer that isn't the scene's is ignored.
   - `layer`: The layer to remove. The layer and its nodes aren't disposed, and the layer may be added again.
 - `preload`: Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are logged, and also displayed on the screen when `Application.failedLoadsDisplayed` is set. Empty by default.
   - `resources`: The application's resources, which are also available later as `application.resources`.
@@ -2548,6 +2376,178 @@ function exit():Void
 - `update`: Advances what isn't simulated by fixed steps: input that opens menus, the camera, the UI. Called once a frame, also while the scene is paused. Empty by default.
   - `delta`: The seconds played since the last frame, 0 while the scene is paused.
 - `exit`: Releases what the scene created outside its nodes. Called when the scene is replaced or the application quits, before the scene's nodes are disposed. Empty by default.
+
+## SceneLayer
+
+*class* in [`engines/gyre/src/helix/gyre/SceneLayer.hx`](src/helix/gyre/SceneLayer.hx), `import helix.gyre.SceneLayer;`
+
+Represents one tree of a scene and the camera it is drawn through. A scene's layers are drawn first to last, and the UI is drawn over them all.
+
+A layer is created as its kind, `SceneLayer3d` or `SceneLayer2d`, and added to a scene with `Scene.addSceneLayer`. A later layer is drawn over an earlier one: a 3D layer clears the depth before it is drawn, and a 2D layer doesn't test or write the depth. A layer in a scene is disposed with the scene's nodes, and a layer removed with `Scene.removeSceneLayer` isn't disposed.
+
+```haxe
+var name:String
+var visible:Bool
+var processMode:ProcessMode
+```
+
+- `name`: Gets or sets the layer's name. Empty by default.
+- `visible`: Gets or sets a value indicating whether the layer is drawn. True by default. The nodes of a layer that isn't visible aren't walked or drawn, and their animations and particles continue.
+- `processMode`: Gets or sets the layer's process mode: whether the animations and particles of the layer's nodes, and its 2D camera's follow and shake, stop while the scene is paused, as a node's `processMode` does for the nodes under it. `Inherit` by default, which runs as `Pausable`.
+  The layer's `root` and the nodes under it at `Inherit` run as the layer does. `Always` is set on a layer that runs while the scene is paused, such as a pause menu's 3D preview.
+
+## SceneLayer2d
+
+*class* in [`engines/gyre/src/helix/gyre/SceneLayer2d.hx`](src/helix/gyre/SceneLayer2d.hx), `import helix.gyre.SceneLayer2d;`, extends `SceneLayer`
+Types of other libraries it names: [`import helix.math.Vector2;`](../../libs/math/api/Vector2.md).
+
+
+Represents a layer of 2D nodes: a tree and the camera it is drawn through.
+
+The layer's unit is one design pixel at a zoom of 1, `x` grows to the right and `y` downward, as in the UI, and a turn is in radians, clockwise on the screen. The camera's position is the middle of the view, and a new layer's camera displays the layer's origin at the window's top left corner, so a sprite at 100, 80 is drawn where a `UiImage` at 100, 80 is.
+
+A 2D layer is drawn at its place in the scene's layers: over the layers before it and under those after it, and under the UI. Its nodes are drawn in the tree's order (`Node2d.sortChildrenByY`, `Node2d.zIndex`), without the depth: a 2D layer doesn't test or write the depth, and a 3D layer after it clears the depth as it does after any layer.
+
+```haxe
+class Level extends Scene {
+	final world = new SceneLayer2d();
+
+	override function enter() {
+		addSceneLayer(world);
+		var ship = world.root.add(new Sprite2d(application.resources.loadImageData("ship.png")));
+		world.camera.follow(ship, 0, 0);
+	}
+}
+```
+
+```haxe
+function new()
+var root(default, null):Node2d
+var camera(default, null):Camera2d
+function computeWorldPoint(x:Float, y:Float, ?out:Vector2):Vector2
+function computeWindowPoint(x:Float, y:Float, ?out:Vector2):Vector2
+function pick(x:Float, y:Float):Node2d
+function findColliders(x:Float, y:Float, radius:Float, ?mask:Int = -1, ?out:Array<Collider2d>):Array<Collider2d>
+function castRay(fromX:Float, fromY:Float, toX:Float, toY:Float, ?mask:Int = -1, ?out:ColliderHit2d):Null<ColliderHit2d>
+```
+
+- `new`: Creates a layer with an empty tree and its camera.
+- `root`: Gets the root of the layer's 2D nodes. A node is drawn while it is under the root and visible.
+- `camera`: Gets the camera the layer's nodes are drawn through. It is a child of `root`. Its position is half the window's visible area until the application moves it, so the layer's origin is the window's top left corner.
+- `computeWorldPoint`: Converts a place in the window's design pixels into the layer's units, through the layer's camera as drawn this frame: where a click or a tap lands in the layer.
+  - `x`: The place's x, in design pixels, as `Window.toDesignX` returns it.
+  - `y`: The place's y, in design pixels.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The place, in the layer's units.
+- `computeWindowPoint`: Converts a place in the layer's units into the window's design pixels, as the camera draws it this frame: where a UI node is placed over a node of the layer.
+  - `x`: The place's x, in the layer's units.
+  - `y`: The place's y.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The place, in design pixels, as `Window.toDesignX` returns them. A UI node at the top left of the scene's UI is at `Window.visibleX` and `Window.visibleY` in these pixels.
+- `pick`: Returns the topmost node drawn at a place in the window's design pixels, where a click or a tap lands on the layer.
+  - `x`: The place's x, in design pixels, as `Window.toDesignX` returns it.
+  - `y`: The place's y, in design pixels.
+  - returns: The node, or null when there isn't one at the place, when the place is outside the window's visible area, or when the layer isn't drawn: outside an entered scene, or not visible.
+
+  The nodes are tested in the order the layer draws them (the tree's order, `Node2d.sortChildrenByY` and `Node2d.zIndex`), each where it is drawn this frame, as `Node2d.computeDrawnPosition` places it, through the camera as drawn: its follow, zoom, turn and shake. A sprite is hit within its quad, an animated sprite within its frame's quad, a sprite batch within any of its quads, a rectangle, a circle and a polygon within their edges, a line within its segments and joints, and a text within its box. An outlined shape is hit on its outline alone. In `Scene.fixedUpdate`, a node moved by the step is hit at its new place.
+
+  A node isn't hit while the node or a node above it isn't visible, is drawn at an opacity of 0, or has `Node2d.pickable` false. A sprite or a batch whose image loads, or a text whose font loads, isn't hit, and one whose load failed is hit where its magenta is drawn. The pixels of an image and the alpha of a color aren't read.
+
+  _Note that the UI and the scene's other layers aren't tested: an application tests the UI first, then the layers from the last to the first._
+- `findColliders`: Returns the colliders that a circle reaches: solids, triggers and bodies, in any order. A layer's tiles aren't colliders.
+  - `x`: The circle's middle's x, in the layer's units.
+  - `y`: The circle's middle's y.
+  - `radius`: The circle's radius. 0 is a point.
+  - `mask`: Optional. The bits of the groups to return (`Collider2d.group`). Every group by default.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
+  - returns: The array, empty when there aren't any.
+
+  The colliders' places are read before the first call in each `Scene.fixedUpdate` and each `Scene.update`, and after a collider is created. One moved between two calls in the same step is found at its new place in the next. `castRay` reads them alike.
+- `castRay`: Returns the first solid that a ray meets between two places: a solid collider, a body, or a tile of a solid layer (`TileLayer2d.solid`), which is of group 1. It passes through a trigger.
+  - `fromX`: The x the ray starts at, in the layer's units.
+  - `fromY`: The y the ray starts at.
+  - `toX`: The x it ends at.
+  - `toY`: The y it ends at.
+  - `mask`: Optional. The bits of the groups to meet (`Collider2d.group`). Every group by default.
+  - `out`: Optional. The hit written to. Created when omitted.
+  - returns: The hit, or null when the ray doesn't meet anything. In that case the out is unchanged.
+
+  What the ray starts inside isn't met, so a body doesn't meet itself from its middle. A collider that is `Collider2d.oneWay` is met from above alone. Where two are met at once, the one returned is either.
+
+## SceneLayer3d
+
+*class* in [`engines/gyre/src/helix/gyre/SceneLayer3d.hx`](src/helix/gyre/SceneLayer3d.hx), `import helix.gyre.SceneLayer3d;`, extends `SceneLayer`
+Types of other libraries it names: [`import helix.geometry.Ray3d;`](../../libs/geometry/api/Ray3d.md), [`import helix.geometry.RayHit3d;`](../../libs/geometry/api/RayHit3d.md).
+
+
+Represents a layer of 3D nodes: a tree and the camera it is drawn from.
+
+The layer's lights light its own nodes alone, and its shadows are cast by its own nodes. The depth is cleared before the layer is drawn, so its nodes are drawn over the layers before it.
+
+```haxe
+class PlayScene extends Scene {
+	final world = new SceneLayer3d();
+
+	override function enter() {
+		addSceneLayer(world);
+		var barrel = world.root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
+		world.camera.follow(barrel, 0, 4, 8);
+	}
+}
+```
+
+```haxe
+function new()
+var root(default, null):Node3d
+var camera(default, null):Camera3d
+function pick(x:Float, y:Float, ?out:RayHit3d):Null<Node3d>
+function pickRay(ray:Ray3d, ?out:RayHit3d):Null<Node3d>
+function findColliders(x:Float, y:Float, z:Float, radius:Float, ?mask:Int = -1, ?out:Array<Collider3d>):Array<Collider3d>
+function castRay(ray:Ray3d, maxDistance:Float, ?mask:Int = -1, ?out:ColliderHit3d):Null<ColliderHit3d>
+```
+
+- `new`: Creates a layer with an empty tree and its camera.
+- `root`: Gets the root of the layer's 3D nodes. A node is drawn while it is under the root and visible.
+- `camera`: Gets the camera the layer's nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the origin, facing down the -z axis.
+- `pick`: Returns the nearest model or sprite drawn at a place in the window's design pixels, where a click or a tap lands on the layer.
+  - `x`: The place's x, in design pixels, as `Window.toDesignX` returns it.
+  - `y`: The place's y, in design pixels.
+  - `out`: Optional. The hit written to, unchanged when there isn't one: its point and its distance from the camera, in world units, and the normal of the triangle or the sprite, toward the camera.
+  - returns: The node, or null when there isn't one at the place, when the place is outside the window's visible area, or when the layer isn't drawn: outside an entered scene, or not visible.
+
+  Each node is tested where it is drawn this frame, through the camera as drawn, between its `near` and `far` distances. A model is hit on its triangles, but not on the sides that face away from the camera, as they aren't drawn. An animated model is hit in the pose last drawn, as the animations are advanced after `Scene.update`. A sprite is hit within its rectangle. Particles and lights aren't hit. Of two nodes at the same distance, the later in the tree's order is returned.
+
+  A node isn't hit while the node or a node above it isn't visible, or has `Node3d.pickable` false. A model or a sprite whose resources load isn't hit, and one whose image failed is hit where its magenta is drawn. The pixels of an image and the alpha of a color aren't read, so a transparent surface is hit. A vertex a surface shader moves is hit where it is before its `vertex` function.
+
+  _Note that the UI and the scene's other layers aren't tested: an application tests the UI first, then the layers from the last to the first._
+- `pickRay`: Returns the nearest model or sprite a ray hits, for a line of sight or a shot. See `pick` for the node at a place in the window.
+  - `ray`: The ray, in world units. Its direction may be of any length but 0.
+  - `out`: Optional. The hit written to, unchanged when there isn't one: its point in world units, its distance in the direction's lengths (world units for a direction of length 1), and the normal of the triangle or the sprite, toward the ray's origin.
+  - returns: The node, or null when the ray doesn't hit one, or when the layer isn't drawn: outside an entered scene, or not visible.
+
+  The nodes are tested as `pick` tests them, from the ray's origin on, in the camera's view or outside it. A sprite is placed facing the layer's camera, and is hit from both sides.
+
+  With a direction from one place to another, not normalized, a hit at a distance below 1 is between the two.
+- `findColliders`: Returns the colliders that a sphere reaches: solid ones, triggers and bodies. A model isn't met, only the colliders following its bones (`Model3d.createBoneColliders`).
+  - `x`: The sphere's middle's x, in world units.
+  - `y`: The sphere's middle's y.
+  - `z`: The sphere's middle's z.
+  - `radius`: The sphere's radius. 0 is a point.
+  - `mask`: Optional. The bits of the groups to return (`Collider3d.group`). Every group by default.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
+  - returns: The array, empty when there aren't any.
+
+  The colliders are read where they are now, as the scene's code placed them since the last step, and those it created. `castRay` reads them alike.
+- `castRay`: Returns the first solid collider that a ray meets: a solid collider or a body. It passes through a trigger.
+  - `ray`: The ray, in world units. Its direction may be of any length but 0.
+  - `maxDistance`: How far along the ray it is tested, in world units.
+  - `mask`: Optional. The bits of the groups to meet (`Collider3d.group`). Every group by default.
+  - `out`: Optional. The hit written to. Created when omitted.
+  - returns: The hit, or null when the ray doesn't meet anything within the distance. In that case the out is unchanged.
+
+  It meets the colliders' shapes, as bodies do, not what is drawn: `pickRay` meets the models' triangles and the sprites instead, whether or not they have colliders. A model is met by `castRay` only through its colliders, such as those following its bones.
+
+  What the ray starts inside isn't met, so a body doesn't meet itself from its middle. A collider that is `Collider3d.oneWay` is met from above alone. Where two are met at once, the one returned is either.
 
 ## SceneTransition
 

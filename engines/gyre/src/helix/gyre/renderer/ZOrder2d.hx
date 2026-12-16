@@ -24,7 +24,7 @@ class ZOrder2d extends IndexSort {
 	}
 
 	// A layer's sprites' order sorted by their sums.
-	static function order(layer:Layer2d):Void {
+	static function order(layer:SceneLayer2d):Void {
 		sorter.nodes = layer.drawnNodes;
 		sorter.sort(layer.drawnOrder, 0, layer.drawnCount);
 	}

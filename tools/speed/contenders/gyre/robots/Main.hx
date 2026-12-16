@@ -1,5 +1,5 @@
 import helix.gyre.Application;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Resources;
@@ -28,7 +28,7 @@ class Main {
 /** The scene: the grid of robots, each playing at its own time, and the frames timed. */
 class RobotsScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	var robot:ResourceHandle<ModelData> = ResourceHandle.none;
 	var count = 100;
@@ -65,7 +65,7 @@ class RobotsScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		count = application.config.getInt("count", 100);
 		var columns = Math.ceil(Math.sqrt(count));
 		var width = columns * 4.0;

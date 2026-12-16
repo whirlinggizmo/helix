@@ -160,7 +160,7 @@ were discarded.
 - **A member names the type it contains, returns or accepts by the type's whole name,** without its kind or its `Data` ending,
   whatever its owner is named (`meshHandle` of a `MeshData`, `modelHandle` of a `ModelData`): Gyre's `Animator3d.animationLayers` and
   `createAnimationLayer` (`AnimationLayer3d`), `AnimationData.findAnimation` (`Animation3d`). A member's name is read apart from its
-  owner, in a doc, a search or an error, so `layers` would be read as a scene's `Layer3d`s, and `find` doesn't state what it locates.
+  owner, in a doc, a search or an error, so `layers` would be read as a scene's `SceneLayer3d`s, and `find` doesn't state what it locates.
   The name is then derived from the type alone. A call that loads or creates a resource retains the whole name, `Data` included
   (`loadModelData`, `createMeshData`).
 - **A method computing a value object takes an optional out last and returns the result:** `node.computeBounds()` creates new bounds,

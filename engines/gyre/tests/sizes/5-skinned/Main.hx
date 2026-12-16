@@ -1,6 +1,6 @@
 // Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs, under the default sun.
 import helix.gyre.Application;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Scene;
 import helix.gyre.UiImage;
@@ -21,7 +21,7 @@ class Main {
 	in front of the camera playing its dance. */
 class SkinnedScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	public function new() {
 		super();
@@ -33,7 +33,7 @@ class SkinnedScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;

@@ -7,10 +7,10 @@ import helix.math.Transform3d;
 /** The 3D layers' walk: each 3D node's place as drawn, between its last two fixed steps, and its world matrix, computed again only
 	where its transform or a parent's changed.
 
-	Installed by use. The steps' records (`Layer.recordLayers` and `Layer.endLayerSteps`, `Application` hooks shared by every kind of
+	Installed by use. The steps' records (`SceneLayer.recordLayers` and `SceneLayer.endLayerSteps`, `Application` hooks shared by every kind of
 	layer) are installed by the first read of a node's drawn place: `Node3d.computeDrawnPosition` and `computeDrawnDirection`, the
 	camera's `follow`, `project`, `computeRay` and `isInView`. The follow is applied after the fixed steps, before `update`
-	(`followAfterSteps`, through `Layer3d.endSteps`), and the frame's walk (`walk`, a
+	(`followAfterSteps`, through `SceneLayer3d.endSteps`), and the frame's walk (`walk`, a
 	`Renderer` hook) applies it again only when `update` moved the target or the camera; both are installed by the first `follow`.
 
 	Each visible 3D layer is walked on its own. Before the screen's pass, last layer to first, each layer's follow is applied again, and
@@ -42,7 +42,7 @@ class SceneWalk {
 	static final facing:Quaternion = new Quaternion();
 	static final turned:Quaternion = new Quaternion();
 
-	// The fraction of a step the nodes are drawn at this frame, read after the fixed steps (Layer3d.endSteps); 0 until then.
+	// The fraction of a step the nodes are drawn at this frame, read after the fixed steps (SceneLayer3d.endSteps); 0 until then.
 	static var fraction = 0.;
 
 	// What the follow read in the walk, compared with what it read after the steps (Camera3d.followRecord), and the camera's drawn world
@@ -60,23 +60,23 @@ class SceneWalk {
 	static inline final FOLLOW_RECORD = VALUES * 2 + FOLLOW_READ;
 
 	// The layer whose nodes the last walk collected, until they are drawn; null once they are.
-	static var walked:Null<Layer3d> = null;
+	static var walked:Null<SceneLayer3d> = null;
 	// What each part installed forgets of a walk's collection that isn't drawn, as a later walk replaces it, added by each part's
 	// installation.
 	static final forgets:Array<Void->Void> = [];
 
 	// Installs the steps' records, by which a node moved in fixed steps is drawn between its last two steps.
 	static function install():Void
-		Layer.installSteps();
+		SceneLayer.installSteps();
 
 	// The parts each placed node that draws is collected by, and what draws them after the walk, set by the first model
 	// (ModelPass.install); and the follow applied again in the walk, set by the first follow. Without initial values, as hxcpp resets a
 	// static's initial value after the __init__s.
 	static var collect:Null<(node:Node3d, world:Matrix4) -> Void>;
-	static var drawCollected:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
-	static var followInWalk:Null<Layer3d->Void>;
-	// The follow after the steps, before update (Layer3d.endSteps), set by the first follow. Without an initial value, as collect.
-	static var followSteps:Null<Layer3d->Void>;
+	static var drawCollected:Null<(renderer:Renderer, layer:SceneLayer3d) -> Void>;
+	static var followInWalk:Null<SceneLayer3d->Void>;
+	// The follow after the steps, before update (SceneLayer3d.endSteps), set by the first follow. Without an initial value, as collect.
+	static var followSteps:Null<SceneLayer3d->Void>;
 	// The lights each placed light is collected by, and what starts the frame's lights before the walk, set by the first light
 	// (SceneLights.install). Without initial values, as collect.
 	static var collectLight:Null<(node:Node3d, world:Matrix4) -> Void>;
@@ -85,14 +85,14 @@ class SceneWalk {
 	// and the sprites after the models' opaque pass, set by the first sprite or the first material blended (BlendedPass.install).
 	// Without initial values, as collect.
 	static var collectSprite:Null<(node:Node3d, world:Matrix4) -> Void>;
-	static var drawBlended:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
+	static var drawBlended:Null<(renderer:Renderer, layer:SceneLayer3d) -> Void>;
 	// The emitters each placed emitter is collected by, set by the first emitter (EmitterDraws.install). Without an initial value, as
 	// collect.
 	static var collectEmitter:Null<(node:Node3d, world:Matrix4) -> Void>;
 	// The shadows' passes after a layer's walk, before the screen's pass, and the layer's shadows read back before its draws in the
 	// screen's pass, set by the first light whose castsShadows is set (ShadowPasses.install). Without initial values, as collect.
-	static var castShadows:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
-	static var restoreShadows:Null<Layer3d->Void>;
+	static var castShadows:Null<(renderer:Renderer, layer:SceneLayer3d) -> Void>;
+	static var restoreShadows:Null<SceneLayer3d->Void>;
 
 	// Installs the frame's walk and its draws, and the steps' records the walk reads.
 	static function installPlacing():Void {
@@ -113,7 +113,7 @@ class SceneWalk {
 	}
 
 	// After a frame's fixed steps: a 3D layer's camera's follow applied, and recorded for the walk.
-	static function followAfterSteps(layer:Layer3d):Void {
+	static function followAfterSteps(layer:SceneLayer3d):Void {
 		var camera = layer.camera;
 		var target = camera.target;
 		var scene = layer.scene;
@@ -166,7 +166,7 @@ class SceneWalk {
 	// set another target, or when the follow wasn't applied after this frame's steps (a follow started in update). Applied again, it
 	// starts from where the camera was before the steps' follow, unless update moved the camera, so it advances once a frame. The
 	// fraction of a step is read from the application, not passed, as a Float passed through a function value is boxed natively.
-	static function followAfterUpdate(layer:Layer3d):Void {
+	static function followAfterUpdate(layer:SceneLayer3d):Void {
 		var scene = layer.scene;
 		var application = scene.owner;
 		var fraction = application != null ? application.interpolation : 0;
@@ -308,7 +308,7 @@ class SceneWalk {
 
 	// A layer's work before the screen's pass: its camera's follow applied again when update changed what it read, then, once a light
 	// casts shadows, the layer walked and its shadows' passes drawn.
-	static function walk(renderer:Renderer, layer:Layer3d):Void {
+	static function walk(renderer:Renderer, layer:SceneLayer3d):Void {
 		var scene = layer.scene;
 		if (scene == null || scene.owner == null)
 			return;
@@ -322,7 +322,7 @@ class SceneWalk {
 
 	// A layer drawn in the screen's pass: the depth cleared when a layer was drawn before it, the layer walked unless its walk is the last
 	// one, its shadows read back, then the parts the walk collected drawn: the opaque ones, then the blended ones and the sprites.
-	static function draw(renderer:Renderer, layer:Layer3d, first:Bool):Void {
+	static function draw(renderer:Renderer, layer:SceneLayer3d, first:Bool):Void {
 		var scene = layer.scene;
 		if (scene == null || scene.owner == null)
 			return;
@@ -341,7 +341,7 @@ class SceneWalk {
 
 	// A layer walked: the collection of an earlier walk that wasn't drawn forgotten, the camera's view computed, then each visible node
 	// of the layer's root placed, its parts, lights, sprites and emitters collected.
-	static function collectLayer(layer:Layer3d, fraction:Float):Void {
+	static function collectLayer(layer:SceneLayer3d, fraction:Float):Void {
 		if (walked != null)
 			for (forget in forgets)
 				forget();

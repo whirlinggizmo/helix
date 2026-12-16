@@ -1,7 +1,7 @@
 import haxe.io.Bytes;
 import helix.geometry.Aabb2d;
 import helix.gyre.Application;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Node2d;
 import helix.gyre.ParticleEmitter2d;
 import helix.gyre.ParticleEmitter3d;
@@ -14,7 +14,7 @@ import helix.math.Random;
 import helix.math.Trig;
 import helix.platform.Blend;
 import helix.services.images.ImageData;
-import Layer2dTests.Scene2d;
+import SceneLayer2dTests.Scene2d;
 
 /** Checks Gyre's `ParticleEmitter2d` (SCENE2D.md step 7) over the renderer tests' fakes and their stand-in GPU that draws quads into
 	pixels (`PixelGraphics`): the 2D particles installed by the first emitter, beside the 3D emitters in either order; the defaults and
@@ -24,12 +24,12 @@ import Layer2dTests.Scene2d;
 	place is, under a zoomed and turned camera, its color toward `endColor` over its life, gravity, and the opacity down the tree; a soft
 	round dot without an image, an image's proportions, a loading, failed and reloaded image and a lost context; each blend's program; its
 	place in the layer's order between sprites, one draw with sprites of its image and blend, after them by `zIndex`; culling; the bounds;
-	`Layer2d.pick` passing through; pause, resume, stop, the scene's pause, `Always` and an emitter that isn't visible; and the emitter
+	`SceneLayer2d.pick` passing through; pause, resume, stop, the scene's pause, `Always` and an emitter that isn't visible; and the emitter
 	disposed with its image's use. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(RendererTests)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 class ParticleEmitter2dTests {
 	static var checks = 0;
 
@@ -46,13 +46,13 @@ class ParticleEmitter2dTests {
 	static inline final BACKGROUND = 0xff202020;
 
 	static function frame(seconds = 1 / 60):Void
-		Layer2dTests.frame(seconds);
+		SceneLayer2dTests.frame(seconds);
 
 	static function drawn(seconds = 1 / 60):Void
-		Layer2dTests.drawn(seconds);
+		SceneLayer2dTests.drawn(seconds);
 
 	static function at(x:Float, y:Float):Int
-		return Layer2dTests.at(x, y);
+		return SceneLayer2dTests.at(x, y);
 
 	static function draws():Int
 		return RendererTests.graphics.draws.length;
@@ -61,7 +61,7 @@ class ParticleEmitter2dTests {
 	static function started(build:Scene2d->Void):Scene2d {
 		var scene = new Scene2d();
 		scene.onEnter = build;
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		return scene;
 	}
 
@@ -78,7 +78,7 @@ class ParticleEmitter2dTests {
 		var graphics = RendererTests.graphics;
 		var wanted = texture == 0 ? Emitters2d.dotTexture : texture;
 		return [
-			for (q in Layer2dTests.quads())
+			for (q in SceneLayer2dTests.quads())
 				if (graphics.draws[q.draw].textures[0] == wanted) q
 		];
 	}
@@ -143,7 +143,7 @@ class ParticleEmitter2dTests {
 		check(new ParticleEmitter2d(0).capacity == 1 && new ParticleEmitter2d(-5).capacity == 1, "the capacity clamps to 1");
 		// A 3D emitter after a 2D one: both advance after the scene's update.
 		var flat = scene.world.root.add(new ParticleEmitter2d(10));
-		var space = scene.addLayer(new Layer3d());
+		var space = scene.addSceneLayer(new SceneLayer3d());
 		space.visible = false;
 		var deep = space.root.add(new ParticleEmitter3d(10));
 		deep.rate = 0;
@@ -419,7 +419,7 @@ class ParticleEmitter2dTests {
 			loading:ParticleEmitter2d = null;
 		var image:ResourceHandle<ImageData> = ResourceHandle.none;
 		var scene = started(s -> {
-			image = Layer2dTests.filled(4, 2, 0xff00ff00);
+			image = SceneLayer2dTests.filled(4, 2, 0xff00ff00);
 			wide = s.world.root.add(new ParticleEmitter2d(10, image));
 			failed = s.world.root.add(new ParticleEmitter2d(10, RendererTests.app.resources.loadImageData("bad.png")));
 			for (e in [wide, failed]) {
@@ -500,7 +500,7 @@ class ParticleEmitter2dTests {
 		var a:Sprite2d = null, b:Sprite2d = null, e:ParticleEmitter2d = null;
 		var image:ResourceHandle<ImageData> = ResourceHandle.none;
 		started(s -> {
-			image = Layer2dTests.filled(2, 2, 0xffffffff);
+			image = SceneLayer2dTests.filled(2, 2, 0xffffffff);
 			a = s.world.root.add(new Sprite2d(image));
 			e = s.world.root.add(new ParticleEmitter2d(10));
 			b = s.world.root.add(new Sprite2d(image));
@@ -573,7 +573,7 @@ class ParticleEmitter2dTests {
 		e.burst(1, 50, 20);
 		drawn();
 		check(scene.world.pick(50, 60) == ground && scene.world.pick(50, 20) == null,
-			"Layer2d.pick returns the node under an emitter's particles, and doesn't return the emitter");
+			"SceneLayer2d.pick returns the node under an emitter's particles, and doesn't return the emitter");
 	}
 
 	static function states():Void {

@@ -13,17 +13,17 @@ import helix.gyre.renderer.SceneWalk;
 
 	```haxe
 	class PlayScene extends Scene {
-		final world = new Layer3d();
+		final world = new SceneLayer3d();
 
 		override function enter() {
-			addLayer(world);
+			addSceneLayer(world);
 			var barrel = world.root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
 			world.camera.follow(barrel, 0, 4, 8);
 		}
 	}
 	``` */
 @:allow(helix.gyre)
-class Layer3d extends Layer {
+class SceneLayer3d extends SceneLayer {
 	/** Creates a layer with an empty tree and its camera. */
 	public function new() {
 		super();

@@ -8,14 +8,14 @@ comments before its code, as the renderer was (RENDERER.md).
 ## 1. What a scene contains
 
 **A scene contains layers (built).** A layer is one tree and the camera it's drawn through. The layers are drawn in their order, and
-the UI is drawn over them all. `Layer`, `Layer3d`, `Scene`'s members and `Layer2d` below are built.
+the UI is drawn over them all. `SceneLayer`, `SceneLayer3d`, `Scene`'s members and `SceneLayer2d` below are built.
 
 ```haxe
 class Level extends Scene {
-	var world = new Layer2d();
+	var world = new SceneLayer2d();
 
 	override function enter() {
-		addLayer(world);
+		addSceneLayer(world);
 		var ship = world.root.add(new Sprite2d(shipImage));
 		world.camera.follow(ship, 0, 0);
 	}
@@ -25,29 +25,29 @@ class Level extends Scene {
 ```haxe
 class Scene {
 	/** The scene's layers, drawn first to last. The UI is drawn over them. **/
-	public var layers(default, null):Array<Layer>;
+	public var sceneLayers(default, null):Array<SceneLayer>;
 
 	/** Adds a layer above the scene's others, and returns it. **/
-	public function addLayer<T:Layer>(layer:T):T;
+	public function addSceneLayer<T:SceneLayer>(layer:T):T;
 
 	/** Removes a layer from the scene. The layer and its nodes aren't disposed. **/
-	public function removeLayer(layer:Layer):Void;
+	public function removeSceneLayer(layer:SceneLayer):Void;
 }
 
 /** One tree of a scene and the camera it's drawn through. **/
-class Layer {
+class SceneLayer {
 	public var name:String = "";
 	public var visible:Bool = true;
 	/** Whether the layer's nodes stop while the scene is paused, as a node's. **/
 	public var processMode:ProcessMode = Inherit;
 }
 
-class Layer3d extends Layer {
+class SceneLayer3d extends SceneLayer {
 	public var root(default, null):Node3d;
 	public var camera(default, null):Camera3d;
 }
 
-class Layer2d extends Layer {
+class SceneLayer2d extends SceneLayer {
 	public var root(default, null):Node2d;
 	public var camera(default, null):Camera2d;
 
@@ -64,14 +64,14 @@ class Layer2d extends Layer {
 }
 ```
 
-Every 3D example and test adds a `Layer3d`, and the `sprites2d` example adds a `Layer2d` behind one and another in front of it. A 3D
+Every 3D example and test adds a `SceneLayer3d`, and the `sprites2d` example adds a `SceneLayer2d` behind one and another in front of it. A 3D
 layer's lights and shadows are its own tree's. A 3D layer drawn after another layer clears the depth before it draws, and a 2D layer
 doesn't test or write the depth. A scene without a layer draws its background and its UI.
 
 **What it gains:**
 - A 2D application doesn't link the 3D tree's walk, its culling or the camera's matrices. An application that doesn't construct a
-  `Layer3d` doesn't link `Node3d` or `Camera3d` either, which the 1-window, 2-ui and 3-text rungs measure, and the 9-2d-sprites rung
-  doesn't link them. An application with a `Layer3d` alone doesn't link the 2D nodes, which the 3D rungs measure.
+  `SceneLayer3d` doesn't link `Node3d` or `Camera3d` either, which the 1-window, 2-ui and 3-text rungs measure, and the 9-2d-sprites rung
+  doesn't link them. An application with a `SceneLayer3d` alone doesn't link the 2D nodes, which the 3D rungs measure.
 - A 2D backdrop behind a 3D scene, a 3D model over a 2D map, parallax by layers with cameras of their own, and a minimap are each
   one more layer.
 - It is the shape the user's earlier C framework arrived at.
@@ -108,7 +108,7 @@ class Node2d extends Node {
 	/** Draws the node over every node of the layer with a smaller sum, whatever their places in the tree. It is added to the
 		parent's. Nodes with equal sums are drawn in the tree's order. **/
 	public var zIndex:Int = 0;
-	/** Whether `Layer2d.pick` can return the node and the nodes under it. They are drawn either way. **/
+	/** Whether `SceneLayer2d.pick` can return the node and the nodes under it. They are drawn either way. **/
 	public var pickable:Bool = true;
 	public var parent(default, null):Node2d;
 	public var children(default, null):Array<Node2d>;
@@ -127,7 +127,7 @@ class Node2d extends Node {
 A node is drawn before its children, and children in their order: a later node is drawn over an earlier one. A node moved in
 `fixedUpdate` is drawn between its last two steps, as a `Node3d` is, with the same world and drawn pair (DECISIONS 101).
 
-**Picking (built).** `Layer2d.pick` walks the layer as the screen's pass does, each node's world as drawn this frame and the camera as
+**Picking (built).** `SceneLayer2d.pick` walks the layer as the screen's pass does, each node's world as drawn this frame and the camera as
 drawn (its follow, zoom, turn and shake), and returns the last node hit of the largest `zIndex` sum, which is the node drawn on top, as
 the draw's sort by the sums is stable. It doesn't depend on a frame drawn: it is valid in `enter`, in `fixedUpdate` (a node the step
 moved is hit at its new place) and in `update` (where the node is drawn this frame), and doesn't allocate. Each kind is hit where it is
@@ -420,7 +420,7 @@ clips or tile maps. The first `AnimatedSprite2d` installs the clips' advance aft
 `11-2d-animated-sprites` rung measures, and `12-2d-aseprite-sheet` adds `loadSpriteSheet`. A shape or a text draws in its own node's
 code: the sprites' rungs (9 to 12) don't link a shape or a text, `13-2d-rectangle` doesn't link the circle's, the line's or the polygon's
 code, `14-2d-circle`, `15-2d-line` (with the strokes a polygon's outline shares) and `16-2d-polygon` add one each, and `17-2d-text` adds the
-text, its layout and the built-in font. `18-2d-pick` adds `Layer2d.pick`: the rungs before it don't link the picking or a kind's hit
+text, its layout and the built-in font. `18-2d-pick` adds `SceneLayer2d.pick`: the rungs before it don't link the picking or a kind's hit
 test, and `Node2d.pickable` doesn't add a byte to them. `19-2d-particles` adds a `ParticleEmitter2d`: the rungs before it don't link the 2D
 particles, and a 2D application with particles doesn't link the 3D emitters' records, program or blended pass. `20-2d-tile-map` adds a
 `TileMap2d` of `loadTileMapData`: the rungs before it don't link Tiled's reader, the tile maps' loader or the map's nodes.
@@ -435,7 +435,7 @@ sprites' run around it and requires a program and its pipelines of its own, for 
 is already visited at each advance for the bounds, and a quad is 52 bytes of the frame's stream buffer. A particle is an unturned square
 in the layer, drawn turned with the layer under a turned camera. Its size is in the layer's units, multiplied by the camera's zoom and not
 by the node's scale. A particle outside the view isn't written, and an emitter whose particles' box is outside the view isn't either.
-`computeBounds` contains the particles' squares where they are now. `Layer2d.pick` doesn't return an emitter. An image is drawn whole: a
+`computeBounds` contains the particles' squares where they are now. `SceneLayer2d.pick` doesn't return an emitter. An image is drawn whole: a
 region or a sheet's cell isn't provided.
 
 **Tile maps (built).** helix-formats' `TiledMap` reads the `.tmj` and its `.tsj` tilesets into plain data, and helix-services'
@@ -450,7 +450,7 @@ they are written in the map's render order, a draw for each change of image. An 
 at on the scene's clock (`scene.time.elapsed`, the real clock under `Always`), every cell of it in step, without a hook of its own. A
 tile is drawn from its cell's bottom left corner at its size (the cell's for a tileset of `grid` render size), moved by its tileset's
 offset. A tile whose image failed is drawn magenta. A tile object is drawn at its tileset's object alignment, its size and rotation, and
-the other objects aren't drawn. `Layer2d.pick` returns a tile layer where one of its tiles is drawn, an object layer where a tile object
+the other objects aren't drawn. `SceneLayer2d.pick` returns a tile layer where one of its tiles is drawn, an object layer where a tile object
 is, and an image layer within its image; `computeBounds` contains each tile, tile object and image once. A layer's parallax moves it by
 the view's middle's distance from the map's parallax origin times 1 less its factor, in drawing and in picking, and not in
 `computeBounds`. A layer's tiles stop bodies once its `solid` is set (below).
@@ -512,7 +512,7 @@ class TileLayer2d {
 	public var solid(default, set):Bool = false;
 }
 
-class Layer2d {
+class SceneLayer2d {
 	public function findColliders(x:Float, y:Float, radius:Float, mask:Int = -1, ?out:Array<Collider2d>):Array<Collider2d>;
 	/** The first solid or tile between two places, or null: its collider or its tile layer, column and row, the place, the normal and
 		the distance. **/
@@ -558,7 +558,7 @@ step costs the bodies and what is around them. Colliders live in their layer: ea
 
 ## 5. The order it is built in
 
-1. **Layers (built).** `Layer3d` with a tree and its camera, and every example, test and rung adds one.
+1. **Layers (built).** `SceneLayer3d` with a tree and its camera, and every example, test and rung adds one.
 2. **`Node2d`, `Camera2d`, `Sprite2d` (built),** the `9-2d-sprites` size rung and the `sprites2d` example with a followed camera, its
    field behind a 3D layer and a 2D layer in front of it (DECISIONS 105).
 3. **`SpriteBatch2d` (built),** the `10-2d-sprite-batch` size rung, the `sprites2d` example's ground as one batch, and two bunnymark
@@ -574,12 +574,12 @@ step costs the bodies and what is around them. Colliders live in their layer: ea
    a shape's quads are the quad batch's, each turned and scaled through the node's drawn world and the camera, and a node whose box doesn't
    reach into the view isn't written. `computeBounds` contains each one's drawn quads, and a polygon's triangles are retained for
    picking.
-6. **`Layer2d.pick` and `Node2d.pickable` (built),** the `18-2d-pick` size rung, and the `shapes2d` example's probe, the node under it
+6. **`SceneLayer2d.pick` and `Node2d.pickable` (built),** the `18-2d-pick` size rung, and the `shapes2d` example's probe, the node under it
    drawn at half its opacity.
 7. **`ParticleEmitter2d` (built),** the `19-2d-particles` size rung, and the `shapes2d` example's fountain of sparks and its stars.
 8. **Tiled's reader in helix-formats, `TileMapData` in helix-services, then `TileMap2d` (built),** with `TileLayer2d`,
    `ObjectLayer2d` and `ImageLayer2d`, `Resources.loadTileMapData`, the `20-2d-tile-map` size rung and the `tilemap2d` example: a map
    of a `.tsj` tileset and a generated image, a runner placed at an object read from the map, and a camera following it.
-9. **Collision (built):** `Collider2d`, `Body2d`, `TileLayer2d.solid`, `Layer2d.findColliders` and `castRay`, the `22-2d-collision` size
+9. **Collision (built):** `Collider2d`, `Body2d`, `TileLayer2d.solid`, `SceneLayer2d.findColliders` and `castRay`, the `22-2d-collision` size
    rung (which adds to `20-2d-tile-map`) and `23-2d-solid-tiles`, and the `collision2d` example, a small platformer. An application
    without a collider doesn't link any of it, and one without a solid tile layer doesn't link the solid tiles.

@@ -7,7 +7,7 @@ import helix.geometry.Ray3d;
 import helix.geometry.RayHit3d;
 import helix.math.Matrix4;
 
-/** A 3D layer's picking (`Layer3d.pick` and `pickRay`): the layer's visible nodes walked as the frame's walk places them
+/** A 3D layer's picking (`SceneLayer3d.pick` and `pickRay`): the layer's visible nodes walked as the frame's walk places them
 	(`SceneWalk.drawn`), without changing what it retains, and the ray tested against each model and sprite (`Node3d.testRay`). The
 	nearest hit is retained, and a hit at the same distance replaces it, so the later in the tree's order is returned.
 
@@ -17,7 +17,7 @@ import helix.math.Matrix4;
 	its triangles, in the space of the matrix it is drawn with: a triangle is hit from the side its corners are counterclockwise from
 	there, the side drawn of a mirrored part too. The vertices of a part blending its joints are skinned here, once its box is hit.
 
-	Linked by the first `Layer3d.pick` or `pickRay`, so an application without picking doesn't link it or the kinds' tests. */
+	Linked by the first `SceneLayer3d.pick` or `pickRay`, so an application without picking doesn't link it or the kinds' tests. */
 @:noCompletion
 @:allow(helix.gyre)
 class Pick3d {
@@ -58,7 +58,7 @@ class Pick3d {
 	static var normalZ = 0.;
 
 	// The nearest node drawn at a place in design pixels, or null.
-	static function pick(layer:Layer3d, x:Float, y:Float, out:Null<RayHit3d>):Null<Node3d> {
+	static function pick(layer:SceneLayer3d, x:Float, y:Float, out:Null<RayHit3d>):Null<Node3d> {
 		if (!drawn(layer))
 			return null;
 		var camera = layer.camera;
@@ -75,7 +75,7 @@ class Pick3d {
 	}
 
 	// The nearest node a ray hits, or null.
-	static function pickRay(layer:Layer3d, from:Ray3d, out:Null<RayHit3d>):Null<Node3d> {
+	static function pickRay(layer:SceneLayer3d, from:Ray3d, out:Null<RayHit3d>):Null<Node3d> {
 		if (!drawn(layer))
 			return null;
 		ray.copyFrom(from);
@@ -84,13 +84,13 @@ class Pick3d {
 	}
 
 	// Whether a layer is drawn: visible, in an entered scene.
-	static function drawn(layer:Layer3d):Bool {
+	static function drawn(layer:SceneLayer3d):Bool {
 		var scene = layer.scene;
 		return scene != null && scene.owner != null && layer.visible;
 	}
 
 	// The nearest node the ray hits between two distances, the hit written into out.
-	static function find(layer:Layer3d, from:Float, to:Float, out:Null<RayHit3d>):Null<Node3d> {
+	static function find(layer:SceneLayer3d, from:Float, to:Float, out:Null<RayHit3d>):Null<Node3d> {
 		var root = layer.root;
 		if (!root.visible || !surround())
 			return null;

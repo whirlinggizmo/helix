@@ -1,6 +1,6 @@
 import helix.geometry.MeshData;
 import helix.gyre.Application;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.ParticleEmitter3d;
 import helix.gyre.Scene;
@@ -22,7 +22,7 @@ class Main {
 /** The scene: a floor, a dark box, the fountain, the smoke, the bouncing ball and its embers, and the still markers. */
 class ParticlesScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	var ball:Model3d;
 	var embers:ParticleEmitter3d;
@@ -37,7 +37,7 @@ class ParticlesScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var resources = application.resources;
 		world.camera.transform.position.set(0, 3, 9);
 		world.camera.transform.lookAt(0, 1, 0);

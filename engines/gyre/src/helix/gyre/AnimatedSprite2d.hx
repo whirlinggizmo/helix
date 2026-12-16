@@ -134,13 +134,13 @@ class AnimatedSprite2d extends Sprite2d {
 		if (installed)
 			return;
 		installed = true;
-		Layer.installSteps();
+		SceneLayer.installSteps();
 		Application.stepsEnded = endSteps;
 	}
 
 	// After a frame's fixed steps: the layers' work, then the clips advanced.
 	static function endSteps(scene:Scene):Void {
-		Layer.endLayerSteps(scene);
+		SceneLayer.endLayerSteps(scene);
 		advanceAll(scene);
 	}
 

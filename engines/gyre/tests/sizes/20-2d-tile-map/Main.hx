@@ -2,7 +2,7 @@
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
 import helix.gyre.Circle2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Line2d;
 import helix.gyre.ParticleEmitter2d;
 import helix.gyre.Polygon2d;
@@ -30,7 +30,7 @@ class Main {
 /** The scene: its image, its sheet and its map requested in its preload, then a map, under 19-2d-particles' nodes. */
 class TileMapScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 
 	public function new() {
 		super();
@@ -44,7 +44,7 @@ class TileMapScene extends Scene {
 
 	override public function enter():Void {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		var map = world.root.add(new TileMap2d(resources.loadTileMapData("level.tmj")));
 		var walls = map.findTileLayer("walls");
 		if (walls != null)

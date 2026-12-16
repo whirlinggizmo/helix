@@ -1,6 +1,6 @@
 package helix.gyre;
 
-/** Represents where a ray meets something solid (`Layer2d.castRay`): a collider or a tile, the place, the surface's normal there and how
+/** Represents where a ray meets something solid (`SceneLayer2d.castRay`): a collider or a tile, the place, the surface's normal there and how
 	far along the ray. */
 class ColliderHit2d {
 	/** Creates a hit at the origin. */

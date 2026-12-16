@@ -28,7 +28,7 @@ var released(default, null):Bool
 var overUi(get, never):Bool
 ```
 
-- `x`: Gets the pointer's x, in design pixels, the place passed to `Layer2d.pick`. A lifted finger's last place remains.
+- `x`: Gets the pointer's x, in design pixels, the place passed to `SceneLayer2d.pick`. A lifted finger's last place remains.
 - `y`: Gets the pointer's y, in design pixels.
 - `present`: Gets a value indicating whether the mouse is over the window, or a finger is down or lifted this frame.
 - `down`: Gets a value indicating whether the mouse's left button or the finger is down.

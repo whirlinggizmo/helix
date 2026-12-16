@@ -4,7 +4,7 @@ import helix.gyre.Body2d;
 import helix.gyre.Collider2d;
 import helix.gyre.ColliderHit2d;
 import helix.gyre.ColliderShape2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Node2d;
 import helix.gyre.Scene;
 import helix.gyre.Sprite2d;
@@ -12,11 +12,11 @@ import helix.gyre.TileLayer2d;
 import helix.gyre.TileMap2d;
 import helix.gyre.collision.Colliders2d;
 import helix.gyre.collision.WorldShape2d;
-import Layer2dTests.Scene2d;
+import SceneLayer2dTests.Scene2d;
 import helix.gyre.RectangleShape;
 import helix.gyre.CircleShape;
 
-/** Checks Gyre's 2D arcade collision (`Collider2d`, `Body2d`, `TileLayer2d.solid`, `Layer2d.findColliders` and `castRay`) over the
+/** Checks Gyre's 2D arcade collision (`Collider2d`, `Body2d`, `TileLayer2d.solid`, `SceneLayer2d.findColliders` and `castRay`) over the
 	renderer tests' fakes: a body falling, resting, walking on flats and slopes, jumping and sliding; seams, corners and corridors; fast
 	bodies; a body moved out of a solid; moving solids with bodies on them and in their way; one-way colliders; triggers, touches and the callbacks that
 	change the tree; groups; turned, scaled and mirrored shapes; solid tiles with their rectangles, flips, offsets and turns, set, loaded
@@ -24,7 +24,7 @@ import helix.gyre.CircleShape;
 	are `CollisionWorlds2dTests`. */
 @:access(helix.gyre)
 @:access(helix.gyre.collision)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 @:access(RendererTests)
 @:access(TileMap2dTests)
 class Collision2dTests {
@@ -52,7 +52,7 @@ class Collision2dTests {
 			if (!collider.disposed)
 				collider.dispose();
 		scene = new Scene2d();
-		Layer2dTests.start(scene, {
+		SceneLayer2dTests.start(scene, {
 			title: "collision",
 			designWidth: 100,
 			designHeight: 75,
@@ -381,7 +381,7 @@ class Collision2dTests {
 			solid(new RectangleShape(1000, 20), 0, 210);
 			var b = body(new RectangleShape(10, 10), 0, 95, 900);
 			for (_ in 0...30)
-				Layer2dTests.frame(STEP);
+				SceneLayer2dTests.frame(STEP);
 			var jumps = 0, airJumps = 0, highest = 95.;
 			scene.onUpdate = _ -> {
 				highest = Math.min(highest, y(b));
@@ -393,7 +393,7 @@ class Collision2dTests {
 				}
 			};
 			for (_ in 0...Math.round(3 / seconds))
-				Layer2dTests.frame(seconds);
+				SceneLayer2dTests.frame(seconds);
 			check(jumps > 3 && airJumps == 0 && highest < 50, 'a jump pressed each frame is one jump at a time, $seconds: $jumps, $airJumps, $highest');
 			// Off a ledge, the late jump alone.
 			var landed = false;
@@ -407,7 +407,7 @@ class Collision2dTests {
 					landed = true;
 			};
 			for (_ in 0...Math.round(4 / seconds))
-				Layer2dTests.frame(seconds);
+				SceneLayer2dTests.frame(seconds);
 			check(landed && airJumps == 1 && near(y(b), 195, .01), 'a late jump pressed each frame passes once, $seconds: $airJumps, ${y(b)}');
 			scene.onUpdate = null;
 		}
@@ -1120,11 +1120,11 @@ class Collision2dTests {
 		start();
 		b = body(new RectangleShape(10, 10), 0, 0);
 		var plate = trigger(new CircleShape(5), 0, 0);
-		plate.onEnter = _ -> Layer2dTests.app.changeScene(new Scene2d());
-		Layer2dTests.frame(STEP);
-		Layer2dTests.frame(STEP);
-		check(Layer2dTests.app.scene != scene, "a callback may change the scene");
-		Layer2dTests.frame(STEP);
+		plate.onEnter = _ -> SceneLayer2dTests.app.changeScene(new Scene2d());
+		SceneLayer2dTests.frame(STEP);
+		SceneLayer2dTests.frame(STEP);
+		check(SceneLayer2dTests.app.scene != scene, "a callback may change the scene");
+		SceneLayer2dTests.frame(STEP);
 		check(Colliders2d.live.length == 0, "which releases its colliders");
 	}
 
@@ -1314,9 +1314,9 @@ class Collision2dTests {
 		start();
 		RendererTests.files.files.set("level.tmj", Bytes.ofString(text));
 		RendererTests.files.files.set("shapes.png", Bytes.ofString("50x10 ffff0000"));
-		var map = scene.world.root.add(new TileMap2d(Layer2dTests.app.resources.loadTileMapData("level.tmj")));
+		var map = scene.world.root.add(new TileMap2d(SceneLayer2dTests.app.resources.loadTileMapData("level.tmj")));
 		for (_ in 0...8)
-			Layer2dTests.frame(0);
+			SceneLayer2dTests.frame(0);
 		var layer = map.findTileLayer("ground");
 		layer.solid = true;
 		return layer;
@@ -1596,7 +1596,7 @@ class Collision2dTests {
 		check(x(b) == -50, 'a layer loaded again at another place doesn\'t push: ${x(b)}');
 		layer = tileWorld(["##########"]);
 		layer.map.transform.position.x = -200;
-		var other = scene.addLayer(new helix.gyre.Layer2d());
+		var other = scene.addSceneLayer(new helix.gyre.SceneLayer2d());
 		b = other.root.add(new Body2d(new RectangleShape(10, 10)));
 		b.transform.position.set(-50, 5);
 		step();
@@ -1604,7 +1604,7 @@ class Collision2dTests {
 		layer.map.transform.position.x = 0;
 		step();
 		check(x(b) == -50, 'a map moved to another layer doesn\'t push its bodies: ${x(b)}');
-		scene.removeLayer(other);
+		scene.removeSceneLayer(other);
 		// At most to a wall.
 		layer = tileWorld(["##########"]);
 		b = body(new RectangleShape(4, 4), 25, -20, 900);
@@ -1700,12 +1700,12 @@ class Collision2dTests {
 		map.transform.position.x = 10;
 		step();
 		restX = x(b);
-		map.dataHandle = Layer2dTests.app.resources.loadTileMapData("level2.tmj");
+		map.dataHandle = SceneLayer2dTests.app.resources.loadTileMapData("level2.tmj");
 		check(map.sync() == null, "the map's data loads");
 		step();
 		check(x(b) == restX && !b.grounded, 'a step while the map loads: the body falls, and isn\'t moved across: ${x(b)}');
 		for (_ in 0...8)
-			Layer2dTests.frame(0);
+			SceneLayer2dTests.frame(0);
 		again = map.findTileLayer("ground");
 		check(again != null && again != layer, "the map has loaded");
 		step();
@@ -1775,7 +1775,7 @@ class Collision2dTests {
 			slope.transform.position.y = 70;
 			hit = world.castRay(0, 0, 0, 100);
 		};
-		Layer2dTests.frame(STEP);
+		SceneLayer2dTests.frame(STEP);
 		check(hit.y == 65, "a collider moved is met at its new place");
 		scene.onUpdate = null;
 		slope.transform.position.y = 20;
@@ -1797,7 +1797,7 @@ class Collision2dTests {
 		hit = world.castRay(100, 15, 5, 15, hit);
 		check(hit.collider == null && hit.column == 3, "a hit written again doesn't retain the collider");
 		// A layer that isn't in a scene.
-		var apart = new Layer2d();
+		var apart = new SceneLayer2d();
 		var c = apart.root.add(new Collider2d(new CircleShape(5)));
 		check(apart.findColliders(0, 0, 1)[0] == c, "a layer outside a scene is searched too");
 		c.dispose();
@@ -1811,22 +1811,22 @@ class Collision2dTests {
 			order += 'step${Math.round(x(b))} ';
 			b.velocity.x = 600;
 		};
-		Layer2dTests.frame(STEP * 2);
+		SceneLayer2dTests.frame(STEP * 2);
 		check(order == "step0 step10 " && x(b) == 20, 'a body moves after each fixedUpdate: $order');
-		Layer2dTests.frame(STEP / 2);
+		SceneLayer2dTests.frame(STEP / 2);
 		checkNear(b.computeDrawnPosition().x, 15, "and is drawn between its last two steps");
 		check(b.computeWorldPosition().x == 20, "its place where it is");
-		Layer2dTests.frame(STEP);
-		Layer2dTests.frame(0);
+		SceneLayer2dTests.frame(STEP);
+		SceneLayer2dTests.frame(0);
 		checkNear(b.computeDrawnPosition().x, 25, "and between the next two");
 		scene.paused = true;
 		scene.onStep = null;
 		var still = x(b);
 		for (_ in 0...10)
-			Layer2dTests.frame(STEP);
+			SceneLayer2dTests.frame(STEP);
 		check(x(b) == still, "a paused scene's bodies stop");
 		b.processMode = Always;
-		Layer2dTests.frame(STEP * 2);
+		SceneLayer2dTests.frame(STEP * 2);
 		checkNear(x(b), still + 20, "but for those that run Always");
 		check(b.computeDrawnPosition().x == x(b), "drawn where they are");
 		var plate = trigger(new RectangleShape(10, 10), x(b) + 100, 0);
@@ -1835,53 +1835,53 @@ class Collision2dTests {
 		listen(pausable, "pausable");
 		listen(plate, "plate");
 		listen(b, "always");
-		Layer2dTests.frame(STEP * 10);
+		SceneLayer2dTests.frame(STEP * 10);
 		check(log.indexOf("plate+always") >= 0 && log.indexOf("plate+pausable") < 0, 'a body that runs while paused touches: $log');
 		logged();
-		Layer2dTests.frame(STEP * 10);
+		SceneLayer2dTests.frame(STEP * 10);
 		check(logged().indexOf("plate-always") >= 0, "and leaves");
 		scene.paused = false;
 		b.processMode = Inherit;
 		b.velocity.x = 0;
-		Layer2dTests.frame(0);
-		Layer2dTests.frame(STEP);
-		Layer2dTests.frame(STEP);
+		SceneLayer2dTests.frame(0);
+		SceneLayer2dTests.frame(STEP);
+		SceneLayer2dTests.frame(STEP);
 		check(logged().indexOf("pausable+plate") >= 0, "the others once it isn't");
 		scene.paused = true;
 		for (_ in 0...5)
-			Layer2dTests.frame(STEP);
+			SceneLayer2dTests.frame(STEP);
 		check(logged() == "", "a pause doesn't end touches");
 		scene.paused = false;
 		// A layer removed isn't stepped, and one added is.
-		Layer2dTests.frame(STEP);
-		var second = scene.addLayer(new Layer2d());
+		SceneLayer2dTests.frame(STEP);
+		var second = scene.addSceneLayer(new SceneLayer2d());
 		var other = second.root.add(new Body2d(new CircleShape(5)));
 		other.velocity.x = 60;
 		var wall = scene.world.root.add(new Collider2d(new RectangleShape(2, 100)));
 		wall.transform.position.x = 20;
 		for (_ in 0...60)
-			Layer2dTests.frame(STEP);
+			SceneLayer2dTests.frame(STEP);
 		checkNear(x(other), 60, "each layer's colliders are its own", 1);
-		scene.removeLayer(second);
+		scene.removeSceneLayer(second);
 		var at = x(other);
 		for (_ in 0...5)
-			Layer2dTests.frame(STEP);
+			SceneLayer2dTests.frame(STEP);
 		check(x(other) == at, "a layer outside the scene isn't stepped");
-		scene.addLayer(second);
+		scene.addSceneLayer(second);
 		// Moved to the other layer, it meets what's there.
 		other.transform.position.x = 0;
 		scene.world.root.add(other);
 		for (_ in 0...60)
-			Layer2dTests.frame(STEP);
+			SceneLayer2dTests.frame(STEP);
 		checkNear(x(other), 14, "a body moved to another layer meets its colliders", .01);
 		// Steps that aren't a body's world: an application paused while hidden, and quit in a step.
-		scene.onStep = _ -> Layer2dTests.app.quit();
-		Layer2dTests.frame(STEP);
-		check(Layer2dTests.app.scene == scene, "and the application quits in a step");
+		scene.onStep = _ -> SceneLayer2dTests.app.quit();
+		SceneLayer2dTests.frame(STEP);
+		check(SceneLayer2dTests.app.scene == scene, "and the application quits in a step");
 		// The children of a body follow it, and a class that extends one.
 		start();
 		var player = scene.world.root.add(new Player());
-		Layer2dTests.frame(STEP);
+		SceneLayer2dTests.frame(STEP);
 		check(player.sprite.computeWorldPosition().x == 1, "a body's children move with it");
 	}
 

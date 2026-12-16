@@ -8,7 +8,7 @@ import helix.platform.Blend;
 /** The 2D layers' walk: each 2D node's place as drawn, between its last two fixed steps, its world matrix, computed again only where its
 	transform or a parent's changed, the camera's view, and the sprites written into the quad batch.
 
-	Linked by the first `Layer2d`, whose constructor installs the steps' records (`Layer.installSteps`). After the fixed steps
+	Linked by the first `SceneLayer2d`, whose constructor installs the steps' records (`SceneLayer.installSteps`). After the fixed steps
 	(`endSteps`), a layer's camera is placed in the window while the application doesn't move it, then follows its target (`Follow2d`,
 	installed by the first `Camera2d.follow`) and shakes (`Shake2d`, installed by the first `Camera2d.shake`). Before the screen's pass
 	(`prepare`), the follow is applied again when `update` moved the target or the camera. In the screen's pass (`draw`), the camera's view
@@ -45,7 +45,7 @@ class Walk2d {
 	static var followBeforeDraw:Null<Camera2d->Void>;
 	static var shakeStep:Null<Camera2d->Void>;
 	static var orderChildren:Null<Node2d->Void>;
-	static var sortDrawn:Null<Layer2d->Void>;
+	static var sortDrawn:Null<SceneLayer2d->Void>;
 
 	// The window's visible area the view is drawn over, in design pixels, read by readWindow: the window's, or a square of 1 by 1 for a
 	// camera that isn't an entered scene's.
@@ -234,7 +234,7 @@ class Walk2d {
 	}
 
 	// After a frame's fixed steps: the fraction read, the layer's camera placed in the window, then its follow and its shake applied.
-	static function endSteps(layer:Layer2d, fraction:Float):Void {
+	static function endSteps(layer:SceneLayer2d, fraction:Float):Void {
 		Walk2d.fraction = fraction;
 		var camera = layer.camera;
 		placeCamera(camera);
@@ -245,7 +245,7 @@ class Walk2d {
 	}
 
 	// Before the screen's pass: the follow applied again when update changed what it read.
-	static function prepare(layer:Layer2d):Void
+	static function prepare(layer:SceneLayer2d):Void
 		if (followBeforeDraw != null)
 			followBeforeDraw(layer.camera);
 
@@ -322,7 +322,7 @@ class Walk2d {
 
 	// A layer drawn in the screen's pass: the camera's view computed, the visible nodes placed and their sprites collected, the sprites
 	// sorted by their z indices' sums when a sum isn't 0, then written into the quad batch over the window's viewport and flushed.
-	static function draw(renderer:Renderer, layer:Layer2d):Void {
+	static function draw(renderer:Renderer, layer:SceneLayer2d):Void {
 		var scene = layer.scene;
 		if (scene == null || scene.owner == null)
 			return;
@@ -356,7 +356,7 @@ class Walk2d {
 	// A node placed: its world matrix computed again when its drawn transform or a parent's changed, or when it was added or shown again
 	// since, its opacity and its z index's sum read, and a sprite collected. Its visible children follow, in their order or by their
 	// drawn y. A child that isn't visible, or isn't drawn at an opacity of 0, is computed again once it is.
-	static function place(layer:Layer2d, node:Node2d, parent:Null<Matrix3>, parentChanged:Bool, opacity:Float, z:Int):Void {
+	static function place(layer:SceneLayer2d, node:Node2d, parent:Null<Matrix3>, parentChanged:Bool, opacity:Float, z:Int):Void {
 		var now = drawn(node, fraction);
 		if (node.snapped) {
 			if (node.steps != null) {

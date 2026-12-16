@@ -4,7 +4,7 @@ import helix.gyre.renderer.Walk2d;
 import helix.math.Random;
 import helix.math.Vector2;
 
-/** Represents the view a 2D layer's nodes are drawn through. A layer has one, `Layer2d.camera`.
+/** Represents the view a 2D layer's nodes are drawn through. A layer has one, `SceneLayer2d.camera`.
 
 	The camera's position is the middle of the view, in the layer's units, and its rotation turns the view: the layer is drawn turned
 	the other way. Its scale is ignored, and `zoom` sizes what it displays. The view is the window's visible area, so a larger window displays
@@ -39,7 +39,7 @@ class Camera2d extends Node2d {
 	/** Follows a node. Each frame the camera is moved toward the node's drawn position plus `followOffset`, so a node moved in fixed
 		steps is followed without a judder.
 
-		The camera is moved after the fixed steps and before `update`, so `isInView` and `Layer2d.computeWindowPoint` in `update` read the
+		The camera is moved after the fixed steps and before `update`, so `isInView` and `SceneLayer2d.computeWindowPoint` in `update` read the
 		camera of this frame. When `update` moves the node or the camera, the move is computed again before the frame is drawn, once a
 		frame.
 
@@ -156,7 +156,7 @@ class Camera2d extends Node2d {
 
 	// The layer whose camera this is, set as the layer is created; null for any other camera.
 	@:allow(helix.gyre)
-	var layer:Null<Layer2d> = null;
+	var layer:Null<SceneLayer2d> = null;
 
 	// Whether the camera's position is half the window's visible area, placed by the layer: true until the application moves the camera,
 	// follows a node or fits a box. The position it was last placed at, compared with its position to notice a move.

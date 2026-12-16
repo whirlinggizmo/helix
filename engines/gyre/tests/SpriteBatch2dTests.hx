@@ -6,7 +6,7 @@ import helix.gyre.Sprite2d;
 import helix.gyre.SpriteBatch2d;
 import helix.gyre.renderer.BatchQuads;
 import helix.services.images.ImageData;
-import Layer2dTests.Scene2d;
+import SceneLayer2dTests.Scene2d;
 
 /** Checks Gyre's `SpriteBatch2d` (SCENE2D.md step 3) over the renderer tests' fakes and their stand-in GPU that draws quads into pixels
 	(`PixelGraphics`): quads placed in the layer's units where sprites at the same places are, under a moved and a zoomed camera; the
@@ -19,7 +19,7 @@ import Layer2dTests.Scene2d;
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(RendererTests)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 class SpriteBatch2dTests {
 	static var checks = 0;
 
@@ -35,17 +35,17 @@ class SpriteBatch2dTests {
 	// The background the scenes are cleared to.
 	static inline final BACKGROUND = 0xff202020;
 
-	// The frame's pixel at a design pixel, as Layer2dTests reads it.
+	// The frame's pixel at a design pixel, as SceneLayer2dTests reads it.
 	static function at(x:Float, y:Float):Int
-		return Layer2dTests.at(x, y);
+		return SceneLayer2dTests.at(x, y);
 
 	// An image filled with a color, created in code.
 	static function filled(width:Int, height:Int, color:Int):ResourceHandle<ImageData>
-		return Layer2dTests.filled(width, height, color);
+		return SceneLayer2dTests.filled(width, height, color);
 
 	// The next frame drawn and recorded alone.
 	static function drawn(seconds = 1 / 60):Void
-		Layer2dTests.drawn(seconds);
+		SceneLayer2dTests.drawn(seconds);
 
 	// The uploads of a batch's records at the last frame drawn: its static buffers created and its stream buffers appended to.
 	static function uploads(batch:SpriteBatch2d):Int {
@@ -87,7 +87,7 @@ class SpriteBatch2dTests {
 			sprite.anchorX = sprite.anchorY = 0;
 			sprite.transform.position.set(10, 20);
 		};
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		drawn();
 		check(at(10.5, 10.5) == 0xff00ff00 && at(13, 13) == 0xff00ff00 && at(32, 12) == 0xff00ff00,
 			"a batch's quads are drawn at their positions in the layer's units, the region's size");
@@ -125,7 +125,7 @@ class SpriteBatch2dTests {
 			}
 			batch.positions[3] = -10;
 		};
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		drawn();
 		check(at(50, 40) == 0xffff8000 && at(51, 40) == 0xffff8000 && at(50, 43) == 0xffff8000,
 			"a quad is turned and scaled by its parent: 4 across, 8 down, as a sprite is");
@@ -164,7 +164,7 @@ class SpriteBatch2dTests {
 			batch.positions[1] = 40;
 			batch.tints[0] = 0xff4080c0;
 		};
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		drawn();
 		check(at(50, 40) == 0xff4080c0, "the tint multiplies the image");
 		parent.opacity = .5;
@@ -209,7 +209,7 @@ class SpriteBatch2dTests {
 			last.width = last.height = 4;
 			last.transform.position.set(14, 14);
 		};
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		drawn();
 		check(at(11, 11) == 0xffff0000 && at(13, 13) == 0xff00ff00 && at(15, 15) == 0xffff0000 && at(17, 17) == 0xffff0000,
 			"a batch is drawn over the sprite before it and under the sprite after it");
@@ -262,7 +262,7 @@ class SpriteBatch2dTests {
 			batch.positions[2] = 30;
 			batch.positions[3] = 10;
 		};
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		check(uploadsAtFrame(batch) == 0 && batch.quads.staticBuffers.length == 1, "the quads were copied once as the scene was entered");
 		var buffer = batch.quads.staticBuffers[0];
 		check(uploadsAtFrame(batch) == 0
@@ -295,7 +295,7 @@ class SpriteBatch2dTests {
 		check(uploadsAtFrame(batch) == 0 && uploadsAtFrame(batch) == 0, "and shaking it");
 		// The shake fades in a second.
 		for (_ in 0...12)
-			Layer2dTests.frame(.1);
+			SceneLayer2dTests.frame(.1);
 		check(camera.shakeX == 0 && camera.shakeY == 0, "the shake fades");
 		camera.zoom = 1;
 		camera.transform.position.set(50, 37.5);
@@ -328,7 +328,7 @@ class SpriteBatch2dTests {
 		scene.onEnter = s -> {
 			batch = s.world.root.add(new SpriteBatch2d(filled(1, 1, 0xffffffff)));
 		};
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		var count = BatchQuads.PART_QUADS + 100;
 		batch.quadCount = count;
 		batch.positions[(count - 1) * 2] = 7;
@@ -381,7 +381,7 @@ class SpriteBatch2dTests {
 			batch.tints[1] = 0xff00ff00;
 			batch.tints[2] = 0xff0000ff;
 		};
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		drawn();
 		check(at(11, 11) == 0xffff0000 && at(31, 11) == 0xff00ff00 && at(51, 11) == 0xff0000ff, "three quads in their tints");
 		var first = quadValues(batch, 0),
@@ -428,27 +428,27 @@ class SpriteBatch2dTests {
 	static function loads():Void {
 		var scene = new Scene2d();
 		var batch:SpriteBatch2d = null, failed:SpriteBatch2d = null;
-		scene.onPreload = s -> Layer2dTests.app.resources.loadImageData("late.png");
+		scene.onPreload = s -> SceneLayer2dTests.app.resources.loadImageData("late.png");
 		scene.onEnter = s -> {
-			batch = s.world.root.add(new SpriteBatch2d(Layer2dTests.app.resources.loadImageData("late.png")));
+			batch = s.world.root.add(new SpriteBatch2d(SceneLayer2dTests.app.resources.loadImageData("late.png")));
 			batch.quadCount = 1;
 			batch.positions[0] = batch.positions[1] = 20;
 			batch.sizes[0] = batch.sizes[1] = 10;
-			failed = s.world.root.add(new SpriteBatch2d(Layer2dTests.app.resources.loadImageData("bad.png")));
+			failed = s.world.root.add(new SpriteBatch2d(SceneLayer2dTests.app.resources.loadImageData("bad.png")));
 			failed.quadCount = 1;
 			failed.positions[0] = 70;
 			failed.positions[1] = 40;
 		};
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		for (_ in 0...4)
-			Layer2dTests.frame();
+			SceneLayer2dTests.frame();
 		drawn();
 		check(at(20, 20) == 0xff0000ff, "a batch draws its loaded image");
 		check(at(70, 40) == 0xffff00ff && at(55, 40) == 0xffff00ff && at(53, 40) == BACKGROUND && at(85, 40) == 0xffff00ff && at(87, 40) == BACKGROUND,
 			"a failed image draws a magenta square of 32 units");
 		check(near(failed.computeBounds().width, 32), "its bounds are 32 units wide");
 		RendererTests.decoder.hold = true;
-		var loading = scene.world.root.add(new SpriteBatch2d(Layer2dTests.app.resources.loadImageData("b.png")));
+		var loading = scene.world.root.add(new SpriteBatch2d(SceneLayer2dTests.app.resources.loadImageData("b.png")));
 		loading.quadCount = 1;
 		loading.positions[0] = 50;
 		loading.positions[1] = 60;
@@ -456,16 +456,16 @@ class SpriteBatch2dTests {
 		check(at(50, 60) == BACKGROUND && loading.computeBounds() == null, "a batch whose image loads doesn't draw anything, and doesn't have bounds");
 		RendererTests.decoder.hold = false;
 		for (_ in 0...3)
-			Layer2dTests.frame();
+			SceneLayer2dTests.frame();
 		drawn();
 		check(at(50, 60) != BACKGROUND, "once loaded, it draws");
 
 		// A changed asset: the batch writes its quads again from the new copy.
 		var first = batch.quads.resolvedTexture;
 		RendererTests.files.files.set("late.png", Bytes.ofString("4x2 ff00ff00"));
-		Layer2dTests.app.assets.notifyChanged("late.png");
+		SceneLayer2dTests.app.assets.notifyChanged("late.png");
 		for (_ in 0...3)
-			Layer2dTests.frame();
+			SceneLayer2dTests.frame();
 		check(batch.quads.resolvedTexture != first && at(20, 20) == 0xff00ff00, "after a hot reload the batch draws the new image's copy");
 
 		// A lost context: the copy and the texture created again.
@@ -487,10 +487,10 @@ class SpriteBatch2dTests {
 			batch.transform.position.set(10, 20);
 		};
 		scene.onStep = s -> batch.transform.position.x += 10;
-		Layer2dTests.start(scene);
-		Layer2dTests.frame(.25);
+		SceneLayer2dTests.start(scene);
+		SceneLayer2dTests.frame(.25);
 		RendererTests.graphics.forget();
-		Layer2dTests.frame(.1);
+		SceneLayer2dTests.frame(.1);
 		check(uploads(batch) == 0, "a node moved in fixed steps doesn't write its quads again");
 		var drawnX = batch.computeDrawnPosition().x,
 			worldX = batch.computeWorldPosition().x;

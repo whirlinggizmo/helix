@@ -2,11 +2,11 @@ package helix.gyre.renderer;
 
 import helix.math.Matrix3;
 
-/** A 2D layer's picking (`Layer2d.pick`): the layer's nodes walked as the screen's pass walks them (`Walk2d.place`), each node's world
+/** A 2D layer's picking (`SceneLayer2d.pick`): the layer's nodes walked as the screen's pass walks them (`Walk2d.place`), each node's world
 	as drawn this frame and the camera's view as drawn, and the place tested against each node that draws, in the node's local units
 	(`Node2d.hits`). The topmost node hit is the last one in the walk's order of the largest z index's sum, as the walk's sort by the sums
 	is stable. A node that isn't visible, is drawn at an opacity of 0 or isn't pickable is skipped with the nodes under it. Linked by the
-	first `Layer2d.pick`, so an application without picking doesn't link it or the kinds' tests. */
+	first `SceneLayer2d.pick`, so an application without picking doesn't link it or the kinds' tests. */
 @:noCompletion
 @:allow(helix.gyre)
 class Pick2d {
@@ -21,7 +21,7 @@ class Pick2d {
 
 	// The topmost node of a layer drawn at a place in design pixels, or null: a layer that isn't drawn (outside an entered scene, or
 	// hidden), or a place outside the window's visible area, doesn't have one.
-	static function pick(layer:Layer2d, x:Float, y:Float):Null<Node2d> {
+	static function pick(layer:SceneLayer2d, x:Float, y:Float):Null<Node2d> {
 		var scene = layer.scene;
 		if (scene == null || scene.owner == null || !layer.visible)
 			return null;

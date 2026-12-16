@@ -8,7 +8,7 @@ Types of other libraries it names: [`import helix.geometry.Aabb3d;`](../../../li
 
 Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
 
-A node is drawn while it is under a layer's `root` (`Layer3d.root`) and visible. Its world transform is its own transform applied after its parent's world transform.
+A node is drawn while it is under a layer's `root` (`SceneLayer3d.root`) and visible. Its world transform is its own transform applied after its parent's world transform.
 
 A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any frame rate. One changed in `enter` or `update` is drawn as it is. The `computeWorld` computations read the transforms as set, and the `computeDrawn` ones where the node is drawn this frame. A node added to a tree, or moved with `resetInterpolation`, is drawn at its new place without passing through the places between.
 
@@ -36,8 +36,8 @@ function computeBounds(?out:Aabb3d):Aabb3d
 - `transform`: Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place (`node.transform.position.set(0, 1, 0)`).
 - `resetInterpolation`: Draws the node at its transform from the next frame, without interpolating from where it was drawn, for a node placed elsewhere at once, such as a pooled enemy spawned again. The nodes under it are drawn at their new places too.
 - `processMode`: Gets or sets the node's process mode: whether the animations and particles of the node and the nodes under it stop while the scene is paused. `Inherit` by default.
-  A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`Layer.processMode`), so a tree left at `Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview.
-- `pickable`: Gets or sets a value indicating whether `Layer3d.pick` and `Layer3d.pickRay` can return the node and the nodes under it. True by default. A node set false and the nodes under it are drawn, and the nearest node behind them is returned instead.
+  A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`SceneLayer.processMode`), so a tree left at `Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview.
+- `pickable`: Gets or sets a value indicating whether `SceneLayer3d.pick` and `SceneLayer3d.pickRay` can return the node and the nodes under it. True by default. A node set false and the nodes under it are drawn, and the nearest node behind them is returned instead.
 - `parent`: Gets the node's parent, or null when the node isn't in a tree.
 - `children`: Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add` and `remove`.
 - `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.

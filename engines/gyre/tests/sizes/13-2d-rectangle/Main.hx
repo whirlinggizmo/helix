@@ -1,7 +1,7 @@
 // Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a rectangle filled and one outlined in the 2D layer: the shapes' corners through the node's world and the camera, the quad batch's white texture.
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Rectangle2d;
 import helix.gyre.Scene;
 import helix.gyre.Sprite2d;
@@ -20,7 +20,7 @@ class Main {
 /** The scene: its image and its sheet requested in its preload, then 12-2d-aseprite-sheet's UI and 2D layer, with a rectangle filled and one outlined. */
 class RectangleScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 
 	public function new() {
 		super();
@@ -33,7 +33,7 @@ class RectangleScene extends Scene {
 
 	override public function enter():Void {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;

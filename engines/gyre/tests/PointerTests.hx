@@ -1,6 +1,6 @@
 import helix.gyre.Application;
 import helix.gyre.ApplicationOptions;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Pointer;
 import helix.gyre.Rectangle2d;
 import helix.gyre.UiBar;
@@ -13,10 +13,10 @@ import helix.gyre.UiSlider;
 import helix.gyre.UiStick;
 import helix.platform.Event;
 import helix.platform.MouseButton;
-import Layer2dTests.Scene2d;
+import SceneLayer2dTests.Scene2d;
 
 /** Checks `Application.pointer` over the renderer tests' fakes: the mouse and a finger as the pointer, their place in design pixels in a
-	window fitted, letterboxed, cut, stretched and resized, and passed to `Layer2d.pick`; `present`; a press and its release over
+	window fitted, letterboxed, cut, stretched and resized, and passed to `SceneLayer2d.pick`; `present`; a press and its release over
 	frames and inside one, each press ended by one release; the mouse's other buttons; the mouse and a finger pressed while the other is
 	down, and a second finger; a finger lifted and landing again in one frame; the window's lost focus and hiding; a lifted finger's
 	last place; the pointer tracked from the application's start, before its first read; a press as the fixed steps and `update` read
@@ -26,7 +26,7 @@ import Layer2dTests.Scene2d;
 	finger lifts and lands again inside one frame, and as the window's lost focus and hiding release them. */
 @:access(helix.gyre)
 @:access(RendererTests)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 class PointerTests {
 	static var checks = 0;
 
@@ -43,13 +43,13 @@ class PointerTests {
 	static var pointer(get, never):Pointer;
 
 	static function get_pointer():Pointer
-		return Layer2dTests.app.pointer;
+		return SceneLayer2dTests.app.pointer;
 
 	// A scene started in a design of 100 by 75 drawn at 200 by 150, the nodes its enter adds provided.
 	static function started(?build:Scene2d->Void, ?options:ApplicationOptions):Scene2d {
 		scene = new Scene2d();
 		scene.onEnter = build;
-		Layer2dTests.start(scene, options);
+		SceneLayer2dTests.start(scene, options);
 		return scene;
 	}
 
@@ -58,7 +58,7 @@ class PointerTests {
 		if (events != null)
 			for (e in events)
 				RendererTests.events.next.push(e);
-		Layer2dTests.frame(seconds);
+		SceneLayer2dTests.frame(seconds);
 	}
 
 	// The events at a design pixel, in framebuffer pixels.
@@ -214,29 +214,29 @@ class PointerTests {
 			box.transform.position.set(20, 30);
 		}, fitted(Keep));
 		expect([move(20, 30)], "20,30 present", "in a window the design fits");
-		Layer2dTests.window().logicalWidth = 200;
+		SceneLayer2dTests.window().logicalWidth = 200;
 		expect([], "-30,30 present", "the window widened, the still mouse is on the bar at its left");
 		expect([MouseMove(140, 60)], "20,30 present", "and a place on the design is the design's");
-		check(near(pointer.x, Layer2dTests.app.window.toDesignX(140))
-			&& near(pointer.y, Layer2dTests.app.window.toDesignY(60)), "as toDesignX returns");
-		check(scene.world.pick(pointer.x, pointer.y) == box, "Layer2d.pick returns the node at the pointer's place");
+		check(near(pointer.x, SceneLayer2dTests.app.window.toDesignX(140)) && near(pointer.y, SceneLayer2dTests.app.window.toDesignY(60)),
+			"as toDesignX returns");
+		check(scene.world.pick(pointer.x, pointer.y) == box, "SceneLayer2d.pick returns the node at the pointer's place");
 		expect([MouseMove(160, 60)], "30,30 present", "beside the box");
 		check(scene.world.pick(pointer.x, pointer.y) == null, "the box isn't returned");
 		expect([TouchDown(0, 140, 60)], "20,30 present down pressed", "a finger is mapped too");
 		check(scene.world.pick(pointer.x, pointer.y) == box, "and its node returned");
-		Layer2dTests.window().logicalHeight = 150;
-		Layer2dTests.window().ratio = 1;
+		SceneLayer2dTests.window().logicalHeight = 150;
+		SceneLayer2dTests.window().ratio = 1;
 		expect([TouchMove(0, 40, 60)], "20,30 present down", "in a window twice the size at a pixel ratio of 1");
-		// The camera moved: the same place is passed to Layer2d.pick.
+		// The camera moved: the same place is passed to SceneLayer2d.pick.
 		scene.world.camera.transform.position.set(60, 47.5);
 		expect([TouchMove(0, 20, 40)], "10,20 present down", "the pointer isn't moved by a camera");
 		check(scene.world.pick(pointer.x, pointer.y) == box, "and the node drawn there through the camera is returned");
 
 		started(null, fitted(Stretch));
-		Layer2dTests.window().logicalWidth = 200;
+		SceneLayer2dTests.window().logicalWidth = 200;
 		expect([MouseMove(200, 75)], "50,38 present", "stretched, each direction by its own scale");
 		started(null, fitted(Cover));
-		Layer2dTests.window().logicalWidth = 200;
+		SceneLayer2dTests.window().logicalWidth = 200;
 		expect([MouseMove(0, 0)], "0,19 present", "covering, from where its edges are cut");
 	}
 
@@ -252,13 +252,13 @@ class PointerTests {
 		};
 		frame([move(41, 41)]);
 		check(first == "41,41 present down", 'first read in the middle of a frame, a press that lasts is down ($first)');
-		check(Layer2dTests.app.pointer == Layer2dTests.app.pointer, "the pointer is one object");
+		check(SceneLayer2dTests.app.pointer == SceneLayer2dTests.app.pointer, "the pointer is one object");
 
 		// Read before run.
 		Application.createPlatform = RendererTests.fakes;
 		var app = new Application({title: "early", designWidth: 100, designHeight: 75});
 		var early = app.pointer;
-		Layer2dTests.app = RendererTests.app = app;
+		SceneLayer2dTests.app = RendererTests.app = app;
 		app.start(new Scene2d());
 		for (_ in 0...4)
 			frame();
@@ -460,7 +460,7 @@ class PointerTests {
 		var next = new Scene2d();
 		var nextRead = "";
 		next.onUpdate = s -> nextRead = '${s.application.pointer.released} ${s.application.pointer.overUi}';
-		Layer2dTests.app.changeScene(next);
+		SceneLayer2dTests.app.changeScene(next);
 		frame();
 		frame();
 		check(nextRead == "false true", 'a drag begun in the scene before ($nextRead)');
@@ -576,7 +576,7 @@ class PointerTests {
 		var second = scene.ui.add(new UiStick("l2", "r2", "u2", "d2"));
 		second.setRectangle(30, 40, 60, 30);
 		// Not drawn, as the stand-in GPU draws pixel by pixel.
-		Layer2dTests.app.hidden = true;
+		SceneLayer2dTests.app.hidden = true;
 		var random = new helix.math.Random(7);
 		var down = [false, false, false], xs = [0., 0., 0.], ys = [0., 0., 0.];
 		// Whether each finger down was released by the window's lost focus or hiding.
@@ -686,7 +686,7 @@ class PointerTests {
 			stick = s.ui.add(new UiStick("left", "right", "up", "down"));
 			stick.setRectangle(0, 40, 50, 35);
 		});
-		var actions = Layer2dTests.app.actions;
+		var actions = SceneLayer2dTests.app.actions;
 
 		// Lifted and landed again inside a frame.
 		frame([land(0, 10, 10)]);

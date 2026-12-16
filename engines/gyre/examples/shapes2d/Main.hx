@@ -1,6 +1,6 @@
 import helix.gyre.Application;
 import helix.gyre.Circle2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Line2d;
 import helix.gyre.Node2d;
 import helix.gyre.ParticleEmitter2d;
@@ -18,7 +18,7 @@ import helix.math.Vector2;
 	with it, a title is centred at the top, and "HELIX" is at the left in the built-in font.
 
 	A small ring, the probe, moves across the square until the mouse or a finger is in the window (`Application.pointer`), and then
-	follows it, thicker while pressed. The node drawn under the probe (`Layer2d.pick`) is drawn at half its opacity: the
+	follows it, thicker while pressed. The node drawn under the probe (`SceneLayer2d.pick`) is drawn at half its opacity: the
 	square's outline, its text, but not the square's hollow middle. The probe isn't pickable, so it isn't returned itself. At the first
 	update, the names of the nodes at six places are printed. The `quit_after_frame` option
 	(`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits after that frame, for a check that executes it unattended. */
@@ -32,7 +32,7 @@ class Main {
 	turning square with its text, a title and a word, and a probe at the pointer picking the node under it. */
 class ShapesScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera, which displays the layer's origin at the window's top left.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 	var frames = 0;
 	var spinner:Rectangle2d;
 	var moon:Circle2d;
@@ -49,7 +49,7 @@ class ShapesScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var root = world.root;
 
 		var ground = root.add(new Rectangle2d(400, 60, 0xff2a9d8f));

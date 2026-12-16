@@ -2,7 +2,7 @@ import helix.gyre.Application;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Resources;
 import helix.gyre.Scene;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Sprite2d;
 import helix.services.images.ImageData;
 
@@ -58,7 +58,7 @@ class BunnyScene extends Scene {
 
 	var image:ResourceHandle<ImageData> = ResourceHandle.none;
 	// The layer the bunnies are drawn in.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 	final bunnies:Array<Bunny> = [];
 	var count = 1000;
 	var incrementCount = 0;
@@ -112,7 +112,7 @@ class BunnyScene extends Scene {
 		incrementCount = config.getInt("incrementCount", 0);
 		count = incrementCount > 0 ? config.getInt("startCount", incrementCount) : config.getInt("count", 1000);
 		quitAfterFrame = config.getInt("quit_after_frame", -1);
-		addLayer(world);
+		addSceneLayer(world);
 	}
 
 	function spawn(n:Int):Void {

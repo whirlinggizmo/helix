@@ -27,12 +27,12 @@ class BlendedPass {
 	// The kinds' hooks, set by their installations: the sprites culled and added before the sort, a run of sprites or of parts drawn
 	// by their indices, runLength of them, and the sprites forgotten after the pass. Without initial values, as SceneWalk's hooks. The
 	// run's length is passed through runLength, as hxcpp boxes an integer past 255 passed through a function value.
-	static var addSprites:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
+	static var addSprites:Null<(renderer:Renderer, layer:SceneLayer3d) -> Void>;
 	static var drawSprites:Null<(renderer:Renderer, sprites:Array<Int>, additive:Bool) -> Void>;
 	static var endSprites:Null<Void->Void>;
 	static var drawParts:Null<(renderer:Renderer, parts:Array<Int>, additive:Bool) -> Void>;
 	// The emitters' hooks, set by the first emitter, as the sprites' are.
-	static var addEmitters:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
+	static var addEmitters:Null<(renderer:Renderer, layer:SceneLayer3d) -> Void>;
 	static var drawEmitters:Null<(renderer:Renderer, emitters:Array<Int>, additive:Bool) -> Void>;
 	static var endEmitters:Null<Void->Void>;
 
@@ -103,7 +103,7 @@ class BlendedPass {
 
 	// A layer's blended items drawn, after the models' opaque pass: the sprites and the emitters added, the items blended by alpha sorted back to front
 	// and drawn, then the added items sorted by state and drawn. The opaque items are drawn before them. The items are forgotten after.
-	static function draw(renderer:Renderer, layer:Layer3d):Void {
+	static function draw(renderer:Renderer, layer:SceneLayer3d):Void {
 		if (addSprites != null)
 			addSprites(renderer, layer);
 		if (addEmitters != null)

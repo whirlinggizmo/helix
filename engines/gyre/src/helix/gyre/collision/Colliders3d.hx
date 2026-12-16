@@ -34,17 +34,17 @@ class Colliders3d {
 	static final others:Array<Collider3d> = [];
 
 	// The layer.
-	final layer:Layer3d;
+	final layer:SceneLayer3d;
 	// Its colliders by their places.
 	final grid = new ColliderGrid3d();
 	// The step it was last found in.
 	var listedAt = -1;
 
-	function new(layer:Layer3d)
+	function new(layer:SceneLayer3d)
 		this.layer = layer;
 
 	// A layer's colliders.
-	static function of(layer:Layer3d):Colliders3d {
+	static function of(layer:SceneLayer3d):Colliders3d {
 		if (layer.colliders == null)
 			layer.colliders = new Colliders3d(layer);
 		return layer.colliders;
@@ -107,7 +107,7 @@ class Colliders3d {
 			leave(collider);
 			return;
 		}
-		var layer:Layer3d = cast node.rootOf;
+		var layer:SceneLayer3d = cast node.rootOf;
 		var colliders = of(layer);
 		if (collider.colliders != colliders) {
 			leave(collider);
@@ -684,7 +684,7 @@ class Colliders3d {
 		if (!synced)
 			sync();
 
-	// The colliders a sphere reaches (Layer3d.findColliders).
+	// The colliders a sphere reaches (SceneLayer3d.findColliders).
 	function findAll(x:Float, y:Float, z:Float, radius:Float, mask:Int, out:Null<Array<Collider3d>>):Array<Collider3d> {
 		refresh();
 		if (out == null)
@@ -716,7 +716,7 @@ class Colliders3d {
 		return out;
 	}
 
-	// The first solid a ray meets (Layer3d.castRay).
+	// The first solid a ray meets (SceneLayer3d.castRay).
 	function meetRay(ray:Ray3d, maxDistance:Float, mask:Int, out:Null<ColliderHit3d>):Null<ColliderHit3d> {
 		refresh();
 		var origin = ray.origin, direction = ray.direction;

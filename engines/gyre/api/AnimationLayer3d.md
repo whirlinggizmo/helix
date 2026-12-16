@@ -6,7 +6,7 @@
 
 Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
 
-A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's `Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still `Playing`. A layer advances while its model is in one of the current scene's layers (`Scene.layers`), by the game's seconds, or by the real seconds when the model's mode is `Always`.
+A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's `Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still `Playing`. A layer advances while its model is in one of the current scene's layers (`Scene.sceneLayers`), by the game's seconds, or by the real seconds when the model's mode is `Always`.
 
 ```haxe
 var bone(default, null):String

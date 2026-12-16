@@ -6,7 +6,7 @@ import helix.gyre.CapsuleShape3d;
 import helix.gyre.Collider3d;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.MeshShape3d;
 import helix.gyre.Model3d;
 import helix.gyre.Node3d;
@@ -19,7 +19,7 @@ import helix.services.models.ModelData;
 	An action RPG's crowd on Gyre, for tools/run_crowd.py: N monsters (count=N run option, 300 by default), each a `Body3d` capsule
 	carrying a skinned robot.glb playing Robot_Walking at its own time, walk at a player circling the middle of a level of hills (a
 	mesh collider of 20000 triangles, walled), pushing each other and pushed out of each other's way. Each frame the player's sword
-	sweeps the colliders within 2.5 units (`Layer3d.findColliders`). The level is lit by a sun with shadows, seen from above at 1280 by
+	sweeps the colliders within 2.5 units (`SceneLayer3d.findColliders`). The level is lit by a sun with shadows, seen from above at 1280 by
 	720. It draws 120 frames to warm up and times 600, then prints one JSON line: the frame-to-frame times' mean and 95th percentile,
 	and the mean of each of `Application.performance`'s figures over the timed frames.
 **/
@@ -42,7 +42,7 @@ class CrowdScene extends Scene {
 	static inline final SIDE = 80.;
 	static inline final CELLS = 100;
 
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 	final monsters:Array<Body3d> = [];
 	final swept:Array<Collider3d> = [];
 	var robot:ResourceHandle<ModelData> = ResourceHandle.none;
@@ -88,7 +88,7 @@ class CrowdScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		count = application.config.getInt("count", 300);
 		var resources = application.resources;
 		var root = world.root;

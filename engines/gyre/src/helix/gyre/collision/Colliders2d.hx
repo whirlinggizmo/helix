@@ -33,17 +33,17 @@ class Colliders2d {
 	static final others:Array<Collider2d> = [];
 
 	// The layer.
-	final layer:Layer2d;
+	final layer:SceneLayer2d;
 	// Its colliders by their places.
 	final grid = new ColliderGrid2d();
 	// The step it was last found in.
 	var listedAt = -1;
 
-	function new(layer:Layer2d)
+	function new(layer:SceneLayer2d)
 		this.layer = layer;
 
 	// A layer's colliders.
-	static function of(layer:Layer2d):Colliders2d {
+	static function of(layer:SceneLayer2d):Colliders2d {
 		if (layer.colliders == null)
 			layer.colliders = new Colliders2d(layer);
 		return layer.colliders;
@@ -103,7 +103,7 @@ class Colliders2d {
 			leave(collider);
 			return;
 		}
-		var layer:Layer2d = cast node.rootOf;
+		var layer:SceneLayer2d = cast node.rootOf;
 		var colliders = of(layer);
 		if (collider.colliders != colliders) {
 			leave(collider);
@@ -578,7 +578,7 @@ class Colliders2d {
 		if (!synced)
 			sync();
 
-	// The colliders a circle reaches (Layer2d.findColliders).
+	// The colliders a circle reaches (SceneLayer2d.findColliders).
 	function findAll(x:Float, y:Float, radius:Float, mask:Int, out:Null<Array<Collider2d>>):Array<Collider2d> {
 		refresh();
 		if (out == null)
@@ -603,7 +603,7 @@ class Colliders2d {
 		return out;
 	}
 
-	// The first solid a ray meets (Layer2d.castRay).
+	// The first solid a ray meets (SceneLayer2d.castRay).
 	function meetRay(x:Float, y:Float, toX:Float, toY:Float, mask:Int, out:Null<ColliderHit2d>):Null<ColliderHit2d> {
 		refresh();
 		var dx = toX - x, dy = toY - y;

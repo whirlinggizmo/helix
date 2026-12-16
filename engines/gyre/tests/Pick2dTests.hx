@@ -1,7 +1,7 @@
 import haxe.ds.ObjectMap;
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Circle2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Line2d;
 import helix.gyre.Node2d;
 import helix.gyre.Polygon2d;
@@ -12,21 +12,21 @@ import helix.gyre.SpriteBatch2d;
 import helix.gyre.Text2d;
 import helix.math.Vector2;
 import helix.services.images.ImageData;
-import Layer2dTests.Scene2d;
+import SceneLayer2dTests.Scene2d;
 
-/** Checks `Layer2d.pick` and `Node2d.pickable` (SCENE2D.md step 6) over the renderer tests' fakes and their stand-in GPU that draws
+/** Checks `SceneLayer2d.pick` and `Node2d.pickable` (SCENE2D.md step 6) over the renderer tests' fakes and their stand-in GPU that draws
 	quads into pixels (`PixelGraphics`): each kind hit where it is drawn (a sprite's quad at its anchor, flipped, of a region, of a
 	loading, failed and transparent image; an animated sprite's trimmed frame; a sprite batch's quads, turned, mirrored and scaled; a
 	rectangle and a circle filled and outlined, an ellipse; a line's segments, joints and closing segment; a concave polygon filled and
 	outlined in both orders; a text's box, its font loading and failed), under turned and scaled parents; the tree's order,
 	`sortChildrenByY` and `zIndex`; `pickable` false on a node and on a parent, a hidden node, an opacity of 0; the camera moved, zoomed,
-	turned, following and shaking; a place outside the window's visible area; a layer outside a scene or hidden; `Layer2d.pick` in `enter`, in
+	turned, following and shaking; a place outside the window's visible area; a layer outside a scene or hidden; `SceneLayer2d.pick` in `enter`, in
 	a fixed step and in `update` between fixed steps; and picking at every pixel of a frame of overlapping kinds under a turned, zoomed
 	camera returning the node whose color is drawn there. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(RendererTests)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 @:access(AnimatedSprite2dTests)
 class Pick2dTests {
 	static var checks = 0;
@@ -41,22 +41,22 @@ class Pick2dTests {
 	static inline final BACKGROUND = 0xff202020;
 
 	static function drawn(seconds = 1 / 60):Void
-		Layer2dTests.drawn(seconds);
+		SceneLayer2dTests.drawn(seconds);
 
 	static function frame(seconds = 1 / 60):Void
-		Layer2dTests.frame(seconds);
+		SceneLayer2dTests.frame(seconds);
 
 	// The scene started with the nodes its enter adds.
 	static function started(build:Scene2d->Void):Scene2d {
 		var scene = new Scene2d();
 		scene.onEnter = build;
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		return scene;
 	}
 
 	// An image filled with a color, created in code.
 	static function filled(width:Int, height:Int, color:Int):ResourceHandle<ImageData>
-		return Layer2dTests.filled(width, height, color);
+		return SceneLayer2dTests.filled(width, height, color);
 
 	static function points(values:Array<Float>):Array<Vector2>
 		return [for (i in 0...values.length >> 1) new Vector2(values[i * 2], values[i * 2 + 1])];
@@ -98,8 +98,8 @@ class Pick2dTests {
 		parent.transform.scale.set(2, 1);
 		sprite.transform.position.set(0, 0);
 		drawn();
-		check(Layer2dTests.at(50, 21) == 0xffffffff
-			&& Layer2dTests.at(58, 40) == BACKGROUND, "a turned, scaled parent draws the sprite turned");
+		check(SceneLayer2dTests.at(50, 21) == 0xffffffff
+			&& SceneLayer2dTests.at(58, 40) == BACKGROUND, "a turned, scaled parent draws the sprite turned");
 		check(world.pick(50, 21) == sprite && world.pick(54, 59) == sprite && world.pick(46, 40) == sprite, "and the sprite is hit within its quad as drawn");
 		check(world.pick(58, 40) == null && world.pick(42, 40) == null && world.pick(50, 19) == null && world.pick(50, 61) == null,
 			"and not within its unturned quad");
@@ -122,20 +122,20 @@ class Pick2dTests {
 		var clear = world.root.add(new Sprite2d(filled(4, 4, 0x00000000)));
 		clear.transform.position.set(80, 60);
 		drawn();
-		check(Layer2dTests.at(80, 60) == BACKGROUND
-			&& world.pick(80, 60) == clear, "a transparent pixel of a sprite is hit: the image's pixels aren't read");
+		check(SceneLayer2dTests.at(80, 60) == BACKGROUND && world.pick(80, 60) == clear,
+			"a transparent pixel of a sprite is hit: the image's pixels aren't read");
 		var imageless = world.root.add(new Sprite2d());
 		imageless.transform.position.set(10, 60);
 		check(world.pick(10, 60) == null, "a sprite without an image or a size isn't drawn or hit");
 		// An image that fails, and one that loads.
-		var failed = world.root.add(new Sprite2d(Layer2dTests.app.resources.loadImageData("bad.png")));
+		var failed = world.root.add(new Sprite2d(SceneLayer2dTests.app.resources.loadImageData("bad.png")));
 		failed.transform.position.set(30, 50);
 		for (_ in 0...3)
 			frame();
 		check(failed.imageHandle.failed && world.pick(45.9, 50) == failed && world.pick(46.1, 50) == null,
 			"a sprite whose image failed is hit within its magenta square of 32 units");
 		RendererTests.decoder.hold = true;
-		var loading = world.root.add(new Sprite2d(Layer2dTests.app.resources.loadImageData("b.png")));
+		var loading = world.root.add(new Sprite2d(SceneLayer2dTests.app.resources.loadImageData("b.png")));
 		loading.transform.position.set(90, 10);
 		loading.width = loading.height = 6;
 		drawn();
@@ -151,7 +151,7 @@ class Pick2dTests {
 	static function animatedSprites():Void {
 		var scene = new Scene2d();
 		AnimatedSprite2dTests.start(scene);
-		var app = Layer2dTests.app;
+		var app = SceneLayer2dTests.app;
 		var handle = app.resources.loadSpriteSheet("trimmed.json");
 		for (_ in 0...3)
 			frame();
@@ -228,7 +228,7 @@ class Pick2dTests {
 		check(world.pick(20.9, 20.9) == batch && world.pick(21.5, 20) == null, "a quad without a size is its region's size");
 		check(world.pick(30, 2) == behind, "the node under a batch is hit between its quads");
 		RendererTests.decoder.hold = true;
-		batch.imageHandle = Layer2dTests.app.resources.loadImageData("b.png");
+		batch.imageHandle = SceneLayer2dTests.app.resources.loadImageData("b.png");
 		drawn();
 		check(world.pick(20, 20) == null, "a batch whose image loads isn't hit");
 		RendererTests.decoder.hold = false;
@@ -256,7 +256,7 @@ class Pick2dTests {
 		drawn();
 		check(world.pick(41, 40) == rectangle && world.pick(50, 36) == rectangle && world.pick(59, 44) == rectangle,
 			"an outlined rectangle is hit on its outline");
-		check(world.pick(50, 40) == behind && world.pick(42.5, 40) == behind && Layer2dTests.at(50, 40) == 0xffffffff,
+		check(world.pick(50, 40) == behind && world.pick(42.5, 40) == behind && SceneLayer2dTests.at(50, 40) == 0xffffffff,
 			"and the node behind it within its outline, where it is drawn");
 		rectangle.outlineWidth = 5;
 		check(world.pick(50, 40) == rectangle, "an outline as wide as half its shorter side fills it, and is hit there");
@@ -338,9 +338,9 @@ class Pick2dTests {
 			"turned, within its turned box");
 		text.transform.rotation = 0;
 		RendererTests.decoder.hold = true;
-		var held = world.root.add(new Text2d("A", Layer2dTests.app.resources.loadBmFontData("fonts/held.fnt")));
+		var held = world.root.add(new Text2d("A", SceneLayer2dTests.app.resources.loadBmFontData("fonts/held.fnt")));
 		held.transform.position.set(20, 20);
-		var gone = world.root.add(new Text2d("A", Layer2dTests.app.resources.loadBmFontData("fonts/gone.fnt")));
+		var gone = world.root.add(new Text2d("A", SceneLayer2dTests.app.resources.loadBmFontData("fonts/gone.fnt")));
 		gone.transform.position.set(80, 60);
 		for (_ in 0...3)
 			frame();
@@ -408,7 +408,7 @@ class Pick2dTests {
 		check(world.pick(50, 40) == top && top.pickable, "a node is pickable by default");
 		top.pickable = false;
 		drawn();
-		check(world.pick(50, 40) == under && Layer2dTests.at(50, 40) == 0xffffffff && Layer2dTests.quads().length == 2,
+		check(world.pick(50, 40) == under && SceneLayer2dTests.at(50, 40) == 0xffffffff && SceneLayer2dTests.quads().length == 2,
 			"a node with pickable false isn't hit, and the node under it is, but it is drawn");
 		top.pickable = true;
 		parent.pickable = false;
@@ -431,7 +431,7 @@ class Pick2dTests {
 		scene.world.visible = false;
 		check(world.pick(50, 40) == null, "a hidden layer's nodes aren't hit");
 		scene.world.visible = true;
-		var loose = new Layer2d();
+		var loose = new SceneLayer2d();
 		var outside = loose.root.add(new Sprite2d());
 		outside.width = outside.height = 200;
 		check(loose.pick(.5, .5) == null && loose.pick(50, 40) == null, "a layer outside a scene isn't drawn, and its nodes aren't hit");
@@ -504,7 +504,7 @@ class Pick2dTests {
 			inUpdate = s.world.pick(moved.computeDrawnPosition().x, 20);
 			besideUpdate = s.world.pick(moved.transform.position.x + 1.5, 20);
 		};
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		check(inEnter == moved, "a node added in enter is hit there, before the first frame is drawn");
 		drawn(.25);
 		check(Math.abs(moved.computeDrawnPosition().x - 25) < 1e-6, "the node is drawn between its last two steps");

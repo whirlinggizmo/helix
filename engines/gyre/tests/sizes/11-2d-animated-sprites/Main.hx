@@ -1,7 +1,7 @@
 // Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one an animated sprite playing a clip of a sheet of equal cells created in code: the sheet, the sprite, the clips' advance after the steps, without a JSON reader.
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Scene;
 import helix.gyre.Sprite2d;
 import helix.gyre.SpriteBatch2d;
@@ -23,7 +23,7 @@ class Main {
 	quads of the image in its 2D layer, and an animated sprite running through four cells of the image. */
 class ClipScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 
 	public function new() {
 		super();
@@ -34,7 +34,7 @@ class ClipScene extends Scene {
 
 	override public function enter():Void {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;

@@ -8,7 +8,7 @@ import helix.math.Vector3;
 
 /** Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
 
-	A node is drawn while it is under a layer's `root` (`Layer3d.root`) and visible. Its world transform is its own transform applied after its parent's
+	A node is drawn while it is under a layer's `root` (`SceneLayer3d.root`) and visible. Its world transform is its own transform applied after its parent's
 	world transform.
 
 	A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any
@@ -35,11 +35,11 @@ class Node3d extends Node {
 	/** Gets or sets the node's process mode: whether the animations and particles of the node and the nodes under it stop while the
 		scene is paused. `Inherit` by default.
 
-		A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`Layer.processMode`), so a tree left at
+		A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`SceneLayer.processMode`), so a tree left at
 		`Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview. */
 	public var processMode:ProcessMode = Inherit;
 
-	/** Gets or sets a value indicating whether `Layer3d.pick` and `Layer3d.pickRay` can return the node and the nodes under it. True by
+	/** Gets or sets a value indicating whether `SceneLayer3d.pick` and `SceneLayer3d.pickRay` can return the node and the nodes under it. True by
 		default. A node set false and the nodes under it are drawn, and the nearest node behind them is returned instead. */
 	public var pickable:Bool = true;
 
@@ -250,7 +250,7 @@ class Node3d extends Node {
 	var snapped:Bool;
 
 	// The node's transform before and after the last fixed step, 10 values each (position, rotation and scale), recorded by the walk's
-	// steps (Layer.recordLayers) once a node's drawn place is read; null until then.
+	// steps (SceneLayer.recordLayers) once a node's drawn place is read; null until then.
 	@:allow(helix.gyre)
 	var steps:Null<Array<Float>>;
 
@@ -309,7 +309,7 @@ class Node3d extends Node {
 
 	// The layer whose root the node is, set by the layer; null for any other node. It doesn't have an initial value, as lightKind.
 	@:allow(helix.gyre)
-	var rootOf:Null<Layer>;
+	var rootOf:Null<SceneLayer>;
 
 	// The mode the node runs in, `Pausable` or `Always`: its own, or the first one above it that isn't `Inherit`, or at the top of its
 	// tree its layer's when that isn't `Inherit`, or `Pausable`. The drawing step's animations and emitters follow it.

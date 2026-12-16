@@ -17,21 +17,21 @@ import helix.math.Vector2;
 
 	```haxe
 	class Level extends Scene {
-		final world = new Layer2d();
+		final world = new SceneLayer2d();
 
 		override function enter() {
-			addLayer(world);
+			addSceneLayer(world);
 			var ship = world.root.add(new Sprite2d(application.resources.loadImageData("ship.png")));
 			world.camera.follow(ship, 0, 0);
 		}
 	}
 	``` */
 @:allow(helix.gyre)
-class Layer2d extends Layer {
+class SceneLayer2d extends SceneLayer {
 	/** Creates a layer with an empty tree and its camera. */
 	public function new() {
 		super();
-		Layer.installSteps();
+		SceneLayer.installSteps();
 		root = new Node2d();
 		root.rootOf = this;
 		camera = root.add(new Camera2d());

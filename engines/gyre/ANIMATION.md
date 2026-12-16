@@ -6,7 +6,7 @@ of its clip (an animation event). The events are helix-geometry's, on `Animation
 
 What Gyre already has, which M1 uses as it is: `AnimationLayer3d` plays one animation on the whole skeleton or from a bone down, blended
 from the pose before it (`play`, `setBone`, `weight`), so an attack plays on the upper body while `base` runs. Facing the cursor is the
-game's own code: `Layer3d.pickRay` finds the cursor's place on the ground, and the hero is turned toward it.
+game's own code: `SceneLayer3d.pickRay` finds the cursor's place on the ground, and the hero is turned toward it.
 
 ## 1. What a game writes
 

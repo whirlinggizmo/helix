@@ -3,8 +3,8 @@ import helix.geometry.Aabb2d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationOptions;
 import helix.gyre.Camera2d;
-import helix.gyre.Layer2d;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer2d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Node2d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Scene;
@@ -20,7 +20,7 @@ import helix.services.images.ImageData;
 /** A scene with one 2D layer, `world`, whose code is provided by the test: its preload, its enter, each fixed step and its update. */
 class Scene2d extends Scene {
 	/** Gets the scene's 2D layer, added as the scene is created. */
-	public final world = new Layer2d();
+	public final world = new SceneLayer2d();
 
 	/** Gets or sets the code called in preload, or null. */
 	public var onPreload:Scene2d->Void = null;
@@ -38,7 +38,7 @@ class Scene2d extends Scene {
 	public function new() {
 		super();
 		background = 0xff202020;
-		addLayer(world);
+		addSceneLayer(world);
 	}
 
 	override public function preload(resources:helix.gyre.Resources):Void
@@ -71,8 +71,8 @@ class Scene2d extends Scene {
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(RendererTests)
-@:access(LayerTests)
-class Layer2dTests {
+@:access(SceneLayerTests)
+class SceneLayer2dTests {
 	static var checks = 0;
 
 	static function check(value:Bool, message:String):Void {
@@ -694,8 +694,8 @@ class Layer2dTests {
 
 	static function shaking():Void {
 		var scene = new Scene2d();
-		var other = new Layer2d();
-		scene.onEnter = s -> s.addLayer(other);
+		var other = new SceneLayer2d();
+		scene.onEnter = s -> s.addSceneLayer(other);
 		start(scene);
 		var camera = scene.world.camera;
 		check(camera.shakeX == 0, "a camera doesn't shake before shake");
@@ -839,33 +839,33 @@ class Layer2dTests {
 
 	// The draws of a frame over a 2D layer and 3D layers, as letters: M a model's, C the depth's clear, S a quad (a sprite or the UI).
 	static function letters():String {
-		var graphics = LayerTests.graphics;
+		var graphics = SceneLayerTests.graphics;
 		var out = "";
 		for (d in graphics.draws)
 			if (!d.pipeline.depthOnly)
-				out += LayerTests.isClear(d) ? "C" : LayerTests.isModel(d) ? "M" : d.pipeline.depthTest == helix.platform.DepthTest.Off ? "S" : "?";
+				out += SceneLayerTests.isClear(d) ? "C" : SceneLayerTests.isModel(d) ? "M" : d.pipeline.depthTest == helix.platform.DepthTest.Off ? "S" : "?";
 		return out;
 	}
 
 	static function withLayers3d():Void {
-		var scene = LayerTests.started();
-		var back = scene.addLayer(new Layer2d());
-		var middle = LayerTests.layer(scene);
-		var front = scene.addLayer(new Layer2d());
-		LayerTests.box(middle, 0, 0, -5);
-		var image = LayerTests.app.resources.createImageData(ImageData.filled(2, 2, 0xffffffff));
+		var scene = SceneLayerTests.started();
+		var back = scene.addSceneLayer(new SceneLayer2d());
+		var middle = SceneLayerTests.layer(scene);
+		var front = scene.addSceneLayer(new SceneLayer2d());
+		SceneLayerTests.box(middle, 0, 0, -5);
+		var image = SceneLayerTests.app.resources.createImageData(ImageData.filled(2, 2, 0xffffffff));
 		for (layer in [back, front])
 			layer.root.add(new Sprite2d(image)).transform.position.set(50, 40);
 		scene.ui.add(new UiPanel()).setRectangle(0, 0, 10, 10);
-		LayerTests.drawn();
+		SceneLayerTests.drawn();
 		check(letters() == "SCMSS", 'the back 2D layer, the depth cleared and the 3D layer, the front 2D layer, then the UI (${letters()})');
-		scene.removeLayer(back);
-		LayerTests.drawn();
+		scene.removeSceneLayer(back);
+		SceneLayerTests.drawn();
 		check(letters() == "MSS", 'a 2D layer after the 3D layer is drawn over it without a clear (${letters()})');
-		scene.removeLayer(front);
-		scene.addLayer(back);
-		scene.addLayer(LayerTests.layer(scene));
-		LayerTests.drawn();
+		scene.removeSceneLayer(front);
+		scene.addSceneLayer(back);
+		scene.addSceneLayer(SceneLayerTests.layer(scene));
+		SceneLayerTests.drawn();
 		check(letters() == "MSCS", 'a 3D layer after a 2D layer clears the depth as after any layer (${letters()})');
 	}
 

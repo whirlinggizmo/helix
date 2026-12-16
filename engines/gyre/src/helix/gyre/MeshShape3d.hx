@@ -13,8 +13,8 @@ import helix.gyre.collision.WorldTriangle3d;
 	```
 
 	Both sides of each triangle stop bodies. Bodies slide along the triangles, walk up slopes to `Body3d.maxSlope`, climb steps to
-	`Body3d.stepHeight`, and move with a moving or turning mesh collider, as with any solid. `Layer3d.castRay` and
-	`Layer3d.findColliders` meet the triangles, and report the collider.
+	`Body3d.stepHeight`, and move with a moving or turning mesh collider, as with any solid. `SceneLayer3d.castRay` and
+	`SceneLayer3d.findColliders` meet the triangles, and report the collider.
 
 	The triangles are read once for each mesh, into a tree shared by every collider of the shape, and read again when the handle's mesh
 	is replaced (a changed asset loaded again) or another handle is set. Moving the collider doesn't read them again. The shape doesn't

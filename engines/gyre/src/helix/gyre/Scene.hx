@@ -10,24 +10,24 @@ import helix.tweens.Tweens;
 	`enter` is called. The application's state is retained in the scene's own fields, not in its nodes. The nodes are only what is
 	drawn.
 
-	A scene's nodes are in its layers, each a tree and the camera it is drawn through, a `Layer3d` or a `Layer2d`, and in its `ui`. A scene
+	A scene's nodes are in its layers, each a tree and the camera it is drawn through, a `SceneLayer3d` or a `SceneLayer2d`, and in its `ui`. A scene
 	without a layer draws its background and its UI.
 
 	```haxe
-	import helix.gyre.Layer3d;
+	import helix.gyre.SceneLayer3d;
 	import helix.gyre.Model3d;
 	import helix.gyre.Resources;
 	import helix.gyre.Scene;
 
 	class PlayScene extends Scene {
-		final world = new Layer3d();
+		final world = new SceneLayer3d();
 
 		override function preload(resources:Resources) {
 			resources.loadModelData("assets/models/barrel.glb");
 		}
 
 		override function enter() {
-			addLayer(world);
+			addSceneLayer(world);
 			world.root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
 		}
 	}
@@ -36,7 +36,7 @@ import helix.tweens.Tweens;
 class Scene {
 	/** Creates a scene. Its nodes are created in `enter`, once the application and the scene's resources are available. */
 	public function new() {
-		layers = [];
+		sceneLayers = [];
 		ui = new UiNode();
 		ui.scene = this;
 		tweens = new Tweens();
@@ -47,8 +47,8 @@ class Scene {
 	public var application(default, null):Application = null;
 
 	/** Gets the scene's layers, drawn first to last. The UI is drawn over them. The array is the scene's own. It is changed only through
-		`addLayer` and `removeLayer`. */
-	public var layers(default, null):Array<Layer>;
+		`addSceneLayer` and `removeSceneLayer`. */
+	public var sceneLayers(default, null):Array<SceneLayer>;
 
 	/** Gets the root of the scene's UI, which is drawn over the layers and laid out in the design size. */
 	public var ui(default, null):UiNode;
@@ -61,7 +61,7 @@ class Scene {
 
 		While the scene is paused, frames are still drawn and `update` is still called with a delta of 0, so a pause menu's input is
 		read. The fixed steps aren't executed. The scene's timers and `tweens` stop, and so do the animations and particles of each node
-		that runs as `Pausable` (`Node3d.processMode`, `Layer.processMode`), and the voices of each `AudioPlayer` whose `processMode` is `Pausable`. Each stops
+		that runs as `Pausable` (`Node3d.processMode`, `SceneLayer.processMode`), and the voices of each `AudioPlayer` whose `processMode` is `Pausable`. Each stops
 		where it is and continues from there once the pause ends. The time that passes while paused is discarded, not executed later.
 		The UI, `uiTweens`, and the nodes, layers and players whose `processMode` is `Always` continue.
 
@@ -91,12 +91,12 @@ class Scene {
 
 		@param layer  The layer to add.
 		@return  The layer, so that a layer is created, added and assigned in one line. */
-	public function addLayer<T:Layer>(layer:T):T {
-		var added:Layer = layer;
+	public function addSceneLayer<T:SceneLayer>(layer:T):T {
+		var added:SceneLayer = layer;
 		if (added.scene != null)
-			added.scene.removeLayer(added);
+			added.scene.removeSceneLayer(added);
 		added.scene = this;
-		layers.push(added);
+		sceneLayers.push(added);
 		added.added();
 		return layer;
 	}
@@ -104,10 +104,10 @@ class Scene {
 	/** Removes a layer from the scene. A layer that isn't the scene's is ignored.
 
 		@param layer  The layer to remove. The layer and its nodes aren't disposed, and the layer may be added again. */
-	public function removeLayer(layer:Layer):Void {
+	public function removeSceneLayer(layer:SceneLayer):Void {
 		if (layer == null || layer.scene != this)
 			return;
-		layers.remove(layer);
+		sceneLayers.remove(layer);
 		layer.scene = null;
 	}
 

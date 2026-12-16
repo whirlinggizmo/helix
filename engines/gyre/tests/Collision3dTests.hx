@@ -3,7 +3,7 @@ import helix.gyre.Body3d;
 import helix.gyre.Collider3d;
 import helix.gyre.ColliderHit3d;
 import helix.gyre.ColliderShape3d;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Node3d;
 import helix.gyre.Scene;
 import helix.gyre.collision.Colliders3d;
@@ -13,7 +13,7 @@ import helix.gyre.CapsuleShape3d;
 import helix.gyre.BoxShape;
 import helix.gyre.BodyShape3d;
 
-/** Checks Gyre's 3D arcade collision (`Collider3d`, `Body3d`, `Layer3d.findColliders` and `castRay`) over the renderer tests' fakes, for
+/** Checks Gyre's 3D arcade collision (`Collider3d`, `Body3d`, `SceneLayer3d.findColliders` and `castRay`) over the renderer tests' fakes, for
 	boxes, spheres and capsules: a body falling, resting, walking on flats and slopes turned about each axis, jumping and sliding; seams,
 	corners and gaps; fast bodies; a body moved out of a solid; moving solids with bodies on them and in their way; one-way colliders;
 	triggers, touches and the callbacks that change the tree; groups; turned, scaled, mirrored and tilted shapes; steps climbed; sliding
@@ -21,7 +21,7 @@ import helix.gyre.BodyShape3d;
 	random are `CollisionWorlds3dTests`. */
 @:access(helix.gyre)
 @:access(helix.gyre.collision)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 @:access(RendererTests)
 class Collision3dTests {
 	static var checks = 0;
@@ -48,7 +48,7 @@ class Collision3dTests {
 			if (!collider.disposed)
 				collider.dispose();
 		scene = new Scene3d();
-		Layer2dTests.start(scene, {
+		SceneLayer2dTests.start(scene, {
 			title: "collision",
 			designWidth: 100,
 			designHeight: 75,
@@ -1162,7 +1162,7 @@ class Collision3dTests {
 			slope.transform.position.y = 7;
 			hit = world.castRay(ray.set(0, 10, 0, 0, -1, 0), 100);
 		};
-		Layer2dTests.frame(STEP);
+		SceneLayer2dTests.frame(STEP);
 		check(hit.point.y == 7.5, "a collider moved is met at its new place");
 		scene.onUpdate = null;
 		slope.transform.position.y = 2;
@@ -1183,7 +1183,7 @@ class Collision3dTests {
 		checkNear(world.castRay(ray.set(0, 0, 10, 0, 0, 1), 100).point.z, 23, "and one moved under another node");
 		plate.dispose();
 		// A layer that isn't in a scene.
-		var apart = new Layer3d();
+		var apart = new SceneLayer3d();
 		var c = apart.root.add(new Collider3d(new SphereShape(1)));
 		check(apart.findColliders(0, 0, 0, 1)[0] == c, "a layer outside a scene is searched too");
 		c.dispose();
@@ -1197,19 +1197,19 @@ class Collision3dTests {
 			order += 'step${Math.round(x(b) * 10)} ';
 			b.velocity.x = 60;
 		};
-		Layer2dTests.frame(STEP * 2);
+		SceneLayer2dTests.frame(STEP * 2);
 		check(order == "step0 step10 " && near(x(b), 2, 1e-12), 'a body moves after each fixedUpdate: $order');
-		Layer2dTests.frame(STEP / 2);
+		SceneLayer2dTests.frame(STEP / 2);
 		checkNear(b.computeDrawnPosition().x, 1.5, "and is drawn between its last two steps");
 		check(near(b.computeWorldPosition().x, 2, 1e-12), "its place where it is");
 		scene.paused = true;
 		scene.onStep = null;
 		var still = x(b);
 		for (_ in 0...10)
-			Layer2dTests.frame(STEP);
+			SceneLayer2dTests.frame(STEP);
 		check(x(b) == still, "a paused scene's bodies stop");
 		b.processMode = Always;
-		Layer2dTests.frame(STEP * 2);
+		SceneLayer2dTests.frame(STEP * 2);
 		checkNear(x(b), still + 2, "but for those that run Always");
 		var plate = trigger(new BoxShape(1, 1, 1), x(b) + 10, 0, 0);
 		var pausable = body(new BoxShape(1, 1, 1), x(b) + 10, 0, 0);
@@ -1217,44 +1217,44 @@ class Collision3dTests {
 		listen(pausable, "pausable");
 		listen(plate, "plate");
 		listen(b, "always");
-		Layer2dTests.frame(STEP * 10);
+		SceneLayer2dTests.frame(STEP * 10);
 		check(log.indexOf("plate+always") >= 0 && log.indexOf("plate+pausable") < 0, 'a body that runs while paused touches: $log');
 		logged();
-		Layer2dTests.frame(STEP * 10);
+		SceneLayer2dTests.frame(STEP * 10);
 		check(logged().indexOf("plate-always") >= 0, "and leaves");
 		scene.paused = false;
 		b.processMode = Inherit;
 		b.velocity.x = 0;
-		Layer2dTests.frame(0);
-		Layer2dTests.frame(STEP);
-		Layer2dTests.frame(STEP);
+		SceneLayer2dTests.frame(0);
+		SceneLayer2dTests.frame(STEP);
+		SceneLayer2dTests.frame(STEP);
 		check(logged().indexOf("pausable+plate") >= 0, "the others once it isn't");
 		// A layer removed isn't stepped, and one added is.
-		var second = scene.addLayer(new Layer3d());
+		var second = scene.addSceneLayer(new SceneLayer3d());
 		var other = second.root.add(new Body3d(new SphereShape(.5)));
 		other.velocity.x = 6;
 		var wall = scene.world.root.add(new Collider3d(new BoxShape(.2, 10, 10)));
 		wall.transform.position.x = 2;
 		for (_ in 0...60)
-			Layer2dTests.frame(STEP);
+			SceneLayer2dTests.frame(STEP);
 		checkNear(x(other), 6, "each layer's colliders are its own", .1);
-		scene.removeLayer(second);
+		scene.removeSceneLayer(second);
 		var at = x(other);
 		for (_ in 0...5)
-			Layer2dTests.frame(STEP);
+			SceneLayer2dTests.frame(STEP);
 		check(x(other) == at, "a layer outside the scene isn't stepped");
 		// Moved to the other layer, it meets what's there.
 		other.transform.position.x = 0;
 		scene.world.root.add(other);
 		for (_ in 0...60)
-			Layer2dTests.frame(STEP);
+			SceneLayer2dTests.frame(STEP);
 		checkNear(x(other), 1.4, "a body moved to another layer meets its colliders", .01);
 		// The children of a body follow it.
 		start();
 		var player = scene.world.root.add(new Body3d(new BoxShape(1, 1, 1)));
 		var held = player.add(new Node3d());
 		player.velocity.x = 60;
-		Layer2dTests.frame(STEP);
+		SceneLayer2dTests.frame(STEP);
 		check(near(held.computeWorldPosition().x, 1, 1e-12), "a body's children move with it");
 	}
 
@@ -1397,7 +1397,7 @@ class Collision3dTests {
 /** A scene with one 3D layer, and the code its steps and update call. */
 class Scene3d extends Scene {
 	/** Gets the scene's 3D layer, added as the scene is created. */
-	public final world = new Layer3d();
+	public final world = new SceneLayer3d();
 
 	/** Gets or sets the code called at each fixed step, or null. */
 	public var onStep:Scene3d->Void = null;
@@ -1408,7 +1408,7 @@ class Scene3d extends Scene {
 	/** Creates the scene and adds its layer. */
 	public function new() {
 		super();
-		addLayer(world);
+		addSceneLayer(world);
 	}
 
 	override public function fixedUpdate(step:Float):Void

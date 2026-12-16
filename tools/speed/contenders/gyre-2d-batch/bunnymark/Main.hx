@@ -2,7 +2,7 @@ import helix.gyre.Application;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Resources;
 import helix.gyre.Scene;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.SpriteBatch2d;
 import helix.services.images.ImageData;
 
@@ -34,7 +34,7 @@ class BunnyScene extends Scene {
 
 	var image:ResourceHandle<ImageData> = ResourceHandle.none;
 	// The layer the batch is drawn in.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 	var batch:SpriteBatch2d;
 	// Each bunny's position in design pixels and its speed in design pixels a frame, two values a bunny.
 	final places:Array<Float> = [];
@@ -92,7 +92,7 @@ class BunnyScene extends Scene {
 		incrementCount = config.getInt("incrementCount", 0);
 		count = incrementCount > 0 ? config.getInt("startCount", incrementCount) : config.getInt("count", 1000);
 		quitAfterFrame = config.getInt("quit_after_frame", -1);
-		addLayer(world);
+		addSceneLayer(world);
 		batch = world.root.add(new SpriteBatch2d(image));
 		batch.anchorX = 0;
 		batch.anchorY = 0;

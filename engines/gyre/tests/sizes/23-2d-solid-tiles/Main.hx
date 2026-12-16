@@ -4,7 +4,7 @@ import helix.gyre.Application;
 import helix.gyre.Body2d;
 import helix.gyre.Circle2d;
 import helix.gyre.Collider2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Line2d;
 import helix.gyre.ParticleEmitter2d;
 import helix.gyre.Polygon2d;
@@ -21,7 +21,7 @@ import helix.gyre.RectangleShape;
 import helix.gyre.CircleShape;
 
 /** An application on Gyre: 22-2d-collision's scene, with the map's tiles solid (`TileLayer2d.solid`) and a ray cast down from the body
-	each step (`Layer2d.castRay`). The rungs before it don't link the solid tiles. */
+	each step (`SceneLayer2d.castRay`). The rungs before it don't link the solid tiles. */
 @:adds("helix.gyre.ColliderHit2d", "helix.gyre.collision.SolidTiles2d", "helix.gyre.collision.TileShapes2d")
 class Main {
 	static function main():Void {
@@ -32,7 +32,7 @@ class Main {
 /** The scene: its image, its sheet and its map requested in its preload, then 22-2d-collision's nodes, the map's tiles solid. */
 class SolidTilesScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 	var player:Body2d;
 
 	public function new() {
@@ -47,7 +47,7 @@ class SolidTilesScene extends Scene {
 
 	override public function enter():Void {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		var map = world.root.add(new TileMap2d(resources.loadTileMapData("level.tmj")));
 		var walls = map.findTileLayer("walls");
 		if (walls != null) {

@@ -2,7 +2,7 @@ import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.Resources;
@@ -27,7 +27,7 @@ class Main {
 /** The scene: a floor, a pillar, a box, a crate, a robot and a pane of glass, and the three kinds of light casting shadows. */
 class ShadowsScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	var frames = 0;
 
@@ -42,7 +42,7 @@ class ShadowsScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var resources = application.resources;
 		world.camera.transform.position.set(0, 7, 9);
 		world.camera.transform.lookAt(0, .5, -.5);

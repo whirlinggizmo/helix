@@ -15,7 +15,7 @@ import helix.services.shaders.Shader;
 	`castsShadows` is set, each drawn into maps that are layers of one shadow map before the frame's screen pass, and read by every lit
 	draw of the layer through the lit programs' shadowed twins (`shadows.glsl`). The frame's layers share the shadow map's
 	`MOST_LAYERS` layers, so a light whose maps don't fit after the earlier layers' is drawn without shadows, which is logged once.
-	Each layer's casters' first map layers and kinds are retained on the layer (`Layer3d.shadowCasters`) and read back before its draws
+	Each layer's casters' first map layers and kinds are retained on the layer (`SceneLayer3d.shadowCasters`) and read back before its draws
 	(`restore`). A shadow map that grows in a frame is disposed at the next frame's start, as an earlier layer's draws read it.
 
 	A directional light's map is one square around the camera's target (the followed node, or the point half the distance ahead of an
@@ -173,7 +173,7 @@ class ShadowPasses {
 	// A layer's shadows' pass, after its walk and before the screen's: the casting lights' map layers fitted after the frame's earlier
 	// layers', and the casters drawn into each, then what the layer's draws read retained on the layer. The casters collected are
 	// forgotten for the next walk.
-	static function drawPasses(renderer:Renderer, layer:Layer3d):Void {
+	static function drawPasses(renderer:Renderer, layer:SceneLayer3d):Void {
 		if (startedRenderer != renderer) {
 			startedRenderer = renderer;
 			layerCount = 0;
@@ -202,7 +202,7 @@ class ShadowPasses {
 	}
 
 	// A layer's casting lights' map layers fitted, as many as fit in the frame's map layers left, and the casters drawn into each.
-	static function castLayer(renderer:Renderer, layer:Layer3d, count:Int):Void {
+	static function castLayer(renderer:Renderer, layer:SceneLayer3d, count:Int):Void {
 		application = layer.scene.owner;
 		var camera = layer.camera;
 		var cameraWorld = CameraView.world;
@@ -239,7 +239,7 @@ class ShadowPasses {
 
 	// A layer's shadows read back before its draws in the screen's pass: its casters' map layers and kinds, its passes' number and its
 	// map. Its walk collected its casting lights again, so the lights past those drawn are written without shadows.
-	static function restore(layer:Layer3d):Void {
+	static function restore(layer:SceneLayer3d):Void {
 		casterCount = 0;
 		castCount = layer.shadowCastCount;
 		var kept = layer.shadowCasters;
@@ -289,7 +289,7 @@ class ShadowPasses {
 		var cx = Math.floor(moved.x / texel) * texel,
 			cy = Math.floor(moved.y / texel) * texel;
 		Matrix4.fromOrthographic(cx - half, cx + half, cy - half, cy + half, -moved.z - width * BACK, -moved.z + width * AHEAD, projection);
-		addLayer();
+		addSceneLayer();
 	}
 
 	// A spot light's cone, out to its range.
@@ -301,7 +301,7 @@ class ShadowPasses {
 		var up = Math.abs(dy) > .99;
 		Matrix4.fromLookAt(x, y, z, x + dx, y + dy, z + dz, 0, up ? 0 : 1, up ? 1 : 0, view);
 		Matrix4.fromPerspective(half * 2, 1, range * NEAR, range, projection);
-		addLayer();
+		addSceneLayer();
 	}
 
 	// A point light's six faces, out to its range: +x, -x, +y, -y, +z and -z, as shadows.glsl selects them.
@@ -313,12 +313,12 @@ class ShadowPasses {
 			var axis = face >> 1, sign = face & 1 == 0 ? 1 : -1;
 			Matrix4.fromLookAt(x, y, z, x + (axis == 0 ? sign : 0), y + (axis == 1 ? sign : 0), z + (axis == 2 ? sign : 0), 0, axis == 1 ? 0 : -1,
 				axis == 1 ? sign : 0, view);
-			addLayer();
+			addSceneLayer();
 		}
 	}
 
 	// A layer of the view and the projection fitted.
-	static function addLayer():Void {
+	static function addSceneLayer():Void {
 		var k = layerCount++;
 		views[k].copyFrom(view);
 		projections[k].copyFrom(projection);

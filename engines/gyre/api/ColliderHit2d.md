@@ -4,7 +4,7 @@
 
 *class* in [`engines/gyre/src/helix/gyre/ColliderHit2d.hx`](../src/helix/gyre/ColliderHit2d.hx), `import helix.gyre.ColliderHit2d;`
 
-Represents where a ray meets something solid (`Layer2d.castRay`): a collider or a tile, the place, the surface's normal there and how far along the ray.
+Represents where a ray meets something solid (`SceneLayer2d.castRay`): a collider or a tile, the place, the surface's normal there and how far along the ray.
 
 ```haxe
 function new()

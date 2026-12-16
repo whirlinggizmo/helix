@@ -141,7 +141,7 @@ class ModelPass {
 	static var surfaceCasters:Null<(passes:ShadowPasses, pass:ModelPass) -> Void>;
 	// The sprites' hook, set by the first sprite's material (SpriteMaterials.install): the sprites the walk placed with a material
 	// added as parts. Without an initial value, as splitRun.
-	static var addSprites:Null<(pass:ModelPass, layer:Layer3d) -> Void>;
+	static var addSprites:Null<(pass:ModelPass, layer:SceneLayer3d) -> Void>;
 
 	// The models the walk placed this frame, and each one's drawn world matrix.
 	static final models:Array<Model3d> = [];
@@ -188,7 +188,7 @@ class ModelPass {
 		renderer.useModelPass().drawRun(parts, BlendedPass.runLength, additive ? ADD : ALPHA);
 
 	// The models a layer's walk placed drawn, after the walk.
-	static function draw(renderer:Renderer, layer:Layer3d):Void {
+	static function draw(renderer:Renderer, layer:SceneLayer3d):Void {
 		if (modelCount > 0 || addSprites != null)
 			renderer.useModelPass().drawModels(layer);
 		forget();
@@ -355,7 +355,7 @@ class ModelPass {
 	}
 
 	// The visible parts of the models a layer's walk placed culled, sorted and drawn.
-	function drawModels(layer:Layer3d):Void {
+	function drawModels(layer:SceneLayer3d):Void {
 		var camera = layer.camera;
 		var frustum = camera.drawnFrustum;
 		var application = layer.scene.owner;

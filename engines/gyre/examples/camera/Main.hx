@@ -1,5 +1,5 @@
 import helix.gyre.Application;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Node3d;
 import helix.gyre.Scene;
 import helix.gyre.UiPanel;
@@ -23,7 +23,7 @@ class Main {
 /** The scene: a runner circling the origin, followed by the camera, and the posts around it, each marked where it is drawn. */
 class CameraScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	static inline final POSTS = 8;
 	static inline final RING = 6.;
@@ -47,7 +47,7 @@ class CameraScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		runner = world.root.add(new Node3d());
 		runner.transform.position.set(RUN, 0, 0);
 		for (i in 0...POSTS) {

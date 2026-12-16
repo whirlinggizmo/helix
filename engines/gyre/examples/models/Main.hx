@@ -1,6 +1,6 @@
 import helix.geometry.MeshData;
 import helix.gyre.Application;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Node3d;
 import helix.gyre.Scene;
@@ -11,7 +11,7 @@ import helix.services.images.ImageData;
 
 	A checkered box stands at the centre of a teal floor, textured by an image created in code. Eight yellow boxes stand in a ring around
 	it, one mesh and one material, so they are drawn as one instanced draw. A red ball bobs beside them in fixed steps, drawn between its
-	steps. The model under the mouse or a finger (`Application.pointer`, `Layer3d.pick`) is drawn larger, but for the floor, which isn't
+	steps. The model under the mouse or a finger (`Application.pointer`, `SceneLayer3d.pick`) is drawn larger, but for the floor, which isn't
 	pickable, and at the first update the model at the view's middle is printed. Each material is unlit (`lit = false`), so the surfaces
 	are drawn at their colors. The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits
 	after that frame, for a check that executes it unattended. */
@@ -24,7 +24,7 @@ class Main {
 /** The scene: a floor, a checkered box, a ring of boxes and a bobbing ball, seen from above and in front. */
 class ModelsScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	static inline final RING = 8;
 
@@ -41,7 +41,7 @@ class ModelsScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var resources = application.resources;
 		world.camera.transform.position.set(0, 4, 10);
 		world.camera.transform.lookAt(0, 1, 0);

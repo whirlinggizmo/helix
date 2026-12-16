@@ -6,7 +6,7 @@ not on helix-raylib.
 
 _Gyre is built, and its doc comments are its spec. The resource registry (`Resources`,
 `ResourceHandle`, `AnimationData`, `TextData`) is built, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
-the scene's layers (`Layer`, `Layer3d`, `Layer2d`), the trees of `Node`, `Node3d`, `Camera3d`, `Node2d`, `Camera2d` and `UiNode`, and `AudioPlayer`. The renderer's ten steps ([RENDERER.md](RENDERER.md))
+the scene's layers (`SceneLayer`, `SceneLayer3d`, `SceneLayer2d`), the trees of `Node`, `Node3d`, `Camera3d`, `Node2d`, `Camera2d` and `UiNode`, and `AudioPlayer`. The renderer's ten steps ([RENDERER.md](RENDERER.md))
 are built: each frame the view is cleared to the scene's background, the scene's layers are drawn first to last, the depth cleared
 before each, and the UI is drawn over them (`UiPanel` filled with a color or drawn
 with a nine-slice `UiSkin`, `UiImage`, `UiImageBatch` for many quads of one image, `UiBar`, `UiLabel` in the built-in font or a baked,
@@ -29,7 +29,7 @@ in a square `shadowDistance` wide around the camera's target, a spot light withi
 `gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A material
 is shaded by the application's own GLSL through a surface shader (`Material3d.compileSurface`, `Resources.createShader`), its uniforms
 set by the material's values and its instance uniforms by each model's (`setFloat`, `setVector`, `setColor`), on static and skinned models, lit or unlit,
-blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `materialHandle`. A `Layer2d`'s `Sprite2d` nodes are
+blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `materialHandle`. A `SceneLayer2d`'s `Sprite2d` nodes are
 drawn through its `Camera2d` in design pixels at a zoom of 1, in the tree's order, by `y` under a node that sorts its children, and by
 `zIndex`, sprites of one image and blend in one draw through the UI's quad batch, between their last two fixed steps, and the camera
 follows a node through a dead zone and bounds, fits a box and shakes. A `SpriteBatch2d` draws many quads of one image as one node of a
@@ -37,10 +37,10 @@ follows a node through a dead zone and bounds, fits a box and shakes. A `SpriteB
 camera doesn't write its quads again. An `AnimatedSprite2d` plays the clips of a `SpriteSheet`, of equal cells cut from an image
 (`Resources.createSpriteSheet`) or read from Aseprite's JSON (`Resources.loadSpriteSheet`), each frame for its own time. A `Text2d`
 draws text laid out as a `UiLabel`'s, and `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d` draw shapes of a color, filled or
-outlined, through the same quad batch, turned and scaled by their nodes, so a 2D game can be drawn without an image. `Layer2d.pick`
+outlined, through the same quad batch, turned and scaled by their nodes, so a 2D game can be drawn without an image. `SceneLayer2d.pick`
 returns the topmost node drawn at a place in design pixels, each kind hit where it is drawn, in the layer's order and through the camera
-as drawn, and `Node2d.pickable` set false excludes a node and the nodes under it. `Layer3d.pick` returns the nearest model or sprite
-drawn at a place, each model hit on its triangles where they are drawn, in its pose, and `Layer3d.pickRay` the nearest a ray hits. A `ParticleEmitter2d` emits
+as drawn, and `Node2d.pickable` set false excludes a node and the nodes under it. `SceneLayer3d.pick` returns the nearest model or sprite
+drawn at a place, each model hit on its triangles where they are drawn, in its pose, and `SceneLayer3d.pickRay` the nearest a ray hits. A `ParticleEmitter2d` emits
 particles in the layer at its `rate` or in a `burst`, with `ParticleEmitter3d`'s members in the layer's units, each a soft round dot or the emitter's image, moved on
 the CPU and drawn through the same quad batch at the emitter's place in the layer's order. A `TileMap2d` draws a map created in Tiled
 (`Resources.loadTileMapData`, read by helix-formats and loaded by helix-services as `TileMapData`): a node for each of its layers, the
@@ -48,24 +48,24 @@ cells in the camera's view written each frame through the same quad batch, flipp
 (SCENE2D.md steps 2 to 8). A `Body2d` moves by its velocity in the fixed steps, with gravity when it is set, and slides along solid
 `Collider2d` nodes and a tile layer's solid tiles (`TileLayer2d.solid`): it walks on slopes up to its `maxSlope`, rides on the solids
 and the tile layers the application moves or is pushed by them, lands on a one-way one, and calls back as it touches a trigger, a solid or another body.
-`Layer2d.findColliders` and `castRay` find what is at a place and along a line (SCENE2D.md step 9). A `Body3d` does the same in a
+`SceneLayer2d.findColliders` and `castRay` find what is at a place and along a line (SCENE2D.md step 9). A `Body3d` does the same in a
 3D layer among `Collider3d` nodes (spheres, boxes and capsules, a box turned and a capsule tilted with its node, and a mesh's triangles,
 such as a level's), and climbs steps up to its `stepHeight`. A shape is the geometry alone (`BoxShape`, `MeshShape3d`), and a collider
 places it in the layer, with the rules of what it stops: one shape may be shared by many colliders, as a mesh is by many models. A
 model's meshes become colliders of their triangles (`Model3d.createMeshColliders`), all of them or those a glTF file names `-col` or
 `-colonly`, as Godot's import does. A skinned model's bones carry colliders (`Model3d.createBoneColliders`), and a model posed in the fixed steps
-(`Animator3d.posesInSteps`) has them where its pose is as the bodies move, whatever the frame rate. `Layer3d.findColliders` and `castRay`
+(`Animator3d.posesInSteps`) has them where its pose is as the bodies move, whatever the frame rate. `SceneLayer3d.findColliders` and `castRay`
 find the colliders at a place and along a ray._
 
 ## What exists
 
 | Part | Types |
 | --- | --- |
-| The application | `Application`, `ApplicationOptions`, `Pointer`, `Scene`, `Layer`, `Layer3d`, `Layer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData`, `SpriteSheet` |
+| The application | `Application`, `ApplicationOptions`, `Pointer`, `Scene`, `SceneLayer`, `SceneLayer3d`, `SceneLayer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData`, `SpriteSheet` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `Mesh3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
-| 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d`, `TileMap2d`, `TileLayer2d`, `ObjectLayer2d`, `ImageLayer2d` |
-| 2D collision | `Collider2d`, `Body2d`, `ColliderShape2d` (`CircleShape`, `RectangleShape`), `ColliderHit2d`, `TileLayer2d.solid`, `Layer2d.findColliders`, `Layer2d.castRay` |
-| 3D collision | `Collider3d`, `Body3d`, `ColliderShape3d` and `BodyShape3d` (`SphereShape`, `BoxShape`, `CapsuleShape3d`), `MeshShape3d`, `ColliderHit3d`, `Layer3d.findColliders`, `Layer3d.castRay`, `Model3d.createBoneColliders`, `Model3d.createMeshColliders`, `Animator3d.posesInSteps` |
+| 2D | `SceneLayer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d`, `TileMap2d`, `TileLayer2d`, `ObjectLayer2d`, `ImageLayer2d` |
+| 2D collision | `Collider2d`, `Body2d`, `ColliderShape2d` (`CircleShape`, `RectangleShape`), `ColliderHit2d`, `TileLayer2d.solid`, `SceneLayer2d.findColliders`, `SceneLayer2d.castRay` |
+| 3D collision | `Collider3d`, `Body3d`, `ColliderShape3d` and `BodyShape3d` (`SphereShape`, `BoxShape`, `CapsuleShape3d`), `MeshShape3d`, `ColliderHit3d`, `SceneLayer3d.findColliders`, `SceneLayer3d.castRay`, `Model3d.createBoneColliders`, `Model3d.createMeshColliders`, `Animator3d.posesInSteps` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
@@ -92,7 +92,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   object is assigned one (`imageHandle`, `fontHandle`, `modelHandle`, `materialHandle`) and has the properties the application
   reads. A node is an object, released with `dispose`.
 - **The application's state resides in the scene's fields, not in nodes.** The nodes are what's drawn.
-- **A scene contains layers.** A layer is one tree and the camera it is drawn through, such as a `Layer3d`'s `root` and `camera`.
+- **A scene contains layers.** A layer is one tree and the camera it is drawn through, such as a `SceneLayer3d`'s `root` and `camera`.
   The layers are drawn first to last, the depth cleared before each, and the UI over them all. A layer's lights and shadows are its
   own tree's. A 2D backdrop behind a 3D scene, parallax and a minimap are each one more layer, and an application without a 3D layer
   doesn't link the 3D walk (DECISIONS 103).
@@ -106,7 +106,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   change.
 - **Input is read through actions, and a place through the pointer.** The same actions are set by keys, gamepads and the on-screen
   stick (`UiStick`). `Application.pointer` is the mouse or the first finger down that a stick doesn't claim, one press at a time, in
-  design pixels, as passed to `Layer2d.pick` and `Layer3d.pick`. Its `overUi` states that a press is the UI's, so the game ignores it.
+  design pixels, as passed to `SceneLayer2d.pick` and `SceneLayer3d.pick`. Its `overUi` states that a press is the UI's, so the game ignores it.
 - **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
 - **A surface shader, as Godot's.** An application's shader is one GLSL function, `surface(inout Surface s)`, that changes the
   surface's albedo, alpha, normal, metallic, roughness and emissive before the engine lights it. An optional `vertex` function changes
@@ -221,7 +221,7 @@ model.setFloat("amount", .8); // this model alone, still one draw with the other
    twins), and the particles (each emitter's births on the CPU, written once into a data texture of records, and one instanced draw an
    emitter computing each particle from its age), and the surface shaders (an application's file compiled into eight programs while it
    builds, the material's values written into each draw and the models' instance values into each record, a sprite with a material drawn as a square of the models'
-   pass, and the programs replaced in place in a development build), and the picking (`Layer3d.pick` and `pickRay`, the parts the pass draws
+   pass, and the programs replaced in place in a development build), and the picking (`SceneLayer3d.pick` and `pickRay`, the parts the pass draws
    tested on the CPU). For the fonts, the built-in font is
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain

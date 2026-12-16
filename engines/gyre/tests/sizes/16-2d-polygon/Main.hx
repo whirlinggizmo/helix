@@ -2,7 +2,7 @@
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
 import helix.gyre.Circle2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Line2d;
 import helix.gyre.Polygon2d;
 import helix.gyre.Rectangle2d;
@@ -24,7 +24,7 @@ class Main {
 /** The scene: its image and its sheet requested in its preload, then 15-2d-line's, with a concave polygon filled and a triangle outlined. */
 class PolygonScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 
 	public function new() {
 		super();
@@ -37,7 +37,7 @@ class PolygonScene extends Scene {
 
 	override public function enter():Void {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;

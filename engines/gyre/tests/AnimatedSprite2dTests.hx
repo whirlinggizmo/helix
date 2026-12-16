@@ -3,7 +3,7 @@ import helix.geometry.Aabb2d;
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationOptions;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Node2d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.ResourceTable;
@@ -12,7 +12,7 @@ import helix.gyre.SpriteSheet;
 import helix.log.Log;
 import helix.log.LogLevel;
 import helix.services.images.ImageData;
-import Layer2dTests.Scene2d;
+import SceneLayer2dTests.Scene2d;
 
 /** Checks Gyre's `SpriteSheet` and `AnimatedSprite2d` (SCENE2D.md step 4) over the renderer tests' fakes and their stand-in GPU that
 	draws quads into pixels (`PixelGraphics`): the clips' code installed by the first animated sprite alone; a sheet of equal cells
@@ -26,7 +26,7 @@ import Layer2dTests.Scene2d;
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(RendererTests)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 class AnimatedSprite2dTests {
 	static var checks = 0;
 
@@ -66,17 +66,17 @@ class AnimatedSprite2dTests {
 
 	// One frame of a number of seconds.
 	static function frame(seconds = 1 / 60):Void
-		Layer2dTests.frame(seconds);
+		SceneLayer2dTests.frame(seconds);
 
 	// The next frame drawn and recorded alone.
 	static function drawn(seconds = 1 / 60):Void
-		Layer2dTests.drawn(seconds);
+		SceneLayer2dTests.drawn(seconds);
 
-	// The frame's pixel at a design pixel, as Layer2dTests reads it.
+	// The frame's pixel at a design pixel, as SceneLayer2dTests reads it.
 	static function at(x:Float, y:Float):Int
-		return Layer2dTests.at(x, y);
+		return SceneLayer2dTests.at(x, y);
 
-	// The application's scene started with the files an Aseprite sheet's checks read added to the fakes, as Layer2dTests.start starts it.
+	// The application's scene started with the files an Aseprite sheet's checks read added to the fakes, as SceneLayer2dTests.start starts it.
 	static function start(scene:Scene):Void {
 		Application.createPlatform = options -> {
 			var platform = RendererTests.fakes(options);
@@ -84,7 +84,7 @@ class AnimatedSprite2dTests {
 				RendererTests.files.files.set(path, Bytes.ofString(text));
 			return platform;
 		};
-		var app = Layer2dTests.app = new Application({
+		var app = SceneLayer2dTests.app = new Application({
 			title: "Clips",
 			designWidth: 100,
 			designHeight: 75,
@@ -160,7 +160,7 @@ class AnimatedSprite2dTests {
 
 	// An image of four cells of 2 by 2 in a row, each a color of COLORS, created in code.
 	static function cells():ResourceHandle<ImageData> {
-		var handle = Layer2dTests.filled(8, 2, COLORS[0]);
+		var handle = SceneLayer2dTests.filled(8, 2, COLORS[0]);
 		var image = handle.resource;
 		for (cell in 1...4)
 			for (y in 0...2)
@@ -175,13 +175,13 @@ class AnimatedSprite2dTests {
 
 	// The sprite's quad drawn this frame: its corners and its region in the texture.
 	static function quadOf(sprite:AnimatedSprite2d):Array<Float> {
-		var found = Layer2dTests.quadsOf(sprite);
+		var found = SceneLayer2dTests.quadsOf(sprite);
 		return found.length == 1 ? found[0].floats : null;
 	}
 
 	static function linking():Void {
 		check(!AnimatedSprite2d.installed && Application.stepsEnded == null, "the clips' advance isn't installed before the first animated sprite");
-		new Layer2d();
+		new SceneLayer2d();
 		check(!AnimatedSprite2d.installed && Application.stepsEnded != null, "a 2D layer installs the work after the steps without the clips");
 		var sprite = new AnimatedSprite2d();
 		check(AnimatedSprite2d.installed && Application.stepsEnded != null, "the first animated sprite installs the clips' advance");
@@ -191,7 +191,7 @@ class AnimatedSprite2dTests {
 	static function grid():Void {
 		var scene = new Scene2d();
 		start(scene);
-		var app = Layer2dTests.app;
+		var app = SceneLayer2dTests.app;
 		var image = cells();
 		var uses = ResourceTable.entryOf(image.toInt()).uses;
 		var sheetHandle = app.resources.createSpriteSheet(image, 2, 2);
@@ -288,7 +288,7 @@ class AnimatedSprite2dTests {
 		// Without a size, the sprite is drawn at the cell's size in pixels.
 		sprite.width = sprite.height = 0;
 		drawn(.01);
-		check(Layer2dTests.cornersAre(quadOf(sprite), 49, 39, 51, 41), 'without a size the sprite is the cell\'s size (${quadOf(sprite)})');
+		check(SceneLayer2dTests.cornersAre(quadOf(sprite), 49, 39, 51, 41), 'without a size the sprite is the cell\'s size (${quadOf(sprite)})');
 		var box = sprite.computeBounds();
 		check(near(box.width, 2) && near(box.height, 2), "and its bounds are the cell's");
 	}
@@ -331,16 +331,16 @@ class AnimatedSprite2dTests {
 		parent.remove(sprite);
 		check(after() == 0, "a sprite outside the scene's layers doesn't advance");
 		parent.add(sprite);
-		scene.removeLayer(scene.world);
+		scene.removeSceneLayer(scene.world);
 		check(after() == 0, "a sprite in a layer removed from the scene doesn't advance either");
-		scene.addLayer(scene.world);
+		scene.addSceneLayer(scene.world);
 		check(after() == 1, "added again, it advances");
 	}
 
 	static function aseprite():Void {
 		var scene = new Scene2d();
 		start(scene);
-		var app = Layer2dTests.app;
+		var app = SceneLayer2dTests.app;
 		var resources = app.resources;
 		var heroHandle = resources.loadSpriteSheet("hero.json");
 		check(resources.loadSpriteSheet("hero.json") == heroHandle, "a second request for a path returns the same handle");
@@ -436,7 +436,7 @@ class AnimatedSprite2dTests {
 	static function trimmed():Void {
 		var scene = new Scene2d();
 		start(scene);
-		var app = Layer2dTests.app;
+		var app = SceneLayer2dTests.app;
 		var handle = app.resources.loadSpriteSheet("trimmed.json");
 		for (_ in 0...3)
 			frame();
@@ -444,33 +444,33 @@ class AnimatedSprite2dTests {
 		sprite.transform.position.set(50, 40);
 		drawn();
 		// The cell is 2 by 1 at 0, 2 of a source of 4 by 4: at a size of 4 by 4 about the middle, from 48, 40 to 50, 41.
-		check(Layer2dTests.cornersAre(quadOf(sprite), 48, 40, 50, 41), 'a trimmed frame is placed in its source\'s size (${quadOf(sprite)})');
+		check(SceneLayer2dTests.cornersAre(quadOf(sprite), 48, 40, 50, 41), 'a trimmed frame is placed in its source\'s size (${quadOf(sprite)})');
 		sprite.width = sprite.height = 8;
 		drawn();
-		check(Layer2dTests.cornersAre(quadOf(sprite), 46, 40, 50, 42), 'and scaled with it (${quadOf(sprite)})');
+		check(SceneLayer2dTests.cornersAre(quadOf(sprite), 46, 40, 50, 42), 'and scaled with it (${quadOf(sprite)})');
 		var box = sprite.computeBounds();
 		check(near(box.minX, 46) && near(box.maxX, 50) && near(box.minY, 40) && near(box.maxY, 42), 'its bounds are the trimmed cell\'s (${box})');
 		sprite.flipX = true;
 		drawn();
 		var quad = quadOf(sprite);
-		check(Layer2dTests.cornersAre(quad, 50, 40, 54, 42)
+		check(SceneLayer2dTests.cornersAre(quad, 50, 40, 54, 42)
 			&& near(quad[8], .25)
 			&& near(quad[10], 0), 'flipX mirrors the cell in its source (${quad})');
 		sprite.flipX = false;
 		sprite.flipY = true;
 		drawn();
-		check(Layer2dTests.cornersAre(quadOf(sprite), 46, 38, 50, 40), 'flipY too (${quadOf(sprite)})');
+		check(SceneLayer2dTests.cornersAre(quadOf(sprite), 46, 38, 50, 40), 'flipY too (${quadOf(sprite)})');
 	}
 
 	static function loads():Void {
 		var scene = new Scene2d();
 		var preloaded:ResourceHandle<SpriteSheet> = ResourceHandle.none;
 		var readyInEnter = false;
-		scene.onPreload = s -> preloaded = Layer2dTests.app.resources.loadSpriteSheet("hero.json");
+		scene.onPreload = s -> preloaded = SceneLayer2dTests.app.resources.loadSpriteSheet("hero.json");
 		scene.onEnter = s -> readyInEnter = preloaded.ready;
 		start(scene);
 		check(readyInEnter, "a sheet requested in preload is ready in enter, its image too");
-		var app = Layer2dTests.app;
+		var app = SceneLayer2dTests.app;
 		var resources = app.resources;
 		// A sheet loading: the sprite isn't drawn, and its clip waits.
 		RendererTests.decoder.hold = true;
@@ -514,7 +514,7 @@ class AnimatedSprite2dTests {
 			frame();
 		drawn();
 		check(grid.resource.cellCount == 4
-			&& Layer2dTests.cornersAre(quadOf(gridSprite), 19, 19, 21, 21), "once the image is ready, the cells are read");
+			&& SceneLayer2dTests.cornersAre(quadOf(gridSprite), 19, 19, 21, 21), "once the image is ready, the cells are read");
 		var failedGrid = scene.world.root.add(new AnimatedSprite2d(resources.createSpriteSheet(resources.loadImageData("bad.png"), 2, 2)));
 		failedGrid.transform.position.set(80, 60);
 		for (_ in 0...3)
@@ -556,7 +556,7 @@ class AnimatedSprite2dTests {
 	static function sheets():Void {
 		var scene = new Scene2d();
 		start(scene);
-		var resources = Layer2dTests.app.resources;
+		var resources = SceneLayer2dTests.app.resources;
 		var image = cells();
 		var first = resources.createSpriteSheet(image, 2, 2),
 			second = resources.createSpriteSheet(image, 2, 2),
@@ -603,7 +603,7 @@ class AnimatedSprite2dTests {
 			sprite.play("run");
 		};
 		start(scene);
-		var app = Layer2dTests.app;
+		var app = SceneLayer2dTests.app;
 		var sheetUses = ResourceTable.entryOf(sheetHandle.toInt()).uses,
 			imageUses = ResourceTable.entryOf(image.toInt()).uses;
 		var count = AnimatedSprite2d.animated.length;

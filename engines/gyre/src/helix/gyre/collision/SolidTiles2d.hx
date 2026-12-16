@@ -103,7 +103,7 @@ class SolidTiles2d extends SolidSource2d {
 		}
 	}
 
-	override function findMoved(layer:Layer2d):Int {
+	override function findMoved(layer:SceneLayer2d):Int {
 		var count = 0;
 		for (place in places)
 			if (place.layer == layer && place.move.moved && !place.tiles.disposed) {
@@ -119,7 +119,7 @@ class SolidTiles2d extends SolidSource2d {
 		return count;
 	}
 
-	override function moveUnder(layer:Layer2d, tiles:TileLayer2d, column:Int, row:Int):Null<SolidMove2d> {
+	override function moveUnder(layer:SceneLayer2d, tiles:TileLayer2d, column:Int, row:Int):Null<SolidMove2d> {
 		for (place in places)
 			if (place.tiles == tiles) {
 				var globalId = tiles.getCell(column, row);
@@ -130,7 +130,7 @@ class SolidTiles2d extends SolidSource2d {
 		return null;
 	}
 
-	override function gather(layer:Layer2d, left:Float, top:Float, right:Float, bottom:Float):Void {
+	override function gather(layer:SceneLayer2d, left:Float, top:Float, right:Float, bottom:Float):Void {
 		poolCount = 0;
 		for (place in places)
 			if (place.layer == layer && !place.tiles.disposed)
@@ -278,7 +278,7 @@ class SolidTiles2d extends SolidSource2d {
 		return shape;
 	}
 
-	override function clip(layer:Layer2d, x:Float, y:Float, dx:Float, dy:Float):Bool {
+	override function clip(layer:SceneLayer2d, x:Float, y:Float, dx:Float, dy:Float):Bool {
 		clipStart = Math.POSITIVE_INFINITY;
 		clipEnd = Math.NEGATIVE_INFINITY;
 		for (place in places) {
@@ -323,7 +323,7 @@ class SolidTiles2d extends SolidSource2d {
 private class TileLayerPlace2d {
 	var tiles:TileLayer2d;
 	// The layer it is in, or null while its tiles aren't tested.
-	var layer:Null<Layer2d> = null;
+	var layer:Null<SceneLayer2d> = null;
 	var parts:Null<TileMapParts> = null;
 	var shapes:Null<TileShapes2d> = null;
 	// Its world matrix and that one's inverse.
@@ -331,7 +331,7 @@ private class TileLayerPlace2d {
 	final inverse = new Matrix3();
 	// How it moved in the step executing, and the layer it was stepped in last, or null.
 	final move = new SolidMove2d();
-	var steppedLayer:Null<Layer2d> = null;
+	var steppedLayer:Null<SceneLayer2d> = null;
 
 	function new(tiles:TileLayer2d)
 		this.tiles = tiles;

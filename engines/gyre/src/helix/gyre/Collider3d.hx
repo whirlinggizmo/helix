@@ -37,7 +37,7 @@ class Collider3d extends Node3d {
 		serial = created++;
 		Colliders3d.live.push(this);
 		Colliders3d.synced = false;
-		Layer.installSteps();
+		SceneLayer.installSteps();
 	}
 
 	/** Gets or sets the shape, which other colliders may share. A body's is a `BodyShape3d`: a `MeshShape3d` set on a body throws. */
@@ -51,13 +51,13 @@ class Collider3d extends Node3d {
 
 	/** Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped
 		by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body3d` it only
-		states whether `Layer3d.castRay` passes through it. */
+		states whether `SceneLayer3d.castRay` passes through it. */
 	public var isTrigger:Bool = false;
 
 	/** Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
 
 		Above is the layer's +y, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever
-		the body's `Body3d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `Layer3d.castRay`
+		the body's `Body3d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `SceneLayer3d.castRay`
 		meets it alike. */
 	public var oneWay:Bool = false;
 

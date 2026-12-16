@@ -6,7 +6,7 @@
 Types of other libraries it names: [`import helix.geometry.Ray3d;`](../../../libs/geometry/api/Ray3d.md), [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md).
 
 
-Represents the point of view a 3D layer's nodes are drawn from. A layer has one, `Layer3d.camera`.
+Represents the point of view a 3D layer's nodes are drawn from. A layer has one, `SceneLayer3d.camera`.
 
 The view's aspect follows the window. The vertical field of view is retained when the window is resized, so the same height of the world is framed at every size.
 

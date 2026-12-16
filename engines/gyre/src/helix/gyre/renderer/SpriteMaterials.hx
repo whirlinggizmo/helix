@@ -39,7 +39,7 @@ class SpriteMaterials {
 
 	// The sprites placed this frame with a material added to the models' pass as parts: those whose image or material's texture
 	// loads, and those outside the camera's frustum, left out.
-	static function add(pass:ModelPass, layer:Layer3d):Void {
+	static function add(pass:ModelPass, layer:SceneLayer3d):Void {
 		var application = layer.scene.owner,
 			frustum = layer.camera.drawnFrustum;
 		var renderer = pass.renderer;

@@ -2,7 +2,7 @@ import helix.gyre.Application;
 import helix.gyre.Body2d;
 import helix.gyre.Circle2d;
 import helix.gyre.Collider2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Rectangle2d;
 import helix.gyre.Scene;
 import helix.gyre.Text2d;
@@ -27,7 +27,7 @@ class Main {
 
 /** The scene: the level and the player in it. */
 class PlatformScene extends Scene {
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 	var player:Player;
 	var platform:Block;
 	var seconds = 0.;
@@ -48,7 +48,7 @@ class PlatformScene extends Scene {
 		actions.bind("left", Keyboard(Key.Left));
 		actions.bind("right", Keyboard(Key.Right));
 		actions.bind("jump", Keyboard(Key.Up), Keyboard(Key.Space));
-		addLayer(world);
+		addSceneLayer(world);
 		var root = world.root;
 		var map = root.add(new TileMap2d(application.resources.loadTileMapData("level.tmj")));
 		map.findTileLayer("ground").solid = true;

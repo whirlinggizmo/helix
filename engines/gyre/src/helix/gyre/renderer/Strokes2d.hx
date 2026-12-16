@@ -132,7 +132,7 @@ class Strokes2d {
 	}
 
 	// Whether a place is within the stroke's quads, each a segment's from its first point's outgoing offsets to its last point's incoming
-	// ones, or a bevel's triangle, as emit writes them. Linked by `Layer2d.pick` alone, so the corners are computed here again rather than
+	// ones, or a bevel's triangle, as emit writes them. Linked by `SceneLayer2d.pick` alone, so the corners are computed here again rather than
 	// through emit.
 	static function contains(points:Array<Vector2>, closed:Bool, near:Float, far:Float, x:Float, y:Float):Bool {
 		var segments = prepare(points, closed);

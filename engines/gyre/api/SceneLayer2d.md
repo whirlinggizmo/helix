@@ -1,8 +1,8 @@
-# Layer2d
+# SceneLayer2d
 
 [Back to the library](README.md)
 
-*class* in [`engines/gyre/src/helix/gyre/Layer2d.hx`](../src/helix/gyre/Layer2d.hx), `import helix.gyre.Layer2d;`, extends `Layer`
+*class* in [`engines/gyre/src/helix/gyre/SceneLayer2d.hx`](../src/helix/gyre/SceneLayer2d.hx), `import helix.gyre.SceneLayer2d;`, extends `SceneLayer`
 Types of other libraries it names: [`import helix.math.Vector2;`](../../../libs/math/api/Vector2.md).
 
 
@@ -14,10 +14,10 @@ A 2D layer is drawn at its place in the scene's layers: over the layers before i
 
 ```haxe
 class Level extends Scene {
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 
 	override function enter() {
-		addLayer(world);
+		addSceneLayer(world);
 		var ship = world.root.add(new Sprite2d(application.resources.loadImageData("ship.png")));
 		world.camera.follow(ship, 0, 0);
 	}

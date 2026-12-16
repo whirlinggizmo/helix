@@ -1,6 +1,6 @@
 import haxe.io.Bytes;
 import helix.geometry.Aabb2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Node2d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Sprite2d;
@@ -12,7 +12,7 @@ import helix.math.Vector2;
 import helix.platform.Sampling;
 import helix.services.fonts.FontData;
 import helix.services.images.ImageData;
-import Layer2dTests.Scene2d;
+import SceneLayer2dTests.Scene2d;
 
 /** Checks Gyre's `Text2d` (SCENE2D.md step 5) over the renderer tests' fakes and their stand-in GPU that draws quads into pixels
 	(`PixelGraphics`): a text without the UI's pass; a text placed at its anchor's top left drawn where a `UiLabel` at the same place
@@ -25,7 +25,7 @@ import Layer2dTests.Scene2d;
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(RendererTests)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 class Text2dTests {
 	static var checks = 0;
 
@@ -42,19 +42,19 @@ class Text2dTests {
 	static inline final BACKGROUND = 0xff202020;
 
 	static function start(scene:Scene2d):Void
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 
 	static function frame(seconds = 1 / 60):Void
-		Layer2dTests.frame(seconds);
+		SceneLayer2dTests.frame(seconds);
 
 	static function drawn(seconds = 1 / 60):Void
-		Layer2dTests.drawn(seconds);
+		SceneLayer2dTests.drawn(seconds);
 
 	static function at(x:Float, y:Float):Int
-		return Layer2dTests.at(x, y);
+		return SceneLayer2dTests.at(x, y);
 
 	static function quads():Array<{floats:Array<Float>, color:Array<Int>, draw:Int}>
-		return Layer2dTests.quads();
+		return SceneLayer2dTests.quads();
 
 	// The quads of one draw.
 	static function quadsOfDraw(drawIndex:Int):Array<{floats:Array<Float>, color:Array<Int>, draw:Int}>
@@ -66,7 +66,7 @@ class Text2dTests {
 
 	// A font loaded from the renderer tests' files.
 	static function font(path:String):ResourceHandle<FontData>
-		return Layer2dTests.app.resources.loadBmFontData(path);
+		return SceneLayer2dTests.app.resources.loadBmFontData(path);
 
 	// The scene started with a text added in its enter.
 	static function started(build:Scene2d->Void):Scene2d {
@@ -281,7 +281,7 @@ class Text2dTests {
 		var graphics = RendererTests.graphics;
 		check(graphics.draws.length == 1 && graphics.draws[0].instanceCount == 6, "three texts of one font are one draw");
 		started(s -> {
-			var image = Layer2dTests.filled(2, 2, 0xffff0000);
+			var image = SceneLayer2dTests.filled(2, 2, 0xffff0000);
 			s.world.root.add(new Sprite2d(image)).transform.position.set(10, 20);
 			s.world.root.add(new Text2d("ab")).transform.position.set(40, 20);
 			s.world.root.add(new Sprite2d(image)).transform.position.set(70, 20);
@@ -342,7 +342,7 @@ class Text2dTests {
 		RendererTests.files.files.set("fonts/solid.fnt",
 			Bytes.ofString('common lineHeight=10 base=8 scaleW=8 scaleH=8 pages=1\npage id=0 file="solid_0.png"\n'
 				+ 'chars count=1\nchar id=65 x=0 y=0 width=4 height=6 xoffset=0 yoffset=2 xadvance=7 page=0 chnl=15\n'));
-		Layer2dTests.app.assets.notifyChanged("fonts/solid.fnt");
+		SceneLayer2dTests.app.assets.notifyChanged("fonts/solid.fnt");
 		for (_ in 0...4)
 			frame();
 		check(baked.width == 7, 'after a hot reload the text is laid out in the new font (${baked.width})');

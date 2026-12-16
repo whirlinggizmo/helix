@@ -1,5 +1,5 @@
 import helix.gyre.Application;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Scene;
 import helix.gyre.Sprite2d;
 import helix.gyre.TileLayer2d;
@@ -29,7 +29,7 @@ class MapScene extends Scene {
 	// The runner's speed, in the map's pixels a second.
 	static inline final SPEED = 24.;
 
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 	var map:TileMap2d;
 	var walls:TileLayer2d;
 	var runner:Sprite2d;
@@ -49,7 +49,7 @@ class MapScene extends Scene {
 
 	override public function enter():Void {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		map = world.root.add(new TileMap2d(resources.loadTileMapData("level.tmj")));
 		walls = map.findTileLayer("walls");
 		var start = map.findObjectLayer("spawns").findObject("start");

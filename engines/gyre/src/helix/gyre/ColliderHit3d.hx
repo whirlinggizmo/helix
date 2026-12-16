@@ -2,7 +2,7 @@ package helix.gyre;
 
 import helix.math.Vector3;
 
-/** Represents where a ray meets a solid collider (`Layer3d.castRay`): the collider, the place, the surface's normal there and how far
+/** Represents where a ray meets a solid collider (`SceneLayer3d.castRay`): the collider, the place, the surface's normal there and how far
 	along the ray. */
 class ColliderHit3d {
 	/** Creates a hit at the origin. */

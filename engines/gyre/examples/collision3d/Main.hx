@@ -5,7 +5,7 @@ import helix.gyre.Collider3d;
 import helix.gyre.ColliderShape3d;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Resources;
 import helix.gyre.Scene;
@@ -30,7 +30,7 @@ class Main {
 
 /** The scene: the room, the player, the robot and its ball. */
 class RoomScene extends Scene {
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 	var resources:Resources;
 	var player:Body3d;
 	var platform:Collider3d;
@@ -57,7 +57,7 @@ class RoomScene extends Scene {
 		actions.bind("back", Keyboard(Key.Down), Keyboard(Key.S));
 		actions.bind("jump", Keyboard(Key.Space));
 		resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		var root = world.root;
 
 		// The floor and four walls.

@@ -700,7 +700,7 @@ class BatchQuads {
 
 	// Whether a place in local units is within any quad, each sized and turned as addBounds reads it: the place converted into the quad's
 	// own axes, then compared with the quad's extent from its anchor. A quad of a negative size extends the other way. While the image
-	// loads, the quads aren't drawn. Linked by Layer2d.pick alone.
+	// loads, the quads aren't drawn. Linked by SceneLayer2d.pick alone.
 	function contains(imageHandle:ResourceHandle<ImageData>, anchorX:Float, anchorY:Float, x:Float, y:Float):Bool {
 		var image = imageHandle.resource;
 		var failed = image == null && imageHandle.failed;

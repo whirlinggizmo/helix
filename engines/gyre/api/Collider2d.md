@@ -36,9 +36,9 @@ var onExit:Null<Collider2d -> Void>
 - `new`: Creates a collider.
   - `shape`: The shape.
 - `shape`: Gets or sets the shape, which other colliders may share.
-- `isTrigger`: Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body2d` it only states whether `Layer2d.castRay` passes through it.
+- `isTrigger`: Gets or sets a value indicating whether the collider is a trigger, which bodies pass through. False by default: bodies are stopped by it. A trigger's touches are reported as a solid's (`onEnter`, `onExit`). Bodies don't stop each other: on a `Body2d` it only states whether `SceneLayer2d.castRay` passes through it.
 - `oneWay`: Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
-  Above is the layer's, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever the body's `Body2d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `Layer2d.castRay` meets it alike.
+  Above is the layer's, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever the body's `Body2d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `SceneLayer2d.castRay` meets it alike.
 - `enabled`: Gets or sets a value indicating whether the collider is tested. True by default. A body set false doesn't move.
 - `group`: Gets or sets the bits of the groups that the collider belongs to. 1 by default.
 - `mask`: Gets or sets the bits of the groups that the collider meets. -1, every group, by default. Two colliders meet when each one's mask includes the other's group. A solid tile is of group 1, and meets every group.

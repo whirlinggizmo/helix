@@ -147,7 +147,7 @@ class SceneWalkTests {
 		check(node.steps == null && node.drawnWorld == null, "a node isn't recorded or placed before");
 		scene.world.camera.project(0, 0, 0);
 		check(Application.recordSteps != null
-			&& Reflect.compareMethods(Application.stepsEnded, helix.gyre.Layer.endLayerSteps)
+			&& Reflect.compareMethods(Application.stepsEnded, helix.gyre.SceneLayer.endLayerSteps)
 			&& SceneWalk.followInWalk == null
 			&& Renderer.walk3d == null,
 			"project installs the steps' records alone");

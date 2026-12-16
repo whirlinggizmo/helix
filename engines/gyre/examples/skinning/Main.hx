@@ -2,7 +2,7 @@ import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.Resources;
@@ -26,7 +26,7 @@ class Main {
 /** The scene: a floor, two robots and a woman, a sun and a hemisphere light. */
 class SkinningScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	static final PARTS = ["Adventurer_Head.glb", "Adventurer_Legs.glb", "Adventurer_Feet.glb", "Sword.glb"];
 
@@ -47,7 +47,7 @@ class SkinningScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var resources = application.resources;
 		world.camera.transform.position.set(0, 3, 9);
 		world.camera.transform.lookAt(0, 1.5, 0);

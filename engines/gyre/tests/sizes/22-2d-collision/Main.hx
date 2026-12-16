@@ -4,7 +4,7 @@ import helix.gyre.Application;
 import helix.gyre.Body2d;
 import helix.gyre.Circle2d;
 import helix.gyre.Collider2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Line2d;
 import helix.gyre.ParticleEmitter2d;
 import helix.gyre.Polygon2d;
@@ -35,7 +35,7 @@ class Main {
 /** The scene: its image, its sheet and its map requested in its preload, then 20-2d-tile-map's nodes, a body and what it meets. */
 class CollisionScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 	var player:Body2d;
 
 	public function new() {
@@ -50,7 +50,7 @@ class CollisionScene extends Scene {
 
 	override public function enter():Void {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		var map = world.root.add(new TileMap2d(resources.loadTileMapData("level.tmj")));
 		var walls = map.findTileLayer("walls");
 		if (walls != null)

@@ -5,7 +5,7 @@ import helix.gyre.TileLayer2d;
 import helix.gyre.collision.Colliders2d;
 import helix.math.Random;
 import helix.math.Vector2;
-import Layer2dTests.Scene2d;
+import SceneLayer2dTests.Scene2d;
 import helix.gyre.RectangleShape;
 import helix.gyre.CircleShape;
 

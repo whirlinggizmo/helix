@@ -1,6 +1,6 @@
 import helix.geometry.MeshData;
 import helix.gyre.Application;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Scene;
 import helix.gyre.Sprite3d;
@@ -24,7 +24,7 @@ class Main {
 /** The scene: a floor, two boxes with their health bars, three panes, a row of glass cubes and two glowing orbs. */
 class TransparencyScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	var orb:Model3d;
 	var played = 0.;
@@ -37,7 +37,7 @@ class TransparencyScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var resources = application.resources;
 		world.camera.transform.position.set(0, 4, 10);
 		world.camera.transform.lookAt(0, 1, 0);

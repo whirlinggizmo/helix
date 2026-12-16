@@ -5,7 +5,7 @@ import helix.geometry.RayHit3d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.ModelSkeleton;
@@ -54,7 +54,7 @@ class Picked3dScene extends LayeredScene {
 			onUpdate(this);
 }
 
-/** Checks `Layer3d.pick`, `Layer3d.pickRay` and `Node3d.pickable` over the platform's fakes: the hit's point, distance and normal in
+/** Checks `SceneLayer3d.pick`, `SceneLayer3d.pickRay` and `Node3d.pickable` over the platform's fakes: the hit's point, distance and normal in
 	the world, under turned, scaled, mirrored and flattened parents; a surface's back not hit, as it isn't drawn; the near and the far
 	planes; the window's visible area; ties; hidden nodes, parts and layers, `pickable`, and a layer outside a scene; a ray of any length,
 	behind the camera, and one without a direction; textures, files and images that load and that fail, a mesh released or emptied;
@@ -356,14 +356,14 @@ class Pick3dTests {
 		box(unentered.world.root, 0, 0, 0);
 		check(unentered.world.pick(50, 37.5) == null && unentered.world.pickRay(ray(0, 0, 5, 0, 0, -1)) == null,
 			"a scene that isn't entered doesn't return a node");
-		var loose = new Layer3d();
+		var loose = new SceneLayer3d();
 		loose.camera.transform.position.set(0, 0, 0);
 		loose.root.add(front);
 		check(loose.pick(50, 37.5) == null
 			&& loose.pickRay(ray(0, 0, 0, 0, 0, -1)) == null, "a layer outside a scene doesn't return a node");
-		scene.addLayer(loose);
+		scene.addSceneLayer(loose);
 		check(loose.pick(50, 37.5) == front && world.pick(50, 37.5) == back, "and in a scene, each layer returns its own node");
-		scene.removeLayer(loose);
+		scene.removeSceneLayer(loose);
 		check(loose.pick(50, 37.5) == null, "once removed, it isn't");
 	}
 

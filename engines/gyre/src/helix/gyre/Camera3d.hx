@@ -7,7 +7,7 @@ import helix.gyre.renderer.SceneWalk;
 import helix.math.Matrix4;
 import helix.math.Vector3;
 
-/** Represents the point of view a 3D layer's nodes are drawn from. A layer has one, `Layer3d.camera`.
+/** Represents the point of view a 3D layer's nodes are drawn from. A layer has one, `SceneLayer3d.camera`.
 
 	The view's aspect follows the window. The vertical field of view is retained when the window is resized, so the same height of the
 	world is framed at every size. */
@@ -104,7 +104,7 @@ class Camera3d extends Node3d {
 
 	// The layer whose camera this is, set as the layer is created; null for any other camera.
 	@:allow(helix.gyre)
-	var layer:Null<Layer>;
+	var layer:Null<SceneLayer>;
 
 	// The scene of the layer whose camera this is, or null.
 	@:allow(helix.gyre)

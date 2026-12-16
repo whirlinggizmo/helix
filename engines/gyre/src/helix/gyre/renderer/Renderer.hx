@@ -25,8 +25,8 @@ class Renderer {
 	// The 3D layers' walk and their draws, set by the first follow or model (SceneWalk.installPlacing): before the screen's pass, a
 	// layer's follow and its shadows' passes; in it, the layer's nodes placed as drawn and its models and sprites drawn, the depth
 	// cleared first unless it is the first layer drawn (first). Without initial values, as drawUi.
-	static var walk3d:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
-	static var draw3d:Null<(renderer:Renderer, layer:Layer3d, first:Bool) -> Void>;
+	static var walk3d:Null<(renderer:Renderer, layer:SceneLayer3d) -> Void>;
+	static var draw3d:Null<(renderer:Renderer, layer:SceneLayer3d, first:Bool) -> Void>;
 
 	final graphics:IGraphics;
 	final resources:Resources;
@@ -80,7 +80,7 @@ class Renderer {
 		for (start in starts)
 			start();
 		if (scene != null) {
-			var layers = scene.layers;
+			var layers = scene.sceneLayers;
 			var i = layers.length;
 			while (i-- > 0)
 				if (layers[i].visible)
@@ -89,7 +89,7 @@ class Renderer {
 		graphics.beginFrame(width, height, background);
 		if (scene != null) {
 			var first = true;
-			for (layer in scene.layers)
+			for (layer in scene.sceneLayers)
 				if (layer.visible) {
 					layer.draw(this, first);
 					first = false;

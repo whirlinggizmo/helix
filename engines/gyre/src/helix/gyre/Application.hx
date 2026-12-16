@@ -754,7 +754,7 @@ class Application {
 		running(null);
 		if (disposePlayers != null)
 			disposePlayers(left);
-		for (layer in left.layers)
+		for (layer in left.sceneLayers)
 			layer.disposeNodes();
 		left.ui.dispose();
 		left.time.dispose();

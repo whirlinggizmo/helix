@@ -8,7 +8,7 @@ Types of other libraries it names: [`import helix.geometry.Aabb2d;`](../../../li
 
 Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
 
-A node is drawn while it is under a layer's `root` (`Layer2d.root`) and visible. Its world transform is its own transform applied after its parent's world transform. A layer's units are design pixels at a zoom of 1, `x` grows to the right and `y` downward, and a turn is in radians, clockwise on the screen.
+A node is drawn while it is under a layer's `root` (`SceneLayer2d.root`) and visible. Its world transform is its own transform applied after its parent's world transform. A layer's units are design pixels at a zoom of 1, `x` grows to the right and `y` downward, and a turn is in radians, clockwise on the screen.
 
 A node is drawn before its children, and the children in their order, so a later node is drawn over an earlier one. `sortChildrenByY` draws a node's children from the smallest `y` to the largest, and `zIndex` draws a node over the nodes of the layer with a smaller sum.
 
@@ -38,12 +38,12 @@ function computeBounds(?out:Aabb2d):Aabb2d
 - `new`: Creates an empty node at the origin, with an identity transform.
 - `transform`: Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place (`node.transform.position.set(100, 80)`).
 - `processMode`: Gets or sets the node's process mode: whether the node and the nodes under it stop while the scene is paused. `Inherit` by default.
-  A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`Layer.processMode`). A camera's follow and shake read it. `Always` is set on a node that runs while the scene is paused.
+  A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`SceneLayer.processMode`). A camera's follow and shake read it. `Always` is set on a node that runs while the scene is paused.
 - `opacity`: Gets or sets the node's opacity, from 0 to 1, clamped. 1 by default. It multiplies the alpha of the node and of every node under it, so a parent at 0.5 draws its children at half their own opacity.
 - `sortChildrenByY`: Gets or sets a value indicating whether the node's children are drawn from the smallest `y` to the largest, instead of in their order, for a view from above. False by default. Children at the same `y` are drawn in their order. The `y` read is each child's position as drawn this frame, in the node's units.
 - `zIndex`: Gets or sets the node's z index, which is added to its parent's. 0 by default.
   A node is drawn over every node of the layer whose sum is smaller, whatever their places in the tree, and nodes with equal sums are drawn in the tree's order. A layer whose nodes all leave it at 0 is drawn in the tree's order without being sorted.
-- `pickable`: Gets or sets a value indicating whether `Layer2d.pick` can return the node and the nodes under it. True by default. A node set false and the nodes under it are drawn, and the node drawn under them at a place is returned instead.
+- `pickable`: Gets or sets a value indicating whether `SceneLayer2d.pick` can return the node and the nodes under it. True by default. A node set false and the nodes under it are drawn, and the node drawn under them at a place is returned instead.
 - `parent`: Gets the node's parent, or null when the node isn't in a tree.
 - `children`: Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add` and `remove`.
 - `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.

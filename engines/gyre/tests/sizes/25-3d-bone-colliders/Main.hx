@@ -2,7 +2,7 @@
 import helix.gyre.Application;
 import helix.gyre.Body3d;
 import helix.gyre.Collider3d;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Scene;
 import helix.gyre.UiImage;
@@ -25,7 +25,7 @@ class Main {
 /** The scene: 24-3d-collision's, and a robot dancing beside its body, posed in the fixed steps, its bones followed by colliders. */
 class BonesScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 	var player:Body3d;
 
 	public function new() {
@@ -38,7 +38,7 @@ class BonesScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;

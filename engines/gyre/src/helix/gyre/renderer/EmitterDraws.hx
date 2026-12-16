@@ -64,7 +64,7 @@ class EmitterDraws {
 
 	// The emitters placed this frame with particles alive in the camera's frustum added to the blended pass, by their blend. A run's
 	// key is the emitter's index, so each emitter is a draw of its own.
-	static function add(renderer:Renderer, layer:Layer3d):Void {
+	static function add(renderer:Renderer, layer:SceneLayer3d):Void {
 		var frustum = layer.camera.drawnFrustum;
 		viewProjection = layer.camera.drawnViewProjection;
 		if (frustum == null)

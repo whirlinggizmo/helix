@@ -30,16 +30,13 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [CircleShape](CircleShape.md): Represents a circle, the shape of a `Collider2d` or a `Body2d`.
   - [Collider2d](Collider2d.md): Represents a shape in a 2D layer that stops bodies (`Body2d`), or a trigger that they pass through.
   - [Collider3d](Collider3d.md): Represents a shape in a 3D layer that stops bodies (`Body3d`), or a trigger that they pass through.
-  - [ColliderHit2d](ColliderHit2d.md): Represents where a ray meets something solid (`Layer2d.castRay`): a collider or a tile, the place, the surface's normal there and how far along the ray.
-  - [ColliderHit3d](ColliderHit3d.md):  Represents where a ray meets a solid collider (`Layer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
+  - [ColliderHit2d](ColliderHit2d.md): Represents where a ray meets something solid (`SceneLayer2d.castRay`): a collider or a tile, the place, the surface's normal there and how far along the ray.
+  - [ColliderHit3d](ColliderHit3d.md):  Represents where a ray meets a solid collider (`SceneLayer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
   - [ColliderShape2d](ColliderShape2d.md): Represents the geometry of a `Collider2d` or a `Body2d`, its middle at the collider's node: `CircleShape` or `RectangleShape`.
   - [ColliderShape3d](ColliderShape3d.md): Represents the geometry of a `Collider3d`, its middle at the collider's node: `SphereShape`, `BoxShape`, `CapsuleShape3d` or `MeshShape3d`.
   - [DirectionalLight3d](DirectionalLight3d.md): Represents a light from far away in one direction, such as the sun.
   - [HemisphereLight](HemisphereLight.md): Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
   - [ImageLayer2d](ImageLayer2d.md):  Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
-  - [Layer](Layer.md): Represents one tree of a scene and the camera it is drawn through.
-  - [Layer2d](Layer2d.md):  Represents a layer of 2D nodes: a tree and the camera it is drawn through.
-  - [Layer3d](Layer3d.md):  Represents a layer of 3D nodes: a tree and the camera it is drawn from.
   - [Light3d](Light3d.md): Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`.
   - [Line2d](Line2d.md):  Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
   - [Material3d](Material3d.md):  Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
@@ -63,6 +60,9 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [ResourceHandle](ResourceHandle.md): Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh, a text, a sprite sheet, a surface shader or a material, loaded from an asset or created in code.
   - [Resources](Resources.md):  Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts, text and sprite sheets), and those created in code (meshes, images, sounds, sprite sheets, surface shaders and materials).
   - [Scene](Scene.md):  Represents one part of an application, such as a game's title, its play or its game over, with the nodes it displays and the code that controls it.
+  - [SceneLayer](SceneLayer.md): Represents one tree of a scene and the camera it is drawn through.
+  - [SceneLayer2d](SceneLayer2d.md):  Represents a layer of 2D nodes: a tree and the camera it is drawn through.
+  - [SceneLayer3d](SceneLayer3d.md):  Represents a layer of 3D nodes: a tree and the camera it is drawn from.
   - [SceneTransition](SceneTransition.md): Specifies how a change of scene is displayed.
   - [SphereShape](SphereShape.md): Represents a sphere, the shape of a `Collider3d` or a `Body3d`.
   - [SpotLight3d](SpotLight3d.md): Represents a light shining in a cone from one place, such as a flashlight or a stage light.

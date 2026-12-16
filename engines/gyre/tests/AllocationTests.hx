@@ -14,8 +14,8 @@ import helix.gyre.collision.Colliders2d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
-import helix.gyre.Layer2d;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer2d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Line2d;
 import helix.gyre.Material3d;
 import helix.gyre.Model3d;
@@ -54,7 +54,7 @@ import helix.gyre.BoxShape;
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), 300 models flashing each frame through an instance
 	uniform with wardens bound to one whose value they use, more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, 2D collision stepped (bodies and a crowd over solids, platforms, moving tiles and triggers, with callbacks and queries), 3D collision stepped through the fixed steps (boxes, spheres and capsules and a crowd over solids, platforms and triggers, climbing steps, and two robots posed in the steps whose bones' colliders push them, drawn between their steps, with callbacks and queries), `Node3d.computeBounds` with an out, wardens playing a blend space whose position moves each frame, with their animations' events reported, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`SceneLayer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, 2D collision stepped (bodies and a crowd over solids, platforms, moving tiles and triggers, with callbacks and queries), 3D collision stepped through the fixed steps (boxes, spheres and capsules and a crowd over solids, platforms and triggers, climbing steps, and two robots posed in the steps whose bones' colliders push them, drawn between their steps, with callbacks and queries), `Node3d.computeBounds` with an out, wardens playing a blend space whose position moves each frame, with their animations' events reported, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -404,7 +404,7 @@ class AllocationTests {
 				frame();
 			var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1));
 			var stone = material(0xff808080);
-			var front = scene.addLayer(new Layer3d());
+			var front = scene.addSceneLayer(new SceneLayer3d());
 			front.camera.transform.position.set(0, 0, 0);
 			for (layer in [scene.world, front]) {
 				for (i in 0...4)
@@ -766,7 +766,7 @@ class AllocationTests {
 		var spriteImage = app.resources.loadImageData("sprite.png");
 		for (_ in 0...4)
 			frame();
-		var layer2d = spritesScene.addLayer(new Layer2d());
+		var layer2d = spritesScene.addSceneLayer(new SceneLayer2d());
 		var field = layer2d.root.add(new Node2d());
 		field.sortChildrenByY = true;
 		var sprites = [for (i in 0...300) field.add(new Sprite2d(spriteImage))];
@@ -808,7 +808,7 @@ class AllocationTests {
 		var batchImage = app.resources.loadImageData("sprite.png");
 		for (_ in 0...4)
 			frame();
-		var batchLayer = batchesScene.addLayer(new Layer2d());
+		var batchLayer = batchesScene.addSceneLayer(new SceneLayer2d());
 		var carrier = batchLayer.root.add(new Node2d());
 		var movingBatch = carrier.add(new SpriteBatch2d(batchImage)),
 			stillBatch = batchLayer.root.add(new SpriteBatch2d(batchImage));
@@ -859,7 +859,7 @@ class AllocationTests {
 		for (_ in 0...4)
 			frame();
 		check(heroSheet.ready, "the Aseprite sheet is ready");
-		var clipsLayer = clipsScene.addLayer(new Layer2d());
+		var clipsLayer = clipsScene.addSceneLayer(new SceneLayer2d());
 		var clipSprites = [
 			for (i in 0...300) {
 				var sprite = clipsLayer.root.add(new AnimatedSprite2d(i % 3 == 0 ? heroSheet : gridSheet));
@@ -912,7 +912,7 @@ class AllocationTests {
 		for (_ in 0...4)
 			frame();
 		check(bakedFont.ready && fieldFont.ready, "the fonts are ready");
-		var shapesLayer = shapesScene.addLayer(new Layer2d());
+		var shapesLayer = shapesScene.addSceneLayer(new SceneLayer2d());
 		var shapesCarrier = shapesLayer.root.add(new Node2d());
 		var shapeNodes:Array<Node2d> = [];
 		var texts = [
@@ -987,7 +987,7 @@ class AllocationTests {
 		check(graphics.drawCount > 0 && shapesLayer.drawnCount == 60, 'texts and shapes changed each frame: a frame draws them (${shapesLayer.drawnCount})');
 		measured("2D texts and shapes moving in steps and changed each frame, laid out and divided again, under a following camera",
 			runs(changeAndDraw, FRAMES));
-		// The same layer tested by `Layer2d.pick` each frame at 24 places, with a sprite, a sprite of an image, an animated sprite and a sprite batch of 50
+		// The same layer tested by `SceneLayer2d.pick` each frame at 24 places, with a sprite, a sprite of an image, an animated sprite and a sprite batch of 50
 		// turned quads added, the carrier sorting its children by y, a z index set, and the camera zoomed, turned and shaken.
 		var pickSheet = app.resources.loadSpriteSheet("hero.json"),
 			pickImage = app.resources.loadImageData("sprite.png");
@@ -1027,7 +1027,7 @@ class AllocationTests {
 		check(picked > 0, 'picking in a layer of every kind each frame: places are over nodes ($picked of 24)');
 		measured("picking at 24 places each frame in a 2D layer of every kind, moving in steps, sorted by y and z, under a zoomed, turned, shaken camera",
 			runs(pickAndDraw, FRAMES));
-		// A 3D layer tested by `Layer3d.pick` and `pickRay` each frame at places of the window and by rays: robots posed, in the view and outside it, mirrored and scaled,
+		// A 3D layer tested by `SceneLayer3d.pick` and `pickRay` each frame at places of the window and by rays: robots posed, in the view and outside it, mirrored and scaled,
 		// boxes moving in steps under a turned, mirrored parent, one flattened, a sprite and a hidden node.
 		var boxes:Array<Model3d> = [];
 		var carrier:Node3d = null;
@@ -1079,7 +1079,7 @@ class AllocationTests {
 		var particleImage = app.resources.loadImageData("sprite.png");
 		for (_ in 0...4)
 			frame();
-		var particlesLayer = particlesScene.addLayer(new Layer2d());
+		var particlesLayer = particlesScene.addSceneLayer(new SceneLayer2d());
 		var particlesCarrier = particlesLayer.root.add(new Node2d());
 		var trails = [
 			for (i in 0...3) {
@@ -1145,7 +1145,7 @@ class AllocationTests {
 		for (_ in 0...6)
 			frame();
 		check(mapData.ready, "the map of the tile map's case is ready");
-		var mapLayer = mapScene.addLayer(new Layer2d());
+		var mapLayer = mapScene.addSceneLayer(new SceneLayer2d());
 		var tileMap = mapLayer.root.add(new TileMap2d(mapData));
 		var runner = mapLayer.root.add(new Node2d());
 		mapLayer.camera.follow(runner, 0, 0);
@@ -1174,8 +1174,8 @@ class AllocationTests {
 		graphics.forget();
 		tiled = 0;
 		moveAndDraw();
-		check(graphics.drawCount > 0 && tiled > 0, 'a tile map followed: a frame draws it, and Layer2d.pick returns its layers ($tiled of 8)');
-		measured("a Tiled map in view of a following, zoomed, turned camera: cells flipped, animated and set each frame, a parallax layer, a tile object, a repeated image, returned by Layer2d.pick and bounded",
+		check(graphics.drawCount > 0 && tiled > 0, 'a tile map followed: a frame draws it, and SceneLayer2d.pick returns its layers ($tiled of 8)');
+		measured("a Tiled map in view of a following, zoomed, turned camera: cells flipped, animated and set each frame, a parallax layer, a tile object, a repeated image, returned by SceneLayer2d.pick and bounded",
 			runs(moveAndDraw, FRAMES));
 		// 2D collision stepped: bodies with gravity and a pushable crowd without, sliding on solids turned and still, on platforms moving
 		// and turning and a one-way one, on the map's solid tiles, which move; jumping late off ledges, some walking on steeper ground;
@@ -1184,7 +1184,7 @@ class AllocationTests {
 		var arenaMap = app.resources.loadTileMapData("level.tmj");
 		for (_ in 0...6)
 			frame();
-		var arenaLayer = arena.addLayer(new Layer2d());
+		var arenaLayer = arena.addSceneLayer(new SceneLayer2d());
 		var arenaTiles = arenaLayer.root.add(new TileMap2d(arenaMap));
 		arenaTiles.findTileLayer("ground").solid = true;
 		var arenaRoot = arenaLayer.root.add(new Node2d());

@@ -7,7 +7,7 @@ import helix.gyre.Rectangle2d;
 import helix.gyre.Sprite2d;
 import helix.gyre.Text2d;
 import helix.math.Vector2;
-import Layer2dTests.Scene2d;
+import SceneLayer2dTests.Scene2d;
 
 /** Checks Gyre's 2D shapes (SCENE2D.md step 5) over the renderer tests' fakes and their stand-in GPU that draws quads into pixels
 	(`PixelGraphics`): a rectangle filled and outlined inside its edges, at its anchor, turned, its color and the opacity down the tree;
@@ -19,7 +19,7 @@ import Layer2dTests.Scene2d;
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(RendererTests)
-@:access(Layer2dTests)
+@:access(SceneLayer2dTests)
 class Shapes2dTests {
 	static var checks = 0;
 
@@ -37,7 +37,7 @@ class Shapes2dTests {
 	static inline final RED = 0xffff0000;
 
 	static function drawn(seconds = 1 / 60):Void
-		Layer2dTests.drawn(seconds);
+		SceneLayer2dTests.drawn(seconds);
 
 	// The frame's pixel covering a place in design pixels, at the pixel ratio of 2 and a visible area from 0, 0: its centre within a quarter
 	// of a design pixel of the place.
@@ -45,7 +45,7 @@ class Shapes2dTests {
 		return RendererTests.graphics.pixelAt(Math.floor(x * 2), Math.floor(y * 2));
 
 	static function quads():Array<{floats:Array<Float>, color:Array<Int>, draw:Int}>
-		return Layer2dTests.quads();
+		return SceneLayer2dTests.quads();
 
 	static function draws():Int
 		return RendererTests.graphics.draws.length;
@@ -54,7 +54,7 @@ class Shapes2dTests {
 	static function started(build:Scene2d->Void):Scene2d {
 		var scene = new Scene2d();
 		scene.onEnter = build;
-		Layer2dTests.start(scene);
+		SceneLayer2dTests.start(scene);
 		return scene;
 	}
 
@@ -81,7 +81,7 @@ class Shapes2dTests {
 			rectangle.transform.position.set(50, 40);
 		});
 		drawn();
-		check(quads().length == 1 && Layer2dTests.cornersAre(quads()[0].floats, 40, 35, 60, 45),
+		check(quads().length == 1 && SceneLayer2dTests.cornersAre(quads()[0].floats, 40, 35, 60, 45),
 			'a rectangle is one quad about its middle, its anchor by default (${quads()[0].floats})');
 		check(all([[40.2, 35.2], [59.6, 44.6], [50, 40]], RED) && all([[39.6, 40], [60.2, 40], [50, 45.2], [50, 34.6]], BACKGROUND),
 			"and fills its pixels alone");
@@ -90,7 +90,7 @@ class Shapes2dTests {
 		check(sides(box) == "40,35,60,45", 'its bounds are its rectangle (${sides(box)})');
 		rectangle.anchorX = rectangle.anchorY = 0;
 		drawn();
-		check(Layer2dTests.cornersAre(quads()[0].floats, 50, 40, 70, 50), "anchored at its top left, it is drawn from its position");
+		check(SceneLayer2dTests.cornersAre(quads()[0].floats, 50, 40, 70, 50), "anchored at its top left, it is drawn from its position");
 		rectangle.anchorX = 3;
 		check(rectangle.anchorX == 1, "the anchor is clamped to 0 to 1");
 		rectangle.anchorX = rectangle.anchorY = .5;
@@ -303,7 +303,7 @@ class Shapes2dTests {
 		drawn();
 		check(draws() == 1, 'shapes next to each other and an imageless sprite are one draw (${draws()})');
 		started(s -> {
-			var image = Layer2dTests.filled(2, 2, 0xff0000ff);
+			var image = SceneLayer2dTests.filled(2, 2, 0xff0000ff);
 			s.world.root.add(new Sprite2d(image)).transform.position.set(10, 20);
 			s.world.root.add(new Rectangle2d(10, 10, RED)).transform.position.set(30, 20);
 			s.world.root.add(new Sprite2d(image)).transform.position.set(50, 20);
@@ -363,9 +363,9 @@ class Shapes2dTests {
 			shapes.push(s.world.root.add(new Line2d()));
 			shapes.push(s.world.root.add(new Polygon2d()));
 		});
-		Layer2dTests.app.changeScene(new helix.gyre.Scene());
+		SceneLayer2dTests.app.changeScene(new helix.gyre.Scene());
 		for (_ in 0...4)
-			Layer2dTests.frame();
+			SceneLayer2dTests.frame();
 		check(shapes.filter(s -> s.disposed).length == 4, "the shapes are disposed with the scene");
 	}
 

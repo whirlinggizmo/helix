@@ -2,7 +2,7 @@ import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.Scene;
@@ -26,7 +26,7 @@ class Main {
 /** The scene: a floor, three lit shapes, a ring of posts with their lamps, and the four kinds of light. */
 class LightsScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	static inline final RING = 12;
 	static final LAMPS = [0xffff4040, 0xff40ff40, 0xff4060ff, 0xffffd040];
@@ -42,7 +42,7 @@ class LightsScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var resources = application.resources;
 		world.camera.transform.position.set(0, 7, 13);
 		world.camera.transform.lookAt(0, 0, 0);

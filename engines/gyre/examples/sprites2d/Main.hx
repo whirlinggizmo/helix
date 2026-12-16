@@ -1,8 +1,8 @@
 import helix.geometry.MeshData;
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
-import helix.gyre.Layer2d;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer2d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Node2d;
 import helix.gyre.Scene;
@@ -44,9 +44,9 @@ class FieldScene extends Scene {
 	static inline final TILE = 100;
 
 	// The scene's layers: the field behind, the cube's 3D layer, and the front layer.
-	final field = new Layer2d();
-	final cubes = new Layer3d();
-	final front = new Layer2d();
+	final field = new SceneLayer2d();
+	final cubes = new SceneLayer3d();
+	final front = new SceneLayer2d();
 
 	var runner:AnimatedSprite2d;
 	var cloud:Sprite2d;
@@ -67,7 +67,7 @@ class FieldScene extends Scene {
 
 	override public function enter():Void {
 		var resources = application.resources;
-		addLayer(field);
+		addSceneLayer(field);
 
 		// The ground: tiles of one checked image, the quads of one batch.
 		var ground = field.root.add(new SpriteBatch2d(resources.createImageData(ImageData.checked(TILE, TILE, 50, 50, 0xff4c7a3c, 0xff588a46))));
@@ -183,11 +183,11 @@ class FieldScene extends Scene {
 	function showLayers(shown:Bool):Void {
 		layered = shown;
 		if (shown) {
-			addLayer(cubes);
-			addLayer(front);
+			addSceneLayer(cubes);
+			addSceneLayer(front);
 		} else {
-			removeLayer(cubes);
-			removeLayer(front);
+			removeSceneLayer(cubes);
+			removeSceneLayer(front);
 		}
 	}
 }

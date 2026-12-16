@@ -2,7 +2,7 @@ import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.Resources;
@@ -28,7 +28,7 @@ class Main {
 /** The scene: a floor, a dissolved box, two painted pillars, a swaying robot and reeds, a painted sprite and a sun. */
 class SurfacesScene extends Scene {
 	// The scene's 3D layer: its nodes and its camera.
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 
 	var frames = 0;
 
@@ -43,7 +43,7 @@ class SurfacesScene extends Scene {
 	}
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var resources = application.resources;
 		world.camera.transform.position.set(0, 6, 9);
 		world.camera.transform.lookAt(0, 1, 0);

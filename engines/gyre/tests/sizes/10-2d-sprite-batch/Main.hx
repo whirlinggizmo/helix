@@ -1,6 +1,6 @@
 // Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a sprite batch of a hundred quads in the 2D layer: the batch's node, its arrays, its records and copies on the GPU, and the batches' program.
 import helix.gyre.Application;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Scene;
 import helix.gyre.Sprite2d;
 import helix.gyre.SpriteBatch2d;
@@ -21,7 +21,7 @@ class Main {
 	layer, and a batch of a hundred quads of the image in a row, each a tint of its own. */
 class BatchScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 
 	public function new() {
 		super();
@@ -31,7 +31,7 @@ class BatchScene extends Scene {
 		resources.loadImageData("player.png");
 
 	override public function enter():Void {
-		addLayer(world);
+		addSceneLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;

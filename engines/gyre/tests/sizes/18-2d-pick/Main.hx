@@ -2,7 +2,7 @@
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
 import helix.gyre.Circle2d;
-import helix.gyre.Layer2d;
+import helix.gyre.SceneLayer2d;
 import helix.gyre.Line2d;
 import helix.gyre.Polygon2d;
 import helix.gyre.Rectangle2d;
@@ -14,7 +14,7 @@ import helix.gyre.UiImage;
 import helix.gyre.UiPanel;
 import helix.math.Vector2;
 
-/** An application on Gyre: 17-2d-text's scene, with picking each frame at the window's middle (`Layer2d.pick`), the node hit drawn at half its
+/** An application on Gyre: 17-2d-text's scene, with picking each frame at the window's middle (`SceneLayer2d.pick`), the node hit drawn at half its
 	opacity. The rungs before it don't link the picking or a kind's hit test. */
 @:adds("helix.gyre.renderer.Pick2d")
 class Main {
@@ -26,7 +26,7 @@ class Main {
 /** The scene: its image and its sheet requested in its preload, then 17-2d-text's, with picking each frame at the window's middle. */
 class PickScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera.
-	final world = new Layer2d();
+	final world = new SceneLayer2d();
 
 	public function new() {
 		super();
@@ -39,7 +39,7 @@ class PickScene extends Scene {
 
 	override public function enter():Void {
 		var resources = application.resources;
-		addLayer(world);
+		addSceneLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;
