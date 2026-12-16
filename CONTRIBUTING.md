@@ -66,7 +66,7 @@ or a library it's built on, changed.
 
 When each executes:
 
-- After an API change: `python3 tools/check_types.py --no-output`, every entry point of every library on its targets, in seconds.
+- After an API change: `python3 tools/check_types.py --no-output`, every entry point of every library on its targets, without compiling C++.
 - Before a commit: `python3 helix.py test`, `python3 tools/format_source.py --check`, `python3 tools/check_docs.py`. A commit touching doc
   comments also runs `python3 tools/gen_apidoc.py` first, since the committed reference must match them.
 - A change touching helix-raylib's `Runtime`, `Frame` or what the native adapters are built over also receives one native parity suite,

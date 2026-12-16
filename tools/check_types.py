@@ -1,8 +1,9 @@
 """Type-check every Haxe entry point of every library on the targets it supports, without building anything (haxe --no-output).
 
-For refactors: an API change is done when this passes, then the checks that run code. Takes seconds, without a C++ compile. Each
-library's tests on the interpreter; the platform's examples, graphics, audio, window and HTTP tests and size ladder for the browser and (unless --web) native, with the
-library alone, as their own hxml files build them. The adapter rule and the layers are checked first."""
+For refactors: an API change is done when this passes, then the checks that run code. It doesn't compile C++. It
+checks each library's tests on the interpreter. The platform's examples and its graphics, audio, window and HTTP tests are checked
+with the library alone, as their own hxml files build them, and Gyre's examples as theirs build them, for the browser and (unless
+--web) natively. The size ladders' rungs are checked for the browser. The adapter rule and the layers are checked first."""
 import os
 from pathlib import Path
 import subprocess
@@ -59,10 +60,16 @@ def targets(web=False):
     found.append(('gyre js',['-lib','helix-gyre','--macro',"include('helix.gyre')",'-js','build/check_types.js']))
     if not web:found.append(('gyre cpp',['-lib','helix-gyre','--macro',"include('helix.gyre')",'-cpp','build/check_types-cpp']))
     for main in sorted(p.stem for p in (ROOT/'engines/gyre/tests').glob('*Tests.hx')):found.append((f'gyre {main}',['-lib','helix-gyre','-cp','engines/gyre/tests','-cp','libs/services/tests','-main',main,'--interp']))
+    # Gyre's examples, on both targets, as their own hxml files build them, without the files those copy beside the output.
+    for directory in sorted(p.parent for p in (ROOT/'engines/gyre/examples').glob('*/Main.hx')):
+        found.append((f'gyre example {directory.name} js',['-lib','helix-gyre','-cp',str(directory.relative_to(ROOT)),'-main','Main','-js','build/check_types.js']))
+        if not web:found.append((f'gyre example {directory.name} cpp',['-lib','helix-gyre','-cp',str(directory.relative_to(ROOT)),'-main','Main','-cpp','build/check_types-cpp']))
     # The size ladder's rungs, the browser's (tools/gen_sizes.py builds them so).
     for library in ('platform','services','render'):
         for rung in sorted((ROOT/'libs'/library/'tests/sizes').glob('*/Main.hx')):
             found.append((f'{library} size {rung.parent.name}',['-lib',f'helix-{library}','-cp',str(rung.parent.relative_to(ROOT)),'-main','Main','-js','build/check_types.js']))
+    for rung in sorted((ROOT/'engines/gyre/tests/sizes').glob('*/Main.hx')):
+        found.append((f'gyre size {rung.parent.name}',['-lib','helix-gyre','-cp',str(rung.parent.relative_to(ROOT)),'-main','Main','-js','build/check_types.js']))
     return found
 
 def main():
