@@ -67,9 +67,9 @@ class ShadowsScene extends Scene {
 		var robot = world.root.add(new Model3d(resources.loadModelData("robot.glb")));
 		robot.transform.position.set(3.5, 0, -.5);
 		robot.transform.scale.set(.5, .5, .5);
-		robot.base.play("Robot_Punch", 0, false);
-		robot.base.time = .4;
-		robot.base.pause();
+		robot.animator.base.play("Robot_Punch", 0, false);
+		robot.animator.base.time = .4;
+		robot.animator.base.pause();
 
 		var glass = resources.createMaterial3d();
 		glass.resource.color = 0x6040e060;

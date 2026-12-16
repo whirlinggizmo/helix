@@ -13,7 +13,7 @@ import helix.services.models.ModelData;
 	the model, the models bound to another's pose, the nodes that follow its bones, and the bone each of its file's meshes that isn't
 	skinned is placed under.
 
-	Created by the first call of a model's skeleton's members (`Model3d.base`, `createAnimationLayer`, `addAnimations`, `bindSkeleton`, ...),
+	Created by the first call of a model's skeleton's members (`Model3d.animator`, `animations`, `skeleton`, `bindSkeleton`, ...),
 	which installs the skinning: each frame, after the scene's update, every posed model in the current scene's layers is advanced by the
 	game's seconds (the real seconds for a model whose mode is `Always`) and posed (`Application.advanceSkeletons`), and the renderer
 	draws its skinned parts by its bones (`BonePalette`). A model whose skeleton is never read is drawn in its bind pose, without
@@ -52,20 +52,20 @@ class ModelSkeleton {
 	static function install():Void {
 		if (Application.advanceSkeletons == null) {
 			Application.advanceSkeletons = advanceAll;
-			Model3d.posedBounds = addPartBounds;
+			Model3d.posedBounds = addMeshBounds;
 			helix.gyre.renderer.BonePalette.install();
 		}
 	}
 
 	// A posed model's part's box in the world added to a box: a skinned part's from its bones' boxes in their pose, a part under a bone
 	// at the bone's place. False for a part that isn't skinned or under a bone.
-	static function addPartBounds(model:Model3d, world:Matrix4, box:helix.geometry.Aabb3d):Bool {
-		var index = Model3d.posedPart;
+	static function addMeshBounds(model:Model3d, world:Matrix4, box:helix.geometry.Aabb3d):Bool {
+		var index = Model3d.posedMesh;
 		var skeleton:ModelSkeleton = cast model.posing;
 		skeleton.refresh();
 		if (skeleton.skeleton == null)
 			return false;
-		var part = model.parts[index];
+		var part = model.meshes[index];
 		var entry = ResourceTable.entryOf(part.meshHandle.toInt());
 		var mesh:Null<helix.geometry.MeshData> = entry != null ? entry.resource : null;
 		if (mesh == null)
@@ -166,7 +166,7 @@ class ModelSkeleton {
 	// Each skin's matrices, computed once a frame as the renderer draws the model (computeSkin), and the place in the world of each
 	// part under a bone and each rigid part.
 	final skinnings:Array<Array<Matrix4>> = [];
-	final partWorlds:Array<Matrix4> = [];
+	final meshWorlds:Array<Matrix4> = [];
 	// The renderer's frame each skin's matrices were last written to the bone palette in, and their first bone there, by skin.
 	final paletteFrames:Array<Int> = [];
 	final paletteOffsets:Array<Int> = [];
@@ -196,7 +196,7 @@ class ModelSkeleton {
 	// The model's data read again: data of another skeleton discards the layers, the animations added and the binding; data of the
 	// same skeleton (its bones' names) retains them. An added animation that became ready or was replaced is added again.
 	function refresh():Void {
-		var handle = model.modelDataHandle;
+		var handle = model.modelHandle;
 		var next:Null<ModelData> = handle == ResourceHandle.none || !handle.ready ? null : handle.resource;
 		var changed = false;
 		if (next != data) {
@@ -444,7 +444,7 @@ class ModelSkeleton {
 	// of one data share one, prepared once; an animation added (retargeted to this skeleton) has its own.
 	function prepare(animation:Animation3d):AnimationSampler3d {
 		var at = data != null && data.skeleton == skeleton ? data.animations.indexOf(animation) : -1;
-		var entry = at >= 0 ? ResourceTable.entryOf(model.modelDataHandle.toInt()) : null;
+		var entry = at >= 0 ? ResourceTable.entryOf(model.modelHandle.toInt()) : null;
 		var held:Null<ModelData> = entry != null ? entry.resource : null;
 		if (held == null || held != data)
 			return new AnimationSampler3d(skeleton, animation);
@@ -722,9 +722,9 @@ class ModelSkeleton {
 
 	// The matrix a part's place is written into, by its index among the model's parts: a part under a bone's, or a rigid part's.
 	function partWorld(part:Int):Matrix4 {
-		while (partWorlds.length <= part)
-			partWorlds.push(new Matrix4());
-		return partWorlds[part];
+		while (meshWorlds.length <= part)
+			meshWorlds.push(new Matrix4());
+		return meshWorlds[part];
 	}
 
 	// The skin of a part by its index among the model's parts, the data's mesh of that index; -1 for one that isn't skinned.
@@ -749,7 +749,7 @@ class ModelSkeleton {
 	// is read, those parts aren't drawn; when it can't be read, they are drawn at rest.
 	function readMeshBones():Void {
 		var reading = data;
-		var entry = ResourceTable.entryOf(model.modelDataHandle.toInt());
+		var entry = ResourceTable.entryOf(model.modelHandle.toInt());
 		var assets = entry.registry.owner.useAssets();
 		readingBones = assets.read(reading.path, bytes -> {
 			readingBones = null;

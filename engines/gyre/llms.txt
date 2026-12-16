@@ -9,7 +9,7 @@
 
 - **Asset, resource, object.** An asset is a file. A resource is data loaded from an asset or created in code, shared through a handle: a mesh, an image, a sound, a material. An object is the application's own: a node, an audio player. A resource is retained by the scene that requests it and each object assigned it, and released with its last use.
 - **An application works with handles.** `Resources` returns a `ResourceHandle<T>` at once, valid while its asset loads. A handle is assigned to an object. It has `ready`, `failed` and `resource`, and `ResourceHandle.none` doesn't refer to any resource.
-- **A property or parameter that refers to a resource ends in Handle:** `modelDataHandle`, `imageHandle`, `fontHandle`, `materialHandle`, `audioDataHandle`, `sheetHandle`.
+- **A property or parameter that refers to a resource ends in Handle:** `modelHandle`, `imageHandle`, `fontHandle`, `materialHandle`, `audioDataHandle`, `sheetHandle`.
 - **A load is `load` with the type's whole name:** `loadImageData` returns `ResourceHandle<ImageData>`. A format read in place of the usual one names it first: `loadBmFontData`. A resource created in code is `create` with its type's name: `createMeshData`, `createMaterial3d`.
 - **An object is constructed** and named for its kind: `new Model3d(handle)`, `new AudioPlayer(handle)`.
 - **A value is a property.** A call that fills an optional `out` is `computeX(?out)`, and doesn't allocate with one. A call issued by the engine is an `onX` property.
@@ -36,8 +36,8 @@ class PlayScene extends Scene {
 		var resources = application.resources;
 		addLayer(world);
 		warden = world.root.add(new Model3d(resources.loadModelData("assets/characters/Adventurer_Head.glb")));
-		warden.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
-		warden.base.play("CharacterArmature|Run");
+		warden.animations.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
+		warden.animator.play("Run");
 		world.camera.follow(warden, 0, 11, 8);
 	}
 	override function fixedUpdate(step:Float) {} // the simulation, in fixed steps
@@ -70,8 +70,10 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Layer3d](api/Layer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
 - [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
-- [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createAnimationLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`, `createMeshColliders`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark parts; `Model3d` lists them.
-- [MeshPart3d](api/MeshPart3d.md): one mesh and its material; `name`, `extras`, `visible`.
+- [Model3d](api/Model3d.md): `new Model3d(modelHandle)` or `Model3d.fromMesh`; `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
+- [Mesh3d](api/Mesh3d.md): one mesh's data drawn with a material; `meshHandle`, `materialHandle`, `name`, `extras`, `visible`, `isNavMesh`, `hasCollider`, `createCollider`.
+- [AnimationLibrary](api/AnimationLibrary.md): a model's animations; `animationNames`, `findAnimation`, `addAnimations`.
+- [Animator3d](api/Animator3d.md): plays a model's animations; `play`, `base`, `createAnimationLayer(?bone)`, `animationLayers`, `posesInSteps`.
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
 - [BlendSpace](api/BlendSpace.md): `add(animationName, x, y)`; animations placed on a plane and blended by a layer's position, in step (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
@@ -121,15 +123,15 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Godot's CollisionShape3D and Shape3D, Unity's BoxCollider, SphereCollider, CapsuleCollider | a `Collider3d` of a `BoxShape`, `SphereShape` or `CapsuleShape3d`, which colliders may share |
 | Godot's ConcavePolygonShape3D, Unity's MeshCollider | `MeshShape3d`, `Model3d.createMeshColliders` |
 | Godot's max_physics_steps_per_frame | `ApplicationOptions.maxStepsPerFrame` (8 by default) |
-| Godot's import suffixes -col, -colonly, -noimp, -navmesh | the same endings on a glTF node or mesh name (`Model3d`); `-hidden` is Gyre's own: a part not drawn, found by `MeshPart3d.name` |
+| Godot's import suffixes -col, -colonly, -noimp, -navmesh | the same endings on a glTF node or mesh name (`Model3d`); `-hidden` is Gyre's own: a mesh not drawn, found by `Mesh3d.name` |
 | Godot's Performance.get_monitor, Unity's Stats panel, three.js's renderer.info | `app.performance` (`Performance`): each part's milliseconds and the frame's counts |
-| Godot's glTF extras as node metadata (`get_meta`) | `MeshPart3d.extras` and `Material3d.extras` (`GltfExtras`) |
+| Godot's glTF extras as node metadata (`get_meta`) | `Mesh3d.extras` and `Material3d.extras` (`GltfExtras`) |
 | Unity's isTrigger, Godot's Area3D | `Collider3d.isTrigger` |
 | Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `isTrigger = true`, `onEnter` |
 | Godot's RayCast, Unity's Physics.Raycast | `Layer3d.castRay`, `Layer2d.castRay` |
 | three.js's Raycaster on what is drawn | `Layer3d.pick`, `Layer2d.pick` |
 | Godot's BoneAttachment3D | `Model3d.createBoneNode` |
-| Godot's instance uniform, Unity's MaterialPropertyBlock (a flash for one model) | `instance uniform float flash;` in a surface shader, `Model3d.setFloat`, one draw |
+| Godot's instance uniform, Unity's MaterialPropertyBlock (a flash for one model) | `instance uniform float flash;` in a surface shader, `Model3d.setShaderValue`, one draw |
 | Godot's AnimatedSprite2D, y-sort, TileMapLayer | `AnimatedSprite2d`, `Node2d.sortChildrenByY`, `TileMap2d` |
 | Godot's MultiMesh, a sprite batch | `SpriteBatch2d`, `UiImageBatch` |
 | Unity's Input.mousePosition, IsPointerOverGameObject | `application.pointer`, `pointer.overUi` |

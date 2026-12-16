@@ -178,7 +178,7 @@ class Pick3d {
 	// A model's drawn parts tested, at its drawn world matrix.
 	static function testModel(model:Model3d, world:Matrix4):Void {
 		var shared = model.materialHandle;
-		var parts = model.parts;
+		var parts = model.meshes;
 		var pass:Null<ModelPass> = null;
 		if (model.posing != null && ModelPass.poseModel != null) {
 			pass = application.renderer.useModelPass();

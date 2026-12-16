@@ -14,7 +14,7 @@ import helix.gyre.Sprite3d;
 
 	A grey floor is lit by a sun at the upper left, which casts shadows. At the left, a white box is dissolved (`dissolve.glsl`): cells
 	of it are cut away, their edges glowing orange, and its shadow on the floor is cut the same. In the middle, two pillars share one
-	material painted in bands (`paint.glsl`), each pillar's color its own (`Model3d.setColor`): red at the front, blue behind. At the
+	material painted in bands (`paint.glsl`), each pillar's color its own (`Model3d.setShaderColor`): red at the front, blue behind. At the
 	right, a robot paused part way through its punch, and a row of reeds beside it, sway in the wind (`sway.glsl`'s vertex function),
 	their shadows swaying with them. Above the pillars, a sprite is drawn with an unlit material of the paint shader: white below, orange
 	above. A dim hemisphere light lights what the shadows cover. The `quit_after_frame` option (`--quit_after_frame=60` natively,
@@ -78,12 +78,12 @@ class SurfacesScene extends Scene {
 		var robot = world.root.add(new Model3d(resources.loadModelData("robot.glb")));
 		robot.transform.position.set(3.2, 0, -.5);
 		robot.transform.scale.set(.5, .5, .5);
-		for (part in robot.parts)
+		for (part in robot.meshes)
 			part.materialHandle = resources.cloneMaterial3d(part.materialHandle, sway);
 		robot.setFloat("strength", .01);
-		robot.base.play("Robot_Punch", 0, false);
-		robot.base.time = .4;
-		robot.base.pause();
+		robot.animator.base.play("Robot_Punch", 0, false);
+		robot.animator.base.time = .4;
+		robot.animator.base.pause();
 		var reedColor = resources.createMaterial3d(sway);
 		reedColor.resource.color = 0xff60a040;
 		reedColor.resource.setFloat("strength", .04);

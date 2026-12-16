@@ -36,7 +36,7 @@ import helix.services.shaders.Shader;
 	or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene
 	change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded
 	again. A scene's use of a resource created in code ends early with `release`. A resource is replaced on an object by assigning
-	another handle (`model.parts[0].meshHandle = other`).
+	another handle (`model.meshes[0].meshHandle = other`).
 
 	A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data.
 
@@ -144,7 +144,7 @@ class Resources {
 	}
 
 	/** Requests the animations of a glTF asset (`.gltf` or `.glb`), to be played by a model created from another asset
-		(`Model3d.addAnimations`).
+		(`AnimationLibrary.addAnimations`).
 
 		@param path  The asset's path, relative to the application's directory.
 		@return  The animations.
@@ -346,7 +346,7 @@ class Resources {
 
 		@param shaderHandle  Optional. A surface shader's handle, from `createShader`. When omitted, the material is shaded by its values
 			alone.
-		@return  The material's handle, for `Model3d.materialHandle`, `MeshPart3d.materialHandle`, `Sprite3d.materialHandle` and
+		@return  The material's handle, for `Model3d.materialHandle`, `Mesh3d.materialHandle`, `Sprite3d.materialHandle` and
 			`Model3d.fromMesh`.
 		@throws String  A handle that isn't a shader's from `createShader`, or a released shader's handle. */
 	public function createMaterial3d(?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d> {
@@ -368,7 +368,7 @@ class Resources {
 		isn't applied to the other, so a file's material is changed for one model through a copy assigned to its parts.
 
 		@param materialHandle  The material copied, from `createMaterial3d`, `cloneMaterial3d` or a model's part
-			(`MeshPart3d.materialHandle`).
+			(`Mesh3d.materialHandle`).
 		@param shaderHandle  Optional. A surface shader's handle, from `createShader`, which shades the copy in place of the material's
 			own. Every value and texture is copied, so a file's material is flashed or tinted by a shader and retains its maps.
 		@return  The copy's handle.

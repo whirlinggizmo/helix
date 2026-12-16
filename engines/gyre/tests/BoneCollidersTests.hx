@@ -14,7 +14,7 @@ import helix.gyre.BoxShape;
 import helix.gyre.SphereShape;
 
 /** Checks the colliders following a posed model's bones (`Model3d.createBoneColliders`) and a model posed in the fixed steps
-	(`Model3d.posedInSteps`), with the robot of Gyre's skinning example over the platform's fakes: a box for each bone that moves
+	(`Animator3d.posesInSteps`), with the robot of Gyre's skinning example over the platform's fakes: a box for each bone that moves
 	vertices, each of its vertices inside it in every pose, the model placed, turned, scaled and mirrored, tight at rest, and at least
 	the size requested; not any before the data is ready; solid, so a ball rests on the robot's head and a ray meets it; and posed in the
 	steps, the same collisions at 30, 60 and 144 frames a second to the bit, its animation advanced once a step at several steps a frame
@@ -123,12 +123,12 @@ class BoneCollidersTests {
 			}
 			var reached = within(model, colliders, 'at rest, $place');
 			check(reached > 1 - 1e-6, 'and tight: $reached');
-			model.base.play("Robot_Punch", 0);
+			model.animator.base.play("Robot_Punch", 0);
 			for (k in 0...30) {
 				PosingTests.frame(.05);
 				within(model, colliders, 'punching, $place, frame $k');
 			}
-			model.base.play("Robot_Dance", 0);
+			model.animator.base.play("Robot_Dance", 0);
 			for (k in 0...20) {
 				PosingTests.frame(.07);
 				within(model, colliders, 'dancing, $place, frame $k');
@@ -190,9 +190,9 @@ class BoneCollidersTests {
 		var floor = scene.world.root.add(new Collider3d(new BoxShape(40, 1, 40)));
 		floor.transform.position.y = -.5;
 		var model = robot(scene);
-		model.posedInSteps = inSteps;
+		model.animator.posesInSteps = inSteps;
 		var colliders = model.createBoneColliders();
-		model.base.play("Robot_Punch", 0);
+		model.animator.base.play("Robot_Punch", 0);
 		var ball = scene.world.root.add(new Body3d(new SphereShape(.4)));
 		ball.transform.position.set(-1.2, 2.6, 1.2);
 		ball.gravity = 20;
@@ -232,19 +232,19 @@ class BoneCollidersTests {
 	static function steps():Void {
 		var scene = started();
 		var model = robot(scene);
-		check(!model.posedInSteps, "a model isn't posed in the steps by default");
-		model.posedInSteps = true;
-		model.base.play("Robot_Punch", 0);
+		check(!model.animator.posesInSteps, "a model isn't posed in the steps by default");
+		model.animator.posesInSteps = true;
+		model.animator.base.play("Robot_Punch", 0);
 		var node = model.createBoneNode("LowerArm.R");
 		PosingTests.app.steps.reset();
 		scene.steps = 0;
-		var time = model.base.time;
+		var time = model.animator.base.time;
 		PosingTests.frame(STEP * 3);
-		check(scene.steps == 3
-			&& near(model.base.time, time + 3 * STEP, 1e-12), 'at three steps a frame, it advances at each: ${model.base.time}');
-		time = model.base.time;
+		check(scene.steps == 3 && near(model.animator.base.time, time + 3 * STEP, 1e-12),
+			'at three steps a frame, it advances at each: ${model.animator.base.time}');
+		time = model.animator.base.time;
 		PosingTests.frame(STEP / 3);
-		check(scene.steps == 3 && model.base.time == time, "at a frame without a step it doesn't");
+		check(scene.steps == 3 && model.animator.base.time == time, "at a frame without a step it doesn't");
 		PosingTests.frame(STEP * 2 / 3);
 		var skeleton:ModelSkeleton = cast model.posing;
 		var bone = skeleton.findBone("LowerArm.R");
@@ -269,27 +269,28 @@ class BoneCollidersTests {
 		check(nodeDrawn.distance(nodeAt) > 1e-6, "a node following a bone is drawn between its steps too");
 		// Paused, it stops, unless it runs Always.
 		scene.paused = true;
-		time = model.base.time;
+		time = model.animator.base.time;
 		for (_ in 0...5)
 			PosingTests.frame(STEP);
-		check(model.base.time == time, "a paused scene's model posed in the steps stops");
+		check(model.animator.base.time == time, "a paused scene's model posed in the steps stops");
 		model.processMode = Always;
 		PosingTests.frame(STEP * 2);
-		check(near(model.base.time, time + 2 * STEP, 1e-9), 'one that runs Always advances on the real clock\'s steps: ${model.base.time - time}');
+		check(near(model.animator.base.time, time + 2 * STEP, 1e-9),
+			'one that runs Always advances on the real clock\'s steps: ${model.animator.base.time - time}');
 		scene.paused = false;
 		model.processMode = Inherit;
 		// Another posed in the steps continues to be drawn between its own steps as the first is set false.
 		// The frame after a paused one is discarded.
 		PosingTests.frame(STEP);
 		var other = robot(scene);
-		other.posedInSteps = true;
-		other.base.play("Robot_Dance", 0);
+		other.animator.posesInSteps = true;
+		other.animator.base.play("Robot_Dance", 0);
 		PosingTests.app.steps.reset();
 		var otherSkeleton:ModelSkeleton = cast other.posing;
 		var hips = otherSkeleton.findBone("LowerArm.L");
 		PosingTests.frame(STEP);
 		PosingTests.frame(STEP);
-		model.posedInSteps = false;
+		model.animator.posesInSteps = false;
 		PosingTests.app.steps.advance(0);
 		var from = otherSkeleton.boneWorld(hips).getTranslation();
 		PosingTests.frame(STEP);
@@ -300,13 +301,13 @@ class BoneCollidersTests {
 		var halfway = new Vector3((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
 		check(from.distance(to) > 1e-4 && between.distance(halfway) < .25 * from.distance(to),
 			'another model posed in the steps is drawn between its own steps: ${between.distance(halfway)} of ${from.distance(to)}');
-		model.posedInSteps = true;
+		model.animator.posesInSteps = true;
 		other.dispose();
 		// Set false, it is posed after update again.
-		model.posedInSteps = false;
-		time = model.base.time;
+		model.animator.posesInSteps = false;
+		time = model.animator.base.time;
 		PosingTests.frame(STEP / 3);
-		check(near(model.base.time, time + STEP / 3, 1e-12), "set false, it advances by each frame");
+		check(near(model.animator.base.time, time + STEP / 3, 1e-12), "set false, it advances by each frame");
 	}
 
 	static function main():Void {

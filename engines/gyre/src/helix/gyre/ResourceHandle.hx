@@ -7,7 +7,7 @@ package helix.gyre;
 
 	A handle is valid as soon as it is returned, and remains the same while its resource changes: it doesn't refer to any data while
 	the asset loads, then to the loaded data, then to the data loaded again when the asset changes in development. An application
-	works with handles. A node, a material or a skin is assigned one (`imageHandle`, `fontHandle`, `modelDataHandle`), draws what it
+	works with handles. A node, a material or a skin is assigned one (`imageHandle`, `fontHandle`, `modelHandle`), draws what it
 	refers to now, and has the properties an application reads. A handle of a resource that was released isn't valid, and reading its
 	properties is refused with an exception. `ResourceHandle.none` doesn't refer to any resource, and is a property's value without
 	one. A handle isn't null: null assigned or passed where a handle is expected is refused as the application builds, on every target.

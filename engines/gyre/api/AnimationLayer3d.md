@@ -29,7 +29,7 @@ function resume():Void
 function stop(?blendSeconds:Float = 0.2):Void
 ```
 
-- `bone`: Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Model3d.base`. It is changed by `setBone`.
+- `bone`: Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Animator3d.base`. It is changed by `setBone`.
 - `animationName`: Gets the name of the animation playing, or null when the layer is stopped. While a blend space plays, the name the blend space assigns the animation of the greatest weight.
 - `state`: Gets the layer's state.
 - `time`: Gets or sets the time in the animation, in seconds, from 0 to the animation's length, clamped. While a blend space plays, the seconds into the blend's length, its animations' lengths averaged by their weights.
@@ -42,7 +42,7 @@ function stop(?blendSeconds:Float = 0.2):Void
 - `blendX`: Gets the position in the blend space across, set by `setBlendPosition`.
 - `blendY`: Gets the position in the blend space along, set by `setBlendPosition`.
 - `play`: Plays an animation from its start, blended from the pose before it.
-  - `animationName`: The animation's name, as listed by `Model3d.animationNames`, or the part after its last `|` (Blender writes `CharacterArmature|Run` for an armature's action) when exactly one animation's name ends so and the model doesn't contain an animation of that name.
+  - `animationName`: The animation's name, as listed by `AnimationLibrary.animationNames`, or the part after its last `|` (Blender writes `CharacterArmature|Run` for an armature's action) when exactly one animation's name ends so and the model doesn't contain an animation of that name.
   - `blendSeconds`: Optional. The seconds over which the pose before it is blended out. 0.2 by default.
   - `loop`: Optional. Whether the animation loops. True by default.
   - returns: False when the model doesn't contain the animation. In that case the layer is unchanged.

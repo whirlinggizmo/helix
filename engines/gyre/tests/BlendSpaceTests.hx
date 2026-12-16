@@ -84,7 +84,7 @@ class BlendSpaceTests {
 	static function blending():Void {
 		var scene = SkinningTests.started();
 		var model = warden(scene);
-		var base = model.base;
+		var base = model.animator.base;
 		var space = new BlendSpace();
 		space.add("Wave", 0, 0);
 		space.add("Lift", 1, 0);
@@ -130,7 +130,7 @@ class BlendSpaceTests {
 	static function events():Void {
 		var scene = SkinningTests.started();
 		var model = warden(scene);
-		var base = model.base;
+		var base = model.animator.base;
 		var handle:ResourceHandle<ModelData> = SkinningTests.data("warden.gltf");
 		var data = handle.resource;
 		var wave = data.animations[data.findAnimation("Wave")],
@@ -191,14 +191,14 @@ class BlendSpaceTests {
 		SkinningTests.frame();
 		var other = scene.world.root.add(new Model3d(SkinningTests.data("plain.gltf")));
 		SkinningTests.frame();
-		other.addAnimations(moves);
+		other.animations.addAnimations(moves);
 		SkinningTests.frame();
 		var added = moves.resource.animations;
 		var turn = moves.resource.findAnimation("Wave");
 		check(turn != null && turn.name == "Wave", "an animation data's animation found by its name");
 		heard.resize(0);
-		other.base.onEvent = (event, animation) -> heard.push('$animation:$event');
-		check(other.base.play("Wave", 0), "the added animation plays");
+		other.animator.base.onEvent = (event, animation) -> heard.push('$animation:$event');
+		check(other.animator.base.play("Wave", 0), "the added animation plays");
 		turn.addEvent(.2, "late");
 		SkinningTests.frame(.3);
 		check(heard.join(",") == "Wave:late", 'an event added to the data after the animation was added is reported ($heard)');
@@ -216,14 +216,17 @@ class BlendSpaceTests {
 		var twice = scene.world.root.add(new Model3d(SkinningTests.data("twice.gltf")));
 		for (_ in 0...4)
 			SkinningTests.frame();
-		check(named.animationNames.join(",") == "Armature|Wave,Armature|Lift", 'the names listed as the data has them (${named.animationNames})');
-		check(named.base.play("Wave", 0) && named.base.animationName == "Wave", "an animation found by the part after its last |");
-		check(named.base.play("Armature|Lift", 0), "and by its whole name");
-		check(!twice.base.play("Wave", 0) && twice.base.play("A|Wave", 0), "a part two names end with doesn't locate either");
+		check(named.animations.animationNames.join(",") == "Armature|Wave,Armature|Lift",
+			'the names listed as the data has them (${named.animations.animationNames})');
+		check(named.animator.base.play("Wave", 0)
+			&& named.animator.base.animationName == "Wave", "an animation found by the part after its last |");
+		check(named.animator.base.play("Armature|Lift", 0), "and by its whole name");
+		check(!twice.animator.base.play("Wave", 0)
+			&& twice.animator.base.play("A|Wave", 0), "a part two names end with doesn't locate either");
 		var space = new BlendSpace();
 		space.add("Wave", 0, 0);
 		space.add("Lift", 1, 0);
-		check(named.base.playBlendSpace(space), "a blend space locates its animations by the part after the |");
+		check(named.animator.base.playBlendSpace(space), "a blend space locates its animations by the part after the |");
 		var namedClips:ResourceHandle<AnimationData> = app().resources.loadAnimationData("named.gltf"),
 			twiceClips:ResourceHandle<AnimationData> = app().resources.loadAnimationData("twice.gltf");
 		SkinningTests.frame();

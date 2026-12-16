@@ -243,9 +243,12 @@ class SurfaceTests {
 			&& material.resource.getVector("shift").z == 3, "the values are read as set");
 		check(near(uniform(d, lit, "gyreTime"), app.playClock.seconds, 1e-3)
 			&& app.playClock.seconds > 0, "the seconds played are written");
-		a.setFloat("flash", .75);
-		a.setVector("tone", 1, 2, 3);
-		check(a.getFloat("flash") == .75 && b.getFloat("flash") == 0 && a.getVector("tone").z == 3, "a model's values are its own");
+		a.setShaderValue("flash", .75);
+		a.setShaderValue("tone", 1, 2, 3);
+		check(a.getShaderValue("flash").x == .75 && b.getShaderValue("flash").x == 0 && a.getShaderValue("tone").z == 3, "a model's values are its own");
+		a.setShaderValue("corner", 1, 2, 3, 4);
+		var corner = a.getShaderValue("corner", new helix.math.Vector4());
+		check(corner.x == 1 && corner.w == 4 && a.getShaderValue("tone").w == 0, "a value's four components are retained, unset ones 0");
 		drawn();
 		check(screenDraws.length == 1 && screenDraws[0].instanceCount == 2, "models with values of their own are still one draw");
 		var values = [for (i in 0...2) instanceValue(screenDraws[0], i)];
@@ -254,11 +257,11 @@ class SurfaceTests {
 		var tones = [for (i in 0...2) instanceValue(screenDraws[0], i, 3)];
 		tones.sort(Reflect.compare);
 		check(near(tones[0], 0) && near(tones[1], 3), 'a vec3 follows the float in the record ($tones)');
-		a.setFloat("flash", .5);
-		a.setVector("tone", 0, 0, 0);
+		a.setShaderValue("flash", .5);
+		a.setShaderValue("tone", 0, 0, 0);
 		drawn();
 		check(screenDraws.length == 1 && screenDraws[0].instanceCount == 2, "a model's values set back are still one draw");
-		a.setVector("shift", 9, 9, 9);
+		a.setShaderValue("shift", 9, 9, 9);
 		drawn();
 		check(screenDraws.length == 1 && near(uniform(screenDraws[0], lit, "shift", 1), 2), "a plain uniform set on a model is ignored");
 		var other = resources.createMaterial3d(handle);
@@ -289,7 +292,7 @@ class SurfaceTests {
 		var many = [
 			for (i in 0...200) {
 				var m = box(scene, crowd, (i % 20) * .1 - 1, Std.int(i / 20) * .1 - .5, -8);
-				m.setFloat("flash", i / 200);
+				m.setShaderValue("flash", i / 200);
 				m;
 			}
 		];
@@ -333,23 +336,23 @@ class SurfaceTests {
 			frame();
 		var warden = scene.world.root.add(new Model3d(data));
 		warden.transform.position.set(0, -1, -5);
-		warden.base.play("Wave");
-		var swayed = resources.cloneMaterial3d(warden.parts[0].materialHandle, swaying);
+		warden.animator.base.play("Wave");
+		var swayed = resources.cloneMaterial3d(warden.meshes[0].materialHandle, swaying);
 		warden.materialHandle = swayed;
-		warden.setFloat("lift", .25);
+		warden.setShaderValue("lift", .25);
 		// A second warden bound to the first's skeleton uses its owner's value, and a third its own over its owner's.
 		var bound = warden.add(new Model3d(data));
 		bound.materialHandle = swayed;
 		var own = warden.add(new Model3d(data));
 		own.materialHandle = swayed;
 		check(bound.bindSkeleton(warden) && own.bindSkeleton(warden), "the wardens are bound to the first's skeleton");
-		own.setFloat("lift", .1);
+		own.setShaderValue("lift", .1);
 		swayed.resource.setFloat("lift", .05);
 		var crate = box(scene, resources.createMaterial3d(swaying), 2, -1, -5);
 		var unbound = scene.world.root.add(new Model3d(data));
 		unbound.materialHandle = swayed;
 		unbound.transform.position.set(-2, -1, -5);
-		unbound.base.play("Wave");
+		unbound.animator.base.play("Wave");
 		drawn();
 		var skinnedDraws = [for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.LIT_SKINNED])) s];
 		check(skinnedDraws.length == 1 && skinnedDraws[0].instanceCount == 4,

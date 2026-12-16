@@ -325,9 +325,9 @@ class Pick3dTests {
 		parent.visible = false;
 		check(picked() == back, "and one under a hidden node isn't either");
 		parent.visible = true;
-		front.parts[0].visible = false;
+		front.meshes[0].visible = false;
 		check(picked() == back, "a model whose part is hidden isn't hit");
-		front.parts[0].visible = true;
+		front.meshes[0].visible = true;
 		world.root.pickable = false;
 		check(picked() == null, "the root's pickable false excludes the layer");
 		world.root.pickable = true;
@@ -450,13 +450,13 @@ class Pick3dTests {
 		check(picked() == target, "a model whose file loads isn't hit");
 		for (_ in 0...4)
 			frame();
-		check(gone.modelDataHandle.failed && picked() == target, "and one whose file failed isn't either");
-		check(world.root.add(new Model3d()).parts.length == 0 && picked() == target, "and one without data isn't either");
+		check(gone.modelHandle.failed && picked() == target, "and one whose file failed isn't either");
+		check(world.root.add(new Model3d()).meshes.length == 0 && picked() == target, "and one without data isn't either");
 		// A mesh without its positions, and one released.
-		target.parts[0].meshHandle.resource.positions = [];
+		target.meshes[0].meshHandle.resource.positions = [];
 		check(picked() == null, "a model whose mesh's positions were discarded isn't hit");
 		var mesh = resources.createMeshData(MeshData.fromBox(2, 2, 2));
-		target.parts[0].meshHandle = mesh;
+		target.meshes[0].meshHandle = mesh;
 		check(picked() == target, "a part's new mesh is hit");
 		mesh.resource.indices = null;
 		mesh.resource.positions = [-1., -1, 0, 1, -1, 0, 0, 1, 0];
@@ -586,9 +586,9 @@ class Pick3dTests {
 	static function posed(parent:Node3d, path:String, ?animation:String, time = 0.):Model3d {
 		var node = parent.add(new Model3d(app.resources.loadModelData(path)));
 		if (animation != null) {
-			node.base.play(animation, 0);
-			node.base.time = time;
-			node.base.pause();
+			node.animator.base.play(animation, 0);
+			node.animator.base.time = time;
+			node.animator.base.pause();
 		}
 		return node;
 	}
@@ -601,11 +601,11 @@ class Pick3dTests {
 		// Body is a quad from 0, 0 to 1, 2, its upper half's corners on Arm, at 0, 1; Sword a triangle from .5, 1 to .6, 1.1.
 		var at = (x:Float, y:Float) -> world.pickRay(ray(x, y, 5, 0, 0, -1), hit);
 		check(at(.9, 1.9) == warden && at(.1, .1) == warden && at(-.2, 1) == null, "a skinned model whose skeleton isn't read is hit in its bind pose");
-		check(warden.base != null, "its skeleton is read");
+		check(warden.animator.base != null, "its skeleton is read");
 		frame();
-		warden.base.play("Wave", 0);
-		warden.base.time = 1;
-		warden.base.pause();
+		warden.animator.base.play("Wave", 0);
+		warden.animator.base.time = 1;
+		warden.animator.base.pause();
 		// Arm turned a quarter about z: its corners 0, 2 and 1, 2 are at -1, 1 and -1, 2.
 		check(at(.9, 1.9) == warden, "before the next pose is computed, the last one drawn is hit");
 		for (_ in 0...4)
@@ -613,9 +613,9 @@ class Pick3dTests {
 		check(at(.9, 1.9) == null && at(-.9, 1.5) == warden && isAt(hit.normal, 0, 0, 1) && near(hit.distance, 10), "posed, where its pose draws it");
 		check(at(-.2, 1.2) == warden, "its blended triangles between its bones");
 		// The sword's corner .5, 1 turned about 0, 1: at 0, 1.5. The body doesn't cover it once hidden.
-		warden.parts[1].visible = false;
+		warden.meshes[1].visible = false;
 		check(at(-.03, 1.53) == warden && at(.53, 1.03) == null, "a mesh under a bone is hit at the bone's place");
-		warden.parts[1].visible = true;
+		warden.meshes[1].visible = true;
 		// Behind the camera, the pose is as current.
 		warden.transform.position.set(0, 0, 25);
 		frame();
@@ -624,7 +624,7 @@ class Pick3dTests {
 		// Not drawn for frames: hidden with its animation advanced, then shown.
 		warden.transform.position.set(0, 0, -5);
 		warden.visible = false;
-		warden.base.time = 0;
+		warden.animator.base.time = 0;
 		frame();
 		warden.visible = true;
 		check(at(.9, 1.9) == warden && at(-.9, 1.5) == null, "shown again, it is hit in the pose it has now");
@@ -645,7 +645,7 @@ class Pick3dTests {
 		var held = box(hand, 1, 0, 0, .2);
 		frame();
 		check(at(5.05, 2.05) == held, "a model on a bone's node is hit at the bone");
-		fresh.base.time = 0;
+		fresh.animator.base.time = 0;
 		frame();
 		check(at(6.05, 1.05) == held && at(5.05, 2.05) != held, "and follows its pose");
 		// Mirrored and posed, the quad's front is the other way, as it is drawn.
@@ -654,7 +654,7 @@ class Pick3dTests {
 			&& world.pickRay(ray(5.5, .5, -20, 0, 0, 1)) == fresh, "a mirrored posed model is hit from the side drawn");
 		fresh.transform.scale.set(1, 1, 1);
 		// A surface shader draws its rigid parts through the palette, and a failed texture draws its bind pose.
-		fresh.base.time = 1;
+		fresh.animator.base.time = 1;
 		frame();
 		var failing = app.resources.createMaterial3d();
 		failing.resource.textureHandle = app.resources.loadImageData("bad.png");
@@ -666,7 +666,7 @@ class Pick3dTests {
 		// The meshes' bones unknown while the file is read again: the sword isn't drawn until then.
 		var late = posed(world.root, "warden.gltf", "Wave", 0);
 		late.transform.position.set(20, 0, -5);
-		late.parts[1].visible = false;
+		late.meshes[1].visible = false;
 		check(at(20.53, 1.03) == null, "a mesh under a bone isn't hit until its file is read for the bone");
 		for (_ in 0...4)
 			frame();
@@ -686,7 +686,7 @@ class Pick3dTests {
 		var scene = started(s -> {
 			for (i in 0...4) {
 				var robot = posed(s.world.root, "robot.glb", null);
-				robot.base.play(robot.animationNames[i], 0);
+				robot.animator.base.play(robot.animations.animationNames[i], 0);
 				robot.transform.position.set(i * 3 - 4.5, -2, -10);
 			}
 			var sprite = s.world.root.add(new Sprite3d());
@@ -737,8 +737,8 @@ class Pick3dTests {
 		if (node is Model3d) {
 			var model:Model3d = cast node;
 			var skeleton:Null<ModelSkeleton> = cast model.posing;
-			for (index in 0...model.parts.length) {
-				var part = model.parts[index];
+			for (index in 0...model.meshes.length) {
+				var part = model.meshes[index];
 				if (!part.visible)
 					continue;
 				var mesh = part.meshHandle.resource;
@@ -909,10 +909,10 @@ class Pick3dTests {
 					all.push(random.pick(parents).add(new Sprite3d(null, random.nextRange(1, 4), random.nextRange(1, 4))));
 				var posing = scene.world.root.add(new Model3d(app.resources.loadModelData("warden.gltf")));
 				posing.visible = false;
-				posing.base;
+				posing.animator.base;
 			});
 			for (robot in robots)
-				robot.animationNames;
+				robot.animations.animationNames;
 			for (_ in 0...4)
 				frame();
 			var world = scene.world, camera = world.camera;
@@ -929,15 +929,15 @@ class Pick3dTests {
 					else
 						t.scale.set(1, 1, 1);
 					// The larger robots are as large as the others.
-					if (node is Model3d && (cast node : Model3d).modelDataHandle == app.resources.loadModelData("robot.glb"))
+					if (node is Model3d && (cast node : Model3d).modelHandle == app.resources.loadModelData("robot.glb"))
 						t.scale.scale(.5, t.scale);
 					node.visible = !random.nextBool(.08);
 					node.pickable = !random.nextBool(.08);
 				}
 				for (robot in robots) {
-					var names = robot.animationNames;
-					robot.base.play(names[random.nextInt(names.length)], 0);
-					robot.base.time = random.nextRange(0, .6);
+					var names = robot.animations.animationNames;
+					robot.animator.base.play(names[random.nextInt(names.length)], 0);
+					robot.animator.base.time = random.nextRange(0, .6);
 				}
 				camera.transform.position.set(random.nextRange(-14, 14), random.nextRange(-10, 10), random.nextRange(8, 18));
 				camera.transform.lookAt(random.nextRange(-4, 4), random.nextRange(-4, 4), 0);

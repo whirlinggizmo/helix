@@ -397,10 +397,10 @@ class MeshCollisionTests {
 		check(plain.ready && marked.ready, "the files are loaded");
 		var model = scene.world.root.add(new Model3d(plain));
 		var colliders = model.createMeshColliders();
-		check(colliders.length == 2 && colliders[0].name == "Ground" && colliders[1].name == "Roof", "a collider for each part of a file without marks");
+		check(colliders.length == 2 && colliders[0].name == "Ground" && colliders[1].name == "Roof", "a collider for each mesh of a file without marks");
 		check(colliders[0].parent == model
 			&& Std.isOfType(colliders[0].shape, MeshShape3d), "each a child of the model, of a mesh's shape");
-		check(model.parts[0].visible && model.parts[1].visible, "the parts are drawn");
+		check(model.meshes[0].visible && model.meshes[1].visible, "the parts are drawn");
 		model.transform.position.set(10, 0, 0);
 		var b = body(new SphereShape(.5), 10, 2, 0);
 		step(90);
@@ -417,17 +417,21 @@ class MeshCollisionTests {
 		var markedColliders = markedModel.createMeshColliders();
 		check(markedColliders.length == 2 && markedColliders[0].name == "Ramp-col" && markedColliders[1].name == "Barrier",
 			'only the marked parts have colliders: ${[for (c in markedColliders) c.name]}');
-		var names = [for (part in markedModel.parts) part.name];
+		var names = [for (part in markedModel.meshes) part.name];
 		check(names.join(",") == "Ground,Ramp-col,Barrier,SpawnZone-hidden", 'the -noimp parts aren\'t created, and each part has its name: $names');
-		check(model.parts[0].name == "Ground" && model.parts[1].name == "Roof", "a part is named for its node");
-		check(markedModel.parts[0].visible && markedModel.parts[1].visible && !markedModel.parts[2].visible, "a -colonly part isn't drawn");
-		check(!markedModel.parts[3].visible, "a -hidden part isn't drawn");
+		check(model.meshes[0].name == "Ground" && model.meshes[1].name == "Roof", "a part is named for its node");
+		check(markedModel.meshes[0].visible && markedModel.meshes[1].visible && !markedModel.meshes[2].visible, "a -colonly part isn't drawn");
+		check(!markedModel.meshes[3].visible, "a -hidden part isn't drawn");
 		var c = body(new SphereShape(.5), 0, 4, 0);
 		step(90);
 		check(c.grounded && near(y(c), 2.5, .01), 'a body rests on the -colonly part: ${y(c)}');
 		var again = scene.world.root.add(new Model3d(marked)).createMeshColliders();
 		check(again[0].shape == markedColliders[0].shape
 			&& again[1].shape == markedColliders[1].shape, "models of the same data share the shapes");
+		check([for (mesh in markedModel.meshes) mesh.hasCollider].join(",") == "false,true,true,false",
+			"only the marked meshes have colliders when any is marked");
+		var ground = markedModel.meshes[0].createCollider();
+		check(ground != null && ground.name == "Ground" && ground.parent == markedModel, "a mesh without the mark creates its collider when called");
 
 		// The same marks as custom properties, a node's read before its mesh's, and nav meshes.
 		files.set("extras.gltf", gltf([
@@ -486,7 +490,7 @@ class MeshCollisionTests {
 		for (_ in 0...8)
 			Layer2dTests.frame();
 		var e = scene.world.root.add(new Model3d(extras));
-		var parts = e.parts;
+		var parts = e.meshes;
 		check([for (p in parts) p.name].join(",") == "Ground,Ramp,Barrier,Spawn,Shown,Walk,Path-navmesh",
 			'import: false isn\'t created: ${[for (p in parts) p.name]}');
 		check(parts[0].extras.getString("footsteps") == "grass"
@@ -503,7 +507,7 @@ class MeshCollisionTests {
 		var extraColliders = e.createMeshColliders();
 		check([for (c in extraColliders) c.name].join(",") == "Ramp,Barrier", 'collider: true marks the colliders: ${[for (c in extraColliders) c.name]}');
 		var floor = scene.world.root.add(new Model3d(navOnly)).createMeshColliders();
-		check(floor.length == 1 && floor[0].name == "Floor", "without marked colliders, every part but the nav mesh has one");
+		check(floor.length == 1 && floor[0].name == "Floor", "without marked colliders, every mesh but the nav mesh has one");
 	}
 
 	// A level of triangles, hills at random, crossed by bodies at random: their places and velocities, the same to the bit on every

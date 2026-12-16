@@ -91,8 +91,8 @@ class PosingTests {
 	static function dancer(scene:LayeredScene, x:Float, y:Float, z:Float, time:Float, tint:Int):Model3d {
 		var model = scene.world.root.add(new Model3d(robot));
 		model.transform.position.set(x, y, z);
-		model.base.play(model.animationNames[0], 0);
-		model.base.time = time;
+		model.animator.base.play(model.animations.animationNames[0], 0);
+		model.animator.base.time = time;
 		model.tint = tint;
 		return model;
 	}
@@ -101,7 +101,7 @@ class PosingTests {
 		return app.renderer.installedModelPass;
 
 	static function copyOf(model:Model3d, index:Int):MeshCopy
-		return app.renderer.useMeshes().copyOf(model.parts[index].meshHandle);
+		return app.renderer.useMeshes().copyOf(model.meshes[index].meshHandle);
 
 	static function skeletonOf(model:Model3d):ModelSkeleton
 		return cast model.posing;
@@ -115,7 +115,7 @@ class PosingTests {
 		var skin = skeleton.data.skins[0];
 		var names = [];
 		var rigid = 0, blended = 0;
-		for (index in 0...model.parts.length) {
+		for (index in 0...model.meshes.length) {
 			var copy = copyOf(model, index);
 			check(copy.classified, 'part $index is read');
 			if (copy.rigidJoint >= 0) {
@@ -129,7 +129,7 @@ class PosingTests {
 			}
 		}
 		var read = names.join(", ");
-		check(model.parts.length == 19 && rigid == 15 && blended == 4, 'the robot has 15 rigid parts of 19 ($read)');
+		check(model.meshes.length == 19 && rigid == 15 && blended == 4, 'the robot has 15 rigid parts of 19 ($read)');
 		check(read == "UpperArm.L, UpperArm.R, Foot.L, Foot.R, blended 10 to 21, blended 10 to 21, blended 24 to 34, blended 24 to 35, Head, Head, Head, "
 			+ "UpperLeg.L, UpperLeg.R, LowerLeg.L, LowerLeg.R, Shoulder.L, Shoulder.R, Hips, Hips",
 			'each rigid part\'s joint, and the blended parts\' joints ($read)');
@@ -362,7 +362,7 @@ class PosingTests {
 		var rigidDraws = 0;
 		for (m in 0...models.length) {
 			var model = models[m];
-			for (index in 0...model.parts.length) {
+			for (index in 0...model.meshes.length) {
 				var copy = copyOf(model, index);
 				var tint = model.tint;
 				var recorded = (tint >>> 24) << 24 | (tint & 0xff) << 16 | (tint & 0xff00) | ((tint >> 16) & 0xff);
@@ -499,7 +499,7 @@ class PosingTests {
 			for (m in 0...models.length) {
 				var model = models[m];
 				var world = model.computeWorld();
-				for (index in 0...model.parts.length) {
+				for (index in 0...model.meshes.length) {
 					var copy = copyOf(model, index);
 					var key = m + ":" + copy.vertexBuffer;
 					var before = frustum.intersectsBounds(skinnedBox(model, index, world));

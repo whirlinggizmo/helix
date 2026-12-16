@@ -4,9 +4,9 @@ import helix.math.Matrix4;
 import helix.math.Quaternion;
 import helix.math.Transform3d;
 
-/** The models posed in the fixed steps (`Model3d.posedInSteps`): their part of each fixed step, first, each advanced by the step and
+/** The models posed in the fixed steps (`Animator3d.posesInSteps`): their part of each fixed step, first, each advanced by the step and
 	posed and the nodes following its bones placed, before the bodies move; and, after each frame's `update`, each drawn between its last
-	two steps. Added by the first assignment of `Model3d.posedInSteps`, so an application without one doesn't contain it.
+	two steps. Added by the first assignment of `Animator3d.posesInSteps`, so an application without one doesn't contain it.
 
 	Such a model's skeleton is removed from the frame's advance (`ModelSkeleton.posed`) while it is posed in the steps. Its bones' places
 	are the last step's during the steps and `update`; after `update` they are replaced by those drawn between the steps, which the

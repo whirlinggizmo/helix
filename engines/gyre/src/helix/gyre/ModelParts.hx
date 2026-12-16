@@ -163,6 +163,14 @@ class ModelParts {
 	function isCollider(index:Int):Bool
 		return marked(index, "-col", "collider", true) || marked(index, "-colonly", "collider", true);
 
+	// Whether any mesh of the data is marked as a collider, so only the marked meshes have colliders.
+	function anyCollider():Bool {
+		for (i in 0...meshHandles.length)
+			if (isCollider(i))
+				return true;
+		return false;
+	}
+
 	// Whether a part is a nav mesh: -navmesh or navmesh: true.
 	function isNavMesh(index:Int):Bool
 		return marked(index, "-navmesh", "navmesh", true);

@@ -13,7 +13,7 @@ import helix.gyre.CapsuleShape3d;
 import helix.gyre.BoxShape;
 
 /** An application on Gyre: 24-3d-collision's scene, its robot dancing beside the body, posed in the fixed steps
-	(`Model3d.posedInSteps`), and its bones followed by colliders (`Model3d.createBoneColliders`). The rungs before it don't link the bone
+	(`Animator3d.posesInSteps`), and its bones followed by colliders (`Model3d.createBoneColliders`). The rungs before it don't link the bone
 	colliders or the posing in the steps. */
 @:adds("helix.gyre.BoneColliders", "helix.gyre.collision.PosedSteps")
 class Main {
@@ -58,9 +58,9 @@ class BonesScene extends Scene {
 		player.add(new Model3d(application.resources.loadModelData("robot.glb"))).transform.position.y = -1;
 		var dancer = world.root.add(new Model3d(application.resources.loadModelData("robot.glb")));
 		dancer.transform.position.set(1, 0, -5);
-		dancer.posedInSteps = true;
+		dancer.animator.posesInSteps = true;
 		dancer.createBoneColliders();
-		dancer.base.play("Robot_Dance");
+		dancer.animator.base.play("Robot_Dance");
 	}
 
 	override public function fixedUpdate(step:Float):Void

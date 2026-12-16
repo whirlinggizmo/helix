@@ -48,7 +48,7 @@ class LitScene extends Scene {
 		label.setRectangle(20, 260, 0, 0);
 		var robot = world.root.add(new Model3d(application.resources.loadModelData("robot.glb")));
 		robot.transform.position.set(0, 0, -5);
-		robot.base.play("Robot_Dance");
+		robot.animator.base.play("Robot_Dance");
 		world.root.add(new DirectionalLight3d()).transform.lookAt(1, -2, -1);
 		world.root.add(new PointLight3d()).transform.position.set(2, 3, -3);
 		var spot = world.root.add(new SpotLight3d());

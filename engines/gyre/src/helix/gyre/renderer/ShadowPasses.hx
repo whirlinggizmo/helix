@@ -492,7 +492,7 @@ class ShadowPasses {
 		for (m in 0...ModelPass.modelCount) {
 			var model = ModelPass.models[m], world = ModelPass.worlds[m];
 			var shared = model.materialHandle;
-			var parts = model.parts;
+			var parts = model.meshes;
 			var posed = model.posing != null && ModelPass.poseModel != null;
 			if (posed)
 				ModelPass.poseModel(pass, model, world, null);

@@ -2,6 +2,7 @@ package helix.gyre;
 
 import helix.gyre.renderer.ModelPass;
 import helix.math.Vector3;
+import helix.math.Vector4;
 
 /** The values a material sets on its surface shaders' uniforms and instance uniforms, or a model on their instance uniforms, by name:
 	each one's four floats, as the shader reads them (a color's channels in linear light), and the color it was set as. Created by the
@@ -49,6 +50,17 @@ class SurfaceValues {
 			v.set(0, 0, 0);
 		else
 			v.set(floats[i * 4], floats[i * 4 + 1], floats[i * 4 + 2]);
+		return v;
+	}
+
+	// A value's four floats written into a vector, zero for one that wasn't set.
+	function getVector4(name:String, out:Null<Vector4>):Vector4 {
+		var v = out == null ? new Vector4() : out;
+		var i = names.indexOf(name);
+		if (i < 0)
+			v.set(0, 0, 0, 0);
+		else
+			v.set(floats[i * 4], floats[i * 4 + 1], floats[i * 4 + 2], floats[i * 4 + 3]);
 		return v;
 	}
 

@@ -182,7 +182,7 @@ class LightTests {
 		check(near(uniform(draws[0], "lightColors", 0, 0), 1), "the default sun is white");
 		check(ambient(draws[0]), "the default sun is written with a dim gray ambient: a sky of 0.1 and a ground of 0.05 in linear light");
 		check(near(uniform(draws[0], "cameraPosition", 0, 2), 0), "the camera's position is written");
-		model.parts[0].materialHandle.resource.lit = false;
+		model.meshes[0].materialHandle.resource.lit = false;
 		draws = drawn();
 		check(draws.length == 1 && !lit(draws[0]), "an unlit material is drawn through the unlit program");
 	}

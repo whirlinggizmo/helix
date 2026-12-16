@@ -7,7 +7,7 @@ import helix.gyre.Performance;
 	touches reported.
 
 	It replaces the application's steps as it starts, installed by the first part's kind (`Collider2d`, `Collider3d`,
-	`Model3d.posedInSteps`), and executes the steps due itself, so an application without any doesn't contain a trace of it. */
+	`Animator3d.posesInSteps`), and executes the steps due itself, so an application without any doesn't contain a trace of it. */
 @:noCompletion
 @:allow(helix.gyre)
 @:access(helix.gyre.Application)

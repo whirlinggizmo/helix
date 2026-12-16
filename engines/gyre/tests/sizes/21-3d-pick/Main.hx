@@ -41,7 +41,7 @@ class Pick3dScene extends Scene {
 		label.setRectangle(20, 260, 0, 0);
 		var robot = world.root.add(new Model3d(application.resources.loadModelData("robot.glb")));
 		robot.transform.position.set(0, 0, -5);
-		robot.base.play("Robot_Dance");
+		robot.animator.base.play("Robot_Dance");
 	}
 
 	override public function update(delta:Float):Void {

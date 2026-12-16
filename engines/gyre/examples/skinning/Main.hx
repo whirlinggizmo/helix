@@ -60,14 +60,14 @@ class SkinningScene extends Scene {
 		var still = world.root.add(new Model3d(robot));
 		still.transform.position.set(-2.6, 0, 0);
 		still.transform.scale.set(.5, .5, .5);
-		still.base.play("Robot_Punch", 0, false);
-		still.base.time = .4;
-		still.base.pause();
+		still.animator.base.play("Robot_Punch", 0, false);
+		still.animator.base.time = .4;
+		still.animator.base.pause();
 
 		var runner = world.root.add(new Model3d(robot));
 		runner.transform.scale.set(.5, .5, .5);
-		runner.base.play("Robot_Running");
-		runner.createAnimationLayer("Head").play("Robot_No");
+		runner.animator.base.play("Robot_Running");
+		runner.animator.createAnimationLayer("Head").play("Robot_No");
 		var lamp = runner.createBoneNode("Palm2.R").add(new PointLight3d());
 		lamp.color = 0xffff8020;
 		lamp.intensity = 3;
@@ -77,8 +77,8 @@ class SkinningScene extends Scene {
 		body.transform.position.set(2.6, 0, 0);
 		for (part in PARTS)
 			body.add(new Model3d(resources.loadModelData(part))).bindSkeleton(body);
-		body.addAnimations(resources.loadAnimationData("Animations.glb"));
-		body.base.play("CharacterArmature|Sword_Slash");
+		body.animations.addAnimations(resources.loadAnimationData("Animations.glb"));
+		body.animator.base.play("CharacterArmature|Sword_Slash");
 
 		var sun = world.root.add(new DirectionalLight3d());
 		sun.color = 0xfffff0d8;

@@ -301,14 +301,14 @@ class ModelTests {
 		// A model's own material.
 		var mesh = resources.createMeshData(MeshData.fromBox(1, 1, 1));
 		var own = Model3d.fromMesh(mesh);
-		var ownMaterial = own.parts[0].materialHandle;
-		check(own.parts.length == 1
+		var ownMaterial = own.meshes[0].materialHandle;
+		check(own.meshes.length == 1
 			&& ownMaterial.ready
 			&& ownMaterial.resource.color == 0xffffffff, "fromMesh without a material creates one");
 		own.dispose();
 		check(refused(() -> ownMaterial.ready), "the model's own material is released with the model");
 		check(refused(() -> Model3d.fromMesh(ResourceHandle.none)), "fromMesh requires a mesh");
-		check(new Model3d().createAnimationLayer("Hip") == null, "a model without a skeleton doesn't create a layer");
+		check(new Model3d().animator.createAnimationLayer("Hip") == null, "a model without a skeleton doesn't create a layer");
 	}
 
 	static function fileParts():Void {
@@ -319,23 +319,23 @@ class ModelTests {
 		check(data.ready, "the model's data is ready in enter");
 		var a = scene.world.root.add(new Model3d(data));
 		var b = scene.world.root.add(new Model3d(data));
-		check(a.parts.length == 2 && b.parts.length == 2, "a model has a part for each mesh");
-		check(a.parts[0].meshHandle == b.parts[0].meshHandle && a.parts[1].materialHandle == b.parts[1].materialHandle,
+		check(a.meshes.length == 2 && b.meshes.length == 2, "a model has a part for each mesh");
+		check(a.meshes[0].meshHandle == b.meshes[0].meshHandle && a.meshes[1].materialHandle == b.meshes[1].materialHandle,
 			"the models created with one file's data share its meshes and materials");
-		var red = a.parts[0].materialHandle.resource;
+		var red = a.meshes[0].materialHandle.resource;
 		check(red.color == 0xffff0000 && near(red.metallic, .25) && near(red.roughness, .5), "a file's material is read from the file");
-		check(a.parts[1].materialHandle.resource.fileImageHandle.ready, "a file's material retains its image");
+		check(a.meshes[1].materialHandle.resource.fileImageHandle.ready, "a file's material retains its image");
 		var other = app.resources.createMaterial3d();
-		a.parts[0].materialHandle = other;
-		check(b.parts[0].materialHandle.resource == red, "a part's material is replaced on one model alone");
-		var meshEntry = ResourceTable.entryOf(a.parts[1].meshHandle.toInt());
+		a.meshes[0].materialHandle = other;
+		check(b.meshes[0].materialHandle.resource == red, "a part's material is replaced on one model alone");
+		var meshEntry = ResourceTable.entryOf(a.meshes[1].meshHandle.toInt());
 		check(meshEntry.uses == 3, "a file's mesh is used by its data and each part");
 		var none = scene.world.root.add(new Model3d());
-		check(none.parts.length == 0, "a model without data doesn't have parts");
-		none.modelDataHandle = data;
-		check(none.parts.length == 2, "the parts are created as data that is ready is assigned");
-		none.modelDataHandle = ResourceHandle.none;
-		check(none.parts.length == 0 && meshEntry.uses == 3, "the parts' uses end as the data is unassigned");
+		check(none.meshes.length == 0, "a model without data doesn't have parts");
+		none.modelHandle = data;
+		check(none.meshes.length == 2, "the parts are created as data that is ready is assigned");
+		none.modelHandle = ResourceHandle.none;
+		check(none.meshes.length == 0 && meshEntry.uses == 3, "the parts' uses end as the data is unassigned");
 		a.dispose();
 		b.dispose();
 		none.dispose();
@@ -393,11 +393,11 @@ class ModelTests {
 		draws = drawn();
 		check(draws.length == 2 && Lambda.fold(draws, (d, n) -> n + d.instanceCount, 0) == 2, "a model behind the camera is culled");
 		models[1].visible = false;
-		models[2].parts[0].visible = false;
+		models[2].meshes[0].visible = false;
 		draws = drawn();
 		check(draws.length == 0, "a model that isn't visible and a part that isn't aren't drawn");
 		models[1].visible = true;
-		models[2].parts[0].visible = true;
+		models[2].meshes[0].visible = true;
 		models[2].materialHandle = blue;
 		models[2].tint = 0x80102030;
 		draws = drawn();
@@ -415,7 +415,7 @@ class ModelTests {
 		var broken = app.resources.loadModelData("broken.gltf");
 		for (_ in 0...4)
 			frame();
-		file.modelDataHandle = broken;
+		file.modelHandle = broken;
 		draws = drawn();
 		var triangles:Array<Dynamic> = [for (d in draws) if (d.count == 3) d];
 		check(broken.ready && triangles.length == 2, "a file whose image is missing loads, and its parts are drawn");
@@ -475,8 +475,8 @@ class ModelTests {
 		started(scene);
 		var model = scene.world.root.add(new Model3d(data));
 		model.transform.position.set(0, 0, -3);
-		var meshHandle = model.parts[0].meshHandle;
-		var materialHandle = model.parts[0].materialHandle;
+		var meshHandle = model.meshes[0].meshHandle;
+		var materialHandle = model.meshes[0].materialHandle;
 		var material = materialHandle.resource;
 		material.color = 0xff00ffff;
 		drawn();
@@ -484,7 +484,7 @@ class ModelTests {
 		app.assets.notifyChanged("parts.gltf");
 		for (_ in 0...4)
 			frame();
-		check(model.parts[0].meshHandle == meshHandle && model.parts[0].materialHandle == materialHandle,
+		check(model.meshes[0].meshHandle == meshHandle && model.meshes[0].materialHandle == materialHandle,
 			"a changed file's meshes and materials retain their handles");
 		check(materialHandle.resource == material && material.color == 0xffff0000, "a material is read again from the file in place");
 		var draws = drawn();
@@ -493,7 +493,8 @@ class ModelTests {
 		app.assets.notifyChanged("parts.gltf");
 		for (_ in 0...4)
 			frame();
-		check(model.parts.length == 3 && model.parts[0].meshHandle == meshHandle, "data with another count of meshes creates the parts again");
+		check(model.meshes.length == 3
+			&& model.meshes[0].meshHandle == meshHandle, "data with another count of meshes creates the parts again");
 
 		// A lost context: the meshes uploaded again at their next draw.
 		draws = drawn();
@@ -515,16 +516,16 @@ class ModelTests {
 		var parts = ModelParts.of(data.resource);
 		var red = parts.materialHandles[0],
 			textured = parts.materialHandles[1];
-		check(a.parts[0].materialHandle == red && a.parts[1].materialHandle == textured, "each part has its mesh's material");
+		check(a.meshes[0].materialHandle == red && a.meshes[1].materialHandle == textured, "each part has its mesh's material");
 		var own = app.resources.createMaterial3d();
-		b.parts[1].materialHandle = own;
+		b.meshes[1].materialHandle = own;
 		files.files.set("parts.gltf", Bytes.ofString(gltf(2, "tex.png", true)));
 		app.assets.notifyChanged("parts.gltf");
 		for (_ in 0...4)
 			frame();
-		check(a.parts[0].materialHandle == textured
-			&& a.parts[1].materialHandle == red, "a changed file's parts follow their meshes' new materials");
-		check(b.parts[0].materialHandle == textured && b.parts[1].materialHandle == own, "a material the application replaced remains");
+		check(a.meshes[0].materialHandle == textured
+			&& a.meshes[1].materialHandle == red, "a changed file's parts follow their meshes' new materials");
+		check(b.meshes[0].materialHandle == textured && b.meshes[1].materialHandle == own, "a material the application replaced remains");
 		files.files.set("parts.gltf", Bytes.ofString(gltf(2, "tex.png")));
 	}
 
@@ -537,7 +538,7 @@ class ModelTests {
 		var file = scene.world.root.add(new Model3d(data));
 		file.transform.position.set(0, 0, -3);
 		drawn();
-		var materialHandle = file.parts[1].materialHandle;
+		var materialHandle = file.meshes[1].materialHandle;
 		var imageHandle = materialHandle.resource.fileImageHandle;
 		var imageEntry = ResourceTable.entryOf(imageHandle.toInt());
 		check(imageEntry.uses == 2, "a file's image is used by its data and its material");
@@ -649,7 +650,7 @@ class ModelTests {
 		var data:ResourceHandle<ModelData> = ResourceHandle.none;
 		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
 		if (unplaced)
-			scene.onEnter = s -> check(new Model3d(data).parts.length == 2, "a model outside the tree has its parts");
+			scene.onEnter = s -> check(new Model3d(data).meshes.length == 2, "a model outside the tree has its parts");
 		Application.createPlatform = fakes;
 		app = new Application({title: "Ending", designWidth: 100, designHeight: 75});
 		var resources = app.resources;

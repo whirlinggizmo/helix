@@ -18,7 +18,7 @@ class AnimationLayer3d {
 		this.bone = bone;
 	}
 
-	/** Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Model3d.base`. It is
+	/** Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Animator3d.base`. It is
 		changed by `setBone`. */
 	public var bone(default, null):String;
 
@@ -66,7 +66,7 @@ class AnimationLayer3d {
 
 		A play during another play's blend is blended from the pose as blended at that moment, which stands still while it is blended out.
 
-		@param animationName  The animation's name, as listed by `Model3d.animationNames`, or the part after its last `|` (Blender
+		@param animationName  The animation's name, as listed by `AnimationLibrary.animationNames`, or the part after its last `|` (Blender
 			writes `CharacterArmature|Run` for an armature's action) when exactly one animation's name ends so and the model doesn't contain an animation of that name.
 		@param blendSeconds  Optional. The seconds over which the pose before it is blended out. 0.2 by default.
 		@param loop  Optional. Whether the animation loops. True by default.

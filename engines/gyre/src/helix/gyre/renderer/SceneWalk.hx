@@ -380,7 +380,7 @@ class SceneWalk {
 				Matrix4.compose(world, parent, world);
 			node.placed = true;
 		}
-		if (node.drawsParts)
+		if (node.drawsMeshes)
 			collect(node, world);
 		if (node.lightKind > 0)
 			collectLight(node, world);

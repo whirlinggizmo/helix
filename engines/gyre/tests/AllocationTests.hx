@@ -304,20 +304,20 @@ class AllocationTests {
 			// A play during another's blend, blended over 100 seconds from the pose as blended then.
 			var fading = scene.world.root.add(new Model3d(warden));
 			fading.transform.position.set(0, 1, -6);
-			fading.base.play("Wave", 0);
-			fading.base.play("Lift", 100);
+			fading.animator.base.play("Wave", 0);
+			fading.animator.base.play("Lift", 100);
 			frame();
-			fading.base.play("Wave", 100);
+			fading.animator.base.play("Wave", 100);
 			for (i in 0...3) {
 				var model = scene.world.root.add(new Model3d(warden));
 				model.transform.position.set(i * 2 - 2, -1, -6);
-				model.base.play(i == 1 ? "Lift" : "Wave");
+				model.animator.base.play(i == 1 ? "Lift" : "Wave");
 				var dressed = model.add(new Model3d(outfit));
 				dressed.bindSkeleton(model);
 				if (i == 0) {
-					model.createAnimationLayer("Arm").play("Lift");
+					model.animator.createAnimationLayer("Arm").play("Lift");
 					model.createBoneNode("Arm").add(Model3d.fromMesh(app.resources.createMeshData(MeshData.fromBox(.2, .2, .2))));
-					model.base.play("Lift", 100);
+					model.animator.base.play("Lift", 100);
 				}
 			}
 		});
@@ -329,7 +329,7 @@ class AllocationTests {
 			var bound = scene.world.root.add(new Model3d(warden));
 			bound.transform.position.set(0, -1, -6);
 			bound.bindSkeleton(owner);
-			bound.base.play("Lift");
+			bound.animator.base.play("Lift");
 			frame();
 			owner.dispose();
 		});
@@ -386,7 +386,7 @@ class AllocationTests {
 			box(scene, app.resources.createMeshData(MeshData.fromBox(20, .1, 20)), material(0xffc0c0c0), 0, -1.6, -8);
 			var model = scene.world.root.add(new Model3d(warden));
 			model.transform.position.set(0, -1.5, -5);
-			model.base.play("Wave");
+			model.animator.base.play("Wave");
 			var sun = scene.world.root.add(new DirectionalLight3d());
 			sun.transform.lookAt(1, -2, -1);
 			sun.castsShadows = true;
@@ -449,14 +449,14 @@ class AllocationTests {
 				if (i == 1)
 					post.transform.scale.set(-1, 1, 1);
 				if (i == 2)
-					post.setFloat("flash", .25);
+					post.setShaderValue("flash", .25);
 			}
 			box(scene, mesh, faded, 0, 0, -4);
 			var model = scene.world.root.add(new Model3d(warden));
 			model.transform.position.set(0, -1.5, -5);
-			model.base.play("Wave");
+			model.animator.base.play("Wave");
 			model.materialHandle = swaying;
-			model.setFloat("lift", .2);
+			model.setShaderValue("lift", .2);
 			var sun = scene.world.root.add(new DirectionalLight3d());
 			sun.transform.lookAt(1, -2, -1);
 			sun.castsShadows = true;
@@ -534,8 +534,8 @@ class AllocationTests {
 				model.transform.scale.set(-1, 1, 1);
 			if (i == 2)
 				model.transform.scale.set(1.3, .8, 1);
-			model.base.play(model.animationNames[0]);
-			model.base.time = i * .3;
+			model.animator.base.play(model.animations.animationNames[0]);
+			model.animator.base.time = i * .3;
 		}
 		if (lit) {
 			scene.world.root.add(new PointLight3d()).transform.position.set(0, 2, -8);
@@ -630,10 +630,10 @@ class AllocationTests {
 		for (i in 0...3) {
 			var model = blendScene.world.root.add(new Model3d(blendData));
 			model.transform.position.set(i * 2 - 2, -1, -6);
-			model.base.onEvent = (event, animation) -> heardEvents++;
-			model.base.playBlendSpace(running, 0);
+			model.animator.base.onEvent = (event, animation) -> heardEvents++;
+			model.animator.base.playBlendSpace(running, 0);
 			if (i == 0)
-				model.createAnimationLayer("Arm").play("Lift");
+				model.animator.createAnimationLayer("Arm").play("Lift");
 			blended.push(model);
 		}
 		var blendFrame = advancedFrame(blendScene);
@@ -642,7 +642,7 @@ class AllocationTests {
 			blendStep = (blendStep + 1) % 360;
 			var angle = blendStep * Math.PI / 180, reach = 1 + (blendStep % 3) * .5;
 			for (model in blended)
-				model.base.setBlendPosition(Math.cos(angle) * reach, Math.sin(angle) * reach);
+				model.animator.base.setBlendPosition(Math.cos(angle) * reach, Math.sin(angle) * reach);
 			app.gameDelta = 1 / 60;
 			blendFrame();
 		};
@@ -672,7 +672,7 @@ class AllocationTests {
 		var lead = flashScene.world.root.add(new Model3d(wardenData));
 		lead.transform.position.set(0, -1, -5);
 		lead.materialHandle = swayMaterial;
-		lead.base.play("Wave");
+		lead.animator.base.play("Wave");
 		for (_ in 0...3)
 			lead.add(new Model3d(wardenData)).materialHandle = swayMaterial;
 		for (child in lead.children)
@@ -688,9 +688,9 @@ class AllocationTests {
 			flashStep = (flashStep + 1) % 60;
 			for (i in 0...flashing.length)
 				if ((i + flashStep) % 7 == 0)
-					flashing[i].setFloat("flash", (flashStep % 10) / 10);
-			flashing[flashStep].setVector("tone", flashStep * .01, 0, 1);
-			lead.setFloat("lift", flashStep * .01);
+					flashing[i].setShaderValue("flash", (flashStep % 10) / 10);
+			flashing[flashStep].setShaderValue("tone", flashStep * .01, 0, 1);
+			lead.setShaderValue("lift", flashStep * .01);
 			flashFrame();
 		};
 		flashAndDraw();
@@ -1286,9 +1286,9 @@ class AllocationTests {
 		for (i in 0...2) {
 			var robot = world3d.root.add(new Model3d(robotData));
 			robot.transform.position.set(i * 6 - 3, 0, 8);
-			robot.posedInSteps = true;
+			robot.animator.posesInSteps = true;
 			robot.createBoneColliders();
-			robot.base.play(i == 0 ? "Robot_Punch" : "Robot_Dance", 0);
+			robot.animator.base.play(i == 0 ? "Robot_Punch" : "Robot_Dance", 0);
 			robots3d.push(robot);
 		}
 		var touched3d = 0, met3d = 0, resting3d = 0;

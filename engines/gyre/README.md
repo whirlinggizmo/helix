@@ -14,7 +14,7 @@ TrueType or distance-field font, `UiButton`, `UiSlider` and `UiStick` with the f
 when the application sets `failedLoadsDisplayed`, the failed-load screen over everything. A node's world transform and its place drawn
 between its last two fixed steps (`computeWorldPosition` and `computeDrawnPosition`), and the camera's `follow`, `project`,
 `computeRay` and `isInView` are built too, and so are the models and the lights: `Model3d` (from a file's data or `fromMesh`),
-`MeshPart3d` and `Material3d`, culled by the camera and drawn as one instanced draw for each mesh and material, a lit material through
+`Mesh3d` and `Material3d`, culled by the camera and drawn as one instanced draw for each mesh and material, a lit material through
 the metallic-roughness BRDF under `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` (each draw by the 8 lights
 reaching it most of its layer's lights, or the default sun and a dim ambient in a layer without a light), tone mapped, and an unlit one at its color. A
 material's `blend` of `Alpha` draws its surfaces after the opaque ones, back to front with the `Sprite3d` nodes, and `Add` draws
@@ -52,9 +52,9 @@ and the tile layers the application moves or is pushed by them, lands on a one-w
 3D layer among `Collider3d` nodes (spheres, boxes and capsules, a box turned and a capsule tilted with its node, and a mesh's triangles,
 such as a level's), and climbs steps up to its `stepHeight`. A shape is the geometry alone (`BoxShape`, `MeshShape3d`), and a collider
 places it in the layer, with the rules of what it stops: one shape may be shared by many colliders, as a mesh is by many models. A
-model's parts become colliders of their triangles (`Model3d.createMeshColliders`), all of them or those a glTF file names `-col` or
+model's meshes become colliders of their triangles (`Model3d.createMeshColliders`), all of them or those a glTF file names `-col` or
 `-colonly`, as Godot's import does. A skinned model's bones carry colliders (`Model3d.createBoneColliders`), and a model posed in the fixed steps
-(`Model3d.posedInSteps`) has them where its pose is as the bodies move, whatever the frame rate. `Layer3d.findColliders` and `castRay`
+(`Animator3d.posesInSteps`) has them where its pose is as the bodies move, whatever the frame rate. `Layer3d.findColliders` and `castRay`
 find the colliders at a place and along a ray._
 
 ## What exists
@@ -62,10 +62,10 @@ find the colliders at a place and along a ray._
 | Part | Types |
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Pointer`, `Scene`, `Layer`, `Layer3d`, `Layer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData`, `SpriteSheet` |
-| Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
+| Nodes | `Node`, `Node3d`, `Model3d`, `Mesh3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d`, `TileMap2d`, `TileLayer2d`, `ObjectLayer2d`, `ImageLayer2d` |
 | 2D collision | `Collider2d`, `Body2d`, `ColliderShape2d` (`CircleShape`, `RectangleShape`), `ColliderHit2d`, `TileLayer2d.solid`, `Layer2d.findColliders`, `Layer2d.castRay` |
-| 3D collision | `Collider3d`, `Body3d`, `ColliderShape3d` and `BodyShape3d` (`SphereShape`, `BoxShape`, `CapsuleShape3d`), `MeshShape3d`, `ColliderHit3d`, `Layer3d.findColliders`, `Layer3d.castRay`, `Model3d.createBoneColliders`, `Model3d.createMeshColliders`, `Model3d.posedInSteps` |
+| 3D collision | `Collider3d`, `Body3d`, `ColliderShape3d` and `BodyShape3d` (`SphereShape`, `BoxShape`, `CapsuleShape3d`), `MeshShape3d`, `ColliderHit3d`, `Layer3d.findColliders`, `Layer3d.castRay`, `Model3d.createBoneColliders`, `Model3d.createMeshColliders`, `Animator3d.posesInSteps` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
@@ -89,7 +89,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 - **Resources are referred to by handles, nodes are Haxe objects.** `Resources` retains every resource, loaded or created in code,
   and returns a typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that is valid at once and refers to the current data.
   `ResourceHandle.none` doesn't refer to any resource, and a handle isn't null (DECISIONS 96). An application works with handles: an
-  object is assigned one (`imageHandle`, `fontHandle`, `modelDataHandle`, `materialHandle`) and has the properties the application
+  object is assigned one (`imageHandle`, `fontHandle`, `modelHandle`, `materialHandle`) and has the properties the application
   reads. A node is an object, released with `dispose`.
 - **The application's state resides in the scene's fields, not in nodes.** The nodes are what's drawn.
 - **A scene contains layers.** A layer is one tree and the camera it is drawn through, such as a `Layer3d`'s `root` and `camera`.
@@ -122,9 +122,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   their own. A kind is a class on one of them with its own data alone.
 - **An asset, its resources, and objects.** A glTF file is an asset. The meshes, materials, textures, skeleton and animations read from
   it are resources, shared and counted (`resources.loadModelData(path)`). A `Model3d` is an object, constructed with that data: its
-  parts refer to the shared meshes and materials, and the file is read once. `Resources` returns resources alone, and an object is
-  constructed. A part's mesh or material is replaced on one model alone, a copy of a file's material created with
-  `Resources.cloneMaterial3d`. A generated mesh is placed with `Model3d.fromMesh`. A skinned model is posed by its own animation layers, and a model from another file of the same skeleton is bound to it.
+  meshes refer to the shared meshes' data and materials, and the file is read once. `Resources` returns resources alone, and an object is
+  constructed. A mesh's data or material is replaced on one model alone, a copy of a file's material created with
+  `Resources.cloneMaterial3d`. A generated mesh is placed with `Model3d.fromMesh`. A skinned model is posed by its animator (`Model3d.animator`), and a model from another file of the same skeleton is bound to it.
 - **A sound is played by an object.** An `AudioPlayer` is assigned a sound's handle and has the group, volume, pitch, pan and loop,
   as a sprite has its image's handle and its size. Every sound is played by a player, and a player belongs to its scene as its nodes
   do: it is disposed with the scene, and each scene plays its own music. The groups are `Application.masterAudio` and those of
@@ -135,7 +135,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   through a hook its installation adds. The saves, touch and the pointer, read from the application's start, are installed as it starts when the
   application reads them anywhere. A scene requests its resources with the typed loads in its `preload`.
 - **A property that refers to a resource states that it is a handle:** `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`,
-  `modelDataHandle`, `materialHandle`, `shaderHandle`. The name is the resource's, with `Handle` after it.
+  `modelHandle`, `materialHandle`, `shaderHandle`. The name is the resource's, with `Handle` after it.
 - **An object is named for its kind** (`Model3d`, `Sprite3d`, `Camera3d`, `DirectionalLight3d`), and a resource for what it contains
   (`MeshData`, `ImageData`, `Skeleton3d`). A material created in code is `Material3d`, not `MaterialData`: `Data` names what a
   services loader decodes from a file (the stage rule). The directional, point and spot lights share `Light3d`.
@@ -164,7 +164,7 @@ builds, so the surface is still skinned, instanced, lit and shadowed. It changes
 `gyre_time()` (the seconds played). An optional `void vertex(inout vec3 position, inout vec3 normal)` moves each vertex in model
 space after the skinning, and the shadow follows. A `discard` in `surface` cuts the shadow too. Its own uniforms are loose `float`,
 `vec3` or `vec4`. A `uniform` is the material's, set on the material for every model using it. An `instance uniform` is each model's,
-set on a model for that model alone (`Model3d.setFloat`), and models with different values are still one instanced draw. A model bound
+set on a model for that model alone (`Model3d.setShaderValue`), and models with different values are still one instanced draw. A model bound
 to another's skeleton uses the other's value, and a model that doesn't set it uses the material's. A shader's instance uniforms contain
 four floats in all (a `float` and a `vec3`, or one `vec4`): more stop the build, naming the file and the line. A uniform that isn't set
 is 0. The file doesn't declare a texture or a block of its own: the build stops, naming it. engines/gyre/examples/surfaces has a
@@ -194,7 +194,7 @@ model.setFloat("amount", .8); // this model alone, still one draw with the other
    The services' types are used unchanged, as a handle doesn't refer to any data until they are loaded. Meshes, images, sounds and
    surface shaders are created in code. The images' copies on the GPU are created, replaced and released by the renderer through the
    registry's internal listeners, and so are the fonts' atlases. A `UiImage`, a `UiLabel` and a node's skin count their uses through the
-   registry's internal calls, and so do a `Model3d`, its parts and a `Material3d`. A material is created (`createMaterial3d`) and
+   registry's internal calls, and so do a `Model3d`, its meshes and a `Material3d`. A material is created (`createMaterial3d`) and
    copied (`cloneMaterial3d`), and a file's meshes and materials are registered with its model's data, each a resource the data
    retains, replaced in place under their handles when the file changes. A material retains its surface shader, and a `Sprite3d` its
    material.

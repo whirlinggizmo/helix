@@ -78,9 +78,9 @@ class RoomScene extends Scene {
 		var robot = root.add(new Model3d(resources.loadModelData("robot.glb")));
 		robot.transform.position.set(0, 0, -4);
 		robot.transform.scale.set(.5, .5, .5);
-		robot.posedInSteps = true;
+		robot.animator.posesInSteps = true;
 		robot.createBoneColliders();
-		robot.base.play("Robot_Punch");
+		robot.animator.base.play("Robot_Punch");
 		block(new BoxShape(.6, .9, .6), 0xff6c757d, -.35, .45, -2.25);
 		ball = root.add(new Body3d(new SphereShape(.25)));
 		ball.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromSphere(.25, 16, 8)), colored(0xfff4d35e)));

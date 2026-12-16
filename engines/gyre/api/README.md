@@ -8,6 +8,8 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [AnimatedSprite2d](AnimatedSprite2d.md): Represents a sprite that plays the clips of a sprite sheet (`SpriteSheet`): a character's run, a coin's spin, an explosion.
   - [AnimationData](AnimationData.md):  Represents the animations of a glTF asset, requested from `Resources.loadAnimationData`.
   - [AnimationLayer3d](AnimationLayer3d.md): Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
+  - [AnimationLibrary](AnimationLibrary.md):  Represents the animations a model may play (`Model3d.animations`): those of its data, then those added.
+  - [Animator3d](Animator3d.md): Plays a model's animations on its animation layers and poses its skeleton from them (`Model3d.animator`).
   - [Application](Application.md):  Represents an application: its window, its loop, its services and the scene being played.
   - [ApplicationOptions](ApplicationOptions.md):  Represents the settings an `Application` is constructed with.
   - [AudioPlayer](AudioPlayer.md):  Represents a sound the application plays: a sound's data or a stream, with its group, volume, pitch, pan and loop.
@@ -41,9 +43,9 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Light3d](Light3d.md): Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`.
   - [Line2d](Line2d.md):  Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
   - [Material3d](Material3d.md):  Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
-  - [MeshPart3d](MeshPart3d.md):  Represents one part of a `Model3d`: a mesh drawn with a material.
+  - [Mesh3d](Mesh3d.md):  Represents one mesh of a `Model3d`: a mesh's data drawn with a material, placed where its file places it.
   - [MeshShape3d](MeshShape3d.md):  Represents the triangles of a mesh, the shape of a `Collider3d`: a level, a ramp, a building.
-  - [Model3d](Model3d.md):  Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
+  - [Model3d](Model3d.md):  Represents a model placed in a layer: its meshes, each a mesh's data drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
   - [Node](Node.md): Represents what every node shares, in a 3D tree (`Node3d`), a 2D tree (`Node2d`) or in the UI (`UiNode`): a name, a flag, a parent and children.
   - [Node2d](Node2d.md):  Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
   - [Node3d](Node3d.md):  Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.

@@ -226,7 +226,7 @@ class ShadowTests {
 		for (i in 0...3)
 			scene.world.root.add(Model3d.fromMesh(mesh)).transform.position.set(i * 2 - 2, 0, -6);
 		var glass = Model3d.fromMesh(app.resources.createMeshData(MeshData.fromBox(1, 1, 1)));
-		glass.parts[0].materialHandle.resource.blend = Alpha;
+		glass.meshes[0].materialHandle.resource.blend = Alpha;
 		scene.world.root.add(glass).transform.position.set(0, 2, -6);
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
@@ -267,7 +267,7 @@ class ShadowTests {
 			frame();
 		var model = scene.world.root.add(new Model3d(data));
 		model.transform.position.set(0, -1, -5);
-		model.base.play("Wave");
+		model.animator.base.play("Wave");
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
@@ -287,7 +287,7 @@ class ShadowTests {
 			frame();
 		var model = scene.world.root.add(new Model3d(data));
 		model.transform.position.set(0, -1, -5);
-		model.base.play("Wave");
+		model.animator.base.play("Wave");
 		var failed = app.resources.createMaterial3d();
 		failed.resource.textureHandle = bad;
 		model.materialHandle = failed;
@@ -308,7 +308,7 @@ class ShadowTests {
 			frame();
 		var model = scene.world.root.add(new Model3d(data));
 		model.transform.position.set(0, -1, -5);
-		model.base.play("Wave");
+		model.animator.base.play("Wave");
 		box(scene, 1, 2, -1, -6);
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
@@ -357,7 +357,7 @@ class ShadowTests {
 		for (i in 0...70) {
 			var model = scene.world.root.add(new Model3d(data));
 			model.transform.position.set((i % 10) - 5, -1, -5 - Std.int(i / 10));
-			model.base.play("Wave");
+			model.animator.base.play("Wave");
 			if (i >= 40)
 				model.materialHandle = glass;
 			if (i == 0)
@@ -385,7 +385,7 @@ class ShadowTests {
 		var scene = started();
 		var crate = box(scene, 1, 0, 0, -5);
 		var water = box(scene, 4, 0, -3, -5);
-		water.parts[0].materialHandle.resource.blend = Alpha;
+		water.meshes[0].materialHandle.resource.blend = Alpha;
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();

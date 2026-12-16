@@ -14,7 +14,7 @@ Each kind of resource is read by its own load call, and the code that reads a ki
 
 Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is assigned the handle, and doesn't draw the resource until the resource is ready. A model's meshes and an image aren't drawn while they load. An image whose load failed is drawn solid magenta, so the failure stands out. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
 
-There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMeshData`, `createImageData`, `createAudioData`, `createShader`, `createMaterial3d`, `cloneMaterial3d`, `createSpriteSheet`). Every resource is counted alike. The scene whose code requests or creates it retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player, a material using a texture or a shader, or a sprite sheet using its image. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture and its shader end when it is released. A request or a creation is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded again. A scene's use of a resource created in code ends early with `release`. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
+There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMeshData`, `createImageData`, `createAudioData`, `createShader`, `createMaterial3d`, `cloneMaterial3d`, `createSpriteSheet`). Every resource is counted alike. The scene whose code requests or creates it retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player, a material using a texture or a shader, or a sprite sheet using its image. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture and its shader end when it is released. A request or a creation is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded again. A scene's use of a resource created in code ends early with `release`. A resource is replaced on an object by assigning another handle (`model.meshes[0].meshHandle = other`).
 
 A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data.
 
@@ -47,7 +47,7 @@ function loadTileMapData(path:String):ResourceHandle<TileMapData>
   - `path`: The asset's path, relative to the application's directory.
   - returns: The model's data's handle.
   - throws `String`: Another extension.
-- `loadAnimationData`: Requests the animations of a glTF asset (`.gltf` or `.glb`), to be played by a model created from another asset (`Model3d.addAnimations`).
+- `loadAnimationData`: Requests the animations of a glTF asset (`.gltf` or `.glb`), to be played by a model created from another asset (`AnimationLibrary.addAnimations`).
   - `path`: The asset's path, relative to the application's directory.
   - returns: The animations.
   - throws `String`: Another extension.
@@ -109,10 +109,10 @@ function loadTileMapData(path:String):ResourceHandle<TileMapData>
   ```
 - `createMaterial3d`: Creates a material: white, rough and not metallic, opaque, and lit. Its values are set through its handle's resource, which is ready at once (`materialHandle.resource.color = 0xFFFF0000`). The material retains its shader and its texture.
   - `shaderHandle`: Optional. A surface shader's handle, from `createShader`. When omitted, the material is shaded by its values alone.
-  - returns: The material's handle, for `Model3d.materialHandle`, `MeshPart3d.materialHandle`, `Sprite3d.materialHandle` and `Model3d.fromMesh`.
+  - returns: The material's handle, for `Model3d.materialHandle`, `Mesh3d.materialHandle`, `Sprite3d.materialHandle` and `Model3d.fromMesh`.
   - throws `String`: A handle that isn't a shader's from `createShader`, or a released shader's handle.
 - `cloneMaterial3d`: Creates a copy of a material: its shader, its values and its textures, those read from a model's file included. A change to one isn't applied to the other, so a file's material is changed for one model through a copy assigned to its parts.
-  - `materialHandle`: The material copied, from `createMaterial3d`, `cloneMaterial3d` or a model's part (`MeshPart3d.materialHandle`).
+  - `materialHandle`: The material copied, from `createMaterial3d`, `cloneMaterial3d` or a model's part (`Mesh3d.materialHandle`).
   - `shaderHandle`: Optional. A surface shader's handle, from `createShader`, which shades the copy in place of the material's own. Every value and texture is copied, so a file's material is flashed or tinted by a shader and retains its maps.
   - returns: The copy's handle.
   - throws `String`: `ResourceHandle.none`, a released material's handle, or a shader's handle that isn't from `createShader`.

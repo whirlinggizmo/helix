@@ -71,7 +71,7 @@ class BonePalette {
 	// inside the frustum and a part's own box isn't read (without the lights' split or the blended pass).
 	static function poseModel(pass:ModelPass, model:Model3d, world:Matrix4, frustum:Null<Frustum>):Void {
 		var skeleton:ModelSkeleton = cast model.posing;
-		var parts = model.parts;
+		var parts = model.meshes;
 		var count = parts.length;
 		pass.fitPose(count);
 		pass.coarse = ModelPass.COARSE_PARTS;
@@ -145,7 +145,7 @@ class BonePalette {
 	// skinned mesh is read at its first pose (classify). A rigid mesh whose joint isn't in its skin, or whose material has a surface
 	// shader, is drawn as a blended one.
 	static function fitParts(pass:ModelPass, skeleton:ModelSkeleton, model:Model3d):Void {
-		var parts = model.parts;
+		var parts = model.meshes;
 		var copies = pass.poseCopies;
 		var meshes = skeleton.fittedMeshes, joints = skeleton.fittedJoints;
 		var same = meshes.length == parts.length;
@@ -180,7 +180,7 @@ class BonePalette {
 	}
 
 	// Whether a part's material, or the model's in its place, has a surface shader.
-	static function surfaced(model:Model3d, part:MeshPart3d):Bool {
+	static function surfaced(model:Model3d, part:Mesh3d):Bool {
 		var shared = model.materialHandle;
 		var material = (shared != ResourceHandle.none ? shared : part.materialHandle).resource;
 		return ModelPass.surfaceProgram != null && material != null && material.shaderHandle != ResourceHandle.none;

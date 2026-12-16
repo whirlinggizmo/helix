@@ -131,20 +131,24 @@ class SkinningTests {
 		check(Application.advanceSkeletons == null && ModelPass.poseModel == null, "a model doesn't install the skinning");
 		var draws = drawn();
 		check(draws.length == 2 && !skinned(draws[0]) && !skinned(draws[1]), "a skinned model whose skeleton isn't read is drawn in its bind pose");
-		check(model.base != null, "a model with a skeleton has a base layer");
+		check(model.animator.base != null, "a model with a skeleton has a base layer");
 		check(Application.advanceSkeletons != null && ModelPass.poseModel != null, "reading a skeleton installs the skinning");
-		check(Model3d.fromMesh(app.resources.createMeshData(helix.geometry.MeshData.fromBox(1, 1, 1))).base == null,
+		check(Model3d.fromMesh(app.resources.createMeshData(helix.geometry.MeshData.fromBox(1, 1, 1))).animator.base == null,
 			"a model without a skeleton doesn't have a base layer");
 	}
 
 	static function playing():Void {
 		var scene = started();
 		var model = warden(scene);
-		var base = model.base;
+		var base = model.animator.base;
 		check(base.state == Stopped && base.animationName == null && base.bone == null, "the base layer is stopped and poses every bone");
-		check(model.animationNames.join(",") == "Wave,Lift", 'the data\'s animations are listed (${model.animationNames})');
+		check(model.animations.animationNames.join(",") == "Wave,Lift", 'the data\'s animations are listed (${model.animations.animationNames})');
 		check(!base.play("Dance") && base.state == Stopped, "an animation the model doesn't have isn't played");
 		check(base.play("Wave", 0) && base.state == Playing && base.animationName == "Wave", "an animation is played");
+		check(model.animations.findAnimation("Lift") != null && model.animations.findAnimation("Dance") == null,
+			"the library locates an animation by its name");
+		check(model.skeleton != null && model.skeleton.findBone("Arm") >= 0, "the skeleton is the data's");
+		check(model.animator.play("Lift", 0) && base.animationName == "Lift" && model.animator.play("Wave", 0), "the animator plays on the base layer");
 		frame(.5);
 		var arm = model.computeBoneWorld("Arm");
 		check(near(arm.m0, Math.sqrt(.5), 1e-3) && near(arm.m1, Math.sqrt(.5), 1e-3),
@@ -201,10 +205,14 @@ class SkinningTests {
 	static function layers():Void {
 		var scene = started();
 		var model = warden(scene);
-		check(model.createAnimationLayer("Nope") == null, "a layer on a bone the skeleton doesn't have");
-		var upper = model.createAnimationLayer("Arm");
-		check(upper != null && upper.bone == "Arm" && model.animationLayers.length == 1 && model.animationLayers[0] == upper, "a layer is created on a bone");
-		model.base.play("Lift", 0);
+		check(model.animator.createAnimationLayer("Nope") == null, "a layer on a bone the skeleton doesn't have");
+		var upper = model.animator.createAnimationLayer("Arm");
+		check(upper != null
+			&& upper.bone == "Arm"
+			&& model.animator.animationLayers.length == 1
+			&& model.animator.animationLayers[0] == upper,
+			"a layer is created on a bone");
+		model.animator.base.play("Lift", 0);
 		upper.play("Wave", 0);
 		frame(.5);
 		var root = model.computeBoneWorld("Root"),
@@ -227,12 +235,12 @@ class SkinningTests {
 		frame(0);
 		arm = model.computeBoneWorld("Arm");
 		check(near(arm.m0, 1, 1e-3) && near(model.computeBoneWorld("Root").m13, 1, 1e-3), "a stopped layer leaves the base's pose");
-		var whole = model.createAnimationLayer();
-		check(whole != null && whole.bone == null && model.animationLayers.length == 2, "a layer without a bone is created");
+		var whole = model.animator.createAnimationLayer();
+		check(whole != null && whole.bone == null && model.animator.animationLayers.length == 2, "a layer without a bone is created");
 		whole.play("Wave", 0);
 		frame(0);
 		check(near(model.computeBoneWorld("Root").m13, 0, 1e-3), "a layer without a bone poses every bone, Root included");
-		check(new Model3d().createAnimationLayer() == null, "a model without a skeleton doesn't create a layer without a bone either");
+		check(new Model3d().animator.createAnimationLayer() == null, "a model without a skeleton doesn't create a layer without a bone either");
 	}
 
 	// A third play during a cross-fade: Lift half played (Root at 1), then Wave over 0.4 seconds, then 0.1 seconds later Lift again over
@@ -240,7 +248,7 @@ class SkinningTests {
 	static function thirdPlay():Void {
 		var scene = started();
 		var model = warden(scene);
-		var base = model.base;
+		var base = model.animator.base;
 		base.play("Lift", 0);
 		frame(.5);
 		base.play("Wave", .4);
@@ -270,7 +278,7 @@ class SkinningTests {
 	static function pausedStill():Void {
 		var scene = started();
 		var model = warden(scene);
-		var base = model.base;
+		var base = model.animator.base;
 		base.play("Lift", 0);
 		frame(.5);
 		base.play("Wave", .4);
@@ -283,7 +291,7 @@ class SkinningTests {
 		base.resume();
 		frame(.1);
 		check(model.computeBoneWorld("Root").m13 < root - .1, "resumed, the blend continues");
-		var upper = model.createAnimationLayer("Arm");
+		var upper = model.animator.createAnimationLayer("Arm");
 		upper.play("Lift", .5);
 		frame(.1);
 		upper.setBone("Root", .5);
@@ -307,8 +315,8 @@ class SkinningTests {
 		var outfit = scene.world.root.add(new Model3d(data("plain.gltf")));
 		outfit.transform.position.set(0, 0, -5);
 		check(outfit.bindSkeleton(owner), "a model of the same skeleton is bound");
-		owner.base.play("Wave", 0);
-		outfit.base.play("Lift", 0);
+		owner.animator.base.play("Wave", 0);
+		outfit.animator.base.play("Lift", 0);
 		frame(.5);
 		check(near(outfit.computeBoneWorld("Arm").m0, Math.sqrt(.5), 1e-3), "the bound model follows its owner's Wave");
 		owner.dispose();
@@ -342,15 +350,15 @@ class SkinningTests {
 		var scene = started();
 		var model = warden(scene);
 		var moves:ResourceHandle<AnimationData> = app.resources.loadAnimationData("moves.gltf");
-		model.addAnimations(moves);
-		check(model.animationNames.length == 2, "animations added are listed once they are ready");
+		model.animations.addAnimations(moves);
+		check(model.animations.animationNames.length == 2, "animations added are listed once they are ready");
 		var entry = ResourceTable.entryOf(moves.toInt());
 		check(entry.uses == 1, "a model retains the animations added");
 		for (_ in 0...3)
 			frame();
-		check(moves.ready && model.animationNames.length == 2 && model.animationNames.join(",") == "Wave,Lift",
+		check(moves.ready && model.animations.animationNames.length == 2 && model.animations.animationNames.join(",") == "Wave,Lift",
 			"an animation of the same name replaces the model's own");
-		check(model.base.play("Wave", 0), "an added animation is played");
+		check(model.animator.base.play("Wave", 0), "an added animation is played");
 		frame(.5);
 		var arm = model.computeBoneWorld("Arm");
 		check(near(arm.m0, Math.sqrt(.5), 1e-3), "its tracks are matched to the model's bones by name, past the other file's extra bone");
@@ -364,8 +372,8 @@ class SkinningTests {
 		var scene = started();
 		var a = warden(scene), b = warden(scene);
 		b.transform.position.set(2, 0, -5);
-		a.base.play("Wave", 0);
-		b.base.play("Lift", 0);
+		a.animator.base.play("Wave", 0);
+		b.animator.base.play("Lift", 0);
 		frame(.5);
 		var draws = drawn(0);
 		var bodies = [for (d in draws) if (skinned(d)) d];
@@ -413,7 +421,7 @@ class SkinningTests {
 	// The hemisphere lights' sum is written into every lit program a frame draws through, the skinned one's too.
 	static function hemisphere():Void {
 		var scene = started();
-		warden(scene).base.play("Wave");
+		warden(scene).animator.base.play("Wave");
 		scene.world.root.add(Model3d.fromMesh(app.resources.createMeshData(helix.geometry.MeshData.fromBox(1, 1, 1)))).transform.position.set(2, 0, -5);
 		var sky = scene.world.root.add(new helix.gyre.HemisphereLight());
 		sky.skyColor = 0xffffffff;
@@ -442,8 +450,8 @@ class SkinningTests {
 		var owner = warden(scene);
 		var outfit = owner.add(new Model3d(data("outfit.gltf")));
 		check(outfit.bindSkeleton(owner), "a model of the same skeleton is bound");
-		owner.base.play("Wave", 0);
-		outfit.base.play("Lift", 0);
+		owner.animator.base.play("Wave", 0);
+		outfit.animator.base.play("Lift", 0);
 		frame(.5);
 		var mine = outfit.computeBoneWorld("Arm"),
 			theirs = owner.computeBoneWorld("Arm");
@@ -470,26 +478,28 @@ class SkinningTests {
 	static function replacing():Void {
 		var scene = started();
 		var model = warden(scene);
-		var upper = model.createAnimationLayer("Arm");
+		var upper = model.animator.createAnimationLayer("Arm");
 		upper.play("Wave", 0);
 		frame(.25);
 		sampledAsBefore(model, "the warden's data");
-		model.modelDataHandle = data("plain.gltf");
+		model.modelHandle = data("plain.gltf");
 		frame(.25);
 		sampledAsBefore(model, "data of the same skeleton");
-		check(model.animationLayers[0] == upper
+		check(model.animator.animationLayers[0] == upper
 			&& upper.state == Playing
 			&& upper.animationName == "Wave"
 			&& near(upper.time, .5, 1e-3),
 			"data of the same skeleton with the animation retains the layer playing where it is");
-		model.modelDataHandle = data("outfit.gltf");
+		model.modelHandle = data("outfit.gltf");
 		frame(.25);
-		check(model.animationLayers.length == 1 && model.animationLayers[0] == upper, "data of the same skeleton retains the layers");
-		check(model.animationNames.length == 0 && upper.animationName == null && upper.state == Stopped,
+		check(model.animator.animationLayers.length == 1
+			&& model.animator.animationLayers[0] == upper, "data of the same skeleton retains the layers");
+		check(model.animations.animationNames.length == 0 && upper.animationName == null && upper.state == Stopped,
 			"an animation the new data doesn't have stops its layer");
-		model.modelDataHandle = data("other.gltf");
+		model.modelHandle = data("other.gltf");
 		frame();
-		check(model.animationLayers.length == 0 && model.base.state == Stopped, "data of another skeleton discards the layers");
+		check(model.animator.animationLayers.length == 0
+			&& model.animator.base.state == Stopped, "data of another skeleton discards the layers");
 	}
 
 	// Whether two numbers are the same to the bit: equal, and 0 and -0 apart.
@@ -565,7 +575,7 @@ class SkinningTests {
 	static function fastPose():Void {
 		var scene = started();
 		var model = warden(scene);
-		var base = model.base;
+		var base = model.animator.base;
 		base.play("Wave", 0);
 		framesAsLayers(model, 5, true, "Wave alone");
 		for (i in 0...40) {
@@ -622,7 +632,7 @@ class SkinningTests {
 		frame(.2);
 		framesAsLayers(model, 20, true, "Lift blended in, then alone");
 		// A second layer.
-		var upper = model.createAnimationLayer("Arm");
+		var upper = model.animator.createAnimationLayer("Arm");
 		upper.play("Wave", 0);
 		framesAsLayers(model, 5, false, "a second layer over the base");
 		upper.stop(0);
@@ -640,31 +650,31 @@ class SkinningTests {
 		// A model bound to another follows its pose, its layers not applied.
 		var owner = warden(scene);
 		var outfit = scene.world.root.add(new Model3d(data("plain.gltf")));
-		outfit.base.play("Lift", 0);
+		outfit.animator.base.play("Lift", 0);
 		framesAsLayers(outfit, 3, true, "a model of the same skeleton alone");
 		check(outfit.bindSkeleton(owner), "a model of the same skeleton is bound");
-		owner.base.play("Wave", 0);
+		owner.animator.base.play("Wave", 0);
 		framesAsLayers(outfit, 3, false, "a bound model");
 		framesAsLayers(owner, 3, true, "its owner");
 		outfit.bindSkeleton(null);
 		framesAsLayers(outfit, 3, true, "a model unbound");
-		check(near(outfit.computeBoneWorld("Root").m13, 2 * (outfit.base.time), 1e-3), "a model unbound is posed by its own Lift");
+		check(near(outfit.computeBoneWorld("Root").m13, 2 * (outfit.animator.base.time), 1e-3), "a model unbound is posed by its own Lift");
 		// Animations added from another file, retargeted past its extra bone.
 		var added = warden(scene);
-		added.addAnimations(app.resources.loadAnimationData("moves.gltf"));
+		added.animations.addAnimations(app.resources.loadAnimationData("moves.gltf"));
 		for (_ in 0...3)
 			frame();
-		added.base.play("Wave", 0);
+		added.animator.base.play("Wave", 0);
 		framesAsLayers(added, 10, true, "an animation added, retargeted");
-		added.base.play("Lift", 0);
+		added.animator.base.play("Lift", 0);
 		framesAsLayers(added, 10, true, "another animation added, retargeted");
 		// Data of the same skeleton.
-		added.modelDataHandle = data("plain.gltf");
+		added.modelHandle = data("plain.gltf");
 		framesAsLayers(added, 5, true, "data of the same skeleton");
 		// The file read again with Root raised half a unit at rest: under Wave, Root's place is still, and computed again for the new
 		// data.
 		var single = warden(scene);
-		single.base.play("Wave", 0);
+		single.animator.base.play("Wave", 0);
 		framesAsLayers(single, 3, true, "the warden before its file changes");
 		var document:Dynamic = haxe.Json.parse(SkinnedFiles.model());
 		var nodes:Array<Dynamic> = document.nodes;
@@ -680,8 +690,8 @@ class SkinningTests {
 		framesAsLayers(single, 5, true, "the warden read again, playing");
 		// Two models of the same data share their samplers; a model of an animation added has its own.
 		var first = warden(scene), second = warden(scene);
-		first.base.play("Wave", 0);
-		second.base.play("Wave", 0);
+		first.animator.base.play("Wave", 0);
+		second.animator.base.play("Wave", 0);
 		frame();
 		var firstSkeleton:ModelSkeleton = cast first.posing,
 			secondSkeleton:ModelSkeleton = cast second.posing;
@@ -690,12 +700,12 @@ class SkinningTests {
 		check(firstSkeleton.placedBy != wave, "the data read again has samplers of its own");
 		var addedSkeleton:ModelSkeleton = cast added.posing;
 		var third = warden(scene);
-		third.addAnimations(app.resources.loadAnimationData("moves.gltf"));
+		third.animations.addAnimations(app.resources.loadAnimationData("moves.gltf"));
 		for (_ in 0...3)
 			frame();
-		third.base.play("Lift", 0);
-		added.modelDataHandle = data("warden.gltf");
-		added.base.play("Lift", 0);
+		third.animator.base.play("Lift", 0);
+		added.modelHandle = data("warden.gltf");
+		added.animator.base.play("Lift", 0);
 		frame();
 		var thirdSkeleton:ModelSkeleton = cast third.posing;
 		check(thirdSkeleton.placedBy != null
@@ -709,8 +719,8 @@ class SkinningTests {
 		var robots = [
 			for (i in 0...3) {
 				var model = scene.world.root.add(new Model3d(robot));
-				model.base.play(model.animationNames[0], 0);
-				model.base.time = i * .37;
+				model.animator.base.play(model.animations.animationNames[0], 0);
+				model.animator.base.time = i * .37;
 				model;
 			}
 		];
@@ -724,10 +734,10 @@ class SkinningTests {
 			&& dancing.placedBy == (cast robots[2].posing : ModelSkeleton).placedBy, "the robots share one sampler");
 		check(dancing.placedBy.movedBones.length < dancing.boneCount(),
 			'Robot_Dance leaves bones still (${dancing.placedBy.movedBones.length} of ${dancing.boneCount()} moved)');
-		for (name in robots[0].animationNames) {
-			robots[0].base.play(name, 0);
+		for (name in robots[0].animations.animationNames) {
+			robots[0].animator.base.play(name, 0);
 			framesAsLayers(robots[0], 20, true, 'a robot playing $name');
-			robots[0].base.play(robots[0].animationNames[0], .2);
+			robots[0].animator.base.play(robots[0].animations.animationNames[0], .2);
 			framesAsLayers(robots[0], 6, false, 'a robot fading from $name');
 		}
 	}
@@ -737,8 +747,8 @@ class SkinningTests {
 		var scene = started();
 		var a = warden(scene), b = warden(scene);
 		b.transform.position.set(2, 0, -5);
-		a.base.play("Wave", 0);
-		b.base.play("Lift", 0);
+		a.animator.base.play("Wave", 0);
+		b.animator.base.play("Lift", 0);
 		frame(.5);
 		// Measured from the frame after the first read.
 		var p = app.performance;

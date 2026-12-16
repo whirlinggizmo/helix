@@ -9,7 +9,7 @@ part moves down into a library both engines share once both engines contain it a
 that rule's second engine. This direction reverses DECISIONS 53's line that a retained engine is tried on helix-raylib itself
 (DECISIONS 97).
 
-The renderer draws the agreed API: the nodes, `Model3d` and `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d`, the lights,
+The renderer draws the agreed API: the nodes, `Model3d` and `Mesh3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d`, the lights,
 `Material3d`, `BlendMode` and the `Ui` types. The questions' answers changed the API in two places: a material and a surface shader are
 resources, created through `Resources` and counted by their users (DECISIONS 98), and the directional, point and spot lights share
 `Light3d`.
@@ -73,7 +73,7 @@ its age, through the camera.
    apart), material and mesh: one integer key each, the materials' and meshes' ranks retained between frames in their handles' order,
    sorted by a radix sort of the keys' bytes. A run of one mesh and one material is one instanced draw, a lone model a run of one. An
    instance record is 72 bytes: the world matrix's top three rows, the tint, the first bone, and one vec4 of the surface shader's
-   instance uniforms (`Model3d.setFloat`), so models with different values stay in one run. A program without instance uniforms
+   instance uniforms (`Model3d.setShaderValue`), so models with different values stay in one run. A program without instance uniforms
    ignores the last 16 bytes.
 8. **Transparent.** `Alpha` parts and the sprites, back to front by their view depth, sorted by a radix sort of the depths' bits. Depth is
    tested and not written. Consecutive items of one mesh and one material still share a draw. A lit run more than 8 lights reach is
@@ -142,7 +142,7 @@ matrix the joint's skin matrix then the model's. The other skinned parts' bone m
 the frame's bone palette, from the least to the most joint those parts are moved by: a data texture of three texels a bone (an
 affine matrix's three rows), uploaded once before the passes. Each instance record contains its model's first bone, so 200 robots in 200 poses are still one draw for each
 mesh. A model bound to another's skeleton (`bindSkeleton`) reads the owner's bones through a map of bone names computed once. A model
-posed in the fixed steps (`Model3d.posedInSteps`) keeps its pose before its last step, and is drawn between that pose and the step's:
+posed in the fixed steps (`Animator3d.posesInSteps`) keeps its pose before its last step, and is drawn between that pose and the step's:
 each bone's position and scale blended and its rotation normalized after a straight blend, then its bones placed again, once a frame
 after `update`. Its bones' places in the simulation remain the step's.
 
@@ -203,8 +203,8 @@ both sides and places each triangle in the world.
   file's image is a resource of its own, retained by the data and by each material that draws it, and its copy is created at the first
   draw without mipmaps and disposed with the image's last use. A file's material used after the data's release still draws its image,
   and the material doesn't retain the data, which retains the material. A material's `textureHandle` is drawn with its mipmaps (`ImageData.getMipmaps`), a copy apart from the UI's.
-- **A file's meshes and materials receive handles.** `MeshPart3d.meshHandle` is a `ResourceHandle<MeshData>` and
-  `MeshPart3d.materialHandle` a `ResourceHandle<Material3d>`, so `Resources` registers each mesh and material of a `ModelData` as a
+- **A file's meshes and materials receive handles.** `Mesh3d.meshHandle` is a `ResourceHandle<MeshData>` and
+  `Mesh3d.materialHandle` a `ResourceHandle<Material3d>`, so `Resources` registers each mesh and material of a `ModelData` as a
   resource of its own, used by the model's data and shared by every model created with it. A per-model copy is
   `Resources.cloneMaterial3d`.
 - **A lost context in a page:** every copy is discarded and created again at its next draw from the data `Resources` retains.
@@ -288,7 +288,7 @@ draw by place, the particles' simulation and programs, the quad batch, the GPU c
 ## 7. What it unblocks
 
 `Node3d.resetInterpolation`, `computeWorld`, `computeWorldPosition` and `computeBounds`; `Camera3d.follow`, `isInView`, `computeRay`
-and `project`; `UiNode.computeRectangle` and `hovered`; the `extern` types (`Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`,
+and `project`; `UiNode.computeRectangle` and `hovered`; the `extern` types (`Model3d`, `Mesh3d`, `Sprite3d`, `ParticleEmitter3d`,
 `DirectionalLight3d`, `PointLight3d`, `SpotLight3d`, `HemisphereLight`, `Material3d`, `AnimationLayer3d` and the UI kinds) become
 classes; the `Fade` transition is drawn rather than displayed as a `Cut`; and a failed load is displayed on the screen, as `Scene`'s
 doc states. Every member is built, and none is refused as unbuilt.

@@ -75,8 +75,8 @@ class RobotsScene extends Scene {
 		for (i in 0...count) {
 			var model = world.root.add(new Model3d(robot));
 			model.transform.position.set(((i % columns) - (columns - 1) / 2) * 4, 0, (Std.int(i / columns) - (columns - 1) / 2) * 4);
-			var base = model.base;
-			base.play(model.animationNames[0], 0);
+			var base = model.animator.base;
+			base.play(model.animations.animationNames[0], 0);
 			base.time = (i * 5 % 120) / 60;
 		}
 	}

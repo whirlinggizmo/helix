@@ -12,7 +12,7 @@ import helix.gyre.UiPanel;
 @:adds("helix.formats.gltf", "helix.formats.obj", "helix.formats.text.Utf8Text", "helix.geometry.Aabb3d", "helix.geometry.Animation3d",
 	"helix.geometry.AnimationEvent", "helix.geometry.AnimationProperty3d", "helix.geometry.AnimationTrack3d", "helix.geometry.Bone3d",
 	"helix.geometry.Camera3d", "helix.geometry.Frustum", "helix.geometry.KeyInterpolation", "helix.geometry.MeshData", "helix.geometry.Skeleton3d",
-	"helix.geometry.Skin3d", "helix.gyre.Camera3d", "helix.gyre.Layer3d", "helix.gyre.Material3d", "helix.gyre.MeshPart3d", "helix.gyre.Model3d",
+	"helix.geometry.Skin3d", "helix.gyre.Camera3d", "helix.gyre.Layer3d", "helix.gyre.Material3d", "helix.gyre.Mesh3d", "helix.gyre.Model3d",
 	"helix.gyre.ModelParts", "helix.gyre.Node3d", "helix.gyre.renderer.CameraView", "helix.gyre.renderer.DepthClear", "helix.gyre.renderer.GpuMeshes",
 	"helix.gyre.renderer.HandleRanks", "helix.gyre.renderer.KeySort", "helix.gyre.renderer.MeshCopy", "helix.gyre.renderer.ModelPass",
 	"helix.gyre.renderer.SceneWalk", "helix.gyre.renderer.SurfaceTextures", "helix.math.Matrix4", "helix.math.Matrix4Storage", "helix.math.Quaternion",

@@ -2,38 +2,40 @@ package helix.gyre;
 
 import helix.geometry.Aabb3d;
 import helix.geometry.MeshData;
+import helix.geometry.Skeleton3d;
 import helix.gyre.renderer.ModelPass;
 import helix.math.Matrix4;
-import helix.math.Vector3;
+import helix.math.Vector4;
 import helix.services.models.ModelData;
 
-/** Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its
-	skeleton when it has one.
+/** Represents a model placed in a layer: its meshes, each a mesh's data drawn with a material, lit by the layer's lights, and the pose of
+	its skeleton when it has one.
 
 	A model is an object, the application's own. A glTF file is an asset, and the meshes, materials, textures, skeleton and animations read
 	from it are resources, shared by every model created with that file's data (`Resources.loadModelData`). The file is read once. A
-	part's mesh or material is replaced on one model without a change to the others.
+	mesh's data or material is replaced on one model without a change to the others.
 
 	Models with the same mesh and material are drawn as one instanced draw, so 200 of them cost little more than one.
 
-	A skinned model is posed by animations, played by its animation layers (`base`, `createAnimationLayer`). The animations in its own data are played
-	by name, and those of another file are added (`addAnimations`). A character built from several files, each a
+	A skinned model is posed by its animator (`animator`), which plays animations on its animation layers. The animations in its own data
+	are played by name, and those of another file are added (`animations`). A character built from several files, each a
 	model of the same skeleton, is posed by one of them: the others are bound to it (`bindSkeleton`) and added under it. A
 	weapon file of that skeleton, its mesh placed under the hand's bone, is bound in the same way.
 
-	A glTF file's node and mesh names, and an OBJ file's object and group names, mark parts by their endings, as Godot's import reads them,
-	and a glTF node's or mesh's custom properties (`MeshPart3d.extras`, Blender's custom properties) mark them too:
+	A glTF file's node and mesh names, and an OBJ file's object and group names, mark meshes by their endings, as Godot's import reads
+	them, and a glTF node's or mesh's custom properties (`Mesh3d.extras`, Blender's custom properties) mark them too:
 
-	- `-noimp`, or `import: false`: the part isn't created.
-	- `-col`, or `collider: true`: the part is drawn, and `createMeshColliders` creates colliders for the marked parts alone.
-	- `-colonly`: as `-col`, and the part isn't drawn (`MeshPart3d.visible` is false); `collider: true` with `visible: false`.
-	- `-hidden`, Gyre's own, or `visible: false`: the part isn't drawn, and is there to be found by its name (`MeshPart3d.name`): a
+	- `-noimp`, or `import: false`: the mesh isn't created.
+	- `-col`, or `collider: true`: the mesh is drawn, and `createMeshColliders` creates colliders for the marked meshes alone
+	  (`Mesh3d.hasCollider`).
+	- `-colonly`: as `-col`, and the mesh isn't drawn (`Mesh3d.visible` is false); `collider: true` with `visible: false`.
+	- `-hidden`, Gyre's own, or `visible: false`: the mesh isn't drawn, and is there to be found by its name (`Mesh3d.name`): a
 	  trigger's volume, a spawn area, a camera's path.
-	- `-navmesh`, or `navmesh: true`: the part is the level's walkable area (`MeshPart3d.isNavMesh`). It isn't drawn and doesn't have a
+	- `-navmesh`, or `navmesh: true`: the mesh is the level's walkable area (`Mesh3d.isNavMesh`). It isn't drawn and doesn't have a
 	  mesh collider.
 
 	A node's property is read before its mesh's, so a node's `visible: true` draws a mesh marked `visible: false`. An ending marks the
-	part whatever the properties.
+	mesh whatever the properties.
 
 	A skinned model is drawn in its file's bind pose until one of its skeleton's members is first read, which includes the skinning in
 	the application. A mesh its file places under a bone is drawn at that bone from the frame its file has been read for the bone,
@@ -47,34 +49,34 @@ import helix.services.models.ModelData;
 	body.bindSkeleton(warden);
 	var sword = warden.add(new Model3d(resources.loadModelData("assets/characters/Sword.glb")));
 	sword.bindSkeleton(warden);
-	warden.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
-	warden.base.play("CharacterArmature|Run");
-	warden.createAnimationLayer("Abdomen").play("CharacterArmature|Sword_Slash", 0.2, false);
+	warden.animations.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
+	warden.animator.play("Run");
+	warden.animator.createAnimationLayer("Abdomen").play("Sword_Slash", 0.2, false);
 	``` */
 class Model3d extends Node3d {
 	/** Creates a model.
 
-		@param modelDataHandle  Optional. The handle of the model's data, from `Resources.loadModelData`. A model without one
-			doesn't have parts. */
-	public function new(?modelDataHandle:ResourceHandle<ModelData>) {
+		@param modelHandle  Optional. The handle of the model's data, from `Resources.loadModelData`. A model without one
+			doesn't have meshes. */
+	public function new(?modelHandle:ResourceHandle<ModelData>) {
 		super();
 		ModelPass.install();
-		drawsParts = true;
-		if (modelDataHandle != null)
-			this.modelDataHandle = modelDataHandle;
+		drawsMeshes = true;
+		if (modelHandle != null)
+			this.modelHandle = modelHandle;
 	}
 
-	/** Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the parts are created again, and a material or a
-		mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the animation layers, their animations
-		playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a
+	/** Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the meshes are created again, and a
+		material or a mesh's data replaced on a mesh is discarded. Data of the same skeleton, matched by bone name, retains the animation layers, their animations
+		playing where they are, the animations added, and the models bound to this one, so an outfit's piece is swapped without a
 		jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is
-		set to data of the same skeleton. The parts exist as soon as the handle is assigned when its data is ready, and once it is
+		set to data of the same skeleton. The meshes exist as soon as the handle is assigned when its data is ready, and once it is
 		ready otherwise. */
-	public var modelDataHandle(default, set):ResourceHandle<ModelData> = ResourceHandle.none;
+	public var modelHandle(default, set):ResourceHandle<ModelData> = ResourceHandle.none;
 
-	/** Creates a model with one part: a mesh the application generated, drawn with a material. The part retains each.
+	/** Creates a model with one mesh: a mesh's data the application generated, drawn with a material. The mesh retains each.
 
-		@param meshHandle  The mesh's handle, from `Resources.createMeshData`, such as `resources.createMeshData(MeshData.fromPlane(40, 40, 1, 1))`.
+		@param meshHandle  The mesh's data's handle, from `Resources.createMeshData`, such as `resources.createMeshData(MeshData.fromPlane(40, 40, 1, 1))`.
 		@param materialHandle  Optional. The material's handle, from `Resources.createMaterial3d`. When omitted, a material is created
 			with `createMaterial3d`'s defaults, used by this model alone and released with it.
 		@return  The model. */
@@ -84,61 +86,43 @@ class Model3d extends Node3d {
 			throw 'gyre: Model3d.fromMesh requires a mesh\'s handle, not ResourceHandle.none';
 		var model = new Model3d();
 		if (materialHandle != null && materialHandle != ResourceHandle.none)
-			model.ownParts.push(new MeshPart3d(meshHandle, materialHandle));
+			model.ownMeshes.push(new Mesh3d(meshHandle, materialHandle));
 		else {
-			// A material of the model's own: the part's use is the only one.
+			// A material of the model's own: the mesh's use is the only one.
 			var registry = entry.registry;
 			var own:ResourceHandle<Material3d> = new ResourceHandle(registry.createOwned(new Material3d(), m -> (m : Material3d).release()));
-			model.ownParts.push(new MeshPart3d(meshHandle, own));
+			model.ownMeshes.push(new Mesh3d(meshHandle, own));
 			registry.endUse(own);
 		}
+		model.ownMeshes[0].model = model;
 		return model;
 	}
 
-	/** Gets the model's parts, one for each mesh. The array is the model's own. It is empty until the model's data is ready. */
-	public var parts(get, never):Array<MeshPart3d>;
+	/** Gets the model's meshes, one for each mesh in its data. The array is the model's own. It is empty until the model's data is
+		ready. */
+	public var meshes(get, never):Array<Mesh3d>;
 
-	/** Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`. White by default. With white, the materials are
-		drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`. */
+	/** Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`, for this model alone, as `setShaderValue` sets a
+		value. White by default. With white, the materials are drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`. */
 	public var tint:Int = 0xffffffff;
 
-	/** Gets or sets a material used for every part in place of the part's own, or `ResourceHandle.none` for each part's own, which is
+	/** Gets or sets a material used for every mesh in place of the mesh's own, or `ResourceHandle.none` for each mesh's own, which is
 		the default. The model retains it. */
 	public var materialHandle(default, set):ResourceHandle<Material3d> = ResourceHandle.none;
 
-	/** Gets the animation layer posing the whole skeleton, or null when the model doesn't have a skeleton or its data isn't ready. */
-	public var base(get, never):AnimationLayer3d;
+	/** Gets the skeleton of the model's data: its bones, located by name with `findBone`. Null when the data doesn't have a skeleton or
+		isn't ready. Reading it installs the skinning, as reading `animator` does. */
+	public var skeleton(get, never):Null<Skeleton3d>;
 
-	/** Gets the animation layers created by `createAnimationLayer`, in the order they are applied, after `base`. The array is the
-		model's own. It is changed only through `createAnimationLayer`. */
-	public var animationLayers(get, never):Array<AnimationLayer3d>;
+	/** Gets the animations the model may play: its data's, then those added (`AnimationLibrary.addAnimations`). */
+	public var animations(get, never):AnimationLibrary;
 
-	/** Gets the names of the animations that may be played: those of the model's data, then those added, as the data has them. A
-		layer also locates an animation by the part after its last `|` (`AnimationLayer3d.play`). The array is the model's own. It is
-		changed only by `modelDataHandle` and `addAnimations`. */
-	public var animationNames(get, never):Array<String>;
-
-	/** Adds an asset's animations to those this model may play. An animation added earlier under the same name is replaced. They are
-		added once the resource is ready, and added again when it is replaced.
-
-		@param animationDataHandle  The animations' handle, from `Resources.loadAnimationData`. Their bones' names are matched to this model's. */
-	public function addAnimations(animationDataHandle:ResourceHandle<AnimationData>):Void {
-		if (!refused("addAnimations"))
-			useSkeleton().addAnimations(animationDataHandle);
-	}
-
-	/** Creates an animation layer posing one bone and the bones under it, or every bone, over the animation layers before it. With
-		an animation layer created for "Abdomen", an attack is played on the upper body while the legs are posed by `base`.
-
-		@param bone  Optional. The name of the bone the animation layer starts at, or null for every bone. Null by default.
-		@return  The animation layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone or the model's data isn't ready. */
-	public function createAnimationLayer(?bone:String):AnimationLayer3d {
-		return refused("createAnimationLayer") ? null : useSkeleton().createAnimationLayer(bone);
-	}
+	/** Gets the model's animator, which plays the model's animations on its animation layers and poses its skeleton. */
+	public var animator(get, never):Animator3d;
 
 	/** Binds this model to another model's skeleton, so this model is drawn in the other's pose, matched by bone name: a skinned
-		mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own animation
-		layers are then ignored. A model bound to itself, or with `null`, is posed by its own animation layers again, as is a model whose owner is disposed.
+		mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own animator
+		is then ignored. A model bound to itself, or with `null`, is posed by its own animator again, as is a model whose owner is disposed.
 
 		@param owner  The model whose pose is followed, or null.
 		@return  False when this model doesn't have a skin or a mesh under a bone, the owner's skeleton doesn't contain a bone its skins
@@ -161,7 +145,7 @@ class Model3d extends Node3d {
 
 	/** Creates a collider for each bone that moves vertices, a box fitted to the vertices it moves the most, in the bone's own axes, on
 		a node that follows the bone (`createBoneNode`): a robot's arm, a character's shin. They follow the model's pose, so a punch
-		pushes the bodies in its way. Set `posedInSteps` so the pose they follow is the fixed step's.
+		pushes the bodies in its way. Set `Animator3d.posesInSteps` so the pose they follow is the fixed step's.
 
 		Each is a `Collider3d` as any other, of group 1 and solid: it stops and pushes bodies, and moves those standing on it. For hit
 		boxes that bodies pass through, set `isTrigger` to true on each, and its group (`Collider3d.group`) to distinguish them. A body that
@@ -175,37 +159,17 @@ class Model3d extends Node3d {
 		return refused("createBoneColliders") ? [] : BoneColliders.create(useSkeleton(), minSize);
 	}
 
-	/** Creates a collider of the triangles of each part (`MeshShape3d`), placed where the part is drawn at rest, as a child of the
-		model, so it moves with it: a level, a building. Each is a `Collider3d` as any other, of group 1 and solid, named for its part's
-		node.
+	/** Creates a collider for each mesh whose `Mesh3d.hasCollider` is true, with `Mesh3d.createCollider`: the colliders of a level.
 
-		When any part is marked `-col`, `-colonly` or `collider: true` (the model's class states the marks), only those parts have
-		colliders. Without a marked part, every part has a collider. A nav mesh (`MeshPart3d.isNavMesh`) doesn't have one. Models created with the same data share the shapes, so each mesh's triangles are read once.
-
-		@return  The colliders, in the parts' order; empty when the model's data isn't ready. */
+		@return  The colliders, in the meshes' order; empty when the model's data isn't ready. */
 	public function createMeshColliders():Array<Collider3d> {
-		return refused("createMeshColliders") ? [] : MeshColliders.create(this);
-	}
-
-	/** Gets or sets a value indicating whether the model's animations advance and pose it in each fixed step, before the bodies move
-		that step, rather than once a frame after `Scene.update`. False by default.
-
-		Set it for a model whose bones are followed by colliders (`createBoneColliders`, `createBoneNode`), so the bodies meet them where the pose
-		is in that step, and the result doesn't depend on the frame rate. At several steps a frame it is posed at each; at a frame
-		without a step it isn't posed. It is drawn between its last two steps' poses, each bone's place blended, as a node moved in the
-		fixed steps is. The nodes following its bones are placed at each step, and drawn between their last two steps too.
-		`computeBoneWorld` returns the last step's place in `fixedUpdate` and `update`. While the scene is paused it advances only when its mode is `Always`, on the
-		real clock's steps, as a body does. A model bound to another's skeleton (`bindSkeleton`) follows that one's pose. */
-	public var posedInSteps(default, set):Bool = false;
-
-	function set_posedInSteps(value:Bool):Bool {
-		if (refused("posedInSteps"))
-			return posedInSteps;
-		if (value)
-			helix.gyre.collision.PosedSteps.take(this);
-		else
-			helix.gyre.collision.PosedSteps.release(this);
-		return posedInSteps = value;
+		var colliders:Array<Collider3d> = [];
+		if (refused("createMeshColliders"))
+			return colliders;
+		for (mesh in meshes)
+			if (mesh.hasCollider)
+				colliders.push(mesh.createCollider());
+		return colliders;
 	}
 
 	/** Computes a bone's world transform in the current pose, as a matrix.
@@ -230,65 +194,51 @@ class Model3d extends Node3d {
 	// The model's world matrix computeBoneWorld composes a bone's place with, shared.
 	static var boneScratch:Null<Matrix4> = null;
 
-	/** Sets an `instance uniform` of this model's surface shaders for this model alone. Models with the same mesh and material are
-		drawn as one instanced draw, whatever their values. A model bound to this one's skeleton (`bindSkeleton`) uses this value too,
+	/** Sets an `instance uniform` of this model's surface shaders for this model alone. The material doesn't change, and models with the
+		same mesh's data and material are still drawn as one instanced draw. The shader reads the components its declaration states: `x`
+		for a `float`, `x` and `y` for a `vec2`, and so on. A model bound to this one's skeleton (`bindSkeleton`) uses this value too,
 		unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
-
-		@param name  The instance uniform's name in the shader, a `float`.
-		@param value  The value. */
-	public function setFloat(name:String, value:Float):Void {
-		useValues().set(name, value, 0, 0, 0, 0);
-	}
-
-	/** Returns a float set on this model alone (`setFloat`).
 
 		@param name  The instance uniform's name in the shader.
-		@return  The value, or 0 for a name that wasn't set on this model. */
-	public function getFloat(name:String):Float {
-		return values == null ? 0 : values.getFloat(name);
-	}
-
-	/** Sets an `instance uniform` of this model's surface shaders for this model alone. Models with the same mesh and material are
-		drawn as one instanced draw, whatever their values. A model bound to this one's skeleton (`bindSkeleton`) uses this value too,
-		unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
-
-		@param name  The instance uniform's name in the shader, a `vec3`.
 		@param x  The first component.
-		@param y  The second component.
-		@param z  The third component. */
-	public function setVector(name:String, x:Float, y:Float, z:Float):Void {
-		useValues().set(name, x, y, z, 0, 0);
+		@param y  Optional. The second component: 0 by default.
+		@param z  Optional. The third component: 0 by default.
+		@param w  Optional. The fourth component: 0 by default. */
+	public function setShaderValue(name:String, x:Float, y:Float = 0, z:Float = 0, w:Float = 0):Void {
+		useValues().set(name, x, y, z, w, 0);
 	}
 
-	/** Returns a vector set on this model alone (`setVector`).
+	/** Returns a value set on this model alone (`setShaderValue`).
 
 		@param name  The instance uniform's name in the shader.
 		@param out  Optional. The vector written to. Created when omitted.
-		@return  The vector, which is zero for a name that wasn't set on this model. */
-	public function getVector(name:String, ?out:Vector3):Vector3 {
-		return values == null ? (out == null ? new Vector3() : out.set(0, 0, 0)) : values.getVector(name, out);
+		@return  The vector, its components as set, or zero for a name that wasn't set on this model. */
+	public function getShaderValue(name:String, ?out:Vector4):Vector4 {
+		if (values == null)
+			return out == null ? new Vector4() : out.set(0, 0, 0, 0);
+		return values.getVector4(name, out);
 	}
 
 	/** Sets an `instance uniform` of this model's surface shaders for this model alone, from a color, which is converted to linear
-		light. Models with the same mesh and material are drawn as one instanced draw, whatever their values. A model bound to this one's
-		skeleton (`bindSkeleton`) uses this value too, unless it sets its own. A name the shader doesn't declare as an instance uniform
-		is ignored.
+		light. The material doesn't change, and models with the same mesh's data and material are still drawn as one instanced draw. A
+		model bound to this one's skeleton (`bindSkeleton`) uses this value too, unless it sets its own. A name the shader doesn't declare
+		as an instance uniform is ignored.
 
 		@param name  The instance uniform's name in the shader, a `vec4`.
 		@param color  The color, `0xAARRGGBB`. */
-	public function setColor(name:String, color:Int):Void {
+	public function setShaderColor(name:String, color:Int):Void {
 		useValues().setColor(name, color);
 	}
 
-	/** Returns a color set on this model alone (`setColor`).
+	/** Returns a color set on this model alone (`setShaderColor`).
 
 		@param name  The instance uniform's name in the shader.
 		@return  The color, `0xAARRGGBB`, or 0 for a name that wasn't set on this model as a color. */
-	public function getColor(name:String):Int {
+	public function getShaderColor(name:String):Int {
 		return values == null ? 0 : values.getColor(name);
 	}
 
-	// The values set on this model alone, created by the first one set, which each record of its parts drawn through a surface shader
+	// The values set on this model alone, created by the first one set, which each record of its meshes drawn through a surface shader
 	// contains for the shader's instance uniforms.
 	@:allow(helix.gyre)
 	var values:Null<SurfaceValues> = null;
@@ -299,50 +249,56 @@ class Model3d extends Node3d {
 		return values;
 	}
 
-	// The parts created from the model's data, or by fromMesh, and the data's parts they were created from and that parts' version.
-	final ownParts:Array<MeshPart3d> = [];
-	var partsFrom:Null<ModelParts> = null;
-	var partsVersion = -1;
-	// The data's material of each part as last assigned to the part, by its index: a part whose material is still that one is assigned its mesh's
+	// The meshes created from the model's data, or by fromMesh, and the data's meshes they were created from and that meshes' version.
+	final ownMeshes:Array<Mesh3d> = [];
+	var meshesFrom:Null<ModelParts> = null;
+	var meshesVersion = -1;
+	// The data's material of each mesh as last assigned to the mesh, by its index: a mesh whose material is still that one is assigned its
 	// new material when the data is loaded again.
-	final partsMaterials:Array<ResourceHandle<Material3d>> = [];
+	final meshesMaterials:Array<ResourceHandle<Material3d>> = [];
 
-	function get_parts():Array<MeshPart3d> {
-		if (modelDataHandle == ResourceHandle.none || disposed)
-			return ownParts;
-		var from = ModelParts.of(modelDataHandle.resource);
-		if (from == partsFrom && (from == null || from.version == partsVersion))
-			return ownParts;
-		if (from == partsFrom && from.meshHandles.length == ownParts.length) {
-			// The data loaded again with as many meshes: each part retained, its meshes replaced in place, and a part whose material the
-			// application didn't replace is assigned its mesh's material in the new data.
-			partsVersion = from.version;
-			for (i in 0...ownParts.length) {
-				var part = ownParts[i], material = from.partMaterials[i];
-				part.name = from.partName(i);
-				part.extras = from.partExtras(i);
-				part.isNavMesh = from.isNavMesh(i);
-				if (part.materialHandle == partsMaterials[i])
-					part.materialHandle = material;
-				partsMaterials[i] = material;
+	function get_meshes():Array<Mesh3d> {
+		if (modelHandle == ResourceHandle.none || disposed)
+			return ownMeshes;
+		var from = ModelParts.of(modelHandle.resource);
+		if (from == meshesFrom && (from == null || from.version == meshesVersion))
+			return ownMeshes;
+		if (from == meshesFrom && from.meshHandles.length == ownMeshes.length) {
+			// The data loaded again with as many meshes: each mesh retained, its data replaced in place, and a mesh whose material the
+			// application didn't replace is assigned its material in the new data.
+			meshesVersion = from.version;
+			for (i in 0...ownMeshes.length) {
+				var mesh = ownMeshes[i], material = from.partMaterials[i];
+				describe(mesh, from, i);
+				if (mesh.materialHandle == meshesMaterials[i])
+					mesh.materialHandle = material;
+				meshesMaterials[i] = material;
 			}
-			return ownParts;
+			return ownMeshes;
 		}
-		endParts();
-		partsFrom = from;
+		endMeshes();
+		meshesFrom = from;
 		if (from != null) {
-			partsVersion = from.version;
+			meshesVersion = from.version;
 			for (i in 0...from.meshHandles.length) {
-				var part = new MeshPart3d(from.meshHandles[i], from.partMaterials[i]);
-				part.name = from.partName(i);
-				part.extras = from.partExtras(i);
-				part.isNavMesh = from.isNavMesh(i);
-				part.visible = from.isDrawn(i);
-				ownParts.push(part);
-				partsMaterials.push(from.partMaterials[i]);
+				var mesh = new Mesh3d(from.meshHandles[i], from.partMaterials[i]);
+				mesh.model = this;
+				mesh.index = i;
+				describe(mesh, from, i);
+				mesh.visible = from.isDrawn(i);
+				ownMeshes.push(mesh);
+				meshesMaterials.push(from.partMaterials[i]);
 			}
 		}
-		return ownParts;
+		return ownMeshes;
+	}
+
+	// A mesh's name, properties and marks from its data, by its index.
+	function describe(mesh:Mesh3d, from:ModelParts, i:Int):Void {
+		mesh.name = from.partName(i);
+		mesh.extras = from.partExtras(i);
+		mesh.isNavMesh = from.isNavMesh(i);
+		mesh.hasCollider = from.anyCollider() ? from.isCollider(i) : !mesh.isNavMesh;
 	}
 
 	// The model's skeleton as its layers pose it (ModelSkeleton), created by the first read of one of the skeleton's members, which
@@ -361,34 +317,43 @@ class Model3d extends Node3d {
 
 	// The box of a part of a posed model, its index among the parts, in the world, added to a box: set by the skinning's installation
 	// (ModelSkeleton.install). Returns false for a part it doesn't place: one that isn't skinned or under a bone. Without an initial value,
-	// as the renderer's hooks. The part's index is posedPart, as hxcpp boxes an integer past 255 passed through a function value.
+	// as the renderer's hooks. The part's index is posedMesh, as hxcpp boxes an integer past 255 passed through a function value.
 	static var posedBounds:Null<(model:Model3d, world:Matrix4, box:Aabb3d) -> Bool>;
-	static var posedPart:Int;
+	static var posedMesh:Int;
 
-	function get_base():AnimationLayer3d
-		return refused("base") ? null : useSkeleton().base();
-
-	function get_animationLayers():Array<AnimationLayer3d> {
+	function get_skeleton():Null<Skeleton3d> {
+		if (refused("skeleton"))
+			return null;
 		var skeleton = useSkeleton();
 		skeleton.refresh();
-		return skeleton.layers;
+		return skeleton.skeleton;
 	}
 
-	function get_animationNames():Array<String> {
-		var skeleton = useSkeleton();
-		skeleton.refresh();
-		return skeleton.animationNames;
+	// The model's animations and animator, created by the first read. Typed Any, as posing is.
+	var library:Any;
+	var playing:Any;
+
+	function get_animations():AnimationLibrary {
+		if (library == null)
+			library = new AnimationLibrary(this);
+		return cast library;
 	}
 
-	function set_modelDataHandle(value:ResourceHandle<ModelData>):ResourceHandle<ModelData> {
-		if (refused("modelDataHandle") || value == modelDataHandle)
-			return modelDataHandle;
+	function get_animator():Animator3d {
+		if (playing == null)
+			playing = new Animator3d(this);
+		return cast playing;
+	}
+
+	function set_modelHandle(value:ResourceHandle<ModelData>):ResourceHandle<ModelData> {
+		if (refused("modelHandle") || value == modelHandle)
+			return modelHandle;
 		Resources.beginObjectUse(value);
-		Resources.endObjectUse(modelDataHandle);
-		endParts();
-		partsFrom = null;
-		partsVersion = -1;
-		return modelDataHandle = value;
+		Resources.endObjectUse(modelHandle);
+		endMeshes();
+		meshesFrom = null;
+		meshesVersion = -1;
+		return modelHandle = value;
 	}
 
 	function set_materialHandle(value:ResourceHandle<Material3d>):ResourceHandle<Material3d> {
@@ -399,17 +364,19 @@ class Model3d extends Node3d {
 		return materialHandle = value;
 	}
 
-	// The parts' uses ended, and the parts discarded.
-	function endParts():Void {
-		for (part in ownParts)
-			part.endUses();
-		ownParts.resize(0);
-		partsMaterials.resize(0);
+	// The meshes' uses ended, and the meshes discarded.
+	function endMeshes():Void {
+		for (mesh in ownMeshes) {
+			mesh.endUses();
+			mesh.model = null;
+		}
+		ownMeshes.resize(0);
+		meshesMaterials.resize(0);
 	}
 
 	override function disposeTree():Void {
-		endParts();
-		Resources.endObjectUse(modelDataHandle);
+		endMeshes();
+		Resources.endObjectUse(modelHandle);
 		Resources.endObjectUse(materialHandle);
 		super.disposeTree();
 	}
@@ -419,14 +386,14 @@ class Model3d extends Node3d {
 
 	override function addBounds(world:Matrix4, box:Aabb3d, depth:Int):Bool {
 		var drawn = super.addBounds(world, box, depth);
-		var parts = this.parts;
-		for (index in 0...parts.length) {
-			var part = parts[index];
-			var bounds = part.visible ? boundsOf(part.meshHandle) : null;
+		var meshes = this.meshes;
+		for (index in 0...meshes.length) {
+			var mesh = meshes[index];
+			var bounds = mesh.visible ? boundsOf(mesh.meshHandle) : null;
 			if (bounds == null)
 				continue;
 			if (posing != null && posedBounds != null)
-				posedPart = index;
+				posedMesh = index;
 			if (posing == null || posedBounds == null || !posedBounds(this, world, box))
 				addBox(bounds, world, box);
 			drawn = true;

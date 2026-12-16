@@ -265,7 +265,7 @@ class Node3d extends Node {
 
 	// Whether the node draws parts the walk collects: a model. Set by the kind's constructor.
 	@:allow(helix.gyre)
-	var drawsParts:Bool;
+	var drawsMeshes:Bool;
 
 	// Whether the node is a sprite the walk collects. Set by the kind's constructor. It doesn't have an initial value, as lightKind.
 	@:allow(helix.gyre)

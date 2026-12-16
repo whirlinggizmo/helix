@@ -25,14 +25,14 @@ data.findAnimation("Sword_Slash").addEvent(.35, "hit");
 data.findAnimation("Run").addEvent(.1, "step");
 data.findAnimation("Run").addEvent(.45, "step");
 
-hero.base.playBlendSpace(running);
-hero.base.onEvent = (event, animation) -> if (event == "step") footstep.play();
-var arms = hero.createAnimationLayer("Abdomen");
+hero.animator.base.playBlendSpace(running);
+hero.animator.base.onEvent = (event, animation) -> if (event == "step") footstep.play();
+var arms = hero.animator.createAnimationLayer("Abdomen");
 arms.onEvent = (event, animation) -> if (event == "hit") strike();
 
 // Each frame: the way the hero moves, in its own directions, and its speed as a fraction of a run.
 var forward = moveX * faceX + moveZ * faceZ, right = moveZ * faceX - moveX * faceZ;
-hero.base.setBlendPosition(right * speed, forward * speed);
+hero.animator.base.setBlendPosition(right * speed, forward * speed);
 
 // An attack on the upper body while the legs keep running.
 arms.play("Sword_Slash", .1, false);
@@ -129,12 +129,12 @@ public var onEvent:(eventName:String, animationName:String) -> Void;
 `animationName` and `time`, while a blend space plays: `animationName` is the name of the animation of the greatest weight, and
 `time` is the seconds into the blend's length, from 0 to it.
 
-`play`'s and `BlendSpace.add`'s animation name, and `Model3d.animationNames`: a model finds an animation by its name, and an
+`play`'s and `BlendSpace.add`'s animation name, and `AnimationLibrary.animationNames`: a model finds an animation by its name, and an
 animation whose name contains `|` by the part after the last `|` too, when no other animation of the model has that part as its name
 or its part. `animationNames` lists the names as the data has them. `play`'s doc comment gains:
 
 ```haxe
-	@param animationName  The animation's name, as listed by `Model3d.animationNames`, or the part after its last `|` (Blender writes
+	@param animationName  The animation's name, as listed by `AnimationLibrary.animationNames`, or the part after its last `|` (Blender writes
 		`CharacterArmature|Run` for an armature's action), when no other animation has that part.
 ```
 
@@ -187,7 +187,7 @@ public function addEvent(time:Float, name:String):Void;
 public function removeEvents(?name:String):Void;
 ```
 
-Gyre's animations from another file (`Model3d.addAnimations`) are rebuilt for the model's bones, and pass the original's `events`, so an
+Gyre's animations from another file (`AnimationLibrary.addAnimations`) are rebuilt for the model's bones, and pass the original's `events`, so an
 event added to the data before or after is reported on every model.
 
 ## 3. Choices made

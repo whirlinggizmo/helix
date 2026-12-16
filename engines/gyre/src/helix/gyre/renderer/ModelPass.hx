@@ -247,7 +247,7 @@ class ModelPass {
 	final materials:Array<Material3d> = [];
 	final partTextures:Array<Int> = [];
 	final partModels:Array<Null<Model3d>> = [];
-	final partWorlds:Array<Matrix4> = [];
+	final meshWorlds:Array<Matrix4> = [];
 	final partBones:Array<Int> = [];
 	final partTints:Array<Int> = [];
 	final programKeys:Array<Int> = [];
@@ -331,7 +331,7 @@ class ModelPass {
 			copies[i] = null;
 			materials[i] = null;
 			partModels[i] = null;
-			partWorlds[i] = null;
+			meshWorlds[i] = null;
 		}
 		partCount = layerPartCount = 0;
 		for (i in 0...poseCount) {
@@ -370,7 +370,7 @@ class ModelPass {
 		for (m in 0...modelCount) {
 			var model = models[m], world = worlds[m];
 			var shared = model.materialHandle;
-			var parts = model.parts;
+			var parts = model.meshes;
 			var posed = model.posing != null && poseModel != null;
 			if (posed)
 				poseModel(this, model, world, frustum);
@@ -441,7 +441,7 @@ class ModelPass {
 		materials[count] = material;
 		partTextures[count] = texture;
 		partModels[count] = model;
-		partWorlds[count] = world;
+		meshWorlds[count] = world;
 		partBones[count] = bone;
 		partTints[count] = tint;
 		var surface = surfaceProgram != null && material.shaderHandle != ResourceHandle.none && texture != failedTexture;
@@ -744,7 +744,7 @@ class ModelPass {
 	// palette (0 for a part that isn't skinned), and its instance values, read for a part drawn through a surface shader (readInstance),
 	// 0 for the others.
 	function writeRecord(at:Int, part:Int):Void {
-		var w = partWorlds[part];
+		var w = meshWorlds[part];
 		var r = records;
 		r.setFloat(at, w.m0);
 		r.setFloat(at + 4, w.m4);

@@ -135,8 +135,8 @@ class CrowdScene extends Scene {
 			var model = monster.add(new Model3d(robot));
 			model.transform.position.set(0, -.9, 0);
 			model.transform.scale.set(.35, .35, .35);
-			model.base.play("Robot_Walking", 0);
-			model.base.time = (i * 7 % 60) / 60;
+			model.animator.base.play("Robot_Walking", 0);
+			model.animator.base.time = (i * 7 % 60) / 60;
 			monsters.push(monster);
 		}
 		player = root.add(new Node3d());

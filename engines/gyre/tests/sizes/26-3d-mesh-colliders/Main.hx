@@ -57,9 +57,9 @@ class MeshScene extends Scene {
 		player.add(new Model3d(application.resources.loadModelData("robot.glb"))).transform.position.y = -1;
 		var dancer = world.root.add(new Model3d(application.resources.loadModelData("robot.glb")));
 		dancer.transform.position.set(1, 0, -5);
-		dancer.posedInSteps = true;
+		dancer.animator.posesInSteps = true;
 		dancer.createBoneColliders();
-		dancer.base.play("Robot_Dance");
+		dancer.animator.base.play("Robot_Dance");
 		var statue = world.root.add(new Model3d(application.resources.loadModelData("robot.glb")));
 		statue.transform.position.set(0, 0, -5);
 		statue.createMeshColliders();

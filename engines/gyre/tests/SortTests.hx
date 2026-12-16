@@ -401,8 +401,8 @@ class SortTests {
 			var model:Model3d;
 			if (random(4) == 0) {
 				model = scene.world.root.add(new Model3d(robot));
-				model.base.play(model.animationNames[0], 0);
-				model.base.time = random(100) / 60;
+				model.animator.base.play(model.animations.animationNames[0], 0);
+				model.animator.base.time = random(100) / 60;
 				if (random(3) == 0)
 					model.materialHandle = materials[random(materials.length)];
 			} else
@@ -411,7 +411,7 @@ class SortTests {
 			if (random(4) == 0)
 				model.transform.scale.set(-1, 1, 1);
 			if (random(5) == 0)
-				model.setFloat("flash", random(10) / 10);
+				model.setShaderValue("flash", random(10) / 10);
 			models.push(model);
 		}
 		// A sprite with a material, in one of three regions.
@@ -430,12 +430,12 @@ class SortTests {
 		place(plain, -3, false);
 		place(plain, -2, true);
 		place(failed, -1, false);
-		place(shaded, 0, false).setFloat("flash", .5);
+		place(shaded, 0, false).setShaderValue("flash", .5);
 		place(shaded, 1, true);
 		for (_ in 0...2) {
 			var dancer = scene.world.root.add(new Model3d(robot));
 			dancer.transform.position.set(3, -1, -8);
-			dancer.base.play(dancer.animationNames[0], 0);
+			dancer.animator.base.play(dancer.animations.animationNames[0], 0);
 			models.push(dancer);
 		}
 		for (_ in 0...30)
@@ -461,7 +461,7 @@ class SortTests {
 			own = own
 				|| key & ModelPass.SURFACE_SHADER != 0
 				&& pass.partModels[part] != null
-				&& pass.partModels[part].getFloat("flash") != 0;
+				&& pass.partModels[part].getShaderValue("flash").x != 0;
 			sprited = sprited || pass.meshKeys[part] < 0;
 		}
 		check(skinned && rigid && mirrored && surface && failed && own && sprited,
@@ -495,7 +495,7 @@ class SortTests {
 				sprite();
 			for (model in models)
 				if (model.posing == null && random(6) == 0)
-					model.parts[0].materialHandle = materials[random(materials.length)];
+					model.meshes[0].materialHandle = materials[random(materials.length)];
 			frame();
 			drawnInOrder('round $round');
 		}
