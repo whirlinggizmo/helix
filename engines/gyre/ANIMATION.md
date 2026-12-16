@@ -58,8 +58,8 @@ stops.
 	each weighted by how near the position is to it. A position outside the points is moved to the nearest place on their outline.
 	Points that all lie on one line blend the two animations either side of the position, and a single point plays its animation alone.
 
-	Its animations are played in step: each at the same fraction of its own length, so two runs' footfalls stay together. The blend's
-	length is its animations' lengths averaged by their weights. */
+	Its animations are played in step: each at the same fraction of its own length, moved by its phase (`add`), so two runs' footfalls
+	stay together. The blend's length is its animations' lengths averaged by their weights. */
 class BlendSpace {
 	/** Creates a blend space without any animation. */
 	public function new();
@@ -71,8 +71,11 @@ class BlendSpace {
 
 		@param animationName  The animation's name, as a model finds it (`AnimationLayer3d.play`).
 		@param x  The point's place across, such as the hero's right.
-		@param y  The point's place along, such as the hero's way ahead. */
-	public function add(animationName:String, x:Float, y:Float):Void;
+		@param y  The point's place along, such as the hero's way ahead.
+		@param phase  Optional. Where in its cycle the animation is when the others start theirs, a fraction of its length from 0 to 1:
+			0 by default. It lines up animations whose cycles start at different moments: a run that lifts its left foot halfway through
+			its cycle, placed at 0.5, lifts it as a run that lifts it at its start does. */
+	public function add(animationName:String, x:Float, y:Float, phase:Float = 0):Void;
 }
 ```
 
@@ -195,6 +198,10 @@ event added to the data before or after is reported on every model.
 - **A blend space is shared, its position is the layer's.** 600 monsters playing one locomotion share its points and triangles; each
   layer holds only its own position and phase. Godot's blend space is shared the same way and its position is a parameter of each tree.
 - **Its animations play in step.** Without it, runs of different lengths drift apart and the feet slide (Unity's and Godot's default).
+- **A phase lines up clips that start on different feet,** as Unity's Cycle Offset does: in step without one, a blend of a run that
+  starts on its left foot and one that starts on its right crosses the legs. Clips aligned in the art need none. Unreal's sync
+  markers (a named foot-down in each clip, lined up by the blend) need no measured figure, and can come when a game has characters
+  whose clips aren't measured.
 - **Events are the animation's,** as Unity's clip events and Godot's method tracks are: every model playing a clip shares its
   `Animation3d`, so they cost a crowd nothing. A game adds them once to the loaded data. glTF doesn't carry events, so they are added
   in code; an animation's glTF extras could carry them later, written from Blender.

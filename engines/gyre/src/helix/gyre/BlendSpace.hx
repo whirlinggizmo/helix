@@ -12,7 +12,8 @@ import haxe.ds.ReadOnlyArray;
 	each weighted by how near the position is to it. A position outside the points is moved to the nearest place on their outline.
 	Points that all lie on one line blend the two animations either side of the position, and a single point plays its animation alone.
 
-	Its animations are played in step: each at the same fraction of its own length, so two runs' footfalls stay together. The blend's
+	Its animations are played in step: each at the same fraction of its own length, moved by its phase (`add`), so two runs' footfalls
+	stay together. The blend's
 	length is its animations' lengths averaged by their weights.
 
 	```haxe
@@ -37,6 +38,7 @@ class BlendSpace {
 	final names:Array<String> = [];
 	final xs:Array<Float> = [];
 	final ys:Array<Float> = [];
+	final phases:Array<Float> = [];
 	// The triangles, three points' indices each, and the outline's edges, two each: found again after a point is added (built false).
 	final triangles:Array<Int> = [];
 	final outline:Array<Int> = [];
@@ -59,11 +61,15 @@ class BlendSpace {
 
 		@param animationName  The animation's name, as a layer plays it (`AnimationLayer3d.play`).
 		@param x  The point's place across, such as the hero's right.
-		@param y  The point's place along, such as the hero's way ahead. */
-	public function add(animationName:String, x:Float, y:Float):Void {
+		@param y  The point's place along, such as the hero's way ahead.
+		@param phase  Optional. Where in its cycle the animation is when the others start theirs, a fraction of its length from 0 to 1:
+			0 by default. It lines up animations whose cycles start at different moments: a run that lifts its left foot halfway through
+			its cycle, placed at 0.5, lifts it as a run that lifts it at its start does. */
+	public function add(animationName:String, x:Float, y:Float, phase:Float = 0):Void {
 		names.push(animationName);
 		xs.push(x);
 		ys.push(y);
+		phases.push(phase - Math.ffloor(phase));
 		built = false;
 		version++;
 	}

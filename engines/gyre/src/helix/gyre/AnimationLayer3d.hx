@@ -216,6 +216,7 @@ class AnimationLayer3d {
 				heaviest = i;
 		}
 		current = blended[heaviest];
+		currentPhase = space.phases[heaviest];
 		animationName = space.names[heaviest];
 		duration = length;
 		@:bypassAccessor time = phase * length;
@@ -282,6 +283,8 @@ class AnimationLayer3d {
 	final weights:Array<Float> = [];
 	var spaceVersion = -1;
 	var phase = 0.;
+	// The phase of the blend space's point whose animation is current (BlendSpace.add), for its events.
+	var currentPhase = 0.;
 	// The times an advance moved an animation between, in its own seconds, for its events (passEvents).
 	var passedFrom = 0.;
 	var passedTo = 0.;
@@ -390,8 +393,10 @@ class AnimationLayer3d {
 			var moved = duration > 0 ? seconds * speed / duration : 0;
 			if (state == Playing && onEvent != null && current.events.length > 0) {
 				reported = current;
-				from = phase * current.duration;
-				to = (phase + moved) * current.duration;
+				var at = phase + currentPhase;
+				at -= Math.ffloor(at);
+				from = at * current.duration;
+				to = (at + moved) * current.duration;
 			}
 			phase += moved;
 			phase -= Math.ffloor(phase);
@@ -502,7 +507,7 @@ class AnimationLayer3d {
 	}
 
 	// The layer's own pose sampled into out: its animation's at its time, or its blend space's animations each at the same fraction of its
-	// length, blended by their weights (a weight's share of those blended so far).
+	// length moved by its phase, blended by their weights (a weight's share of those blended so far).
 	function sampleOwn(out:Array<Transform3d>):Array<Transform3d>
 		return space == null ? skeleton.sample(current, time, out) : sampleBlend(this, out);
 
@@ -515,10 +520,12 @@ class AnimationLayer3d {
 			if (w <= 0)
 				continue;
 			var animation = blended[i];
+			var at = phase + space.phases[i];
+			at -= Math.ffloor(at);
 			if (sum == 0)
-				skeleton.sample(animation, phase * animation.duration, out);
+				skeleton.sample(animation, at * animation.duration, out);
 			else {
-				skeleton.sample(animation, phase * animation.duration, mix);
+				skeleton.sample(animation, at * animation.duration, mix);
 				var amount = w / (sum + w);
 				for (b in 0...out.length)
 					blend(out[b], mix[b], amount, out[b]);

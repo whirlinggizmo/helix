@@ -10,7 +10,7 @@ A layer plays it (`AnimationLayer3d.playBlendSpace`) and sets its position (`Ani
 
 The points are joined into triangles, and a position is blended from the three animations at the corners of the triangle it is in, each weighted by how near the position is to it. A position outside the points is moved to the nearest place on their outline. Points that all lie on one line blend the two animations either side of the position, and a single point plays its animation alone.
 
-Its animations are played in step: each at the same fraction of its own length, so two runs' footfalls stay together. The blend's length is its animations' lengths averaged by their weights.
+Its animations are played in step: each at the same fraction of its own length, moved by its phase (`add`), so two runs' footfalls stay together. The blend's length is its animations' lengths averaged by their weights.
 
 ```haxe
 var running = new BlendSpace();
@@ -26,7 +26,7 @@ hero.base.setBlendPosition(right * speed, forward * speed);
 ```haxe
 function new()
 var animationNames(get, never):haxe.ds.ReadOnlyArray<String>
-function add(animationName:String, x:Float, y:Float):Void
+function add(animationName:String, x:Float, y:Float, ?phase:Float = 0):Void
 ```
 
 - `new`: Creates a blend space without any animation.
@@ -35,3 +35,4 @@ function add(animationName:String, x:Float, y:Float):Void
   - `animationName`: The animation's name, as a layer plays it (`AnimationLayer3d.play`).
   - `x`: The point's place across, such as the hero's right.
   - `y`: The point's place along, such as the hero's way ahead.
+  - `phase`: Optional. Where in its cycle the animation is when the others start theirs, a fraction of its length from 0 to 1: 0 by default. It lines up animations whose cycles start at different moments: a run that lifts its left foot halfway through its cycle, placed at 0.5, lifts it as a run that lifts it at its start does.

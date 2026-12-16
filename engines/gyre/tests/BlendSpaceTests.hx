@@ -8,7 +8,7 @@ import helix.services.models.ModelData;
 /** Checks Gyre's blend spaces and animation events over the platform's fakes, with `SkinnedFiles`' model (Wave turning Arm a quarter
 	turn over a second, Lift moving Root up 2 units): a blend space's weights, summing to 1, at its points, within a triangle, outside its
 	outline, on a line and at a single point, four points on one circle joined without overlapping triangles; a layer playing a blend
-	space posed by its weights, its animations in step, the animation of the greatest weight its animationName, its blend space and
+	space posed by its weights, its animations in step, the animation of the greatest weight its animationName, an animation's phase, its blend space and
 	position read back, a blend space with an animation the model doesn't have refused, a play from a blend space and a stop; an
 	animation's events reported to onEvent with its name, an event at the start as play starts, each loop's again, each once
 	across frames, the end of an animation that doesn't loop before onComplete, an animation blended out silent, the heaviest animation's alone in
@@ -125,6 +125,19 @@ class BlendSpaceTests {
 		base.play("Wave", .5);
 		SkinningTests.frame(.1);
 		check(base.animationName == "Wave" && base.state == Playing, "a play blended from a blend space");
+		// A phase starts an animation further into its cycle: Lift a quarter ahead, then a quarter behind (a phase of -0.25 is 0.75).
+		var ahead = new BlendSpace();
+		ahead.add("Lift", 0, 0, .25);
+		base.playBlendSpace(ahead, 0);
+		SkinningTests.frame(.5);
+		check(near(model.computeBoneWorld("Root").m13, 1.5, 1e-3) && near(base.time, .5, 1e-3),
+			'a phase of 0.25: Lift at 0.75 when the blend is at 0.5 (${model.computeBoneWorld("Root").m13}, ${base.time})');
+		var behind = new BlendSpace();
+		behind.add("Lift", 0, 0, -.25);
+		base.playBlendSpace(behind, 0);
+		SkinningTests.frame(.5);
+		check(near(model.computeBoneWorld("Root").m13, .5, 1e-3), 'a phase of -0.25 wraps: Lift at 0.25 (${model.computeBoneWorld("Root").m13})');
+		base.stop(0);
 	}
 
 	static function events():Void {
@@ -181,6 +194,12 @@ class BlendSpaceTests {
 		base.setBlendPosition(.75, 0);
 		SkinningTests.frame(.95);
 		check(heard.join(",") == "Lift:top,Lift:up", 'the heaviest changed, its events, the loop\'s end reported as it is passed ($heard)');
+		heard.resize(0);
+		var shifted = new BlendSpace();
+		shifted.add("Lift", 0, 0, .4);
+		base.playBlendSpace(shifted, 0);
+		SkinningTests.frame(.2);
+		check(heard.join(",") == "Lift:up", 'a phase moves the events: Lift from 0.4 to 0.6 passes up at 0.5 ($heard)');
 		base.stop(0);
 		base.onEvent = null;
 		wave.removeEvents();
