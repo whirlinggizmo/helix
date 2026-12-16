@@ -90,7 +90,7 @@ function getShaderColor(name:String):Int
   - `bone`: The bone's name.
   - `out`: Optional. The matrix written to. Created when omitted.
   - returns: The matrix, or null when the skeleton doesn't contain the bone. In that case the out is unchanged.
-- `setShaderValue`: Sets an `instance uniform` of this model's surface shaders for this model alone. The material doesn't change, and models with the same mesh's data and material are still drawn as one instanced draw. The shader reads the components its declaration states: `x` for a `float`, `x` and `y` for a `vec2`, and so on. A model bound to this one's skeleton (`bindSkeleton`) uses this value too, unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
+- `setShaderValue`: Sets an `instance uniform` of this model's surface shaders for this model alone. The material doesn't change, and models with the same mesh's data and material are still drawn as one instanced draw. The shader reads the components its declaration states: `x` for a `float`, `x`, `y` and `z` for a `vec3`, all four for a `vec4`. A model bound to this one's skeleton (`bindSkeleton`) uses this value too, unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
   - `name`: The instance uniform's name in the shader.
   - `x`: The first component.
   - `y`: Optional. The second component: 0 by default.

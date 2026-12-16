@@ -3,7 +3,7 @@ package helix.gyre;
 #if !macro
 import helix.formats.gltf.GltfExtras;
 import helix.gyre.renderer.ModelPass;
-import helix.math.Vector3;
+import helix.math.Vector4;
 import helix.services.models.ModelImage;
 import helix.services.images.ImageData;
 import helix.services.shaders.Shader;
@@ -36,7 +36,7 @@ import helix.services.shaders.Shader;
 	the skinning and before the instance's transform.
 
 	The file's own uniforms are declared loose, each a `float`, a `vec3` or a `vec4`. A `uniform` is the material's, set with
-	`Material3d.setFloat`, `setVector` and `setColor`. An `instance uniform` is each model's, set with `Model3d.setShaderValue`
+	`Material3d.setShaderValue` and `setShaderColor`. An `instance uniform` is each model's, set with `Model3d.setShaderValue`
 	and `setShaderColor`, and models with different values are still drawn as one instanced draw. A shader's instance uniforms contain four
 	floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An
 	instance uniform a model doesn't set uses the material's value of that name.
@@ -59,7 +59,7 @@ import helix.services.shaders.Shader;
 	var flashing = resources.createMaterial3d(flashHandle);
 	for (enemy in enemies)
 		enemy.materialHandle = flashing;
-	struck.setFloat("flash", 1); // this enemy alone, still one draw with the others
+	struck.setShaderValue("flash", 1); // this enemy alone, still one draw with the others
 	``` */
 class Material3d {
 	/** Compiles a surface shader while the application builds. A shader that fails to compile fails the build, naming its file and
@@ -121,56 +121,44 @@ class Material3d {
 	@:allow(helix.gyre)
 	public var extras(default, null):GltfExtras = GltfExtras.empty;
 
-	/** Sets a float uniform of the material's shader. An instance uniform of that name is set for each model that doesn't set its own. A
-		uniform the shader doesn't declare is ignored.
-
-		@param name  The uniform's name in the shader.
-		@param value  The value. */
-	public function setFloat(name:String, value:Float):Void {
-		useValues().set(name, value, 0, 0, 0, 0);
-	}
-
-	/** Returns a float uniform of the material's shader, as it was last set.
-
-		@param name  The uniform's name in the shader.
-		@return  The value, or 0 for a uniform that wasn't set. */
-	public function getFloat(name:String):Float {
-		return values == null ? 0 : values.getFloat(name);
-	}
-
-	/** Sets a vec3 uniform of the material's shader. An instance uniform of that name is set for each model that doesn't set its own.
+	/** Sets a uniform of the material's shader. The shader reads the components its declaration states: `x` for a `float`, `x`, `y` and
+		`z` for a `vec3`, all four for a `vec4`. An instance uniform of that name is set for each model that doesn't set its own
+		(`Model3d.setShaderValue`). A uniform the shader doesn't declare is ignored.
 
 		@param name  The uniform's name in the shader.
 		@param x  The first component.
-		@param y  The second component.
-		@param z  The third component. */
-	public function setVector(name:String, x:Float, y:Float, z:Float):Void {
-		useValues().set(name, x, y, z, 0, 0);
+		@param y  Optional. The second component: 0 by default.
+		@param z  Optional. The third component: 0 by default.
+		@param w  Optional. The fourth component: 0 by default. */
+	public function setShaderValue(name:String, x:Float, y:Float = 0, z:Float = 0, w:Float = 0):Void {
+		useValues().set(name, x, y, z, w, 0);
 	}
 
-	/** Returns a vec3 uniform of the material's shader, as it was last set.
+	/** Returns a uniform of the material's shader, as it was last set (`setShaderValue`).
 
 		@param name  The uniform's name in the shader.
 		@param out  Optional. The vector written to. Created when omitted.
-		@return  The vector, which is zero for a uniform that wasn't set. */
-	public function getVector(name:String, ?out:Vector3):Vector3 {
-		return values == null ? (out == null ? new Vector3() : out.set(0, 0, 0)) : values.getVector(name, out);
+		@return  The vector, its components as set, or zero for a uniform that wasn't set. */
+	public function getShaderValue(name:String, ?out:Vector4):Vector4 {
+		if (values == null)
+			return out == null ? new Vector4() : out.set(0, 0, 0, 0);
+		return values.getVector4(name, out);
 	}
 
-	/** Sets a vec4 uniform of the material's shader from a color, which is converted to linear light. An instance uniform of that name
-		is set for each model that doesn't set its own.
+	/** Sets a `vec4` uniform of the material's shader from a color, which is converted to linear light. An instance uniform of that name
+		is set for each model that doesn't set its own (`Model3d.setShaderColor`).
 
 		@param name  The uniform's name in the shader.
 		@param color  The color, `0xAARRGGBB`. */
-	public function setColor(name:String, color:Int):Void {
+	public function setShaderColor(name:String, color:Int):Void {
 		useValues().setColor(name, color);
 	}
 
-	/** Returns a color uniform of the material's shader, as it was last set.
+	/** Returns a color uniform of the material's shader, as it was last set (`setShaderColor`).
 
 		@param name  The uniform's name in the shader.
-		@return  The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set. */
-	public function getColor(name:String):Int {
+		@return  The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set as a color. */
+	public function getShaderColor(name:String):Int {
 		return values == null ? 0 : values.getColor(name);
 	}
 

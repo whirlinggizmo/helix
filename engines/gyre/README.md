@@ -28,7 +28,7 @@ in a square `shadowDistance` wide around the camera's target, a spot light withi
 `range`. A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`, moved by their velocity and
 `gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A material
 is shaded by the application's own GLSL through a surface shader (`Material3d.compileSurface`, `Resources.createShader`), its uniforms
-set by the material's values and its instance uniforms by each model's (`setFloat`, `setVector`, `setColor`), on static and skinned models, lit or unlit,
+set by the material's values and its instance uniforms by each model's (`setShaderValue`, `setShaderColor`), on static and skinned models, lit or unlit,
 blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `materialHandle`. A `SceneLayer2d`'s `Sprite2d` nodes are
 drawn through its `Camera2d` in design pixels at a zoom of 1, in the tree's order, by `y` under a node that sorts its children, and by
 `zIndex`, sprites of one image and blend in one draw through the UI's quad batch, between their last two fixed steps, and the camera
@@ -182,8 +182,8 @@ void surface(inout Surface s) {
 ```haxe
 var dissolve = resources.createShader(Material3d.compileSurface("shaders/dissolve.glsl"));
 var material = resources.createMaterial3d(dissolve);
-material.resource.setFloat("amount", .35); // every model that doesn't set its own
-model.setFloat("amount", .8); // this model alone, still one draw with the others
+material.resource.setShaderValue("amount", .35); // every model that doesn't set its own
+model.setShaderValue("amount", .8); // this model alone, still one draw with the others
 ```
 
 ## Open points

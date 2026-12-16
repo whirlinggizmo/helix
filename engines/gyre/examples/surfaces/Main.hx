@@ -57,21 +57,21 @@ class SurfacesScene extends Scene {
 		var dissolve = resources.createShader(Material3d.compileSurface("shaders/dissolve.glsl"));
 		var dissolving = resources.createMaterial3d(dissolve);
 		dissolving.resource.color = 0xffe0e0e0;
-		dissolving.resource.setFloat("amount", .35);
-		dissolving.resource.setColor("edgeColor", 0xffff8020);
+		dissolving.resource.setShaderValue("amount", .35);
+		dissolving.resource.setShaderColor("edgeColor", 0xffff8020);
 		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(1.5, 1.5, 1.5)), dissolving)).transform.position.set(-3, .75, 0);
 
 		// Two pillars of one material, each painted its own color.
 		var paint = resources.createShader(Material3d.compileSurface("shaders/paint.glsl"));
 		var painted = resources.createMaterial3d(paint);
-		painted.resource.setFloat("stripes", 1.5);
+		painted.resource.setShaderValue("stripes", 1.5);
 		var pillar = resources.createMeshData(MeshData.fromBox(.7, 2.4, .7));
 		var front = world.root.add(Model3d.fromMesh(pillar, painted));
 		front.transform.position.set(-.4, 1.2, 1.2);
-		front.setColor("paint", 0xffd02020);
+		front.setShaderColor("paint", 0xffd02020);
 		var back = world.root.add(Model3d.fromMesh(pillar, painted));
 		back.transform.position.set(.6, 1.2, -1);
-		back.setColor("paint", 0xff2040e0);
+		back.setShaderColor("paint", 0xff2040e0);
 
 		// A robot and reeds swaying in the wind, each part of the robot's file shaded by a copy of its material with the shader.
 		var sway = resources.createShader(Material3d.compileSurface("shaders/sway.glsl"));
@@ -80,13 +80,13 @@ class SurfacesScene extends Scene {
 		robot.transform.scale.set(.5, .5, .5);
 		for (part in robot.meshes)
 			part.materialHandle = resources.cloneMaterial3d(part.materialHandle, sway);
-		robot.setFloat("strength", .01);
+		robot.setShaderValue("strength", .01);
 		robot.animator.base.play("Robot_Punch", 0, false);
 		robot.animator.base.time = .4;
 		robot.animator.base.pause();
 		var reedColor = resources.createMaterial3d(sway);
 		reedColor.resource.color = 0xff60a040;
-		reedColor.resource.setFloat("strength", .04);
+		reedColor.resource.setShaderValue("strength", .04);
 		var reed = resources.createMeshData(MeshData.fromCylinder(.06, .03, 2.2, 6, 8, true));
 		for (i in 0...4)
 			world.root.add(Model3d.fromMesh(reed, reedColor)).transform.position.set(1.8 + i * .3, 1.1, 1.6 - i * .2);
@@ -94,8 +94,8 @@ class SurfacesScene extends Scene {
 		// A sprite drawn with an unlit material of the paint shader: its upper half orange.
 		var sign = resources.createMaterial3d(paint);
 		sign.resource.lit = false;
-		sign.resource.setColor("paint", 0xffff9020);
-		sign.resource.setFloat("stripes", 1);
+		sign.resource.setShaderColor("paint", 0xffff9020);
+		sign.resource.setShaderValue("stripes", 1);
 		var sprite = world.root.add(new Sprite3d(1.4, .8));
 		sprite.transform.position.set(0, 3.4, 0);
 		sprite.materialHandle = sign;

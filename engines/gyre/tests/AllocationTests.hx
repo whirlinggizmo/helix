@@ -436,10 +436,10 @@ class AllocationTests {
 			var flash = app.resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
 			var sway = app.resources.createShader(Material3d.compileSurface("shaders/sway.glsl"));
 			var flashing = app.resources.createMaterial3d(flash);
-			flashing.resource.setFloat("flash", .5);
-			flashing.resource.setColor("glow", 0xff204080);
+			flashing.resource.setShaderValue("flash", .5);
+			flashing.resource.setShaderColor("glow", 0xff204080);
 			var swaying = app.resources.createMaterial3d(sway);
-			swaying.resource.setFloat("lift", .1);
+			swaying.resource.setShaderValue("lift", .1);
 			var faded = app.resources.createMaterial3d(flash);
 			faded.resource.blend = Alpha;
 			faded.resource.color = 0x80ffffff;
@@ -658,7 +658,7 @@ class AllocationTests {
 		var flashShader = app.resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
 		var swayShader = app.resources.createShader(Material3d.compileSurface("shaders/sway.glsl"));
 		var flashMaterial = app.resources.createMaterial3d(flashShader);
-		flashMaterial.resource.setFloat("flash", .1);
+		flashMaterial.resource.setShaderValue("flash", .1);
 		var flashMesh = app.resources.createMeshData(MeshData.fromBox(.1, .1, .1));
 		var flashing = [
 			for (i in 0...300)
@@ -668,7 +668,7 @@ class AllocationTests {
 		for (_ in 0...4)
 			frame();
 		var swayMaterial = app.resources.createMaterial3d(swayShader);
-		swayMaterial.resource.setFloat("lift", .05);
+		swayMaterial.resource.setShaderValue("lift", .05);
 		var lead = flashScene.world.root.add(new Model3d(wardenData));
 		lead.transform.position.set(0, -1, -5);
 		lead.materialHandle = swayMaterial;

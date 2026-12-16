@@ -439,7 +439,7 @@ class Pick3dTests {
 		}
 		textured.resource.blend = Opaque;
 		var sway = resources.createMaterial3d(resources.createShader(Material3d.compileSurface("shaders/sway.glsl")));
-		sway.resource.setFloat("lift", 100);
+		sway.resource.setShaderValue("lift", 100);
 		target.materialHandle = sway;
 		frame();
 		check(picked() == target, "a surface shader's moved vertices are hit where they were before it");

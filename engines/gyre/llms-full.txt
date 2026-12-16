@@ -1317,7 +1317,7 @@ var closed:Bool
 ## Material3d
 
 *class* in [`engines/gyre/src/helix/gyre/Material3d.hx`](src/helix/gyre/Material3d.hx), `import helix.gyre.Material3d;`
-Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../libs/formats/api/GltfExtras.md), [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md), [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md), [`import helix.services.shaders.Shader;`](../../libs/services/api/Shader.md).
+Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../libs/formats/api/GltfExtras.md), [`import helix.math.Vector4;`](../../libs/math/api/Vector4.md), [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md), [`import helix.services.shaders.Shader;`](../../libs/services/api/Shader.md).
 
 
 Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
@@ -1335,7 +1335,7 @@ A surface shader is a GLSL file with one function, `void surface(inout Surface s
 
 These are provided to read: `s.worldPosition`, `s.modelPosition` (in model space before the skinning and `vertex`, so a pattern laid by it stays on the surface), `s.uv`, `s.cameraPosition` and `gyre_time()`, the seconds played, which stop while the scene is paused. An optional `void vertex(inout vec3 position, inout vec3 normal)` in the same file changes each vertex in model space, after the skinning and before the instance's transform.
 
-The file's own uniforms are declared loose, each a `float`, a `vec3` or a `vec4`. A `uniform` is the material's, set with `Material3d.setFloat`, `setVector` and `setColor`. An `instance uniform` is each model's, set with `Model3d.setShaderValue` and `setShaderColor`, and models with different values are still drawn as one instanced draw. A shader's instance uniforms contain four floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An instance uniform a model doesn't set uses the material's value of that name.
+The file's own uniforms are declared loose, each a `float`, a `vec3` or a `vec4`. A `uniform` is the material's, set with `Material3d.setShaderValue` and `setShaderColor`. An `instance uniform` is each model's, set with `Model3d.setShaderValue` and `setShaderColor`, and models with different values are still drawn as one instanced draw. A shader's instance uniforms contain four floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An instance uniform a model doesn't set uses the material's value of that name.
 
 The material's texture is read through `albedo` and `alpha`: the file doesn't declare a texture of its own. A `discard` in `surface` cuts the surface's shadow too. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
@@ -1354,7 +1354,7 @@ var flashHandle = resources.createShader(Material3d.compileSurface("shaders/flas
 var flashing = resources.createMaterial3d(flashHandle);
 for (enemy in enemies)
 	enemy.materialHandle = flashing;
-struck.setFloat("flash", 1); // this enemy alone, still one draw with the others
+struck.setShaderValue("flash", 1); // this enemy alone, still one draw with the others
 ```
 
 ```haxe
@@ -1368,12 +1368,10 @@ var emissive:Int
 var lit:Bool
 var blend(default, set):BlendMode
 var extras(default, null):GltfExtras
-function setFloat(name:String, value:Float):Void
-function getFloat(name:String):Float
-function setVector(name:String, x:Float, y:Float, z:Float):Void
-function getVector(name:String, ?out:Vector3):Vector3
-function setColor(name:String, color:Int):Void
-function getColor(name:String):Int
+function setShaderValue(name:String, x:Float, ?y:Float = 0, ?z:Float = 0, ?w:Float = 0):Void
+function getShaderValue(name:String, ?out:Vector4):Vector4
+function setShaderColor(name:String, color:Int):Void
+function getShaderColor(name:String):Int
 ```
 
 - `compileSurface`: Compiles a surface shader while the application builds. A shader that fails to compile fails the build, naming its file and line. In development, the shader is compiled again in place when its file changes.
@@ -1390,27 +1388,22 @@ function getColor(name:String):Int
 - `blend`: Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
   An `Alpha` or `Add` surface is drawn after the opaque ones, depth tested against them without writing the depth. `Alpha` surfaces are drawn back to front with the sprites, each by the middle of its box, so the halves of two crossing surfaces aren't sorted against each other. `Add` surfaces are drawn last. Models of one mesh and one material next to each other in that order are one instanced draw.
 - `extras`: Gets the custom properties of the file's material it was created from, its glTF `extras` (a Blender material's custom properties): a footstep's sound, a surface's friction. Empty for a material of an OBJ file or one the application created. A copy (`Resources.cloneMaterial3d`) has the same.
-- `setFloat`: Sets a float uniform of the material's shader. An instance uniform of that name is set for each model that doesn't set its own. A uniform the shader doesn't declare is ignored.
-  - `name`: The uniform's name in the shader.
-  - `value`: The value.
-- `getFloat`: Returns a float uniform of the material's shader, as it was last set.
-  - `name`: The uniform's name in the shader.
-  - returns: The value, or 0 for a uniform that wasn't set.
-- `setVector`: Sets a vec3 uniform of the material's shader. An instance uniform of that name is set for each model that doesn't set its own.
+- `setShaderValue`: Sets a uniform of the material's shader. The shader reads the components its declaration states: `x` for a `float`, `x`, `y` and `z` for a `vec3`, all four for a `vec4`. An instance uniform of that name is set for each model that doesn't set its own (`Model3d.setShaderValue`). A uniform the shader doesn't declare is ignored.
   - `name`: The uniform's name in the shader.
   - `x`: The first component.
-  - `y`: The second component.
-  - `z`: The third component.
-- `getVector`: Returns a vec3 uniform of the material's shader, as it was last set.
+  - `y`: Optional. The second component: 0 by default.
+  - `z`: Optional. The third component: 0 by default.
+  - `w`: Optional. The fourth component: 0 by default.
+- `getShaderValue`: Returns a uniform of the material's shader, as it was last set (`setShaderValue`).
   - `name`: The uniform's name in the shader.
   - `out`: Optional. The vector written to. Created when omitted.
-  - returns: The vector, which is zero for a uniform that wasn't set.
-- `setColor`: Sets a vec4 uniform of the material's shader from a color, which is converted to linear light. An instance uniform of that name is set for each model that doesn't set its own.
+  - returns: The vector, its components as set, or zero for a uniform that wasn't set.
+- `setShaderColor`: Sets a `vec4` uniform of the material's shader from a color, which is converted to linear light. An instance uniform of that name is set for each model that doesn't set its own (`Model3d.setShaderColor`).
   - `name`: The uniform's name in the shader.
   - `color`: The color, `0xAARRGGBB`.
-- `getColor`: Returns a color uniform of the material's shader, as it was last set.
+- `getShaderColor`: Returns a color uniform of the material's shader, as it was last set (`setShaderColor`).
   - `name`: The uniform's name in the shader.
-  - returns: The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set.
+  - returns: The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set as a color.
 
 ## Mesh3d
 
@@ -1556,7 +1549,7 @@ function getShaderColor(name:String):Int
   - `bone`: The bone's name.
   - `out`: Optional. The matrix written to. Created when omitted.
   - returns: The matrix, or null when the skeleton doesn't contain the bone. In that case the out is unchanged.
-- `setShaderValue`: Sets an `instance uniform` of this model's surface shaders for this model alone. The material doesn't change, and models with the same mesh's data and material are still drawn as one instanced draw. The shader reads the components its declaration states: `x` for a `float`, `x` and `y` for a `vec2`, and so on. A model bound to this one's skeleton (`bindSkeleton`) uses this value too, unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
+- `setShaderValue`: Sets an `instance uniform` of this model's surface shaders for this model alone. The material doesn't change, and models with the same mesh's data and material are still drawn as one instanced draw. The shader reads the components its declaration states: `x` for a `float`, `x`, `y` and `z` for a `vec3`, all four for a `vec4`. A model bound to this one's skeleton (`bindSkeleton`) uses this value too, unless it sets its own. A name the shader doesn't declare as an instance uniform is ignored.
   - `name`: The instance uniform's name in the shader.
   - `x`: The first component.
   - `y`: Optional. The second component: 0 by default.

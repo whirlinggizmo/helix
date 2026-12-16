@@ -226,9 +226,9 @@ class SurfaceTests {
 			&& drawnBy(screenDraws[1], programs[SurfaceShaders.LIT]),
 			"a mirrored model is drawn through the same program, its faces wound the other way");
 		b.transform.scale.set(1, 1, 1);
-		material.resource.setFloat("flash", .5);
-		material.resource.setVector("shift", 1, 2, 3);
-		material.resource.setColor("glow", 0x80bc0000);
+		material.resource.setShaderValue("flash", .5);
+		material.resource.setShaderValue("shift", 1, 2, 3);
+		material.resource.setShaderColor("glow", 0x80bc0000);
 		system.now = 0;
 		drawn();
 		var lit = programs[SurfaceShaders.LIT];
@@ -239,8 +239,8 @@ class SurfaceTests {
 			"an instance uniform a model doesn't set is the material's value in its record, 0 when the material doesn't set it either");
 		check(near(uniform(d, lit, "glow"), 0.5029, 1e-3) && near(uniform(d, lit, "glow", 3), 128 / 255, 1e-6),
 			"a color is written in linear light, its alpha 0 to 1");
-		check(material.resource.getColor("glow") == 0x80bc0000
-			&& material.resource.getVector("shift").z == 3, "the values are read as set");
+		check(material.resource.getShaderColor("glow") == 0x80bc0000
+			&& material.resource.getShaderValue("shift").z == 3, "the values are read as set");
 		check(near(uniform(d, lit, "gyreTime"), app.playClock.seconds, 1e-3)
 			&& app.playClock.seconds > 0, "the seconds played are written");
 		a.setShaderValue("flash", .75);
@@ -347,7 +347,7 @@ class SurfaceTests {
 		own.materialHandle = swayed;
 		check(bound.bindSkeleton(warden) && own.bindSkeleton(warden), "the wardens are bound to the first's skeleton");
 		own.setShaderValue("lift", .1);
-		swayed.resource.setFloat("lift", .05);
+		swayed.resource.setShaderValue("lift", .05);
 		var crate = box(scene, resources.createMaterial3d(swaying), 2, -1, -5);
 		var unbound = scene.world.root.add(new Model3d(data));
 		unbound.materialHandle = swayed;
@@ -428,7 +428,7 @@ class SurfaceTests {
 		var flash = Material3d.compileSurface("shaders/flash.glsl");
 		var shaded = resources.createMaterial3d(resources.createShader(flash));
 		shaded.resource.blend = BlendMode.Add;
-		shaded.resource.setFloat("flash", .25);
+		shaded.resource.setShaderValue("flash", .25);
 		var spark = scene.world.root.add(new Sprite3d(null, 1, 1));
 		spark.transform.position.set(-1, 0, -8);
 		spark.materialHandle = shaded;
