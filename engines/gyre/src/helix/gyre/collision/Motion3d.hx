@@ -20,6 +20,8 @@ class Motion3d {
 	static inline final MOST_PIECES = 4096;
 	// The most corners of a way recorded.
 	static inline final MOST_CORNERS = 10;
+	// The most tries at a climb, each further across than the last, before one at the body's radius across.
+	static inline final MOST_CLIMBS = 4;
 
 	// The body, its layer's colliders, its middle, and its shape skin smaller: a box's half sizes, a capsule's half segment and radius, or
 	// a sphere's radius.
@@ -645,41 +647,65 @@ class Motion3d {
 	}
 
 	// Climbs a step of at most the body's stepHeight in a walk's way across, dx and dz: up, across, then down onto ground. False, the
-	// body where it was, when there isn't such a step. A round bottom is moved across at least its radius, so it lands on the step's
-	// top rather than its edge. On success, the rest of the way along the step's top is written to moveX, moveY, moveZ, and the floor.
+	// body where it was, when there isn't such a step. A round bottom that descends onto the step's edge where it's too steep to stand
+	// on is moved across further, as far as the edge's slope there requires, and at most its radius, so it climbs at the walk's speed.
+	// On success, the rest of the way along the step's top is written to moveX, moveY, moveZ, and the floor.
 	static function climb(dx:Float, dz:Float):Bool {
 		var across = Math.sqrt(dx * dx + dz * dz);
 		if (!(across > slack))
 			return false;
-		if (across < r) {
-			dx *= r / across;
-			dz *= r / across;
-			across = r;
+		var reach = across;
+		// The most a normal may lean across for the body to stand, a little less than maxSlope allows.
+		var allowed = Math.sqrt(1 - groundLimit * groundLimit) * .9;
+		for (_ in 0...MOST_CLIMBS) {
+			if (climbAcross(dx, dz, across, reach))
+				return true;
+			if (!(reach < r) || hit == null)
+				break;
+			// Down on an edge too steep to stand: the edge is as far ahead of the body's middle as the normal leans, the body resting its
+			// full radius from it.
+			var lean = Math.sqrt(hitX * hitX + hitZ * hitZ);
+			var toward = -(dx * hitX + dz * hitZ) / (across * lean);
+			if (!(lean > allowed && toward > .1))
+				break;
+			var further = (r + skin) * (lean - allowed) / toward;
+			reach = reach + further < r ? reach + further : r;
 		}
+		return reach < r && climbAcross(dx, dz, across, r);
+	}
+
+	// Climbs a step moved across by the walk's way, dx and dz of length across, lengthened to reach: false, the body where it was, when it
+	// doesn't land on ground on top. The down move's hit is retained.
+	static function climbAcross(dx:Float, dz:Float, across:Float, reach:Float):Bool {
 		var fromX = px, fromY = py, fromZ = pz;
+		var ux = dx * reach / across, uz = dz * reach / across;
 		var height = body.stepHeight;
 		cover(0, height, 0);
 		var up = sweep(0, height, 0) * height;
 		py += up;
-		cover(dx, 0, dz);
-		var part = sweep(dx, 0, dz);
-		if (part * across > slack) {
-			px += dx * part;
-			pz += dz * part;
+		cover(ux, 0, uz);
+		var part = sweep(ux, 0, uz);
+		if (part * reach > slack) {
+			px += ux * part;
+			pz += uz * part;
 			var down = up + 2 * skin;
 			cover(0, -down, 0);
 			var fall = sweep(0, -down, 0);
 			if (ground != null && hit == ground && py - fall * down > fromY - 2 * skin) {
 				py -= fall * down;
-				walked += across * part;
+				walked += reach * part;
 				body.floor = ground.owner;
 				body.floorX = groundX;
 				body.floorY = groundY;
 				body.floorZ = groundZ;
 				if (ground.owner != null)
 					Colliders3d.touch(body, ground.owner);
-				var restX = dx * (1 - part), restZ = dz * (1 - part);
-				alongGround(restX, restZ, Math.sqrt(restX * restX + restZ * restZ), groundX, groundY, groundZ);
+				// The rest of the walk's way, less the way across the step.
+				var rest = across - reach * part;
+				if (rest > 0)
+					alongGround(dx * rest / across, dz * rest / across, rest, groundX, groundY, groundZ);
+				else
+					moveX = moveY = moveZ = 0;
 				return true;
 			}
 		}

@@ -18,7 +18,8 @@ import helix.math.Quaternion;
 import helix.math.Trig;
 
 /** Checks Gyre's collision against a mesh's triangles (`MeshShape3d`, `Model3d.createMeshColliders`) over the renderer tests' fakes:
-	bodies standing on a floor, sliding along a wall, on slopes under and over their `maxSlope`, climbing a step, not passing through a
+	bodies standing on a floor, sliding along a wall, on slopes under and over their `maxSlope` and one a rounding steeper, climbing a
+	step and stairs at a walk's speed, walking over a wall that leans by a rounding, not passing through a
 	thin wall at speed, moved with a moving and a turning mesh, on a scaled one; one tree for a shared shape; the queries; a shared
 	shape's size edited; a shape whose mesh arrives later; the colliders of a glTF file's parts, marked and not; and a level's world at
 	random, whose bodies' places are the same to the bit on every target. */
@@ -191,6 +192,73 @@ class MeshCollisionTests {
 				else
 					check(x(b) < 1 && near(y(b), below(shape), .02), '$shape: stopped by a step of $top with stepHeight $height: ${x(b)}');
 			}
+	}
+
+	// Stairs of triangles, each step shallower than a round bottom's radius: a body climbs them at its walk's speed, rather than its
+	// radius across at each step.
+	static function stairs():Void {
+		for (shape in SHAPES) {
+			start();
+			var rise = .1875, x0 = 1., count = 16;
+			var corners = grid(10, 4, flat);
+			for (i in 0...count) {
+				var a = x0 + i * rise, top = (i + 1) * rise;
+				corners = corners.concat(quad([a, top - rise, -2], [a, top, -2], [a, top, 2], [a, top - rise, 2]));
+				corners = corners.concat(quad([a, top, -2], [a, top, 2], [a + rise, top, 2], [a + rise, top, -2]));
+			}
+			var end = x0 + count * rise, height = count * rise;
+			corners = corners.concat(quad([end, height, -2], [end, height, 2], [end + 6, height, 2], [end + 6, height, -2]));
+			level(corners);
+			var b = body(shape, -1, below(shape), 0);
+			b.stepHeight = .4;
+			step(5);
+			var frames = 0, fastest = 0., last = x(b);
+			while (x(b) < end && frames < 300) {
+				b.velocity.x = 4.2;
+				step();
+				frames++;
+				fastest = Math.max(fastest, (x(b) - last) / STEP);
+				last = x(b);
+			}
+			check(x(b) >= end && near(y(b), height + below(shape), .05), '$shape: climbs the stairs: ${x(b)}, ${y(b)}');
+			// From x -1 to the stairs' top at most a quarter faster than its walk.
+			check(frames * STEP * 4.2 * 1.25 >= end + 1, '$shape: at about its walk\'s speed, in ${frames} steps');
+			check(fastest < 4.2 * 2.5, '$shape: never much faster than its walk: $fastest');
+		}
+	}
+
+	// A wall whose normal leans out of upright by a rounding, as a mesh's 32-bit corners leave it, is upright: a body standing above its
+	// top, its middle at the wall's plane, isn't inside it, and walks over it.
+	static function leaningWall():Void {
+		for (shape in SHAPES) {
+			start();
+			// The floor at 0 up to the wall, and 3.5 cm higher past it; the wall under the higher floor's edge, its foot a rounding back.
+			var corners = quad([-4, 0, -2], [-4, 0, 2], [0, 0, 2], [0, 0, -2]).concat(quad([0, .035, -2], [0, .035, 2], [4, .035, 2], [4, .035, -2]));
+			corners = corners.concat(quad([0, -1, -2], [0, -1, 2], [2.5e-9, 0, 2], [2.5e-9, 0, -2]));
+			level(corners);
+			var b = body(shape, -.5, below(shape) + .04, 0);
+			b.stepHeight = .4;
+			step(10);
+			for (_ in 0...60) {
+				b.velocity.x = 3;
+				step();
+			}
+			check(x(b) > 2 && near(y(b), .035 + below(shape), .02), '$shape: walks onto the higher floor over the wall: ${x(b)}, ${y(b)}');
+		}
+	}
+
+	// A slope as steep as maxSlope, its normal rounded as a mesh's 32-bit corners round it, is ground.
+	static function roundedSlope():Void {
+		for (shape in SHAPES) {
+			start();
+			var rise = 1 + 1e-6;
+			level(grid(10, 6, (x, _) -> x * rise));
+			var b = body(shape, 0, 3, 0);
+			step(120);
+			var x0 = x(b);
+			step(60);
+			check(b.grounded && near(x(b), x0, .01), '$shape: stands on a 45 degree slope a rounding steeper: ${x(b)} from $x0');
+		}
 	}
 
 	// A fast body doesn't pass through a thin wall of two triangles.
@@ -589,6 +657,9 @@ class MeshCollisionTests {
 		walls();
 		slopes();
 		steps();
+		stairs();
+		leaningWall();
+		roundedSlope();
 		speeds();
 		moving();
 		shared();

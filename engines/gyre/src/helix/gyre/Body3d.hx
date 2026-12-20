@@ -117,10 +117,11 @@ class Body3d extends Collider3d {
 		return velocity.y > 0 ? Math.POSITIVE_INFINITY : airSeconds;
 
 	// How far up a surface's normal points at least, its y, for the surface to be ground: from maxSlope, and a little less so a slope
-	// exactly that steep counts despite the rounding of its normal.
+	// exactly that steep counts despite the rounding of its normal. A mesh's corners are 32-bit numbers, so a normal may be off by about
+	// 1e-7.
 	var groundY = Trig.cos(Math.PI / 4) - GROUND_ROUNDING;
 
-	static inline final GROUND_ROUNDING = 1e-9;
+	static inline final GROUND_ROUNDING = 1e-6;
 
 	// The seconds since the body walked off the ground, or infinite since a jump (airTime).
 	var airSeconds = Math.POSITIVE_INFINITY;

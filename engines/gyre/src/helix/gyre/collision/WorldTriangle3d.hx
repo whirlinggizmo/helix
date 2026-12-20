@@ -79,6 +79,10 @@ class WorldTriangle3d extends WorldShape3d {
 	static var coreZ = 0.;
 
 	static inline final ROUNDING = 1e-9;
+	// How far a triangle's normal may lean along one of the core's directions for the core to be in its plane. A mesh's corners are
+	// 32-bit numbers, so an upright wall's normal may lean by about 1e-7. Widened as a tilted triangle, one leaning that little is a solid
+	// whose faces all lie nearly in its plane, and they don't bound it within that plane.
+	static inline final FLAT = 1e-6;
 
 	// The triangle widened by a body's core and radius, when it wasn't for a core of the size.
 	function build(hx:Float, hy:Float, hz:Float, hs:Float, r:Float):Void {
@@ -94,7 +98,7 @@ class WorldTriangle3d extends WorldShape3d {
 		builtSides = sides;
 		axisCount = 0;
 		addAxis(fx, fy, fz);
-		flat = !(hx > 0 && Math.abs(fx) > ROUNDING) && !(by > 0 && Math.abs(fy) > ROUNDING) && !(hz > 0 && Math.abs(fz) > ROUNDING);
+		flat = !(hx > 0 && Math.abs(fx) > FLAT) && !(by > 0 && Math.abs(fy) > FLAT) && !(hz > 0 && Math.abs(fz) > FLAT);
 		if (!flat) {
 			for (k in 0...3) {
 				var ex = k == 0 ? x1 - x0 : k == 1 ? x2 - x1 : x0 - x2,
