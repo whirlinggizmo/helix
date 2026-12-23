@@ -1,5 +1,7 @@
 package helix.gyre;
 
+import helix.math.Quaternion;
+
 /** Plays a model's animations on its animation layers and poses its skeleton from them (`Model3d.animator`). `base` poses every bone,
 	and each animation layer created after it poses a bone and the bones under it, over those before it. */
 @:access(helix.gyre.Model3d)
@@ -30,6 +32,16 @@ class Animator3d {
 		@return  The animation layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone or the model's data isn't ready. */
 	public function createAnimationLayer(?bone:String):AnimationLayer3d {
 		return model.refused("createAnimationLayer") ? null : model.useSkeleton().createAnimationLayer(bone);
+	}
+
+	/** Turns a bone, and the bones under it, over the pose of the animation layers, such as a spine toward an aim. The turn stays until it
+		is set again, and is applied to each new pose, so it doesn't add up from frame to frame. Several bones' turns add up down the skeleton.
+
+		@param bone  The bone's name.
+		@param rotation  The turn, copied, about the model's own axes rather than the bone's, or null to remove it.
+		@return  False when the skeleton doesn't contain the bone or the model's data isn't ready. */
+	public function setBoneTurn(bone:String, rotation:Null<Quaternion>):Bool {
+		return model.refused("setBoneTurn") ? false : model.useSkeleton().setBoneTurn(bone, rotation);
 	}
 
 	/** Gets or sets a value indicating whether the model's animations advance and pose it in each fixed step, before the bodies move

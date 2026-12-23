@@ -18,7 +18,7 @@ import helix.services.models.ModelData;
 	skinning installed by the first read of a skeleton; a model's base layer and layers created on a bone; its animations, its data's and
 	those added from another file, matched by bone name; play, loop, an animation that doesn't loop completing, the time, speed and
 	weight clamped, pause and resume (a paused layer's blends and mask standing still), the scene's pause and a model running Always; the blend from the pose before, and a play during a blend blended from the pose as blended then; a layer over the
-	base, its weight, its stop and its bone changed; bindSkeleton, a binding ended by its owner's disposal, a node following a bone, computeBoneWorld; the skinned parts drawn
+	base, its weight, its stop and its bone changed; bones turned over the layers' pose (setBoneTurn); bindSkeleton, a binding ended by its owner's disposal, a node following a bone, computeBoneWorld; the skinned parts drawn
 	through the skinned programs, their records' first bones, the bone palette written once a frame, models of one mesh in two poses one
 	instanced draw; a mesh placed under a bone drawn at its posed place; a skinned part's bounds in its pose; data of the same skeleton
 	retaining the layers, and of another discarding them; and a model's animations, its data's and those added, sampled as `SamplingTests`' reference samples them; one layer alone at full weight posed by its sample, the bones it doesn't move placed once, the same to the bit as the layers applied over the rest pose, across times, animations and the robot's, and each state that blends (a cross-fade, a frozen pose, a weight or presence below 1, a mask, a second layer, a binding) posed by the layers; and the models of one data sharing its animations' samplers. The files are `SkinnedFiles`'. */
@@ -241,6 +241,50 @@ class SkinningTests {
 		frame(0);
 		check(near(model.computeBoneWorld("Root").m13, 0, 1e-3), "a layer without a bone poses every bone, Root included");
 		check(new Model3d().animator.createAnimationLayer() == null, "a model without a skeleton doesn't create a layer without a bone either");
+	}
+
+	// Bones turned over the layers' pose (Animator3d.setBoneTurn): about the model's axes, over the animation, not adding up, the bones
+	// under a turned one turned with it, both turns added, removed with null, and over a blend space's pose.
+	static function boneTurns():Void {
+		var scene = started();
+		var model = warden(scene);
+		var animator = model.animator, half = Math.sqrt(.5);
+		var quarter = helix.math.Quaternion.fromAxisAngle(0, 1, 0, Math.PI / 2);
+		check(!animator.setBoneTurn("Nope", quarter), "a bone the skeleton doesn't have isn't turned");
+		check(!new Model3d().animator.setBoneTurn("Arm", quarter), "a model without a skeleton doesn't turn a bone");
+		animator.base.play("Wave", 0);
+		frame(.5);
+		check(fast(model), "one animation is posed on the fast path");
+		check(animator.setBoneTurn("Arm", quarter), "a bone is turned");
+		quarter.makeIdentity();
+		for (_ in 0...3) {
+			frame(0);
+			// Wave at its middle turns Arm's x axis an eighth toward y; a quarter about the model's y then turns its x part to -z.
+			var arm = model.computeBoneWorld("Arm");
+			check(near(arm.m0, 0, 1e-3) && near(arm.m1, half, 1e-3) && near(arm.m2, -half, 1e-3),
+				'the turn is over the pose, about the model\'s axes, and doesn\'t add up (${arm.m0}, ${arm.m1}, ${arm.m2})');
+		}
+		helix.math.Quaternion.fromAxisAngle(0, 1, 0, Math.PI / 2, quarter);
+		var before = model.computeBoneWorld("Arm");
+		animator.setBoneTurn("Root", quarter);
+		frame(0);
+		var arm = model.computeBoneWorld("Arm"),
+			root = model.computeBoneWorld("Root");
+		check(near(root.m0, 0, 1e-3) && near(root.m2, -1, 1e-3), 'Root is turned (${root.m0}, ${root.m2})');
+		check(near(arm.m0, -half, 1e-3) && near(arm.m1, half, 1e-3) && near(arm.m2, 0, 1e-3),
+			'the turns add up down the skeleton: Arm half a turn (${arm.m0}, ${arm.m1}, ${arm.m2})');
+		check(near(before.m13, arm.m13, 1e-3), "a turn about y doesn't raise the bone");
+		// Turned back by Arm: the bones under Root end where the animation has them.
+		helix.math.Quaternion.fromAxisAngle(0, 1, 0, -Math.PI / 2, quarter);
+		animator.setBoneTurn("Arm", quarter);
+		frame(0);
+		arm = model.computeBoneWorld("Arm");
+		check(near(arm.m0, half, 1e-3) && near(arm.m1, half, 1e-3) && near(arm.m2, 0, 1e-3), "a turn back by the bone under it");
+		check(animator.setBoneTurn("Root", null) && animator.setBoneTurn("Arm", null) && animator.setBoneTurn("Arm", null), "the turns are removed");
+		frame(0);
+		arm = model.computeBoneWorld("Arm");
+		check(near(arm.m0, half, 1e-3) && near(arm.m1, half, 1e-3) && near(arm.m2, 0, 1e-3), "the animation's pose again");
+		check(fast(model), "on the fast path again");
 	}
 
 	// A third play during a cross-fade: Lift half played (Root at 1), then Wave over 0.4 seconds, then 0.1 seconds later Lift again over
@@ -777,6 +821,7 @@ class SkinningTests {
 		installation();
 		playing();
 		layers();
+		boneTurns();
 		thirdPlay();
 		pausedStill();
 		ownerDisposed();

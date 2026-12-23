@@ -193,7 +193,26 @@ public function removeEvents(?name:String):Void;
 Gyre's animations from another file (`AnimationLibrary.addAnimations`) are rebuilt for the model's bones, and pass the original's `events`, so an
 event added to the data before or after is reported on every model.
 
+### Bones turned over the pose
+
+```haxe
+// Animator3d's.
+
+/** Turns a bone, and the bones under it, over the pose of the animation layers, such as a spine toward an aim. The turn stays until it
+	is set again, and is applied to each new pose, so it doesn't add up from frame to frame. Several bones' turns add up down the skeleton.
+
+	@param bone  The bone's name.
+	@param rotation  The turn, copied, about the model's own axes rather than the bone's, or null to remove it.
+	@return  False when the skeleton doesn't contain the bone or the model's data isn't ready. */
+public function setBoneTurn(bone:String, rotation:Null<Quaternion>):Bool;
+```
+
 ## 3. Choices made
+
+- **A bone's turn is about the model's axes,** so a game turns a hip or a spine about the vertical without the bone's own axes, which
+  differ from skeleton to skeleton. A character that runs one way and faces another plays its run ahead or behind, its lowest
+  spine joint's parent turned toward the travel and its spine turned back (an orientation warp): the angle, its easing and the bones'
+  shares are the game's.
 
 - **A blend space is shared, its position is the layer's.** 600 monsters playing one locomotion share its points and triangles; each
   layer holds only its own position and phase. Godot's blend space is shared the same way and its position is a parameter of each tree.

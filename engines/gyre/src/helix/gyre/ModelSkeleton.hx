@@ -6,6 +6,7 @@ import helix.geometry.Animation3d;
 import helix.geometry.AnimationTrack3d;
 import helix.geometry.Skeleton3d;
 import helix.math.Matrix4;
+import helix.math.Quaternion;
 import helix.math.Transform3d;
 import helix.services.models.ModelData;
 
@@ -21,7 +22,7 @@ import helix.services.models.ModelData;
 
 	The parts only some applications use are installed by their own members, as hooks the skeleton calls: the nodes following bones by
 	`createBoneNode`, the binding to another skeleton by `bindSkeleton`, the animations added by `addAnimations`, and the layers'
-	masks by `createAnimationLayer` and `AnimationLayer3d.setBone`. An application playing a model's own animations doesn't link any of them. */
+	masks by `createAnimationLayer` and `AnimationLayer3d.setBone`, and the bones' turns by `Animator3d.setBoneTurn`. An application playing a model's own animations doesn't link any of them. */
 @:noCompletion
 @:allow(helix.gyre)
 @:access(helix.gyre.Resources)
@@ -47,6 +48,12 @@ class ModelSkeleton {
 	static inline final ADDED_READ = 0;
 	static inline final ADDED_LIST = 1;
 	static inline final ADDED_END = 2;
+
+	// The bones' turns applied to a skeleton's pose (setBoneTurn). Without an initial value, as those above.
+	static var turnBones:Null<ModelSkeleton->Void>;
+	// A turned bone's parents' rotation in the model, and its inverse, shared.
+	static final turnParent = new Quaternion();
+	static final turnInverse = new Quaternion();
 
 	// Installs the skinning: the advance of the posed models after each scene's update, and the renderer's bone palette.
 	static function install():Void {
@@ -151,6 +158,9 @@ class ModelSkeleton {
 	// The sampler whose pose the last pose was, alone (the fast path), so the places of the bones its animation doesn't move are its
 	// own: null after the layers were blended, the rest pose or another skeleton's places.
 	var placedBy:Null<AnimationSampler3d> = null;
+	// Each bone's turn over the layers' pose, about the model's axes, by bone (null for a bone without one), and how many there are.
+	final turns:Array<Null<Quaternion>> = [];
+	var turnCount = 0;
 	// The skeleton followed (bindSkeleton), its version when this model's bones were matched to it, and each of this model's bones'
 	// bone there by name (-1 for one it doesn't have).
 	var owner:Null<ModelSkeleton> = null;
@@ -213,6 +223,8 @@ class ModelSkeleton {
 			if (!same) {
 				baseLayer = null;
 				layers.resize(0);
+				turns.resize(0);
+				turnCount = 0;
 				if (addedStep != null)
 					addedStep(this, ADDED_END);
 				owner = null;
@@ -508,13 +520,13 @@ class ModelSkeleton {
 	}
 
 	// The pose computed and each bone's place in the model. When one layer replaces the whole pose (AnimationLayer3d.replacesPose) and
-	// it is the only layer applied, its animation is sampled into the pose, and only the bones its animation moves are placed again
+	// it is the only layer applied, without a bone's turn, its animation is sampled into the pose, and only the bones its animation moves are placed again
 	// after a pose by the same sampler: the pose and the places the layers would compute, to the bit. Otherwise the layers are applied
 	// over the rest pose and every bone is placed.
 	function computePose():Void {
 		if (skeleton == null)
 			return;
-		var sole = owner == null ? soleLayer() : null;
+		var sole = owner == null && turnCount == 0 ? soleLayer() : null;
 		if (sole != null && sole.replacesPose()) {
 			var sampler = samplerOf(sole.current);
 			sampler.sample(sole.time, pose);
@@ -528,6 +540,8 @@ class ModelSkeleton {
 			}
 		} else {
 			poseLayers(pose);
+			if (turnCount > 0 && owner == null)
+				turnBones(this);
 			placeBones(pose, worlds);
 			placedBy = null;
 		}
@@ -542,6 +556,53 @@ class ModelSkeleton {
 				baseLayer.apply(out);
 			for (layer in layers)
 				layer.apply(out);
+		}
+	}
+
+	// A bone's turn set, copied, or removed with null; false without a skeleton or the bone.
+	function setBoneTurn(name:String, rotation:Null<Quaternion>):Bool {
+		refresh();
+		var bone = findBone(name);
+		if (bone < 0)
+			return false;
+		while (turns.length <= bone)
+			turns.push(null);
+		var turn = turns[bone];
+		if (rotation == null) {
+			if (turn != null)
+				turnCount--;
+			turns[bone] = null;
+			return true;
+		}
+		if (turn == null) {
+			turnBones = applyTurns;
+			turn = turns[bone] = new Quaternion();
+			turnCount++;
+		}
+		rotation.normalize(turn);
+		return true;
+	}
+
+	// The turns applied to a skeleton's pose, a parent's before those under it: each bone's rotation in the model turned about the
+	// model's axes, then written relative to its parent, whose rotation is its own and its parents' composed.
+	static function applyTurns(skeleton:ModelSkeleton):Void {
+		var turns = skeleton.turns,
+			pose = skeleton.pose,
+			bones = skeleton.skeleton.bones;
+		for (i in 0...turns.length) {
+			var turn = turns[i];
+			if (turn == null)
+				continue;
+			var parent = turnParent.makeIdentity(),
+				above = bones[i].parentIndex;
+			while (above >= 0) {
+				Quaternion.compose(parent, pose[above].rotation, parent);
+				above = bones[above].parentIndex;
+			}
+			var rotation = pose[i].rotation;
+			Quaternion.compose(rotation, parent, rotation);
+			Quaternion.compose(rotation, turn, rotation);
+			Quaternion.compose(rotation, parent.invert(turnInverse), rotation);
 		}
 	}
 

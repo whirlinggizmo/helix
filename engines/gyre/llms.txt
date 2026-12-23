@@ -51,7 +51,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 ## Application and scenes
 
 - [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`.
-- [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`.
+- [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`, `msaaSampleCount`.
 - [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
 - [SceneTransition](api/SceneTransition.md): `Cut`, or `Fade(seconds, color)`.
 - [Pointer](api/Pointer.md): the mouse or the first finger: `x`, `y` in design pixels, `down`, `pressed`, `released`, `overUi`.
@@ -73,7 +73,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Model3d](api/Model3d.md): `new Model3d(modelHandle)` or `Model3d.fromMesh`; `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
 - [Mesh3d](api/Mesh3d.md): one mesh's data drawn with a material; `meshHandle`, `materialHandle`, `name`, `extras`, `visible`, `isNavMesh`, `hasCollider`, `createCollider`.
 - [AnimationLibrary](api/AnimationLibrary.md): a model's animations; `animationNames`, `findAnimation`, `addAnimations`.
-- [Animator3d](api/Animator3d.md): plays a model's animations; `play`, `base`, `createAnimationLayer(?bone)`, `animationLayers`, `posesInSteps`.
+- [Animator3d](api/Animator3d.md): plays a model's animations; `play`, `base`, `createAnimationLayer(?bone)`, `animationLayers`, `setBoneTurn(bone, rotation)` (a bone turned over the animation, about the model's axes), `posesInSteps`.
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
 - [BlendSpace](api/BlendSpace.md): `add(animationName, x, y, phase = 0)`; animations placed on a plane and blended by a layer's position, in step, a phase lining up clips that start on different feet (Unity's Cycle Offset) (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.

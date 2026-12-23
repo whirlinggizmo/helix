@@ -9,7 +9,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [AnimationData](AnimationData.md):  Represents the animations of a glTF asset, requested from `Resources.loadAnimationData`.
   - [AnimationLayer3d](AnimationLayer3d.md): Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
   - [AnimationLibrary](AnimationLibrary.md):  Represents the animations a model may play (`Model3d.animations`): those of its data, then those added.
-  - [Animator3d](Animator3d.md): Plays a model's animations on its animation layers and poses its skeleton from them (`Model3d.animator`).
+  - [Animator3d](Animator3d.md):  Plays a model's animations on its animation layers and poses its skeleton from them (`Model3d.animator`).
   - [Application](Application.md):  Represents an application: its window, its loop, its services and the scene being played.
   - [ApplicationOptions](ApplicationOptions.md):  Represents the settings an `Application` is constructed with.
   - [AudioPlayer](AudioPlayer.md):  Represents a sound the application plays: a sound's data or a stream, with its group, volume, pitch, pan and loop.

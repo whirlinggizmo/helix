@@ -25,6 +25,12 @@ class ClearedGraphics extends FakeGraphics {
 	/** Gets the colors the frames were cleared to, in order. */
 	public final cleared:Array<Int> = [];
 
+	/** Gets or sets the samples a pixel it grants. */
+	public var granted = 1;
+
+	override function get_msaaSampleCount():Int
+		return granted;
+
 	override public function beginFrame(width:Int, height:Int, clearColor:Int):Void
 		cleared.push(clearColor);
 }
@@ -164,6 +170,9 @@ class ApplicationTests {
 		var window = new FakeWindow();
 		if (options != null)
 			window.vsync = options.vsync;
+		// The samples requested granted, 4 at most.
+		if (options != null)
+			graphics.granted = options.msaaSampleCount < 4 ? options.msaaSampleCount : 4;
 		return {
 			window: window,
 			events: events,
@@ -411,6 +420,13 @@ class ApplicationTests {
 		Application.createPlatform = fakes;
 		var calls = LoggedScene.calls;
 
+		check(new Application({
+			title: "Tests",
+			designWidth: 320,
+			designHeight: 180,
+			msaaSampleCount: 8
+		}).msaaSampleCount == 4, "the samples a pixel are those the platform granted");
+
 		// Construction, the first scene and the saves.
 		var app = new Application({
 			title: "Tests",
@@ -419,6 +435,7 @@ class ApplicationTests {
 			fixedStep: .1
 		});
 		check(app.scene == null, "the scene is null before run");
+		check(app.msaaSampleCount == 1, "a pixel is drawn with 1 sample by default");
 		check(app.installedAudio == null && app.installedSaves == null && app.installedActions == null && app.installedWindow == null,
 			"a service isn't installed before it is read");
 		check(!app.pauseWhenUnfocused, "the window's focus doesn't pause by default");

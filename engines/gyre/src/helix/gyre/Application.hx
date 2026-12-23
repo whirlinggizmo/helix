@@ -120,6 +120,10 @@ class Application {
 	/** Gets the frames drawn a second, averaged over the last half second. */
 	public var fps(get, never):Float;
 
+	/** Gets the number of samples a pixel of the screen is drawn with: the number `ApplicationOptions.msaaSampleCount` requested, or
+		fewer where the platform grants fewer. 1 without antialiasing. */
+	public var msaaSampleCount(get, never):Int;
+
 	/** Gets what the last frame cost: each part's milliseconds and the counts of what it did, the draws, the bodies, the bones
 		(`Performance`). Its figures are replaced each frame, from the frame after its first read. */
 	public var performance(get, never):Performance;
@@ -378,6 +382,9 @@ class Application {
 
 	function get_masterAudio():AudioGroup
 		return useAudio().master;
+
+	function get_msaaSampleCount():Int
+		return platform.graphics.msaaSampleCount;
 
 	function get_saves():Saves
 		return ApplicationSaves.install(this);
