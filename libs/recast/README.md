@@ -2,10 +2,11 @@
 
 Paths around a level's walls for Haxe: where a body of one size may walk on a set of triangles, and the shortest way between two places
 there, up its ramps and stairs. It is built on [Recast and Detour](https://github.com/recastnavigation/recastnavigation) 1.6. Natively
-they are compiled into the application by hxcpp. In a page they execute as a WebAssembly module (`recast.wasm`, 38 KB gzip) that the
+they are compiled into the application by hxcpp. In a page they execute as a WebAssembly module (`recast.wasm`, 41 KB gzip) that the
 library ships, so neither target requires a C++ toolchain beyond hxcpp's.
 
-It depends on helix-math. The same triangles and options give the same paths natively and in a page, to the bit.
+It depends on helix-math. The same triangles and options give the same paths natively and in a page, to the bit, and the same
+bodies the same velocities.
 
 ```hxml
 -lib helix-recast
@@ -25,7 +26,10 @@ Recast.loadAsync(() -> {
 ```
 
 The names are the library's own, rather than Recast's: sizes are in world units and radians, not cells and degrees, and a path states
-whether it reaches its end. Gyre's `NavigationMesh3d` builds one from a level's colliders.
+whether it is partial. Gyre's `NavigationMesh3d` builds one from a level's colliders.
+
+`NavigationCrowd` computes the velocities at which many bodies go around each other and the walls, by Detour's avoidance. It doesn't move
+them: Gyre's `NavigationAgent3d` does.
 
 [examples/path](examples/path/) prints a path around a wall. [llms.txt](llms.txt) is a one-page summary for agents.
 

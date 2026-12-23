@@ -57,7 +57,7 @@ class NavigationMeshData {
 
 		Each is moved to the nearest ground: the start within the body's height above or below it and twice its radius across, so the
 		middle of a body standing on the ground is accepted, and the end from anywhere. When the end can't be reached, the path leads to
-		the reachable place nearest it (`NavigationPath3d.reachesEnd`).
+		the reachable place nearest it (`NavigationPath3d.isPartial`).
 
 		@param from  The start, in world units.
 		@param to  The end, in world units.
@@ -75,7 +75,7 @@ class NavigationMeshData {
 		for (i in 0...3 * count)
 			path.places[i] = Io.getFloat(i);
 		path.cornerCount = count;
-		path.reachesEnd = Hr.pathReachesEnd() != 0;
+		path.isPartial = Hr.pathIsPartial() != 0;
 		return true;
 	}
 
@@ -87,6 +87,7 @@ class NavigationMeshData {
 	}
 
 	// The module's handle, or -1 once disposed.
+	@:allow(helix.recast)
 	var mesh:Int;
 
 	function new(mesh:Int)

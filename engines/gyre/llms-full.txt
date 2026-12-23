@@ -104,7 +104,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## Paths
 
-- [NavigationMesh3d](api/NavigationMesh3d.md): `new NavigationMesh3d(level, {radius: 0.35, height: 1.8, stepHeight: 0.4})`, built from the solid colliders under a node: `ready`, `failed`, `rebuild()`, `findPath(from, to, path)`, `dispose()`. A path is helix-recast's `NavigationPath3d`: `cornerCount`, `getCorner(cornerIndex, ?out)`, `reachesEnd`; corner 0 is the start. A page's build adds `--macro helix.recast.Recast.copyWasm("web")`.
+- [NavigationMesh3d](api/NavigationMesh3d.md): `new NavigationMesh3d(level, {radius: 0.35, height: 1.8, stepHeight: 0.4})`, built from the solid colliders under a node: `ready`, `failed`, `rebuild()`, `findPath(from, to, path)`, `dispose()`. A path is helix-recast's `NavigationPath3d`: `cornerCount`, `getCorner(cornerIndex, ?out)`, `isPartial`; corner 0 is the start. A page's build adds `--macro helix.recast.Recast.copyWasm("web")`.
+- [NavigationAgent3d](api/NavigationAgent3d.md): `new NavigationAgent3d(navigation, body)`, which moves a `Body3d` along a path around the other agents: `goTo(place)`, `stop()`, `speed`, `arriveDistance`, `onArrive`, `avoidsAgents`, `moving`, `path`. The hero has one too, so a pack goes around it.
 
 ## UI
 
@@ -134,6 +135,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `isTrigger = true`, `onEnter` |
 | Godot's RayCast, Unity's Physics.Raycast | `SceneLayer3d.castRay`, `SceneLayer2d.castRay` |
 | Unity's NavMeshSurface and NavMesh.CalculatePath, Godot's NavigationRegion3D and map_get_path | `NavigationMesh3d`, `NavigationMesh3d.findPath` |
+| Unity's NavMeshAgent, Godot's NavigationAgent3D | `NavigationAgent3d` |
 | three.js's Raycaster on what is drawn | `SceneLayer3d.pick`, `SceneLayer2d.pick` |
 | Godot's BoneAttachment3D | `Model3d.createBoneNode` |
 | Godot's instance uniform, Unity's MaterialPropertyBlock (a flash for one model) | `instance uniform float flash;` in a surface shader, `Model3d.setShaderValue`, one draw |
@@ -1606,6 +1608,54 @@ function getShaderColor(name:String):Int
   - `name`: The instance uniform's name in the shader.
   - returns: The color, `0xAARRGGBB`, or 0 for a name that wasn't set on this model as a color.
 
+## NavigationAgent3d
+
+*class* in [`engines/gyre/src/helix/gyre/NavigationAgent3d.hx`](src/helix/gyre/NavigationAgent3d.hx), `import helix.gyre.NavigationAgent3d;`
+Types of other libraries it names: [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md), [`import helix.recast.NavigationPath3d;`](../../libs/recast/api/NavigationPath3d.md).
+
+
+Moves a body to a place along a path, around the level's walls and the other agents: one of a pack chasing the hero.
+
+```haxe
+var agent = new NavigationAgent3d(navigation, monster);
+agent.speed = 3;
+agent.arriveDistance = 1.8;
+agent.onArrive = () -> monster.attack();
+
+// In the scene's fixedUpdate, a few times a second:
+agent.goTo(hero.transform.position);
+```
+
+While it moves, it sets the x and z of its body's velocity in each fixed step, after `Scene.fixedUpdate`. The body then moves as any other, so walls stop it and steps are climbed. It doesn't turn the body. While it doesn't move, the velocity is the application's.
+
+Agents of one navigation mesh go around each other. One that isn't moving is avoided too, so the hero has an agent although the player moves it. An agent whose body is disabled (`Collider3d.enabled`), such as a dead monster's, isn't in the way. Agents may still touch where there isn't room: set `Body3d.pushable` for them to part. It is disposed with its body.
+
+```haxe
+function new(navigation:NavigationMesh3d, body:Body3d)
+var speed(default, set):Float
+var arriveDistance(default, set):Float
+var avoidsAgents:Bool
+var onArrive:Null<() -> Void>
+var moving(default, null):Bool
+final path:NavigationPath3d
+function goTo(place:Vector3):Bool
+function stop():Void
+```
+
+- `new`: Creates an agent that isn't moving.
+  - `navigation`: The navigation mesh its paths are found on, built for a body of this one's size.
+  - `body`: The body it moves.
+- `speed`: Gets or sets the speed it moves at, in world units a second, 0 or more, clamped. 4 by default. It slows only to go around others.
+- `arriveDistance`: Gets or sets how near its path's end the agent arrives, in world units along the path, 0 or more, clamped. 0.1 by default. For a pack, it is the distance they attack from, as they can't all stand at one place.
+- `avoidsAgents`: Gets or sets a value indicating whether it steers around the other agents. True by default. When false, it follows its path alone, and the others still go around it.
+- `onArrive`: Gets or sets the function called when it arrives, once for each `goTo`: at the place, or at the reachable place nearest it (`path.isPartial`). It is called in the fixed step, once the agent has stopped. It isn't called after `stop`. Null by default.
+- `moving`: Gets a value indicating whether it moves toward its place. False once it arrives, after `stop`, and until the first `goTo`.
+- `path`: Gets the path it follows, without corners until the first `goTo` computes one. It isn't to be written to.
+- `goTo`: Computes a path to a place and moves along it, in place of the last. The path is found during the call, so for a place that moves, call it a few times a second, not each step, and at different steps for different agents.
+  - `place`: The place, in world units, moved to the nearest ground as `NavigationMesh3d.findPath` does.
+  - returns: True when a path was found. False before the navigation mesh is built, or when the body isn't near the ground: it then continues as it was.
+- `stop`: Stops it, with the body's velocity across the ground set to 0. The velocity is the application's from then on.
+
 ## NavigationMesh3d
 
 *class* in [`engines/gyre/src/helix/gyre/NavigationMesh3d.hx`](src/helix/gyre/NavigationMesh3d.hx), `import helix.gyre.NavigationMesh3d;`
@@ -1624,6 +1674,8 @@ var path = new NavigationPath3d();
 if (navigation.findPath(hero.transform.position, clicked, path))
 	corner = 1;
 ```
+
+A `NavigationAgent3d` moves a body along such a path, around the other agents.
 
 Triggers, one-way colliders, disabled colliders, and bodies with what is under them are left out. The colliders' groups aren't considered. It is built once the colliders' meshes are loaded, and it isn't built again when a collider moves or is added (`rebuild`). It is disposed with its node.
 
@@ -1650,7 +1702,7 @@ function dispose():Void
   - `path`: The path to write, its earlier corners replaced.
   - returns: True when a path was found. False before it is built, or when the start isn't near the ground: the path is then empty.
 
-  Each is moved to the nearest ground: the start within the body's height above or below it and twice its radius across, so a body's own position is accepted, and the end from anywhere, so a place clicked on a wall leads to its foot. When the end can't be reached, the path leads to the reachable place nearest it (`NavigationPath3d.reachesEnd`).
+  Each is moved to the nearest ground: the start within the body's height above or below it and twice its radius across, so a body's own position is accepted, and the end from anywhere, so a place clicked on a wall leads to its foot. When the end can't be reached, the path leads to the reachable place nearest it (`NavigationPath3d.isPartial`).
 - `dispose`: Releases it. Paths already found stay valid.
 
 ## Node

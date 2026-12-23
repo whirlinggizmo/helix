@@ -21,9 +21,11 @@ in a clip), and the suite's character with directional walk clips.
 
 Has: `SceneLayer3d.findColliders` for an attack's shape, and `ParticleEmitter3d`'s bursts.
 
-Has too: `NavigationMesh3d`, built from the level's colliders, and the paths found on it.
+Has too: `NavigationMesh3d`, built from the level's colliders, and the paths found on it; and `NavigationAgent3d`, which moves a monster
+along its path around the others.
 
-Needs: steering, root motion, and an animation state machine.
+Needs: square particles for the death burst. The steps of an attack and each monster's states are the application's own code, over
+`AnimationLayer3d` and the data the suite gives.
 
 ## M3. The horde
 

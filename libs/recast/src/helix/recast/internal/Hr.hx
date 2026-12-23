@@ -17,5 +17,8 @@ extern class Hr {
 		walkableNormalY:Float):Int;
 	@:native("hr_mesh_dispose") static function meshDispose(mesh:Int):Void;
 	@:native("hr_mesh_find_path") static function meshFindPath(mesh:Int, fromX:Float, fromY:Float, fromZ:Float, toX:Float, toY:Float, toZ:Float):Int;
-	@:native("hr_path_reaches_end") static function pathReachesEnd():Int;
+	@:native("hr_path_is_partial") static function pathIsPartial():Int;
+	@:native("hr_crowd_create") static function crowdCreate(mesh:Int):Int;
+	@:native("hr_crowd_compute") static function crowdCompute(crowd:Int, count:Int):Void;
+	@:native("hr_crowd_dispose") static function crowdDispose(crowd:Int):Void;
 }

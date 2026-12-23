@@ -66,7 +66,7 @@ find the colliders at a place and along a ray._
 | 2D | `SceneLayer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d`, `TileMap2d`, `TileLayer2d`, `ObjectLayer2d`, `ImageLayer2d` |
 | 2D collision | `Collider2d`, `Body2d`, `ColliderShape2d` (`CircleShape`, `RectangleShape`), `ColliderHit2d`, `TileLayer2d.solid`, `SceneLayer2d.findColliders`, `SceneLayer2d.castRay` |
 | 3D collision | `Collider3d`, `Body3d`, `ColliderShape3d` and `BodyShape3d` (`SphereShape`, `BoxShape`, `CapsuleShape3d`), `MeshShape3d`, `ColliderHit3d`, `SceneLayer3d.findColliders`, `SceneLayer3d.castRay`, `Model3d.createBoneColliders`, `Model3d.createMeshColliders`, `Animator3d.posesInSteps` |
-| Paths | `NavigationMesh3d`, with helix-recast's `NavigationMesh3dOptions` and `NavigationPath3d` |
+| Paths | `NavigationMesh3d`, `NavigationAgent3d`, with helix-recast's `NavigationMesh3dOptions` and `NavigationPath3d` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |

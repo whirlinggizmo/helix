@@ -104,7 +104,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## Paths
 
-- [NavigationMesh3d](api/NavigationMesh3d.md): `new NavigationMesh3d(level, {radius: 0.35, height: 1.8, stepHeight: 0.4})`, built from the solid colliders under a node: `ready`, `failed`, `rebuild()`, `findPath(from, to, path)`, `dispose()`. A path is helix-recast's `NavigationPath3d`: `cornerCount`, `getCorner(cornerIndex, ?out)`, `reachesEnd`; corner 0 is the start. A page's build adds `--macro helix.recast.Recast.copyWasm("web")`.
+- [NavigationMesh3d](api/NavigationMesh3d.md): `new NavigationMesh3d(level, {radius: 0.35, height: 1.8, stepHeight: 0.4})`, built from the solid colliders under a node: `ready`, `failed`, `rebuild()`, `findPath(from, to, path)`, `dispose()`. A path is helix-recast's `NavigationPath3d`: `cornerCount`, `getCorner(cornerIndex, ?out)`, `isPartial`; corner 0 is the start. A page's build adds `--macro helix.recast.Recast.copyWasm("web")`.
+- [NavigationAgent3d](api/NavigationAgent3d.md): `new NavigationAgent3d(navigation, body)`, which moves a `Body3d` along a path around the other agents: `goTo(place)`, `stop()`, `speed`, `arriveDistance`, `onArrive`, `avoidsAgents`, `moving`, `path`. The hero has one too, so a pack goes around it.
 
 ## UI
 
@@ -134,6 +135,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `isTrigger = true`, `onEnter` |
 | Godot's RayCast, Unity's Physics.Raycast | `SceneLayer3d.castRay`, `SceneLayer2d.castRay` |
 | Unity's NavMeshSurface and NavMesh.CalculatePath, Godot's NavigationRegion3D and map_get_path | `NavigationMesh3d`, `NavigationMesh3d.findPath` |
+| Unity's NavMeshAgent, Godot's NavigationAgent3D | `NavigationAgent3d` |
 | three.js's Raycaster on what is drawn | `SceneLayer3d.pick`, `SceneLayer2d.pick` |
 | Godot's BoneAttachment3D | `Model3d.createBoneNode` |
 | Godot's instance uniform, Unity's MaterialPropertyBlock (a flash for one model) | `instance uniform float flash;` in a surface shader, `Model3d.setShaderValue`, one draw |

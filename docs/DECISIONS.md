@@ -1723,3 +1723,19 @@ Why things are the way they are, numbered, in order.
 
      Rejected: taking the skeleton from the first model that has one, as an outfit's piece may contain only the bones it follows; and
      taking data's handles, which don't state where a building stands.
+
+108. **Gyre's agents move bodies by velocity, and helix-recast computes the velocities of a whole crowd in one call.** `NavigationAgent3d`
+     follows a path and sets its body's velocity, so the body meets walls, steps and triggers as any other. `NavigationCrowd` is
+     Detour's obstacle avoidance over a list of bodies, and doesn't move them. Rob, 2026-12-23.
+
+     Rejected: Detour's own crowd, which moves its agents itself on the navigation mesh, so each body would be in two places at once.
+
+     It differs from Detour's crowd in two ways, chosen by a circle of 12 crossing, a pack of 50 around one place, and two groups of 15
+     passing. A body brought nearly to a stop bears a sixth of a turn to one side: without it, the 12 stopped for each other in the
+     middle and didn't move again. And the time to a collision weighs twice what Detour's crowd gives it, so the pack doesn't overlap. A
+     deeper search of velocities piled the pack up.
+
+     `cosf` and `sinf` are helix-recast's own in it, as `qsort` is (106). The tests compare a crowd of 60 between Node and hxcpp, to the
+     bit.
+
+     A path is `isPartial` where it was `reachesEnd`, Unity's and Detour's word for it.

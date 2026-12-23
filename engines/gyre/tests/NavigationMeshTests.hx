@@ -4,6 +4,7 @@ import helix.gyre.CapsuleShape3d;
 import helix.gyre.Collider3d;
 import helix.gyre.ColliderShape3d;
 import helix.gyre.MeshShape3d;
+import helix.gyre.NavigationAgent3d;
 import helix.gyre.NavigationMesh3d;
 import helix.gyre.Node3d;
 import helix.gyre.ResourceTable;
@@ -16,8 +17,9 @@ import helix.recast.Recast;
 
 /** Checks Gyre's navigation meshes (`NavigationMesh3d`) over the renderer tests' fakes, on Node and natively, as helix-recast doesn't
 	execute on the interpreter: the triangles of each shape at its collider's place, turned, scaled and mirrored; what is built from and
-	what is left out; a build that waits for a mesh, one again and one that fails; and a body that follows its path around a wall and up
-	stairs to the end. */
+	what is left out; a build that waits for a mesh, one again and one that fails; a body that follows its path around a wall and up
+	stairs to the end; and agents (`NavigationAgent3d`): one around a wall, its arrival, its stop, one that stands avoided, a pack, and
+	what ends them. */
 @:access(helix.gyre)
 @:access(SceneLayer2dTests)
 @:access(Collision3dTests)
@@ -57,7 +59,7 @@ class NavigationMeshTests {
 	// Whether a path from x -5 leads to x 5, on a floor to 8 across x and 6 across z.
 	static function crosses(navigation:NavigationMesh3d):Bool {
 		check(navigation.findPath(new Vector3(-5, .9, 0), new Vector3(5, 0, 0), path), "a path is found");
-		return path.reachesEnd;
+		return !path.isPartial;
 	}
 
 	// The triangles' volume, which is above 0 when they face out, and their box.
@@ -199,7 +201,7 @@ class NavigationMeshTests {
 		body.stepHeight = .4;
 		var end = new Vector3(6, 1.75, 0);
 		check(mesh.findPath(body.transform.position, end, path)
-			&& path.reachesEnd
+			&& !path.isPartial
 			&& path.cornerCount > 3, 'a path around the wall and up the stairs');
 		var corner = new Vector3(), next = 1, steps = 0;
 		while (next < path.cornerCount && steps++ < 600) {
@@ -220,12 +222,184 @@ class NavigationMeshTests {
 		check(Math.abs(p.y - 1.75 - .9) < .1, 'on top of the stairs: ${p.y}');
 	}
 
+	static function walker(x:Float, z:Float, navigation:NavigationMesh3d):NavigationAgent3d {
+		var body = Collision3dTests.scene.world.root.add(new Body3d(new CapsuleShape3d(.4, 1.8)));
+		body.transform.position.set(x, .95, z);
+		body.gravity = 20;
+		body.stepHeight = .4;
+		return new NavigationAgent3d(navigation, body);
+	}
+
+	// A step: the agents', then the bodies'.
+	static function step():Void {
+		NavigationAgent3d.steps.step(Collision3dTests.scene, Collision3dTests.STEP, false);
+		Collision3dTests.step();
+	}
+
+	static function apart(a:NavigationAgent3d, b:NavigationAgent3d):Float {
+		var p = a.body.transform.position, q = b.body.transform.position;
+		return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.z - q.z) * (p.z - q.z));
+	}
+
+	// Steps until an agent stops, or at most as many as requested; returns them.
+	static function until(agent:NavigationAgent3d, most:Int):Int {
+		var steps = 0;
+		while (agent.moving && steps < most) {
+			step();
+			steps++;
+		}
+		return steps;
+	}
+
+	static function agents():Void {
+		var level = start();
+		solid(level, new BoxShape(24, 1, 16), 0, -.5, 0);
+		solid(level, new BoxShape(.5, 3, 12), -2, 1.5, -2);
+		var mesh = new NavigationMesh3d(level, {radius: .4, height: 1.8, stepHeight: .4});
+		var agent = walker(-8, 0, mesh);
+		check(!agent.goTo(new Vector3(4, 0, 0)) && !agent.moving, "an agent doesn't move before the mesh is built");
+		frame();
+		var arrivals = 0;
+		agent.onArrive = () -> {
+			arrivals++;
+			check(!agent.moving && agent.body.velocity.x == 0, "it has stopped as it arrives");
+		};
+		check(agent.goTo(new Vector3(4, 0, 0)) && agent.moving && !agent.path.isPartial && agent.path.cornerCount > 2, "it sets out around the wall");
+		var steps = until(agent, 600);
+		var p = agent.body.transform.position;
+		check(arrivals == 1 && Math.abs(p.x - 4) < .15 && Math.abs(p.z) < .15, 'it arrives once, in $steps steps: ${p.x} ${p.z}');
+		step();
+		check(arrivals == 1, "and not again");
+		agent.body.velocity.x = 2;
+		step();
+		check(agent.body.velocity.x == 2, "the velocity is the application's while it doesn't move");
+		agent.goTo(new Vector3(8, 0, 0));
+		step();
+		var v = agent.body.velocity;
+		check(Math.abs(Math.sqrt(v.x * v.x + v.z * v.z) - 4) < 1e-5, "alone it moves at its speed");
+		agent.stop();
+		step();
+		check(!agent.moving && arrivals == 1 && agent.body.velocity.x == 0, "stopped, it doesn't arrive");
+		agent.arriveDistance = 3;
+		agent.goTo(new Vector3(-1, 0, 0));
+		until(agent, 600);
+		check(arrivals == 2 && Math.abs(agent.body.transform.position.x - 2) < .1, "it arrives within its distance of the end");
+		agent.goTo(new Vector3(1, 0, 0));
+		check(arrivals == 2 && agent.moving, "within the distance already, it arrives in the next step");
+		step();
+		check(arrivals == 3, "it does");
+		// The distance is along the path: across the wall isn't near.
+		agent.body.transform.position.set(-1, .95, -4);
+		agent.goTo(new Vector3(-3, 0, -4));
+		step();
+		check(agent.moving && arrivals == 3, "a place behind a wall isn't near");
+		agent.stop();
+		// The application's own fixed steps move it too.
+		agent.goTo(new Vector3(-1, 0, 2));
+		var before = agent.body.transform.position.z;
+		for (_ in 0...5)
+			SceneLayer2dTests.frame(.1);
+		check(agent.body.transform.position.z > before + .5, "an application's frames move an agent");
+		agent.stop();
+		agent.speed = -1;
+		agent.arriveDistance = Math.NaN;
+		check(agent.speed == 0 && agent.arriveDistance == 0, "the speed and the distance are clamped");
+
+		// One that stands is avoided, and one disabled isn't.
+		var hero = walker(6, 4, mesh);
+		agent.body.transform.position.set(2, .95, 4);
+		agent.speed = 4;
+		agent.arriveDistance = .1;
+		agent.onArrive = null;
+		var least = 1e9;
+		agent.goTo(new Vector3(10, 0, 4));
+		for (_ in 0...300) {
+			step();
+			least = Math.min(least, apart(agent, hero));
+		}
+		check(!agent.moving && least > .75, 'an agent steers around one that stands: $least');
+		check(hero.body.velocity.x == 0 && Math.abs(hero.body.transform.position.x - 6) < 1e-6, "which isn't moved");
+		hero.body.enabled = false;
+		least = 1e9;
+		agent.goTo(new Vector3(2, 0, 4));
+		for (_ in 0...300) {
+			step();
+			least = Math.min(least, apart(agent, hero));
+		}
+		check(!agent.moving && least < .1, 'through a disabled one: $least');
+		hero.body.enabled = true;
+		agent.avoidsAgents = false;
+		least = 1e9;
+		agent.goTo(new Vector3(10, 0, 4));
+		for (_ in 0...300) {
+			step();
+			least = Math.min(least, apart(agent, hero));
+		}
+		check(least < .1, "and through any when it doesn't avoid them");
+		agent.body.dispose();
+		step();
+		check(NavigationAgent3d.live.length == 1 && !agent.goTo(new Vector3()), "it is disposed with its body");
+
+		// A pack around the hero, each called again a few times a second.
+		var pack = [for (i in 0...20) walker(-10 + (i % 5) * 1.2, 1 + Std.int(i / 5) * 1.2, mesh)];
+		for (monster in pack) {
+			monster.speed = 3;
+			monster.arriveDistance = 1.6;
+			monster.body.pushable = true;
+		}
+		least = 1e9;
+		for (time in 0...900) {
+			for (i => monster in pack)
+				if ((time + i) % 30 == 0)
+					monster.goTo(hero.body.transform.position);
+			step();
+			for (i in 0...pack.length)
+				for (j in 0...i)
+					least = Math.min(least, apart(pack[i], pack[j]));
+		}
+		var near = 0, furthest = 0.;
+		for (monster in pack) {
+			var away = apart(monster, hero);
+			if (away < 1.8)
+				near++;
+			furthest = Math.max(furthest, away);
+		}
+		check(near >= 7 && furthest < 5 && least > .6, 'a pack surrounds the hero, $near near, the last at $furthest, the nearest two at $least');
+
+		// From the function called, it may set out again, or dispose of its body.
+		var back = 0;
+		pack[0].onArrive = () -> {
+			back++;
+			pack[0].goTo(new Vector3(-6, 0, 6));
+		};
+		for (monster in pack)
+			if (monster != pack[0])
+				monster.body.dispose();
+		pack[0].goTo(new Vector3(0, 0, 6));
+		for (_ in 0...600)
+			step();
+		check(back > 1, "it sets out again as it arrives");
+		pack[0].onArrive = pack[0].body.dispose;
+		until(pack[0], 600);
+		for (_ in 0...3)
+			step();
+		check(pack[0].body.disposed, "its body may be disposed as it arrives");
+		var last = walker(4, 0, mesh);
+		var called = false;
+		last.onArrive = () -> called = true;
+		last.goTo(new Vector3(8, 0, 0));
+		mesh.dispose();
+		step();
+		check(!last.moving && last.body.velocity.x == 0 && !called, "it stops, without arriving, once its mesh is disposed");
+	}
+
 	static function main():Void
 		Recast.loadAsync(() -> {
 			shapes();
 			sources();
 			waiting();
 			followed();
+			agents();
 			var report = haxe.Json.stringify({passed: true, checks: checks});
 			#if js
 			js.Syntax.code("console.log({0})", report);

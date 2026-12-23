@@ -2,6 +2,7 @@ package helix.gyre;
 
 import helix.log.Log;
 import helix.math.Vector3;
+import helix.recast.NavigationCrowd;
 import helix.recast.NavigationMesh3dOptions;
 import helix.recast.NavigationMeshData;
 import helix.recast.NavigationPath3d;
@@ -20,6 +21,8 @@ import helix.recast.Recast;
 	if (navigation.findPath(hero.transform.position, clicked, path))
 		corner = 1;
 	```
+
+	A `NavigationAgent3d` moves a body along such a path, around the other agents.
 
 	Triggers, one-way colliders, disabled colliders, and bodies with what is under them are left out. The colliders' groups aren't
 	considered. It is built once the colliders' meshes are loaded, and it isn't built again when a collider moves or is added (`rebuild`).
@@ -64,7 +67,7 @@ class NavigationMesh3d {
 
 		Each is moved to the nearest ground: the start within the body's height above or below it and twice its radius across, so a body's
 		own position is accepted, and the end from anywhere, so a place clicked on a wall leads to its foot. When the end can't be reached,
-		the path leads to the reachable place nearest it (`NavigationPath3d.reachesEnd`).
+		the path leads to the reachable place nearest it (`NavigationPath3d.isPartial`).
 
 		@param from  The start, in world units.
 		@param to  The end, in world units.
@@ -86,9 +89,11 @@ class NavigationMesh3d {
 	}
 
 	// Those not disposed.
+	@:allow(helix.gyre)
 	static final live:Array<NavigationMesh3d> = [];
 
 	final level:Node3d;
+	@:allow(helix.gyre)
 	final options:NavigationMesh3dOptions;
 	var data:Null<NavigationMeshData> = null;
 	// Whether a build is requested.
@@ -110,7 +115,20 @@ class NavigationMesh3d {
 		Log.error('navigation mesh: $reason', "gyre");
 	}
 
+	// The agents' crowd on the mesh as it is built now, created by the first step with a moving agent; null before it is built.
+	var crowd:Null<NavigationCrowd> = null;
+
+	@:allow(helix.gyre)
+	function useCrowd():Null<NavigationCrowd> {
+		if (crowd == null && data != null)
+			crowd = new NavigationCrowd(data);
+		return crowd;
+	}
+
 	function release():Void {
+		if (crowd != null)
+			crowd.dispose();
+		crowd = null;
 		if (data != null)
 			data.dispose();
 		data = null;

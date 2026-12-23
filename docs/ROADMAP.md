@@ -173,9 +173,8 @@ speed where docs/benchmarks.md records them.
   for a game to require it.
 - **helix-jolt's next parts:** `CharacterVirtual`, then wheeled vehicles, then ragdolls and soft bodies, each in JoltPhysics.js's
   names; physics materials and callback filters; `StateRecorder`, for rollback.
-- **Pathfinding's next parts (DECISIONS 106):** many agents steered apart along their paths (Detour's crowd, their positions read back in
-  bulk), a navigation mesh built ahead of time and loaded, and tiles joined as a level loads, each in helix-recast. Grid A* and flow
-  fields in Haxe, for tile and top-down games.
+- **Pathfinding's next parts (DECISIONS 106):** a navigation mesh built ahead of time and loaded, and tiles joined as a level loads, each
+  in helix-recast. Grid A* and flow fields in Haxe, for tile and top-down games.
 - **SDL3 with the platform:** a native build requires only Haxe and hxcpp (goal 6), so the platform haxelib ships the pinned SDL3 per
   system, or its build fetches it, in place of naming a library with `HELIX_SDL3_LIBRARY`.
 - **What a user executes, in Haxe (CONTRIBUTING's Tools):** a user with the haxelib builds page and native applications without

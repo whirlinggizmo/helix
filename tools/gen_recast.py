@@ -1,10 +1,10 @@
 """helix-recast's committed files generated from Recast and Detour: their vendored sources, hxcpp's list of them, and the WebAssembly module a page loads.
 
-- Sources: Recast's and Detour's C++ (their Include and Source directories, and the release's License.txt) from the release archive
+- Sources: Recast's, Detour's and DetourCrowd's C++ (their Include and Source directories, and the release's License.txt) from the release archive
   dependencies.json pins (recast), checked against its hash, into libs/recast/vendor/recast.
 - hxcpp's list: libs/recast/vendor/recast/files.xml, the file group a native build compiles, with the defines and flags that preserve the
-  same paths across targets. The C library's qsort leaves equal elements in an order of its own, so both are compiled with helix-recast's
-  (hr_sort.h, included first in each source).
+  same paths across targets. The C libraries' qsort, cosf and sinf differ, so each source is compiled with helix-recast's own (hr_sort.h,
+  included first in each).
 - The module: libs/recast/wasm/recast.wasm, Recast, Detour and helix-recast's C++ (libs/recast/src/helix/recast/internal) built by
   Emscripten as a standalone module (without Emscripten's JavaScript), with the same defines. Emscripten is located at HELIX_EMSDK, EMSDK
   or ~/toolchains/emsdk. Objects are retained in build/recast-wasm between builds.
@@ -38,7 +38,7 @@ OBJECTS = ROOT / 'build' / 'recast-wasm'
 # The defines every translation unit shares, natively and in the module, as a build that differs in one may produce other paths.
 DEFINES = ['NDEBUG']
 # The vendored directories, and those of them a build includes headers from.
-PARTS = ('Recast', 'Detour')
+PARTS = ('Recast', 'Detour', 'DetourCrowd')
 INCLUDES = [f'{part}/Include' for part in PARTS]
 
 

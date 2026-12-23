@@ -118,10 +118,10 @@
     "license": "zlib",
     "url": "https://github.com/recastnavigation/recastnavigation/archive/refs/tags/v1.6.0.tar.gz",
     "sha256": "d48ca0121962fa0639502c0f56c4e3ae72f98e55d88727225444f500775c0074",
-    "treeSha256": "73f4ae55dbbf8dccc8797b42d7237d5b7df043b3a3c9a408aae8136da7f30445",
+    "treeSha256": "55a1ffe992c866372fbc099bcf3b858e9eee2c90904ea2eb95f3fafb8ec10012",
     "vendored": {
       "directory": "libs/recast/vendor/recast",
-      "files": "Recast's and Detour's Include and Source directories, and License.txt",
+      "files": "Recast's, Detour's and DetourCrowd's Include and Source directories, and License.txt",
       "built": "natively with the application by hxcpp (files.xml), and into libs/recast/wasm/recast.wasm by Emscripten (tools/gen_recast.py)"
     }
   }

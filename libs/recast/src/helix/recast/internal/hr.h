@@ -26,10 +26,18 @@ HR_API int32_t hr_mesh_build(int32_t point_count, int32_t triangle_count, float 
                              float walkable_normal_y);
 HR_API void hr_mesh_dispose(int32_t mesh);
 
-/* Finds a path, writes its corners to the bulk buffer as x, y, z floats, and returns their count, 0 without one. Whether it reached the
-   end is hr_path_reaches_end's until the next call. */
+/* Finds a path, writes its corners to the bulk buffer as x, y, z floats, and returns their count, 0 without one. Whether it leads
+   only part of the way is hr_path_is_partial's until the next call. */
 HR_API int32_t hr_mesh_find_path(int32_t mesh, float from_x, float from_y, float from_z, float to_x, float to_y, float to_z);
-HR_API int32_t hr_path_reaches_end(void);
+HR_API int32_t hr_path_is_partial(void);
+
+/* A crowd: many bodies on one mesh, kept so that the walls near each are looked up again only after it moved. hr_crowd_compute reads
+   HR_BODY floats a body from the bulk buffer: its place x, y, z, its velocity x, z, the velocity it would have alone x, z, its radius,
+   and whether it goes around the others (0 or 1). It writes the velocity it is to have, x, z, after them. */
+#define HR_BODY 11
+HR_API int32_t hr_crowd_create(int32_t mesh);
+HR_API void hr_crowd_compute(int32_t crowd, int32_t count);
+HR_API void hr_crowd_dispose(int32_t crowd);
 
 #ifdef __cplusplus
 }

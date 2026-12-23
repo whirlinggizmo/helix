@@ -37,5 +37,5 @@ function dispose():Void
   - `path`: The path to write, its earlier corners replaced.
   - returns: True when a path was found. False when the start isn't near the ground, or once the data is disposed: the path is then empty.
 
-  Each is moved to the nearest ground: the start within the body's height above or below it and twice its radius across, so the middle of a body standing on the ground is accepted, and the end from anywhere. When the end can't be reached, the path leads to the reachable place nearest it (`NavigationPath3d.reachesEnd`).
+  Each is moved to the nearest ground: the start within the body's height above or below it and twice its radius across, so the middle of a body standing on the ground is accepted, and the end from anywhere. When the end can't be reached, the path leads to the reachable place nearest it (`NavigationPath3d.isPartial`).
 - `dispose`: Releases the data from the module. Paths found on it stay valid.

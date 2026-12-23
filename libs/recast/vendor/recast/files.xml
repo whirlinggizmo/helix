@@ -3,6 +3,7 @@
 <files id='helix-recast' dir='${HELIX_RECAST}/vendor/recast'>
   <compilerflag value='-I${HELIX_RECAST}/vendor/recast/Recast/Include'/>
   <compilerflag value='-I${HELIX_RECAST}/vendor/recast/Detour/Include'/>
+  <compilerflag value='-I${HELIX_RECAST}/vendor/recast/DetourCrowd/Include'/>
   <compilerflag value='-I${HELIX_RECAST}/src/helix/recast/internal'/>
   <compilerflag value='-DNDEBUG'/>
   <compilerflag value='-include${HELIX_RECAST}/src/helix/recast/internal/hr_sort.h' unless='windows'/>
@@ -20,6 +21,12 @@
   <file name='Detour/Source/DetourNavMeshBuilder.cpp'/>
   <file name='Detour/Source/DetourNavMeshQuery.cpp'/>
   <file name='Detour/Source/DetourNode.cpp'/>
+  <file name='DetourCrowd/Source/DetourCrowd.cpp'/>
+  <file name='DetourCrowd/Source/DetourLocalBoundary.cpp'/>
+  <file name='DetourCrowd/Source/DetourObstacleAvoidance.cpp'/>
+  <file name='DetourCrowd/Source/DetourPathCorridor.cpp'/>
+  <file name='DetourCrowd/Source/DetourPathQueue.cpp'/>
+  <file name='DetourCrowd/Source/DetourProximityGrid.cpp'/>
   <file name='Recast/Source/Recast.cpp'/>
   <file name='Recast/Source/RecastAlloc.cpp'/>
   <file name='Recast/Source/RecastArea.cpp'/>

@@ -33,14 +33,15 @@ Recast.loadAsync(() -> {
 - `Recast`: `loadAsync(done, ?failed, ?url)`, called before a `NavigationMeshData` is created. `loaded`. `copyWasm(directory)`, a build macro.
 - `NavigationMeshData`: `fromTriangles(positions, indices, options)`, null when there isn't any ground. `findPath(from, to, path)`. `dispose()`.
 - `NavigationMesh3dOptions`: `radius`, `height`, `stepHeight` (0), `maxSlope` (45 degrees, in radians).
-- `NavigationPath3d`: `cornerCount`, `getCorner(cornerIndex, ?out)`, `reachesEnd`, `makeEmpty()`.
+- `NavigationPath3d`: `cornerCount`, `getCorner(cornerIndex, ?out)`, `isPartial`, `makeEmpty()`.
+- `NavigationCrowd`: `new NavigationCrowd(data)`, `bodyCount`, `setBody(index, position, velocity, desired, radius, avoids)`, `computeVelocities()`, `getVelocity(index, ?out)`, `dispose()`. Bodies going around each other and the walls.
 
 ## Rules
 
 - Triangles are counterclockwise as seen from the side that is walked on. A floor whose triangles face down isn't walked on.
 - Sizes are in world units and angles in radians, not Recast's cells and degrees.
 - Corner 0 is the start, so a body runs to corner 1 first.
-- An end that can't be reached isn't a failure: `findPath` returns true, the path leads to the reachable place nearest it, and `reachesEnd` is false.
+- An end that can't be reached isn't a failure: `findPath` returns true, the path leads to the reachable place nearest it, and `isPartial` is true.
 - A path is reused: each search replaces its corners.
 - `dispose` releases the data's memory in the module, which the garbage collector doesn't.
 
@@ -50,4 +51,5 @@ Recast.loadAsync(() -> {
 | --- | --- |
 | Recast's rcConfig, recast-navigation-js's generateSoloNavMesh | `NavigationMeshData.fromTriangles` |
 | Detour's dtNavMeshQuery, recast-navigation-js's NavMeshQuery.computePath | `NavigationMeshData.findPath` |
-| Unity's NavMeshPath.corners, NavMeshPathStatus.PathPartial | `NavigationPath3d.getCorner`, `reachesEnd` false |
+| Unity's NavMeshPath.corners, NavMeshPathStatus.PathPartial | `NavigationPath3d.getCorner`, `isPartial` |
+| Detour's dtCrowd, dtObstacleAvoidanceQuery | `NavigationCrowd`, which returns velocities and doesn't move the bodies |

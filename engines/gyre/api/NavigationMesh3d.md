@@ -19,6 +19,8 @@ if (navigation.findPath(hero.transform.position, clicked, path))
 	corner = 1;
 ```
 
+A `NavigationAgent3d` moves a body along such a path, around the other agents.
+
 Triggers, one-way colliders, disabled colliders, and bodies with what is under them are left out. The colliders' groups aren't considered. It is built once the colliders' meshes are loaded, and it isn't built again when a collider moves or is added (`rebuild`). It is disposed with its node.
 
 The paths are found by Recast and Detour, through helix-recast. A page fetches its module, `recast.wasm`, which the build copies beside it with a line in its hxml: `--macro helix.recast.Recast.copyWasm("web")`. An application that doesn't create a navigation mesh doesn't include it.
@@ -44,5 +46,5 @@ function dispose():Void
   - `path`: The path to write, its earlier corners replaced.
   - returns: True when a path was found. False before it is built, or when the start isn't near the ground: the path is then empty.
 
-  Each is moved to the nearest ground: the start within the body's height above or below it and twice its radius across, so a body's own position is accepted, and the end from anywhere, so a place clicked on a wall leads to its foot. When the end can't be reached, the path leads to the reachable place nearest it (`NavigationPath3d.reachesEnd`).
+  Each is moved to the nearest ground: the start within the body's height above or below it and twice its radius across, so a body's own position is accepted, and the end from anywhere, so a place clicked on a wall leads to its foot. When the end can't be reached, the path leads to the reachable place nearest it (`NavigationPath3d.isPartial`).
 - `dispose`: Releases it. Paths already found stay valid.

@@ -43,6 +43,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Mesh3d](Mesh3d.md):  Represents one mesh of a `Model3d`: a mesh's data drawn with a material, placed where its file places it.
   - [MeshShape3d](MeshShape3d.md):  Represents the triangles of a mesh, the shape of a `Collider3d`: a level, a ramp, a building.
   - [Model3d](Model3d.md):  Represents a model placed in a layer: its meshes, each a mesh's data drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
+  - [NavigationAgent3d](NavigationAgent3d.md):  Moves a body to a place along a path, around the level's walls and the other agents: one of a pack chasing the hero.
   - [NavigationMesh3d](NavigationMesh3d.md):  Represents where a body of one size may walk in a level, and the paths there, around walls and up stairs and ramps: a hero sent to a place clicked, a monster chasing it.
   - [Node](Node.md): Represents what every node shares, in a 3D tree (`Node3d`), a 2D tree (`Node2d`) or in the UI (`UiNode`): a name, a flag, a parent and children.
   - [Node2d](Node2d.md):  Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
