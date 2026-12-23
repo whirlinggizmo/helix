@@ -1703,3 +1703,23 @@ Why things are the way they are, numbered, in order.
 
      Rejected: a navigation mesh written in Haxe, which would save a page's module at the cost of a voxelizer, a triangulation and a
      search to maintain; and building it from the models as drawn, which a collider without a model isn't in.
+
+107. **Gyre merges models into one with `Model3d.fromModels`, models in and a model out, as helix-raylib's `LoadModelFromModels`.** A
+     character's pieces are bound to a skeleton passed, by bone name, and merged into a mesh for each material, a color that alone
+     differs written into the vertices. Without a skeleton the models are placed by their transforms, so a map's buildings merge by the
+     same call. The new model's data is a resource, so a crowd is created from one merge. Rob, 2026-12-23.
+
+     Why: a character of 23 pieces is 46 draws a frame with its shadow, and 2 merged. In a page at 60 frames a second, a frame of a room
+     with one such hero took 1.06 ms in place of 1.52, a quarter of the difference from the WebGL2 adapter's own change below.
+
+     `ModelData.meshBoneIndices` states the bone each mesh is placed under, which the models service computed and discarded: Gyre read a
+     model's file a second time for it, and drew a sword a frame or two after the hand.
+
+     The vertices' colors are 8 bits a channel in linear light, too few for dark colors, so the material retains the group's greatest of
+     each channel and a vertex its share of it.
+
+     The WebGL2 adapter retains a vertex array for a layout with any static buffer, not only static ones, and sets a stream buffer's
+     pointers again only when its records start elsewhere. It doesn't write a uniform block again whose bytes are the last draw's.
+
+     Rejected: taking the skeleton from the first model that has one, as an outfit's piece may contain only the bones it follows; and
+     taking data's handles, which don't state where a building stands.

@@ -64,6 +64,19 @@ class ModelParts {
 		}
 	}
 
+	// Registers the data of a merged model (ModelMerge), with a material of its own for each mesh.
+	static function registerMerged(resources:Resources, data:ModelData, materials:Array<Material3d>):Void {
+		var parts = new ModelParts();
+		byData.set(data, parts);
+		parts.readNames(data);
+		for (i in 0...data.meshes.length) {
+			parts.meshHandles.push(new ResourceHandle(resources.createOwned(data.meshes[i], _ -> {})));
+			var handle:ResourceHandle<Material3d> = new ResourceHandle(resources.createOwned(materials[i], release));
+			parts.materialHandles.push(handle);
+			parts.partMaterials.push(handle);
+		}
+	}
+
 	// The data's parts released, as the data is: the data's use of each mesh, image and material ends. False for data that isn't
 	// registered, which disposes its images itself.
 	static function unregister(resources:Resources, data:ModelData):Bool {
@@ -187,6 +200,7 @@ class ModelParts {
 				data.meshes.splice(i, 1);
 				data.meshMaterialIndices.splice(i, 1);
 				data.meshSkinIndices.splice(i, 1);
+				data.meshBoneIndices.splice(i, 1);
 				data.meshTransforms.splice(i, 1);
 				data.meshNodeNames.splice(i, 1);
 				data.meshNames.splice(i, 1);

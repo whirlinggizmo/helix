@@ -814,6 +814,10 @@ class GraphicsTests {
 		var appendedDots = graphics.createBuffer(dotFloats.length * 4);
 		buffers.push(appendedDots);
 		surviving.push(appendedDots);
+		// A stream buffer of instances, drawn beside a static buffer's vertices.
+		var appendedInstances = graphics.createBuffer(80 * 4);
+		buffers.push(appendedInstances);
+		surviving.push(appendedInstances);
 		var dotIndices = Bytes.alloc(8);
 		dotIndices.setInt32(0, 3);
 		dotIndices.setInt32(4, 0);
@@ -1137,6 +1141,59 @@ class GraphicsTests {
 					p.expect(3, 3, [0, 0, 0, 1], 0);
 					p.expect(12, 12, [0, 0, 0, 1], 0);
 					p.expect(3, 12, [0, 0, 0, 1], 0);
+				}
+			},
+			{
+				name: "a static square placed by a stream buffer's instances, from a start that changes with each draw",
+				// The same square and pipeline each time: the first instance, then the third by its index, then the second, appended
+				// after them, by its offset, then the first again, at the bottom left in white.
+				before: into(0, 0, 0, 1, () -> {
+					function put(values:Array<Float>):Int
+						return graphics.appendBuffer(appendedInstances, floatBytes(values), values.length * 4);
+					function place(offset:Int, first:Int):Void
+						graphics.draw(placed, [positions, appendedInstances], [0, offset], 0, 0, 6, first, 1, [], [], [clip]);
+					var at = put(instance(-.5, .5, [1, 0, 0, 1]).concat(instance(.5, .5, [0, 0, 1, 1])));
+					place(at, 0);
+					place(at, 1);
+					place(put(instance(.5, -.5, [0, 1, 0, 1])), 0);
+					place(at, 0);
+					place(put(instance(-.5, -.5, [1, 1, 1, 1])), 0);
+				}),
+				target: target,
+				check: p -> {
+					p.expect(3, 3, [1, 0, 0, 1], 0);
+					p.expect(12, 3, [0, 0, 1, 1], 0);
+					p.expect(12, 12, [0, 1, 0, 1], 0);
+					p.expect(3, 12, [1, 1, 1, 1], 0);
+				}
+			},
+			{
+				name: "a block changed in place between draws, and written back",
+				// Each quarter is half the square moved by one block and colored by another, both the same bytes at every draw: the color
+				// changed alone, the place alone, then both, the color written back to the first's.
+				before: into(0, 0, 0, 1, () -> {
+					var place = floatBytes([-.5, .5, 0, 0]),
+						color = floatBytes([1, 0, 0, 1]);
+					function drawn():Void
+						draw(tinted, half, 6, null, null, [clip, place, null, null, null, null, color]);
+					drawn();
+					color.setFloat(0, 0);
+					color.setFloat(4, 1);
+					place.setFloat(0, .5);
+					drawn();
+					place.setFloat(4, -.5);
+					drawn();
+					color.setFloat(0, 1);
+					color.setFloat(4, 0);
+					place.setFloat(0, -.5);
+					drawn();
+				}),
+				target: target,
+				check: p -> {
+					p.expect(3, 3, [1, 0, 0, 1], 0);
+					p.expect(12, 3, [0, 1, 0, 1], 0);
+					p.expect(12, 12, [0, 1, 0, 1], 0);
+					p.expect(3, 12, [1, 0, 0, 1], 0);
 				}
 			},
 			{

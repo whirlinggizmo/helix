@@ -1,7 +1,5 @@
 package helix.gyre;
 
-import haxe.io.Bytes;
-import helix.formats.gltf.GltfFile;
 import helix.geometry.Animation3d;
 import helix.geometry.AnimationTrack3d;
 import helix.geometry.Skeleton3d;
@@ -11,8 +9,7 @@ import helix.math.Transform3d;
 import helix.services.models.ModelData;
 
 /** A model's skeleton as its layers pose it: the animations it may play (its data's, then those added), its layers, each bone's place in
-	the model, the models bound to another's pose, the nodes that follow its bones, and the bone each of its file's meshes that isn't
-	skinned is placed under.
+	the model, the models bound to another's pose, and the nodes that follow its bones.
 
 	Created by the first call of a model's skeleton's members (`Model3d.animator`, `animations`, `skeleton`, `bindSkeleton`, ...),
 	which installs the skinning: each frame, after the scene's update, every posed model in the current scene's layers is advanced by the
@@ -169,10 +166,6 @@ class ModelSkeleton {
 	// The nodes following bones, and each one's bone.
 	final boneNodes:Array<Node3d> = [];
 	final boneNodeBones:Array<Int> = [];
-	// The bone each of the data's meshes is placed under in its file, by the mesh's index (-1 for one that isn't under a bone, or is skinned), null
-	// while the file is read again for them, and the read's abort.
-	var meshBones:Null<Array<Int>> = null;
-	var readingBones:Null<Void->Void> = null;
 	// Each skin's matrices, computed once a frame as the renderer draws the model (computeSkin), and the place in the world of each
 	// part under a bone and each rigid part.
 	final skinnings:Array<Array<Matrix4>> = [];
@@ -211,15 +204,10 @@ class ModelSkeleton {
 		var changed = false;
 		if (next != data) {
 			var same = next != null && data != null && sameBones(next.skeleton, skeleton);
-			if (readingBones != null) {
-				readingBones();
-				readingBones = null;
-			}
 			data = next;
 			skeleton = next != null ? next.skeleton : null;
 			version++;
 			posedOnce = false;
-			meshBones = null;
 			if (!same) {
 				baseLayer = null;
 				layers.resize(0);
@@ -250,8 +238,7 @@ class ModelSkeleton {
 		return true;
 	}
 
-	// The pose, the places and the rest places fitted to the skeleton, the layers' masks fitted, and the meshes' bones read when the
-	// data has meshes that aren't skinned under its skeleton.
+	// The pose, the places and the rest places fitted to the skeleton, the layers' masks fitted.
 	function fitSkeleton():Void {
 		if (skeleton == null)
 			return;
@@ -277,14 +264,6 @@ class ModelSkeleton {
 		for (layer in layers)
 			if (layer.mask != null)
 				AnimationLayer3d.fitMask(layer);
-		var rigid = false;
-		for (skin in data.meshSkinIndices)
-			if (skin < 0)
-				rigid = true;
-		if (rigid)
-			readMeshBones();
-		else
-			meshBones = [for (_ in data.meshes) -1];
 	}
 
 	// The animations listed again: the data's, then each one added once ready, matched to this skeleton's bones by name. A layer
@@ -793,97 +772,13 @@ class ModelSkeleton {
 		return data != null && part < data.meshSkinIndices.length ? data.meshSkinIndices[part] : -1;
 
 	// Where a part placed under a bone is drawn: its file's place undone at the bone's rest, then the bone's posed place, then the
-	// model's world. Null for a part that isn't under a bone; the world itself while the file is read again (meshBones null).
+	// model's world. Null for a part that isn't under a bone.
 	function placePart(part:Int, world:Matrix4):Null<Matrix4> {
-		if (meshBones == null || part >= meshBones.length || meshBones[part] < 0)
+		var bone = part < data.meshBoneIndices.length ? data.meshBoneIndices[part] : -1;
+		if (bone < 0)
 			return null;
-		var bone = meshBones[part];
 		var out = Matrix4.compose(restInverses[bone], boneWorld(bone), partWorld(part));
 		return Matrix4.compose(out, world, out);
-	}
-
-	// Whether the meshes' bones are known: false while the file is read again for them.
-	function bonesKnown():Bool
-		return meshBones != null;
-
-	// The file read again for the bone each of its meshes that isn't skinned is placed under, which the data doesn't retain. Until it
-	// is read, those parts aren't drawn; when it can't be read, they are drawn at rest.
-	function readMeshBones():Void {
-		var reading = data;
-		var entry = ResourceTable.entryOf(model.modelHandle.toInt());
-		var assets = entry.registry.owner.useAssets();
-		readingBones = assets.read(reading.path, bytes -> {
-			readingBones = null;
-			if (reading == data)
-				meshBones = try boneOfMeshes(GltfFile.read(bytes, reading.path), reading) catch (e:Dynamic) [for (_ in reading.meshes) -1];
-		}, null, why -> {
-			readingBones = null;
-			if (reading == data)
-				meshBones = [for (_ in reading.meshes) -1];
-		});
-	}
-
-	// The bone each of the data's meshes is placed under: the nearest node above its node in the file that is one of the skeleton's
-	// bones, the meshes matched to their nodes in the scene's order by their transforms. -1 for a skinned mesh.
-	static function boneOfMeshes(file:GltfFile, data:ModelData):Array<Int> {
-		var nodes = file.nodes, skeleton = data.skeleton;
-		var parents = new Map<Int, Int>();
-		for (i in 0...nodes.length)
-			for (child in nodes[i].childIndices)
-				parents.set(child, i);
-		// The skeleton's bones: every joint and the nodes above it, in the scene's order, as the models service reads them.
-		var wanted = new Map<Int, Bool>();
-		for (skin in file.skins)
-			for (joint in skin.jointIndices) {
-				var n:Null<Int> = joint;
-				while (n != null && !wanted.exists(n)) {
-					wanted.set(n, true);
-					n = parents.get(n);
-				}
-			}
-		var meshNodes:Array<Int> = [],
-			meshWorlds:Array<Matrix4> = [],
-			meshNodeBones:Array<Int> = [];
-		var boneCount = 0;
-		function visit(index:Int, parent:Matrix4, bone:Int):Void {
-			var node = nodes[index];
-			var world = Matrix4.compose(node.transform, parent);
-			if (wanted.exists(index)) {
-				var name = boneCount < skeleton.bones.length ? skeleton.bones[boneCount].name : null;
-				bone = name == node.name ? boneCount : -1;
-				boneCount++;
-			}
-			if (node.meshIndex >= 0) {
-				meshNodes.push(index);
-				meshWorlds.push(world);
-				meshNodeBones.push(bone);
-			}
-			for (child in node.childIndices)
-				visit(child, world, bone);
-		}
-		for (root in file.sceneNodeIndices)
-			visit(root, new Matrix4(), -1);
-		var bones = [];
-		var at = 0;
-		for (i in 0...data.meshes.length) {
-			var transform = data.meshTransforms[i];
-			var k = at;
-			while (k < meshWorlds.length && !sameMatrix(meshWorlds[k], transform))
-				k++;
-			if (k < meshWorlds.length)
-				at = k;
-			bones.push(data.meshSkinIndices[i] >= 0 || k >= meshWorlds.length ? -1 : meshNodeBones[k]);
-		}
-		return bones;
-	}
-
-	// Whether two matrices are the same, within a float's rounding.
-	static function sameMatrix(a:Matrix4, b:Matrix4):Bool {
-		var x = a.toArray(), y = b.toArray();
-		for (i in 0...16)
-			if (Math.abs(x[i] - y[i]) > 1e-5)
-				return false;
-		return true;
 	}
 
 	// Each bone's box around the vertices of a skinned mesh it moves (a weight above 0), in the mesh's space: seven numbers a bone that
@@ -954,16 +849,12 @@ class ModelSkeleton {
 		return added;
 	}
 
-	// The skeleton's uses ended, as its model is disposed: the animations added, the file's read stopped.
+	// The skeleton's uses ended, as its model is disposed: the animations added.
 	function dispose():Void {
 		if (disposed)
 			return;
 		disposed = true;
 		if (addedStep != null)
 			addedStep(this, ADDED_END);
-		if (readingBones != null) {
-			readingBones();
-			readingBones = null;
-		}
 	}
 }

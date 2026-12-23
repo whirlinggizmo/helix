@@ -663,14 +663,11 @@ class Pick3dTests {
 		for (_ in 0...3)
 			frame();
 		check(at(5.9, 1.9) == fresh && at(4.1, 1.5) == null, "once it failed, the model is drawn and hit in its bind pose");
-		// The meshes' bones unknown while the file is read again: the sword isn't drawn until then.
+		// A mesh under a bone is placed by it from the first frame.
 		var late = posed(world.root, "warden.gltf", "Wave", 0);
 		late.transform.position.set(20, 0, -5);
 		late.meshes[1].visible = false;
-		check(at(20.53, 1.03) == null, "a mesh under a bone isn't hit until its file is read for the bone");
-		for (_ in 0...4)
-			frame();
-		check(at(20.53, 1.03) == late, "and is once it is");
+		check(at(20.53, 1.03) == late, "a mesh under a bone is hit at once");
 		// Smaller than the slack of the frustum around a ray far from the origin.
 		var tiny = posed(world.root, "warden.gltf", "Lift", 1);
 		tiny.transform.position.set(1e6, 0, 0);

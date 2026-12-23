@@ -13,6 +13,7 @@ final path:String
 final meshes:Array<MeshData>
 final meshMaterialIndices:Array<Int>
 final meshSkinIndices:Array<Int>
+final meshBoneIndices:Array<Int>
 final meshTransforms:Array<Matrix4>
 final meshNodeNames:Array<String>
 final meshNames:Array<String>
@@ -31,6 +32,7 @@ function dispose():Void
 - `meshes`: Gets the meshes, each node's triangles in the scene's order: its transform in their positions, normals and tangents, but for a skinned mesh's (`meshSkinIndices`), whose vertices are as the file stores them, in the space its skin binds them in, as glTF has it. An OBJ file's are a mesh for each object, group and material (`ObjFile.computeParts`), in the order of their first faces, their texture coordinates' v running down the image as glTF's do.
 - `meshMaterialIndices`: Gets the index of each mesh's material in `materials`, beside it in `meshes`; -1 for a mesh without one (an OBJ file's faces before any `usemtl`).
 - `meshSkinIndices`: Gets the index of each mesh's skin in `skins`, beside it in `meshes`; -1 for a mesh without one.
+- `meshBoneIndices`: Gets the index of the bone in `skeleton` that each mesh's node is under, or is, beside it in `meshes`, such as a sword's in a hand; -1 for a skinned mesh, whose skin names its bones, and for one that isn't under a bone.
 - `meshTransforms`: Gets each mesh's node's transform in the model, beside it in `meshes`. A mesh without a skin has it in its vertices already; a skinned one hasn't, and doesn't require it: its skin's matrices place it in the model. It is retained for an engine that places skinned meshes by their nodes anyway, as raylib does. An OBJ file's are identities.
 - `meshNodeNames`: Gets the name of each mesh's node, beside it in `meshes`: empty for a node without one. An OBJ file's are its objects' names (`ObjPart.objectName`).
 - `meshNames`: Gets the name of the file's mesh each mesh is a primitive of, beside it in `meshes`: empty for a mesh without one. An OBJ file's are its groups' names (`ObjPart.groupName`).

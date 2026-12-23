@@ -106,14 +106,10 @@ class BonePalette {
 				continue;
 			var joint = joints[index];
 			if (joint == UNSKINNED) {
-				if (!skeleton.bonesKnown())
-					kinds[index] = ModelPass.PLACED_LATER;
-				else {
-					var placed = skeleton.placePart(index, world);
-					if (placed != null) {
-						kinds[index] = ModelPass.PLACED_BONE;
-						worlds[index] = placed;
-					}
+				var placed = skeleton.placePart(index, world);
+				if (placed != null) {
+					kinds[index] = ModelPass.PLACED_BONE;
+					worlds[index] = placed;
 				}
 				continue;
 			}

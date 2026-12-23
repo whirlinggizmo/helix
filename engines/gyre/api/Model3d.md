@@ -24,7 +24,9 @@ A glTF file's node and mesh names, and an OBJ file's object and group names, mar
 
 A node's property is read before its mesh's, so a node's `visible: true` draws a mesh marked `visible: false`. An ending marks the mesh whatever the properties.
 
-A skinned model is drawn in its file's bind pose until one of its skeleton's members is first read, which includes the skinning in the application. A mesh its file places under a bone is drawn at that bone from the frame its file has been read for the bone, a frame or two after the skeleton is first read.
+A skinned model is drawn in its file's bind pose until one of its skeleton's members is first read, which includes the skinning in the application.
+
+A character's pieces are drawn with fewer draws once merged into one model (`fromModels`).
 
 ```haxe
 import helix.gyre.Model3d;
@@ -42,6 +44,7 @@ warden.animator.createAnimationLayer("Abdomen").play("Sword_Slash", 0.2, false);
 ```haxe
 function new(?modelHandle:ResourceHandle<ModelData>)
 static function fromMesh(meshHandle:ResourceHandle<MeshData>, ?materialHandle:ResourceHandle<Material3d>):Model3d
+static function fromModels(models:Array<Model3d>, ?skeleton:Model3d):Model3d
 var modelHandle(default, set):ResourceHandle<ModelData>
 var meshes(get, never):Array<Mesh3d>
 var tint:Int
@@ -66,6 +69,26 @@ function getShaderColor(name:String):Int
   - `meshHandle`: The mesh's data's handle, from `Resources.createMeshData`, such as `resources.createMeshData(MeshData.fromPlane(40, 40, 1, 1))`.
   - `materialHandle`: Optional. The material's handle, from `Resources.createMaterial3d`. When omitted, a material is created with `createMaterial3d`'s defaults, used by this model alone and released with it.
   - returns: The model.
+- `fromModels`: Creates one model from several, such as a character's body, head, legs and sword, so they are drawn with fewer draws: one for each material, with the pieces whose materials differ only in color sharing one.
+  - `models`: The models.
+  - `skeleton`: Optional. The model whose skeleton the new model has, usually one of the models. When it isn't one of them, its meshes aren't included.
+  - returns: The new model.
+  - throws `String`: A disposed model.
+
+  ```haxe
+  var hero = root.add(Model3d.fromModels([body, head, legs, sword], body));
+  var town = root.add(Model3d.fromModels([house, barn, tower]));
+  ```
+
+  The models don't have to be in the scene. They aren't changed, and may be disposed after the call. The new model doesn't have any meshes until every model's data is ready, as with a model still loading. When a model's data fails to load, the new model's `modelHandle` fails too. Its data is shared as a file's is: `new Model3d(hero.modelHandle)` is another model with the same meshes.
+
+  With a skeleton, the new model has that model's bones, bind pose, animations and transform. The animations added to it (`Model3d.animations`) are added to the new one again. Each model's skinned meshes are bound to those bones by name, and its own skeleton isn't retained. A vertex that follows a bone the skeleton doesn't have follows the nearest parent of that bone the skeleton has, or the skeleton's first bone. A mesh its file places under a bone, such as a sword in a hand, follows that bone. A model without bones is placed by its transform, and isn't moved by the pose.
+
+  Without a skeleton, each model is placed by its transform, as if they were all children of one node, and the new model has the identity transform. A model with a skeleton is then merged in its bind pose, which is logged as a warning, as the new model can't be animated.
+
+  Each model's materials and its `tint` are read during the call, and the new model's materials are its own. Meshes whose materials differ in anything but color (a texture, roughness, a surface shader, a blend) remain separate meshes. A mesh the application hid isn't included. A mesh its file marks as hidden, a nav mesh or a collider alone isn't merged with others.
+
+  A merged mesh is drawn whole when any of it is in view, so a large map is merged in blocks. Models of one file are drawn as one instanced draw already, so merging many copies of one uses more memory without fewer draws.
 - `modelHandle`: Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the meshes are created again, and a material or a mesh's data replaced on a mesh is discarded. Data of the same skeleton, matched by bone name, retains the animation layers, their animations playing where they are, the animations added, and the models bound to this one, so an outfit's piece is swapped without a jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is set to data of the same skeleton. The meshes exist as soon as the handle is assigned when its data is ready, and once it is ready otherwise.
 - `meshes`: Gets the model's meshes, one for each mesh in its data. The array is the model's own. It is empty until the model's data is ready.
 - `tint`: Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`, for this model alone, as `setShaderValue` sets a value. White by default. With white, the materials are drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`.

@@ -28,6 +28,10 @@ class ModelData {
 	/** Gets the index of each mesh's skin in `skins`, beside it in `meshes`; -1 for a mesh without one. */
 	public final meshSkinIndices:Array<Int>;
 
+	/** Gets the index of the bone in `skeleton` that each mesh's node is under, or is, beside it in `meshes`, such as a sword's in a hand;
+		-1 for a skinned mesh, whose skin names its bones, and for one that isn't under a bone. */
+	public final meshBoneIndices:Array<Int>;
+
 	/** Gets each mesh's node's transform in the model, beside it in `meshes`. A mesh without a skin has it in its vertices already; a
 		skinned one hasn't, and doesn't require it: its skin's matrices place it in the model. It is retained for an engine that places
 		skinned meshes by their nodes anyway, as raylib does. An OBJ file's are identities. */
@@ -75,13 +79,15 @@ class ModelData {
 	public final images:Array<Null<ModelImage>>;
 
 	@:allow(helix.services.models)
-	function new(path:String, meshes:Array<MeshData>, meshMaterialIndices:Array<Int>, meshSkinIndices:Array<Int>, meshTransforms:Array<Matrix4>,
-			meshNodeNames:Array<String>, meshNames:Array<String>, meshNodeExtras:Array<GltfExtras>, meshExtras:Array<GltfExtras>, skeleton:Null<Skeleton3d>,
-			skins:Array<Skin3d>, animations:Array<Animation3d>, materials:Array<GltfMaterial>, images:Array<Null<ModelImage>>) {
+	function new(path:String, meshes:Array<MeshData>, meshMaterialIndices:Array<Int>, meshSkinIndices:Array<Int>, meshBoneIndices:Array<Int>,
+			meshTransforms:Array<Matrix4>, meshNodeNames:Array<String>, meshNames:Array<String>, meshNodeExtras:Array<GltfExtras>,
+			meshExtras:Array<GltfExtras>, skeleton:Null<Skeleton3d>, skins:Array<Skin3d>, animations:Array<Animation3d>, materials:Array<GltfMaterial>,
+			images:Array<Null<ModelImage>>) {
 		this.path = path;
 		this.meshes = meshes;
 		this.meshMaterialIndices = meshMaterialIndices;
 		this.meshSkinIndices = meshSkinIndices;
+		this.meshBoneIndices = meshBoneIndices;
 		this.meshTransforms = meshTransforms;
 		this.meshNodeNames = meshNodeNames;
 		this.meshNames = meshNames;

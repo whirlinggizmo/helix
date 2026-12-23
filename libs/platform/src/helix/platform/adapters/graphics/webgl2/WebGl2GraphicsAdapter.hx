@@ -14,6 +14,7 @@ import helix.platform.ClipFlip;
 import helix.platform.Sampling;
 import helix.platform.ShaderSource;
 import helix.platform.TextureFormat;
+import helix.platform.VertexBuffer;
 import helix.platform.VertexFormat;
 import helix.platform.adapters.shared.FragCoordUniform;
 import helix.platform.adapters.shared.GraphicsHandle;
@@ -75,9 +76,9 @@ private typedef Program = {
 	stream buffers, data textures, render targets and shadow maps under their handles from the descriptions it received, and discards
 	textures and static buffers.
 
-	A draw sets only the GL state that differs from the last draw's. A layout over static buffers is stored as a vertex array object,
-	bound again when the same mesh is drawn, and each draw's uniform blocks are written to buffers of their own, used in turn over three
-	frames, so a write never waits on a draw still reading. */
+	A draw sets only the GL state that differs from the last draw's. A layout with a static buffer is stored as a vertex array object,
+	bound again when the same mesh is drawn, and a uniform block that differs from the last draw's is written to a buffer of its own, used
+	in turn over three frames, so a write never waits on a draw still reading. */
 class WebGl2GraphicsAdapter implements IGraphics {
 	var gl:WebGL2RenderingContext;
 
@@ -157,6 +158,10 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	// draws a frame has issued, grown at a frame's start, and the buffers are created as their turn first arrives.
 	var blockBuffers:Array<Array<Dynamic>> = [];
 	var blockBufferSizes:Array<Int> = [];
+	// The words last written for each binding point, and how many bytes of them: a draw whose block has the same words reads the buffer
+	// bound there already (the draws of a shadow pass, or of one material, differ only in their records). 0 bytes when it isn't known.
+	var blockWords:Array<js.lib.Int32Array> = [];
+	var blockWordBytes:Array<Int> = [];
 	var poolDepth = 256;
 	var drawTurn = 0;
 	var frameDraws = 0;
@@ -189,11 +194,12 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	// The pipeline whose attribute constants (the values for slots not fed by any buffer) are set: context state, not a vertex
 	// array's.
 	var constantsPipeline:Null<PipelineDesc> = null;
-	// A vertex array for each layout over static buffers alone, keyed by the pipeline, buffers, offsets and first instance, so a mesh drawn
-	// again binds one object in place of every attribute's pointer. The default vertex array feeds layouts over stream buffers, whose
-	// offsets change with each draw. The element buffer binding is each vertex array's own: boundIndex is the current one's, defaultIndex
+	// A vertex array for each layout with a static buffer, keyed by the pipeline, the buffers and the static buffers' starts, so a mesh
+	// drawn again binds one object in place of every attribute's pointer. A stream buffer's start changes with each draw (an instance's
+	// records), so it isn't in the key: that buffer's pointers alone are set again when its start differs. The default vertex array feeds
+	// layouts over stream buffers alone. The element buffer binding is each vertex array's own: boundIndex is the current one's, defaultIndex
 	// the default's.
-	var vaos:Map<Int, Array<Vao>> = [];
+	var vaos:Map<Int, Map<Int, Array<Vao>>> = [];
 	var vaoCount = 0;
 	var currentVao:Dynamic = null;
 	var defaultIndex:Dynamic = null;
@@ -254,9 +260,10 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	// Releases every vertex array (deleted, or lost with the context).
 	function dropVaos(delete:Bool):Void {
 		if (delete)
-			for (made in vaos)
-				for (v in made)
-					gl.deleteVertexArray(v.vao);
+			for (layouts in vaos)
+				for (made in layouts)
+					for (v in made)
+						gl.deleteVertexArray(v.vao);
 		vaos = [];
 		vaoCount = 0;
 		currentVao = null;
@@ -289,6 +296,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		reading = null;
 		blockBuffers = [];
 		blockBufferSizes = [];
+		blockWordBytes = [];
 		frameDraws = 0;
 		enabled = [];
 		dropVaos(false);
@@ -1210,7 +1218,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		}
 		bindTextures(shader, textures, samplings);
 		bindBlocks(shader, uniforms, p);
-		var kept:Null<Vao> = allStatic(p, buffers) ? vao(pipeline, p, buffers, bufferOffsets, firstInstanceIndex) : null;
+		var kept:Null<Vao> = anyStatic(p, buffers) ? vao(pipeline, p, buffers, bufferOffsets, firstInstanceIndex) : null;
 		if (kept == null) {
 			defaultVao();
 			if (!sameLayout(p, buffers, bufferOffsets, firstInstanceIndex))
@@ -1235,47 +1243,78 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			gl.drawArraysInstanced(mode, firstElementIndex, elementCount, instanceCount);
 	}
 
-	// Whether every buffer the pipeline reads attributes from is static, so a vertex array over them stays right.
-	function allStatic(p:PipelineDesc, buffers:Array<Int>):Bool {
+	// Whether a buffer the pipeline reads attributes from is static, so a vertex array over the layout is worth retaining.
+	function anyStatic(p:PipelineDesc, buffers:Array<Int>):Bool {
 		for (i in 0...p.buffers.length)
-			if (p.buffers[i].attributes.length > 0 && !this.buffers[buffers[i]].isStatic)
-				return false;
-		return true;
+			if (p.buffers[i].attributes.length > 0 && this.buffers[buffers[i]].isStatic)
+				return true;
+		return false;
 	}
 
-	// The vertex array for a layout over static buffers, bound: created and fed the first time, located among the pipeline's after.
+	// Where a draw's records start in one of its buffers, in bytes. WebGL2 doesn't have a base instance: an instanced buffer's attributes
+	// start at the draw's first record instead.
+	static inline function startOf(p:PipelineDesc, i:Int, bufferOffsets:Null<Array<Int>>, firstInstanceIndex:Int):Int
+		return (bufferOffsets != null && i < bufferOffsets.length ? bufferOffsets[i] : 0)
+			+ (p.buffers[i].instanced ? firstInstanceIndex * p.buffers[i].stride : 0);
+
+	// The vertex array for a layout with a static buffer, bound: created and fed the first time, located among the pipeline's after, and
+	// its stream buffers' pointers set again where their starts differ from its last draw's.
 	function vao(pipeline:Int, p:PipelineDesc, buffers:Array<Int>, bufferOffsets:Null<Array<Int>>, firstInstanceIndex:Int):Vao {
-		var made = vaos.get(pipeline);
-		if (made == null)
-			vaos.set(pipeline, made = []);
-		var kept:Null<Vao> = null;
-		for (v in made)
-			if (v.firstInstance == firstInstanceIndex && same(v.buffers, buffers) && same(v.offsets, bufferOffsets)) {
-				kept = v;
-				break;
+		var layouts = vaos.get(pipeline);
+		if (layouts == null)
+			vaos.set(pipeline, layouts = []);
+		// Located by the first buffer, the mesh's vertices: many meshes are drawn through one pipeline.
+		var made = layouts.get(buffers[0]);
+		if (made != null)
+			for (v in made) {
+				if (!same(v.buffers, buffers))
+					continue;
+				var matches = true;
+				for (i in 0...p.buffers.length)
+					if (v.fixed[i] && v.starts[i] != startOf(p, i, bufferOffsets, firstInstanceIndex)) {
+						matches = false;
+						break;
+					}
+				if (!matches)
+					continue;
+				if (currentVao != v.vao) {
+					gl.bindVertexArray(v.vao);
+					currentVao = v.vao;
+				}
+				boundIndex = v.index;
+				for (i in 0...p.buffers.length) {
+					var start = startOf(p, i, bufferOffsets, firstInstanceIndex);
+					if (v.starts[i] != start) {
+						v.starts[i] = start;
+						if (p.buffers[i].attributes.length > 0)
+							point(p.buffers[i], buffers[i], start);
+					}
+				}
+				return v;
 			}
-		if (kept == null) {
-			if (vaoCount >= MOST_VAOS) {
-				dropVaos(true);
-				vaos.set(pipeline, made = []);
-			}
-			kept = {
-				vao: gl.createVertexArray(),
-				index: null,
-				buffers: buffers.copy(),
-				offsets: bufferOffsets == null ? null : bufferOffsets.copy(),
-				firstInstance: firstInstanceIndex
-			};
-			made.push(kept);
-			vaoCount++;
-			gl.bindVertexArray(kept.vao);
-			currentVao = kept.vao;
-			pointers(p, buffers, bufferOffsets, firstInstanceIndex);
-		} else if (currentVao != kept.vao) {
-			gl.bindVertexArray(kept.vao);
-			currentVao = kept.vao;
+		if (vaoCount >= MOST_VAOS) {
+			dropVaos(true);
+			vaos.set(pipeline, layouts = []);
+			made = null;
 		}
-		boundIndex = kept.index;
+		if (made == null)
+			layouts.set(buffers[0], made = []);
+		var kept:Vao = {
+			vao: gl.createVertexArray(),
+			index: null,
+			buffers: buffers.copy(),
+			starts: [for (i in 0...p.buffers.length) startOf(p, i, bufferOffsets, firstInstanceIndex)],
+			fixed: [
+				for (i in 0...p.buffers.length)
+					p.buffers[i].attributes.length > 0 && this.buffers[buffers[i]].isStatic
+			]
+		};
+		made.push(kept);
+		vaoCount++;
+		gl.bindVertexArray(kept.vao);
+		currentVao = kept.vao;
+		pointers(p, buffers, bufferOffsets, firstInstanceIndex);
+		boundIndex = null;
 		return kept;
 	}
 
@@ -1293,10 +1332,13 @@ class WebGl2GraphicsAdapter implements IGraphics {
 
 	// Releases the vertex arrays over a buffer, or of a pipeline (0 for any).
 	function dropVaosOver(buffer:Int, pipeline:Int):Void {
-		for (owner => made in vaos) {
-			var keep = [];
-			for (v in made)
-				if (owner == pipeline || v.buffers.indexOf(buffer) >= 0) {
+		for (owner => layouts in vaos)
+			for (first => made in layouts) {
+				var i = made.length;
+				while (--i >= 0) {
+					var v = made[i];
+					if (owner != pipeline && v.buffers.indexOf(buffer) < 0)
+						continue;
 					if (currentVao == v.vao) {
 						gl.bindVertexArray(null);
 						currentVao = null;
@@ -1304,13 +1346,12 @@ class WebGl2GraphicsAdapter implements IGraphics {
 					}
 					gl.deleteVertexArray(v.vao);
 					vaoCount--;
-				} else
-					keep.push(v);
-			if (keep.length == 0)
-				vaos.remove(owner);
-			else
-				vaos.set(owner, keep);
-		}
+					made.splice(i, 1);
+				}
+				if (made.length == 0)
+					layouts.remove(first);
+			}
+		vaos.remove(pipeline);
 	}
 
 	// Whether the vertex layout fed to the last draw is the one this draw requests: the same pipeline, buffers, offsets and first
@@ -1354,19 +1395,22 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			var layout = p.buffers[i];
 			if (layout.attributes.length == 0)
 				continue;
-			gl.bindBuffer(WebGL2RenderingContext.ARRAY_BUFFER, this.buffers[buffers[i]].buffer);
-			// WebGL2 doesn't have a base instance: an instanced buffer's attributes start at the draw's first record instead.
-			var base = (bufferOffsets != null && i < bufferOffsets.length ? bufferOffsets[i] : 0)
-				+ (layout.instanced ? firstInstanceIndex * layout.stride : 0);
+			point(layout, buffers[i], startOf(p, i, bufferOffsets, firstInstanceIndex));
 			for (a in layout.attributes) {
 				gl.enableVertexAttribArray(a.slot);
-				gl.vertexAttribPointer(a.slot, a.format.componentCount, TYPES[a.format],
-					(a.format : Int) >= (UByte4Norm : Int) && (a.format : Int) <= (Short4Norm : Int), layout.stride, base + a.offset);
 				gl.vertexAttribDivisor(a.slot, layout.instanced ? 1 : 0);
 				used[a.slot] = true;
 			}
 		}
 		return used;
+	}
+
+	// Sets the pointers of one buffer's attributes, in the vertex array bound, from a start in bytes.
+	function point(layout:VertexBuffer, buffer:Int, start:Int):Void {
+		gl.bindBuffer(WebGL2RenderingContext.ARRAY_BUFFER, this.buffers[buffer].buffer);
+		for (a in layout.attributes)
+			gl.vertexAttribPointer(a.slot, a.format.componentCount, TYPES[a.format],
+				(a.format : Int) >= (UByte4Norm : Int) && (a.format : Int) <= (Short4Norm : Int), layout.stride, start + a.offset);
 	}
 
 	// Sets what isn't fed by any of the pipeline's buffers: the pipeline's constant, or (0, 0, 0, 1).
@@ -1505,6 +1549,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 				}
 				bytes = copy;
 			}
+			if (sameWords(block, bytes))
+				continue;
 			var pool = blockBuffers[block.point];
 			if (pool == null || blockBufferSizes[block.point] < block.size) {
 				// A larger block than the point's buffers contain: they are deleted, and created again at its size as their turns
@@ -1527,6 +1573,32 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			// The point reads the whole buffer, the point's largest block, so a block of any size that fits reads it.
 			gl.bindBufferBase(WebGL2RenderingContext.UNIFORM_BUFFER, block.point, buffer);
 		}
+	}
+
+	// Whether a block's bytes are the ones the buffer bound to its point was written with; remembered as such when they aren't.
+	function sameWords(block:ProgramBlock, bytes:js.lib.Uint8Array):Bool {
+		var point = block.point, count = block.size >> 2;
+		var kept = blockWords[point];
+		if (kept == null || kept.length < count) {
+			kept = blockWords[point] = new js.lib.Int32Array(count);
+			blockWordBytes[point] = 0;
+		}
+		// The bytes as words, a view retained with them, as a caller writes the same bytes at each draw.
+		var words:js.lib.Int32Array = untyped bytes.helixWords;
+		if (words == null)
+			untyped bytes.helixWords = words = new js.lib.Int32Array(bytes.buffer, bytes.byteOffset, bytes.length >> 2);
+		var i = 0;
+		if (blockWordBytes[point] >= block.size)
+			while (i < count && kept[i] == words[i])
+				i++;
+		if (i == count)
+			return true;
+		while (i < count) {
+			kept[i] = words[i];
+			i++;
+		}
+		blockWordBytes[point] = block.size;
+		return false;
 	}
 
 	public function endFrame():Void {
@@ -1673,17 +1745,18 @@ class WebGl2GraphicsAdapter implements IGraphics {
 						gl.deleteBuffer(made);
 		blockBuffers = [];
 		blockBufferSizes = [];
+		blockWordBytes = [];
 		dropVaos(true);
 		forgetState();
 	}
 }
 
-/** A vertex array retained for a layout: its object, the element buffer bound in it, and the layout's buffers, offsets and first
-	instance. */
+/** A vertex array retained for a layout: its object, the element buffer bound in it, the layout's buffers, where the records of each
+	start as its pointers are set, in bytes, and whether each is static, its start then part of the key. */
 private typedef Vao = {
 	vao:Dynamic,
 	index:Dynamic,
 	buffers:Array<Int>,
-	offsets:Null<Array<Int>>,
-	firstInstance:Int
+	starts:Array<Int>,
+	fixed:Array<Bool>
 }

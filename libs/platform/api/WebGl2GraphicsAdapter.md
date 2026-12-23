@@ -8,7 +8,7 @@ Provides `IGraphics` on a canvas's WebGL2 context.
 
 It builds programs from a `ShaderSource`'s GLSL ES 300 and pipelines from a `PipelineDesc`. A lost context (`Event.GraphicsLost`) is handled as `IGraphics` specifies: every call is ignored until the browser restores the context, when the adapter recreates programs, stream buffers, data textures, render targets and shadow maps under their handles from the descriptions it received, and discards textures and static buffers.
 
-A draw sets only the GL state that differs from the last draw's. A layout over static buffers is stored as a vertex array object, bound again when the same mesh is drawn, and each draw's uniform blocks are written to buffers of their own, used in turn over three frames, so a write never waits on a draw still reading.
+A draw sets only the GL state that differs from the last draw's. A layout with a static buffer is stored as a vertex array object, bound again when the same mesh is drawn, and a uniform block that differs from the last draw's is written to a buffer of its own, used in turn over three frames, so a write never waits on a draw still reading.
 
 ```haxe
 function new(options:WebGl2GraphicsAdapterOptions)

@@ -70,17 +70,15 @@ class ModelPass {
 	static inline final CASTER = 32;
 	// The bits of a part's sort key its program's key occupies, above its material's and its mesh's ranks.
 	static inline final PROGRAM_BITS = 5;
-	// How a posed model's part is placed (poseModel), its kind & PLACING: at the model's world matrix; not drawn yet (a part under a bone
-	// while its file is read again for it); at its bone's posed place; a rigid skinned part at its joint's skin matrix, drawn as a
-	// part that isn't skinned; a skinned part blending its joints, drawn through the bone palette. A part the model's box covers adds
+	// How a posed model's part is placed (poseModel), its kind & PLACING: at the model's world matrix; at its bone's posed
+	// place; a rigid skinned part at its joint's skin matrix, drawn as a part that isn't skinned; a skinned part blending its joints, drawn through the bone palette. A part the model's box covers adds
 	// COVERED.
 	static inline final PLACED_MODEL = 0;
-	static inline final PLACED_LATER = 1;
-	static inline final PLACED_BONE = 2;
-	static inline final PLACED_RIGID = 3;
-	static inline final PLACED_BLENDED = 4;
-	static inline final PLACING = 7;
-	static inline final COVERED = 8;
+	static inline final PLACED_BONE = 1;
+	static inline final PLACED_RIGID = 2;
+	static inline final PLACED_BLENDED = 3;
+	static inline final PLACING = 3;
+	static inline final COVERED = 4;
 	// Where a posed model's box around its covered parts lies (coarse): partly in the frustum, or without a box, each part then culled
 	// by its own; inside every plane, each covered part then drawn without a test; outside one, each covered part then culled.
 	static inline final COARSE_PARTS = 0;
@@ -390,8 +388,6 @@ class ModelPass {
 				if (posed) {
 					var kind = poseKinds[index];
 					placing = kind & PLACING;
-					if (placing == PLACED_LATER)
-						continue;
 					partWorld = poseWorlds[index];
 					bone = poseBones[index];
 					if (kind & COVERED != 0 && coarse != COARSE_PARTS) {

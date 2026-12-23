@@ -206,8 +206,6 @@ class Pick3d {
 			if (pass != null) {
 				var kind = pass.poseKinds[index];
 				var placing = kind & ModelPass.PLACING;
-				if (placing == ModelPass.PLACED_LATER)
-					continue;
 				// A skinned surface whose texture failed is drawn magenta in its bind pose.
 				if (state != FAILED || placing < ModelPass.PLACED_RIGID) {
 					if (kind & ModelPass.COVERED != 0 && pass.coarse == ModelPass.COARSE_OUTSIDE)

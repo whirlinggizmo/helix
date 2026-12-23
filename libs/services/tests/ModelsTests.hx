@@ -153,6 +153,7 @@ class ModelsTests {
 			&& house.skins.length == 0
 			&& house.animations.length == 0
 			&& house.meshSkinIndices.join(",") == "-1,-1,-1,-1"
+			&& house.meshBoneIndices.join(",") == "-1,-1,-1,-1"
 			&& house.meshTransforms[0].m12 == 0
 			&& house.meshTransforms[0].m0 == 1,
 			"without a skeleton; identity transforms");
@@ -381,6 +382,7 @@ class ModelsTests {
 		check(rigged.meshNodeExtras[0].getFloat("speed") == 3
 			&& rigged.meshExtras[0].getBool("navmesh"), "each mesh's node's and mesh's extras");
 		check(rigged.meshSkinIndices.join(",") == "0"
+			&& rigged.meshBoneIndices.join(",") == "-1"
 			&& near(body.positions[3], 1)
 			&& body.jointIndices.join(",") == "0,1,0,0,1,0,0,0,0,1,0,0"
 			&& near(body.weights[0], .5),

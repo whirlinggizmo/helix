@@ -69,6 +69,9 @@ class Resources {
 	// each scene's calls, so the current scene's requests remain its own while the next scene's preload is waited for.
 	@:allow(helix.gyre)
 	var requesting = 0;
+	// What waits for other resources to be ready, called at each poll until it removes itself: a merged model's data (ModelMerge).
+	@:allow(helix.gyre)
+	final waiting:Array<Void->Void> = [];
 	// Changed assets loaded again, applied at the next poll.
 	final arrived:Array<{entry:ResourceEntry, resource:Any}> = [];
 
@@ -502,6 +505,9 @@ class Resources {
 
 	@:allow(helix.gyre)
 	function poll():Void {
+		if (waiting.length > 0)
+			for (check in waiting.copy())
+				check();
 		if (arrived.length == 0)
 			return;
 		var now = arrived.copy();
@@ -619,6 +625,8 @@ class Resources {
 	}
 
 	// The entry allocated and its first load started.
+
+	@:allow(helix.gyre)
 	function add(entry:ResourceEntry):Void {
 		entry.registry = this;
 		ResourceTable.allocate(entry);
@@ -711,7 +719,7 @@ class Resources {
 			}
 		if (entry.key != null)
 			shared.remove(entry.key);
-		else if (entry.path == null)
+		else if (entry.path == null && entry.resource != null)
 			created.remove(entry.resource);
 		entries.remove(entry);
 		var handle = new ResourceHandle<Dynamic>(entry.handle),
@@ -725,7 +733,7 @@ class Resources {
 	}
 
 	static function described(path:String, why:String):String
-		return StringTools.startsWith(why, path) ? why : '$path: $why';
+		return path == null || StringTools.startsWith(why, path) ? why : '$path: $why';
 
 	static function extension(path:String):String {
 		var dot = path.lastIndexOf("."),

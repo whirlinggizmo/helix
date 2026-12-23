@@ -103,8 +103,8 @@ class Models {
 					return;
 				}
 				finished = true;
-				loaded(new ModelData(path, found.meshes, found.materials, found.skins, found.transforms, found.nodeNames, found.meshNames, found.nodeExtras,
-					found.meshExtras, found.skeleton, found.madeSkins, found.animations, file.materials, decoded));
+				loaded(new ModelData(path, found.meshes, found.materials, found.skins, found.bones, found.transforms, found.nodeNames, found.meshNames,
+					found.nodeExtras, found.meshExtras, found.skeleton, found.madeSkins, found.animations, file.materials, decoded));
 			}
 			function decode():Void {
 				var list = file.images;
@@ -223,8 +223,8 @@ class Models {
 						nodeNames.push(part.objectName);
 						meshNames.push(part.groupName);
 					}
-					loaded(new ModelData(path, meshes, indices, [for (_ in meshes) -1], [for (_ in meshes) new Matrix4()], nodeNames, meshNames,
-						[for (_ in meshes) GltfExtras.empty], [for (_ in meshes) GltfExtras.empty], null, [], [], made, decoded));
+					loaded(new ModelData(path, meshes, indices, [for (_ in meshes) -1], [for (_ in meshes) -1], [for (_ in meshes) new Matrix4()], nodeNames,
+						meshNames, [for (_ in meshes) GltfExtras.empty], [for (_ in meshes) GltfExtras.empty], null, [], [], made, decoded));
 				}
 				decoded.resize(imagePaths.length);
 				for (i => texture in imagePaths)
@@ -364,10 +364,10 @@ class Models {
 
 	// What a model has: the scene's meshes, each node's transform, after its parents', in its positions, normals and tangents (a
 	// mirroring one turning its triangles round, as glTF has it), a skinned mesh's remaining unchanged; triangles alone; each one's
-	// material, skin, node's transform, node's and mesh's names and extras; and the skeleton, its skins and its animations.
+	// material, skin, bone, node's transform, node's and mesh's names and extras; and the skeleton, its skins and its animations.
 	static function contents(file:GltfFile, path:String) {
-		var meshes = [], materials = [], skins = [], transforms = [], nodeNames = [], meshNames = [], nodeExtras = [], meshExtras = [], all = file.meshes,
-			nodes = file.nodes;
+		var meshes = [], materials = [], skins = [], meshBones = [], transforms = [], nodeNames = [], meshNames = [], nodeExtras = [], meshExtras = [],
+			all = file.meshes, nodes = file.nodes;
 		// The skeleton: every joint and the nodes above it, parents first, in the scene's order.
 		var fileSkins = file.skins,
 			wanted = new Map<Int, Bool>(),
@@ -410,6 +410,7 @@ class Models {
 						meshes.push(skinned ? mesh : mesh.transform(world));
 						materials.push(primitive.materialIndex);
 						skins.push(skinned ? node.skinIndex : -1);
+						meshBones.push(skinned ? -1 : bone);
 						transforms.push(world);
 						nodeNames.push(node.name);
 						meshNames.push(all[node.meshIndex].name);
@@ -456,6 +457,7 @@ class Models {
 			meshes: meshes,
 			materials: materials,
 			skins: skins,
+			bones: meshBones,
 			transforms: transforms,
 			nodeNames: nodeNames,
 			meshNames: meshNames,

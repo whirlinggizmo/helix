@@ -515,8 +515,6 @@ class ShadowPasses {
 				var placed:Aabb3d;
 				if (posed) {
 					var placing = pass.poseKinds[index] & ModelPass.PLACING;
-					if (placing == ModelPass.PLACED_LATER)
-						continue;
 					partWorld = pass.poseWorlds[index];
 					bone = pass.poseBones[index];
 					if (texture == pass.failedTexture && placing >= ModelPass.PLACED_RIGID) {
