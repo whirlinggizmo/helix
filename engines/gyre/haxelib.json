@@ -8,5 +8,5 @@
 	"classPath": "src/",
 	"releasenote": "First release.",
 	"contributors": ["whirlinggizmo"],
-	"dependencies": {"helix-services": "", "helix-platform": "", "helix-formats": "", "helix-geometry": "", "helix-tweens": "", "helix-math": "", "helix-log": ""}
+	"dependencies": {"helix-services": "", "helix-platform": "", "helix-formats": "", "helix-geometry": "", "helix-tweens": "", "helix-math": "", "helix-log": "", "helix-recast": ""}
 }

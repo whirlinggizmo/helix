@@ -1687,3 +1687,19 @@ Why things are the way they are, numbered, in order.
      Rejected: the camera's position at the view's top left, which makes a follow, a zoom and a shake offset by half the view; a unit
      of one world unit drawn at a fixed number of pixels, which every sprite's size would be converted into; and `y` upward, which
      differs from the UI, the image's rows and Tiled.
+
+106. **Gyre's paths are Recast and Detour's, in helix-recast, a library with an API of its own, and are built from the level's colliders.**
+     helix-recast binds Recast and Detour 1.6 as helix-jolt binds Jolt: vendored, compiled in by hxcpp natively, and a module a page
+     fetches (38 KB gzip). `NavigationMeshData` is built from triangles, and Gyre's `NavigationMesh3d` builds one from the solid colliders
+     under a node, so what stops a body and what a path goes around are the same, a wall that isn't drawn included. `NavigationPath3d` and
+     `NavigationMesh3dOptions` are the library's, used by Gyre as they are. Rob, 2026-12-23.
+
+     Its names aren't recast-navigation-js's, as helix-jolt's are JoltPhysics.js's. That binding takes a body's size in cells, allocates
+     its results at each search, and doesn't state that a path ends short of the place requested, which a game asks first.
+
+     The C libraries' `qsort` leave equal elements in different orders, and `cosf` differs in its last bit, so Recast is compiled with a
+     sort of helix-recast's own and is passed the slope's cosine. The tests compare the corners of 379 paths between Node and hxcpp, to the
+     bit.
+
+     Rejected: a navigation mesh written in Haxe, which would save a page's module at the cost of a voxelizer, a triangulation and a
+     search to maintain; and building it from the models as drawn, which a collider without a model isn't in.

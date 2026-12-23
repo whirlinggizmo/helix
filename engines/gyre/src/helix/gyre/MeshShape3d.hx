@@ -4,6 +4,7 @@ import helix.geometry.MeshData;
 import helix.gyre.collision.MeshTree3d;
 import helix.gyre.collision.WorldShape3d;
 import helix.gyre.collision.WorldTriangle3d;
+import helix.math.Matrix4;
 
 /** Represents the triangles of a mesh, the shape of a `Collider3d`: a level, a ramp, a building. They are in the collider node's own
 	space, as a `Model3d` of the same mesh is drawn, so the node's move, turn and scale apply. A `Body3d` doesn't accept it.
@@ -225,5 +226,28 @@ class MeshShape3d extends ColliderShape3d {
 			count++;
 		}
 		return count;
+	}
+
+	override function isLoading():Bool {
+		var handle = meshHandle.toInt();
+		return handle != 0 && !ResourceTable.isReleased(handle) && !meshHandle.failed && meshHandle.resource == null;
+	}
+
+	function addTriangles(world:Matrix4, positions:Array<Float>, indices:Array<Int>):Void {
+		revision();
+		if (tree == null)
+			return;
+		var corners = tree.corners, mirrored = world.determinant < 0;
+		var first = Std.int(positions.length / 3);
+		for (i in 0...3 * tree.count) {
+			var x = corners[3 * i],
+				y = corners[3 * i + 1],
+				z = corners[3 * i + 2];
+			positions.push(world.m0 * x + world.m4 * y + world.m8 * z + world.m12);
+			positions.push(world.m1 * x + world.m5 * y + world.m9 * z + world.m13);
+			positions.push(world.m2 * x + world.m6 * y + world.m10 * z + world.m14);
+			// The second and third corners exchanged turn a triangle over.
+			indices.push(first + (mirrored && i % 3 != 0 ? i - i % 3 + 3 - i % 3 : i));
+		}
 	}
 }

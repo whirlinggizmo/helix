@@ -36,6 +36,9 @@ libs/jolt/examples/*/jolt.wasm
 libs/box2d/examples/*/native/
 libs/box2d/examples/*/main.js
 libs/box2d/examples/*/box2d.wasm
+libs/recast/examples/*/native/
+libs/recast/examples/*/main.js
+libs/recast/examples/*/recast.wasm
 engines/gyre/examples/*/web/app.js
 engines/gyre/examples/*/native/
 engines/gyre/examples/*/native-gpu/

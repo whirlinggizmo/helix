@@ -1,0 +1,10 @@
+# The path in Node, as a page executes it, over recast.wasm: haxe build-node.hxml -> main.js, and recast.wasm copied beside it;
+# node main.js from this directory.
+-lib helix-recast
+-D helix-company=helix
+-D helix-product=recast-path
+-cp .
+-main Main
+-dce full
+-js main.js
+--macro helix.recast.Recast.copyWasm(".")

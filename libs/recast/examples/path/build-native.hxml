@@ -1,0 +1,8 @@
+# The path natively: haxe build-native.hxml -> native/Main; hxcpp compiles Recast, Detour and helix-recast's C++ with it.
+-lib helix-recast
+-D helix-company=helix
+-D helix-product=recast-path
+-cp .
+-main Main
+-dce full
+-cpp native

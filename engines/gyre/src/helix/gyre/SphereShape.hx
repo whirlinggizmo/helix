@@ -1,5 +1,8 @@
 package helix.gyre;
 
+import helix.geometry.MeshData;
+import helix.math.Matrix4;
+
 /** Represents a sphere, the shape of a `Collider3d` or a `Body3d`.
 
 	```haxe
@@ -26,4 +29,11 @@ class SphereShape extends BodyShape3d {
 
 	function place(collider:Collider3d, lx:Float, ly:Float, lz:Float):Void
 		collider.worldShape.placeSphere(collider.tx, collider.ty, collider.tz, radius * Math.max(lx, Math.max(ly, lz)));
+
+	function addTriangles(world:Matrix4, positions:Array<Float>, indices:Array<Int>):Void {
+		var round = radius * Math.max(ColliderShape3d.axisLength(world, 0),
+			Math.max(ColliderShape3d.axisLength(world, 1), ColliderShape3d.axisLength(world, 2)));
+		if (round > 0)
+			ColliderShape3d.addMesh(MeshData.fromSphere(round, 16, 8), Matrix4.fromTranslation(world.m12, world.m13, world.m14), positions, indices);
+	}
 }

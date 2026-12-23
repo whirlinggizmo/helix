@@ -13,6 +13,7 @@ libs/                the libraries
   log/               levels and tags, to the console or stdio                 depends on nothing
   jolt/              Jolt Physics with JoltPhysics.js's API, through a C ABI   depends on math
   box2d/             Box2D 3.2 under its C names, through a C ABI             depends on math
+  recast/            paths around a level's walls, by Recast and Detour       depends on math
   formats/           file formats read into plain data: glTF, BMFont, fonts   depends on math
   platform/          the hardware and the OS as interfaces and adapters        depends on math, formats
   services/          what an application needs over the platform that isn't drawing

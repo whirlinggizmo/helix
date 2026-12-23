@@ -44,7 +44,7 @@ def result(args,**kw):
     return value
 
 # The libraries helix.py runs tests of: those in TESTS, and those with a function of their own below.
-TESTED={library for library,_ in TESTS}|{'helix-jolt','helix-box2d','helix-raylib'}
+TESTED={library for library,_ in TESTS}|{'helix-jolt','helix-box2d','helix-recast','helix-raylib'}
 # Each library's and engine's directory (libs/<name>, engines/<name>), from LAYERS, and its tests' directories (check_layers' TESTS): a
 # changed file belongs to the library whose directory contains it.
 HOMES={**{Path(directory).parent.as_posix():library for library,directory,_,_ in LAYERS},**{d:library for library,dirs in LAYER_TESTS.items() for d in dirs}}
@@ -120,7 +120,7 @@ def checks(selected):
     tools' check (tools/check_tools.py) and the doc comments' check (tools/check_docs.py), which span every library. For the libraries
     selected: the API reference's check (tools/gen_apidoc.py --check) of their api/ and llms.txt, the size ladders' check
     (tools/gen_sizes.py --check) of their ladders, the adapter rule's check (tools/check_adapters.py) with helix-platform, and the
-    generated files' checks with their library (gen_raylib with helix-raylib, gen_jolt with helix-jolt, gen_box2d with helix-box2d). With
+    generated files' checks with their library (gen_raylib with helix-raylib, gen_jolt with helix-jolt, gen_box2d with helix-box2d, gen_recast with helix-recast). With
     every library selected, gen_apidoc and gen_sizes check every library, as they do without --library."""
     def tool(name,*args):return [sys.executable,f'tools/{name}.py',*args]
     every=set(selected)>={library for library,_,_,_ in LAYERS}
@@ -128,14 +128,14 @@ def checks(selected):
     libraries=[] if every else [arg for library in selected if library in pins.LIBRARIES for arg in ('--library',library)]
     found=[tool('check_layers'),tool('check_names'),tool('check_tools')]
     if 'helix-platform' in selected:found.append(tool('check_adapters'))
-    for library,name in (('helix-raylib','gen_raylib'),('helix-jolt','gen_jolt'),('helix-box2d','gen_box2d')):
+    for library,name in (('helix-raylib','gen_raylib'),('helix-jolt','gen_jolt'),('helix-box2d','gen_box2d'),('helix-recast','gen_recast')):
         if library in selected:found.append(tool(name,'--check'))
     if every or libraries:found+=[tool('gen_apidoc','--check',*libraries),tool('gen_sizes','--check',*libraries)]
     return found+[tool('check_docs')]
 
 def test(native,audio_device,selected):
-    """The tools' checks for selected (checks). For each library in selected: its tests on the interpreter and Node, the shader compiler's on the interpreter, Trig's bits across targets and Trig with -D helix-math-standard-trig, helix-jolt's and helix-box2d's tests on Node, Gyre's refused applications for JS and natively, helix-raylib's tests on Node; and with
-    native each library's tests, the font baker (FontBakerTests), Trig's bits, helix-jolt's and helix-box2d's tests in hxcpp with their digests compared to Node's,
+    """The tools' checks for selected (checks). For each library in selected: its tests on the interpreter and Node, the shader compiler's on the interpreter, Trig's bits across targets and Trig with -D helix-math-standard-trig, helix-jolt's, helix-box2d's and helix-recast's tests on Node, Gyre's refused applications for JS and natively, helix-raylib's tests on Node; and with
+    native each library's tests, the font baker (FontBakerTests), Trig's bits, helix-jolt's, helix-box2d's and helix-recast's tests in hxcpp with their digests compared to Node's,
     Trig with the define and helix-raylib's tests in hxcpp, the
     vectors' allocation in hxcpp's C++, and the platform's C tests (SDL3's dummy audio driver)."""
     for command in checks(selected):run(command)
@@ -181,6 +181,8 @@ def test(native,audio_device,selected):
     if 'helix-math' in selected:trig(native)
     if 'helix-jolt' in selected:jolt_tests(native)
     if 'helix-box2d' in selected:box2d_tests(native)
+    if 'helix-recast' in selected:recast_tests(native)
+    if 'helix-gyre' in selected:navigation_tests(native)
     if 'helix-gyre' in selected:gyre_refused()
     if 'helix-raylib' in selected:raylib_tests(native)
     if native and 'helix-math' in selected:vector_allocation()
@@ -367,6 +369,35 @@ def box2d_tests(native):
         if native_value['digest']!=value['digest']:
             sys.exit(f'helix-box2d differs between targets: Node {value["digest"]}, hxcpp {native_value["digest"]}')
     print(f'Box2dTests: {value["checks"]} checks (Node{" and hxcpp" if native else ""}), digests {value["digest"]}',flush=True)
+
+def recast_tests(native):
+    """helix-recast's tests (libs/recast/tests' RecastTests) on Node, over the library's recast.wasm, and with native in hxcpp, Recast compiled
+    into the application; the digest of many paths' corners the same on both."""
+    args=['haxe','-lib','helix-recast','-cp','libs/recast/tests','-main','RecastTests',*named('RecastTests')]
+    run(args+['-js','build/tests/RecastTests.js','-dce','full'])
+    value=result(['node','build/tests/RecastTests.js'])
+    if native:
+        from native_build import ARCH
+        run(args+['-cpp','build/tests/RecastTests-cpp','-dce','full','-D','analyzer-optimize','-D',ARCH])
+        native_value=result([str(ROOT/'build/tests/RecastTests-cpp'/('RecastTests.exe' if sys.platform=='win32' else 'RecastTests'))])
+        if native_value['digest']!=value['digest']:
+            sys.exit(f'helix-recast differs between targets: Node {value["digest"]}, hxcpp {native_value["digest"]}')
+    print(f'RecastTests: {value["checks"]} checks (Node{" and hxcpp" if native else ""}), digests {value["digest"]}',flush=True)
+
+def navigation_tests(native):
+    """Gyre's navigation meshes (engines/gyre/tests' NavigationMeshTests) on Node, over helix-recast's recast.wasm, and with native in hxcpp:
+    apart from Gyre's other tests, as helix-recast doesn't execute on the interpreter."""
+    main='NavigationMeshTests'
+    args=['haxe','-lib','helix-gyre','-cp','engines/gyre/tests',*TEST_PATHS['helix-gyre'],'-main',main,*named(main)]
+    run(args+['-js',f'build/tests/{main}.js','-dce','full'])
+    value=result(['node',f'build/tests/{main}.js'])
+    if native:
+        import native_build,sdl3
+        found=sdl3.find()
+        run(args+['-cpp',f'build/tests/{main}-cpp','-dce','full','-D','analyzer-optimize','-D',native_build.ARCH],env=native_build.env(found))
+        native_build.place_runtimes(ROOT/'build/tests'/f'{main}-cpp',found)
+        result([str(ROOT/'build/tests'/f'{main}-cpp'/(f'{main}.exe' if sys.platform=='win32' else main))])
+    print(f'{main}: {value["checks"]} checks (Node{" and hxcpp" if native else ""})',flush=True)
 
 def standard_trig(native):
     """-D helix-math-standard-trig: listed by the compiler for a build on helix-math, and with it Trig's functions the standard library's

@@ -1,0 +1,36 @@
+<xml>
+<!-- Written by tools/gen_recast.py. -->
+<files id='helix-recast' dir='${HELIX_RECAST}/vendor/recast'>
+  <compilerflag value='-I${HELIX_RECAST}/vendor/recast/Recast/Include'/>
+  <compilerflag value='-I${HELIX_RECAST}/vendor/recast/Detour/Include'/>
+  <compilerflag value='-I${HELIX_RECAST}/src/helix/recast/internal'/>
+  <compilerflag value='-DNDEBUG'/>
+  <compilerflag value='-include${HELIX_RECAST}/src/helix/recast/internal/hr_sort.h' unless='windows'/>
+  <compilerflag value='/FI${HELIX_RECAST}/src/helix/recast/internal/hr_sort.h' if='windows'/>
+  <compilerflag value='-ffp-contract=off' unless='windows'/>
+  <compilerflag value='/fp:precise' if='windows'/>
+  <compilerflag value='-O2' unless='debug'/>
+  <depend name='${HELIX_RECAST}/vendor/recast/Recast/Include/Recast.h'/>
+  <depend name='${HELIX_RECAST}/vendor/recast/Detour/Include/DetourNavMesh.h'/>
+  <depend name='${HELIX_RECAST}/src/helix/recast/internal/hr.h'/>
+  <file name='Detour/Source/DetourAlloc.cpp'/>
+  <file name='Detour/Source/DetourAssert.cpp'/>
+  <file name='Detour/Source/DetourCommon.cpp'/>
+  <file name='Detour/Source/DetourNavMesh.cpp'/>
+  <file name='Detour/Source/DetourNavMeshBuilder.cpp'/>
+  <file name='Detour/Source/DetourNavMeshQuery.cpp'/>
+  <file name='Detour/Source/DetourNode.cpp'/>
+  <file name='Recast/Source/Recast.cpp'/>
+  <file name='Recast/Source/RecastAlloc.cpp'/>
+  <file name='Recast/Source/RecastArea.cpp'/>
+  <file name='Recast/Source/RecastAssert.cpp'/>
+  <file name='Recast/Source/RecastContour.cpp'/>
+  <file name='Recast/Source/RecastFilter.cpp'/>
+  <file name='Recast/Source/RecastLayers.cpp'/>
+  <file name='Recast/Source/RecastMesh.cpp'/>
+  <file name='Recast/Source/RecastMeshDetail.cpp'/>
+  <file name='Recast/Source/RecastRasterization.cpp'/>
+  <file name='Recast/Source/RecastRegion.cpp'/>
+  <file name='../../src/helix/recast/internal/hr.cpp'/>
+</files>
+</xml>

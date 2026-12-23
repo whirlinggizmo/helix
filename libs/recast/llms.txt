@@ -1,0 +1,53 @@
+# helix-recast
+
+> helix-recast finds paths around a level's walls: where a body of one size may walk on a set of triangles, and the shortest way between two places there, up ramps and stairs. It is built on Recast and Detour 1.6, with names of its own. Natively they are compiled into the application by hxcpp, and in a page they execute as `recast.wasm`, which the library ships and the build copies beside the page.
+
+## Building
+
+```hxml
+-lib helix-recast
+--macro helix.recast.Recast.copyWasm("web")
+```
+
+`copyWasm` names the page's directory, and is skipped natively.
+
+## A path
+
+```haxe
+import helix.math.Vector3;
+import helix.recast.*;
+
+Recast.loadAsync(() -> {
+	var data = NavigationMeshData.fromTriangles(positions, indices, {radius: 0.35, height: 1.8, stepHeight: 0.4, maxSlope: Math.PI / 4});
+	var path = new NavigationPath3d();
+	if (data != null && data.findPath(from, to, path)) {
+		var corner = new Vector3();
+		for (i in 0...path.cornerCount)
+			path.getCorner(i, corner);
+	}
+});
+```
+
+## Types
+
+- `Recast`: `loadAsync(done, ?failed, ?url)`, called before a `NavigationMeshData` is created. `loaded`. `copyWasm(directory)`, a build macro.
+- `NavigationMeshData`: `fromTriangles(positions, indices, options)`, null when there isn't any ground. `findPath(from, to, path)`. `dispose()`.
+- `NavigationMesh3dOptions`: `radius`, `height`, `stepHeight` (0), `maxSlope` (45 degrees, in radians).
+- `NavigationPath3d`: `cornerCount`, `getCorner(cornerIndex, ?out)`, `reachesEnd`, `makeEmpty()`.
+
+## Rules
+
+- Triangles are counterclockwise as seen from the side that is walked on. A floor whose triangles face down isn't walked on.
+- Sizes are in world units and angles in radians, not Recast's cells and degrees.
+- Corner 0 is the start, so a body runs to corner 1 first.
+- An end that can't be reached isn't a failure: `findPath` returns true, the path leads to the reachable place nearest it, and `reachesEnd` is false.
+- A path is reused: each search replaces its corners.
+- `dispose` releases the data's memory in the module, which the garbage collector doesn't.
+
+## From other engines
+
+| Elsewhere | Here |
+| --- | --- |
+| Recast's rcConfig, recast-navigation-js's generateSoloNavMesh | `NavigationMeshData.fromTriangles` |
+| Detour's dtNavMeshQuery, recast-navigation-js's NavMeshQuery.computePath | `NavigationMeshData.findPath` |
+| Unity's NavMeshPath.corners, NavMeshPathStatus.PathPartial | `NavigationPath3d.getCorner`, `reachesEnd` false |

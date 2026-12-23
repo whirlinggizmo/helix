@@ -21,7 +21,9 @@ in a clip), and the suite's character with directional walk clips.
 
 Has: `SceneLayer3d.findColliders` for an attack's shape, and `ParticleEmitter3d`'s bursts.
 
-Needs: a nav mesh built from the level and paths found on it, steering, root motion, and an animation state machine.
+Has too: `NavigationMesh3d`, built from the level's colliders, and the paths found on it.
+
+Needs: steering, root motion, and an animation state machine.
 
 ## M3. The horde
 

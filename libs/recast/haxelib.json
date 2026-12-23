@@ -1,0 +1,12 @@
+{
+	"name": "helix-recast",
+	"url": "https://github.com/whirlinggizmo/helix",
+	"license": "BSD",
+	"tags": ["pathfinding", "navmesh", "recast", "js", "cpp"],
+	"description": "Paths around a level's walls with Recast and Detour, natively through hxcpp and in a page through a WebAssembly module the library ships.",
+	"version": "0.1.0",
+	"classPath": "src/",
+	"releasenote": "First release.",
+	"contributors": ["whirlinggizmo"],
+	"dependencies": {"helix-math": ""}
+}

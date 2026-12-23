@@ -260,6 +260,11 @@ class Application {
 	@:allow(helix.gyre)
 	static var advanceEmitters:Null<Scene->Void>;
 
+	// The navigation meshes requested built, after update, and those whose node was disposed released: set by the first navigation mesh.
+	// Without an initial value, as advanceSkeletons.
+	@:allow(helix.gyre)
+	static var buildNavigation:Null<() -> Void>;
+
 	// The frame's game seconds, 0 while the scene is paused, which advanceSkeletons and advanceEmitters read.
 	@:allow(helix.gyre)
 	var gameDelta = 0.;
@@ -644,6 +649,8 @@ class Application {
 			}
 			if (advanceEmitters != null)
 				advanceEmitters(scene);
+			if (buildNavigation != null)
+				buildNavigation();
 			running(null);
 		}
 		var drawFrameTime = 0.;

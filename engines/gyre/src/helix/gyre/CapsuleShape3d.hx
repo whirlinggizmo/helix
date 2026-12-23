@@ -1,5 +1,10 @@
 package helix.gyre;
 
+import helix.geometry.MeshData;
+import helix.math.Matrix4;
+import helix.math.Quaternion;
+import helix.math.Vector3;
+
 /** Represents a capsule, the shape of a `Collider3d` or a `Body3d`: a cylinder with a half sphere at each end, upright along the node's y.
 
 	```haxe
@@ -48,5 +53,19 @@ class CapsuleShape3d extends BodyShape3d {
 			placed.placeCapsule(x, y, z, 0, half, 0, round);
 		else
 			placed.placeCapsule(x, y, z, collider.yx / ly * half, collider.yy / ly * half, collider.yz / ly * half, round);
+	}
+
+	function addTriangles(world:Matrix4, positions:Array<Float>, indices:Array<Int>):Void {
+		var ly = ColliderShape3d.axisLength(world, 1);
+		var round = radius * Math.max(ColliderShape3d.axisLength(world, 0), ColliderShape3d.axisLength(world, 2));
+		if (!(round > 0 && height > 0 && ly > 0))
+			return;
+		// Turned from upright onto the node's y.
+		var up = new Vector3(world.m4 / ly, world.m5 / ly, world.m6 / ly);
+		var placed = Quaternion.fromBetween(new Vector3(0, 1, 0), up).toMatrix();
+		placed.m12 = world.m12;
+		placed.m13 = world.m13;
+		placed.m14 = world.m14;
+		ColliderShape3d.addMesh(MeshData.fromCapsule(round, Math.max(height * ly - 2 * round, 0), 16, 4), placed, positions, indices);
 	}
 }

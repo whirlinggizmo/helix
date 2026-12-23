@@ -55,10 +55,10 @@ or a library it's built on, changed.
   without running anything.
 - Four of the tools' checks span every library and run every time: `check_layers`, `check_names`, `check_tools` and `check_docs`. The
   others follow the selection. `gen_apidoc --check --library <library>...` checks the selected libraries' `api/` and `llms.txt`, and
-  `gen_sizes --check --library <library>...` their size ladders. `check_adapters` follows helix-platform, and `gen_raylib`, `gen_jolt` and
-  `gen_box2d` with `--check` follow their library. With `--all` the two check every library, without `--library`. Trig's bits and the vectors'
+  `gen_sizes --check --library <library>...` their size ladders. `check_adapters` follows helix-platform, and `gen_raylib`, `gen_jolt`,
+  `gen_box2d` and `gen_recast` with `--check` follow their library. With `--all` the two check every library, without `--library`. Trig's bits and the vectors'
   allocation follow helix-math, the shader compiler's tests and the platform's native C tests (the audio and events tests) follow
-  helix-platform, the manifest's tests and, with `--native`, the font baker's follow helix-services, helix-jolt's, helix-box2d's and helix-raylib's own tests follow their
+  helix-platform, the manifest's tests and, with `--native`, the font baker's follow helix-services, helix-jolt's, helix-box2d's, helix-recast's and helix-raylib's own tests follow their
   library, and so do the applications each engine refuses to build (`engines/<engine>/tests/refused`).
 - The tools that execute a library's examples follow the same rule, by library: `tools/test_platform.py` for helix-platform,
   `tools/test_services.py` for helix-services (and `--library gyre` for Gyre), `tools/test_render.py` for helix-render, and `tools/test_raylib_parity.py` and
@@ -90,6 +90,7 @@ python3 tools/check_docs.py                 # doc comments
 python3 tools/gen_apidoc.py                 # regenerate each library's api/ after a doc comment changes (--check in the tests)
 python3 tools/gen_jolt.py                   # regenerate helix-jolt's files.xml and jolt.wasm after its C++ changes (dependencies.json's Emscripten; --check in the tests)
 python3 tools/gen_box2d.py                  # regenerate helix-box2d's calls, files.xml and box2d.wasm (dependencies.json's Emscripten; --check in the tests)
+python3 tools/gen_recast.py                 # regenerate helix-recast's files.xml and recast.wasm after its C++ changes (dependencies.json's Emscripten; --check in the tests)
 python3 tools/gen_raylib.py                 # regenerate helix-raylib's Raylib.hx, Raymath.hx, Rlgl.hx and extras/*.hx after a section changes (--check in the tests)
 ```
 
@@ -171,6 +172,7 @@ helix-raylib does the same for an application built with that define.
 | `tools/build_pages.py` | The GitHub Pages site in `build/site`: the API reference's HTML at `api/`. The pages workflow deploys it |
 | `tools/gen_jolt.py` | helix-jolt's files generated from Jolt Physics: its vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/jolt/files.xml`), and `wasm/jolt.wasm` built by Emscripten (`--check`: the sources and the list are current) |
 | `tools/gen_box2d.py` | helix-box2d's files generated from Box2D: its vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/box2d/files.xml`), the calls between Haxe and Box2D generated from Box2D's `api/box2d_api.json` (`internal/hb.c`, `hb.h`, `Hb.hx`, `Calls.hx`, `Init.hx`, `Dispatch.hx`), and `wasm/box2d.wasm` built by Emscripten (`--check`: the sources, the list and the calls are current) |
+| `tools/gen_recast.py` | helix-recast's files generated from Recast and Detour: their vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/recast/files.xml`), and `wasm/recast.wasm` built by Emscripten (`--check`: the sources and the list are current) |
 | `tools/gen_sizes.py` | Each library's and engine's web size ladder (`<directory>/tests/sizes`) against `docs/sizes.json` (`--write` regenerates it and `docs/benchmarks.md`'s web sizes, `--check`), and with `--check` what each rung links against what its `@:adds` declares (`--library` for some libraries' ladders alone) |
 | `tools/gen_speed.py` | helix-raylib's speed and size against raylib C, Godot, three.js (in a page and in Electron), Lime and helix-legacy on the same applications (`tools/speed/contenders`), when requested, never in CI: the contenders whose rows are stale, or `--all`; `--write` regenerates `docs/speed.json`, `docs/benchmarks.md`'s speed tables and its charts, once the machine is quiet and the control steady |
 | `tools/run_crowd.py` | Gyre's action RPG crowd (`tools/speed/contenders/gyre/crowd`): monsters walking over a mesh level, each a body and a skinned robot, at the counts given; each run's frame time and `Application.performance`'s split of it, when requested, never in CI |

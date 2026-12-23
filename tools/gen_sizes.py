@@ -7,7 +7,7 @@ against the committed baseline, docs/sizes.json. A library adds its ladder to LA
     python3 tools/gen_sizes.py [--write] [--check] [--library LIBRARY]...
 
 For each rung: its JavaScript raw, gzip -9 and brotli -q 11 (when the brotli tool is there), and the same of the WebAssembly module its
-library fetches beside it (WASM: helix-jolt's and helix-box2d's, one module for every rung); what the rung adds over the one before; and
+library fetches beside it (WASM: helix-jolt's, helix-box2d's and helix-recast's, one module for every rung); what the rung adds over the one before; and
 where its bytes originate from, by package from the build's source map, with Haxe's own per-class metadata (class names, links, enum
 tables: the lines the source map doesn't attribute to a source) counted apart. The JavaScript is as the build writes it, unminified:
 what a game ships with Haxe alone (Terser, when a build runs it, takes some 15% of the gzipped size more).
@@ -45,11 +45,13 @@ LADDERS = {
     'gyre': (ROOT / 'engines/gyre/tests/sizes', ['-lib', 'helix-gyre']),
     'jolt': (ROOT / 'libs/jolt/tests/sizes', ['-lib', 'helix-jolt']),
     'box2d': (ROOT / 'libs/box2d/tests/sizes', ['-lib', 'helix-box2d']),
+    'recast': (ROOT / 'libs/recast/tests/sizes', ['-lib', 'helix-recast']),
 }
 # The WebAssembly module a ladder's library fetches beside its JavaScript: one module, the same for every rung.
 WASM = {
     'jolt': ROOT / 'libs/jolt/wasm/jolt.wasm',
     'box2d': ROOT / 'libs/box2d/wasm/box2d.wasm',
+    'recast': ROOT / 'libs/recast/wasm/recast.wasm',
 }
 sys.path.insert(0, str(ROOT / 'tools'))
 from pins import LIBRARIES  # noqa: E402  the libraries' directories, by haxelib name
@@ -119,7 +121,7 @@ def package(source):
     internals; its facade and structs as raylib), Gyre's by package (its renderer apart), another library's by
     its name, Haxe's standard library, the application's."""
     path = source.replace('\\', '/')
-    for library in ('jolt', 'box2d'):
+    for library in ('jolt', 'box2d', 'recast'):
         if f'/src/helix/{library}/' in path:
             return f'{library}/internal' if f'/src/helix/{library}/internal/' in path else library
     if '/src/helix/raylib/' in path:
@@ -331,6 +333,9 @@ INTRODUCTIONS = {
               'the JavaScript, the whole of Box2D and the same module for every rung, so a feature costs JavaScript alone; the last column '
               'is a page\'s whole download. Its first rung includes every callback\'s dispatch, as the module imports them all. helix-box2d\'s '
               'bytes are counted as its API and its internals.'),
+    'recast': ('helix-recast',
+               'An application on helix-recast alone (`libs/recast/tests/sizes/`): a mesh built from triangles and a path found, the whole library; '
+               'gzip, brotli in brackets. A page fetches `recast.wasm` beside the JavaScript, and the last column is a page\'s whole download.'),
 }
 
 

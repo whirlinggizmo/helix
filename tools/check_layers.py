@@ -41,12 +41,13 @@ LAYERS = [
     ('helix-log', 'libs/log/src', ['helix.log'], []),
     ('helix-jolt', 'libs/jolt/src', ['helix.jolt'], ['helix-math']),
     ('helix-box2d', 'libs/box2d/src', ['helix.box2d'], ['helix-math']),
+    ('helix-recast', 'libs/recast/src', ['helix.recast'], ['helix-math']),
     ('helix-formats', 'libs/formats/src', ['helix.formats'], ['helix-math']),
     ('helix-platform', 'libs/platform/src', ['helix.platform'], ['helix-formats', 'helix-geometry', 'helix-math']),
     ('helix-services', 'libs/services/src', ['helix.services'], ['helix-platform', 'helix-formats', 'helix-geometry', 'helix-math', 'helix-log']),
     ('helix-render', 'libs/render/src', ['helix.render'], ['helix-services', 'helix-platform', 'helix-formats', 'helix-geometry', 'helix-math', 'helix-log']),
     ('helix-raylib', 'engines/raylib/src', ['helix.raylib'], ['helix-services', 'helix-platform', 'helix-formats', 'helix-tweens', 'helix-geometry', 'helix-math', 'helix-log']),
-    ('helix-gyre', 'engines/gyre/src', ['helix.gyre'], ['helix-services', 'helix-platform', 'helix-formats', 'helix-tweens', 'helix-geometry', 'helix-math', 'helix-log']),
+    ('helix-gyre', 'engines/gyre/src', ['helix.gyre'], ['helix-services', 'helix-platform', 'helix-formats', 'helix-tweens', 'helix-geometry', 'helix-math', 'helix-log', 'helix-recast']),
 ]
 # Each library's tests and examples, subject to its layer too: they build with that library alone (an engine's examples, with what they
 # add).

@@ -1,5 +1,8 @@
 package helix.gyre;
 
+import helix.geometry.MeshData;
+import helix.math.Matrix4;
+
 /** Represents a box, the shape of a `Collider3d` or a `Body3d`.
 
 	```haxe
@@ -55,4 +58,8 @@ class BoxShape extends BodyShape3d {
 			placed.placeBox(x, y, z, collider.xx * width / 2, collider.xy * width / 2, collider.xz * width / 2, collider.yx * height / 2,
 				collider.yy * height / 2, collider.yz * height / 2, collider.zx * depth / 2, collider.zy * depth / 2, collider.zz * depth / 2);
 	}
+
+	function addTriangles(world:Matrix4, positions:Array<Float>, indices:Array<Int>):Void
+		if (width > 0 && height > 0 && depth > 0)
+			ColliderShape3d.addMesh(MeshData.fromBox(width, height, depth), world, positions, indices);
 }

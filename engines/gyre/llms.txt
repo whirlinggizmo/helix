@@ -102,6 +102,10 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [ColliderHit2d](api/ColliderHit2d.md): what `SceneLayer2d.castRay` meets.
 - [Collider3d](api/Collider3d.md), [Body3d](api/Body3d.md), [ColliderHit3d](api/ColliderHit3d.md): the same in a 3D layer, up +y. A collider's shape is a [ColliderShape3d](api/ColliderShape3d.md): [SphereShape](api/SphereShape.md), [BoxShape](api/BoxShape.md), [CapsuleShape3d](api/CapsuleShape3d.md) or [MeshShape3d](api/MeshShape3d.md), a mesh's triangles (a level). A body's is a [BodyShape3d](api/BodyShape3d.md), any but a mesh (`new Body3d(new CapsuleShape3d(0.4, 1.8))`). One shape may be shared by many colliders, and editing its size (`shape.radius = 0.5`) moves each of them.
 
+## Paths
+
+- [NavigationMesh3d](api/NavigationMesh3d.md): `new NavigationMesh3d(level, {radius: 0.35, height: 1.8, stepHeight: 0.4})`, built from the solid colliders under a node: `ready`, `failed`, `rebuild()`, `findPath(from, to, path)`, `dispose()`. A path is helix-recast's `NavigationPath3d`: `cornerCount`, `getCorner(cornerIndex, ?out)`, `reachesEnd`; corner 0 is the start. A page's build adds `--macro helix.recast.Recast.copyWasm("web")`.
+
 ## UI
 
 - [UiNode](api/UiNode.md): `anchor`, `stretch`, `x`, `y`, `width`, `height`, `opacity`, `hovered`, `computeRectangle`. [UiAnchor](api/UiAnchor.md), [UiStretch](api/UiStretch.md).
@@ -129,6 +133,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Unity's isTrigger, Godot's Area3D | `Collider3d.isTrigger` |
 | Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `isTrigger = true`, `onEnter` |
 | Godot's RayCast, Unity's Physics.Raycast | `SceneLayer3d.castRay`, `SceneLayer2d.castRay` |
+| Unity's NavMeshSurface and NavMesh.CalculatePath, Godot's NavigationRegion3D and map_get_path | `NavigationMesh3d`, `NavigationMesh3d.findPath` |
 | three.js's Raycaster on what is drawn | `SceneLayer3d.pick`, `SceneLayer2d.pick` |
 | Godot's BoneAttachment3D | `Model3d.createBoneNode` |
 | Godot's instance uniform, Unity's MaterialPropertyBlock (a flash for one model) | `instance uniform float flash;` in a surface shader, `Model3d.setShaderValue`, one draw |

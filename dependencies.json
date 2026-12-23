@@ -6,7 +6,7 @@
   "emscripten": {
     "version": "7.0.1",
     "revision": "9146b21a8350e85c9934cf570f7a6ceb7470623b (emsdk's releases tag)",
-    "purpose": "builds libs/jolt/wasm/jolt.wasm and libs/box2d/wasm/box2d.wasm (tools/gen_jolt.py, tools/gen_box2d.py, which refuse another release) and raylib's C applications for the page in tools/gen_speed.py; found at HELIX_EMSDK or EMSDK or ~/toolchains/emsdk, never fetched, and not needed to build or test an application, as the modules are committed"
+    "purpose": "builds libs/jolt/wasm/jolt.wasm, libs/box2d/wasm/box2d.wasm and libs/recast/wasm/recast.wasm (tools/gen_jolt.py, tools/gen_box2d.py, tools/gen_recast.py, which refuse another release) and raylib's C applications for the page in tools/gen_speed.py; found at HELIX_EMSDK or EMSDK or ~/toolchains/emsdk, never fetched, and not needed to build or test an application, as the modules are committed"
   },
   "sokol": {
     "revision": "59b5c0b215ff4f2ee36b089d73e4159200852f91",
@@ -110,6 +110,19 @@
       "directory": "libs/box2d/vendor/box2d",
       "files": "src/'s .c, .h and .inl files, include/box2d/'s headers, api/box2d_api.json and LICENSE",
       "built": "natively with the application by hxcpp (files.xml), and into libs/box2d/wasm/box2d.wasm by Emscripten (tools/gen_box2d.py)"
+    }
+  },
+  "recast": {
+    "version": "1.6.0",
+    "source": "https://github.com/recastnavigation/recastnavigation/tree/v1.6.0",
+    "license": "zlib",
+    "url": "https://github.com/recastnavigation/recastnavigation/archive/refs/tags/v1.6.0.tar.gz",
+    "sha256": "d48ca0121962fa0639502c0f56c4e3ae72f98e55d88727225444f500775c0074",
+    "treeSha256": "73f4ae55dbbf8dccc8797b42d7237d5b7df043b3a3c9a408aae8136da7f30445",
+    "vendored": {
+      "directory": "libs/recast/vendor/recast",
+      "files": "Recast's and Detour's Include and Source directories, and License.txt",
+      "built": "natively with the application by hxcpp (files.xml), and into libs/recast/wasm/recast.wasm by Emscripten (tools/gen_recast.py)"
     }
   }
 }
