@@ -38,10 +38,10 @@ cores where the target allows (THREADS.md).
 ## M4. It looks like a dungeon
 
 Has: directional, point and spot lights, each draw lit by the 8 lights reaching it most, up to 4 casting shadows in a layer; soft
-round particles.
+round particles; metallic-roughness textures, normal maps and occlusion; and `Trail3d`.
 
-Needs: clustered forward lighting, a light budget and a quality setting; normal maps; decals; bloom and color grading; textured,
-animated and lit particles, and trails.
+Needs: clustered forward lighting, a light budget and a quality setting; decals; bloom and color grading; textured,
+animated and lit particles.
 
 ## M5. Loot and UI
 

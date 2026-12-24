@@ -82,6 +82,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Sprite3d](api/Sprite3d.md): an image facing the camera.
 - [Light3d](api/Light3d.md): `color`, `intensity`, `castsShadows`, shared by [DirectionalLight3d](api/DirectionalLight3d.md), [PointLight3d](api/PointLight3d.md) and [SpotLight3d](api/SpotLight3d.md). [HemisphereLight](api/HemisphereLight.md): sky and ground colors.
 - [ParticleEmitter3d](api/ParticleEmitter3d.md): `rate`, `burst`, `minLifetime` and `maxLifetime`, `minSpeed` and `maxSpeed`, `size` and `endScale`, `color` and `endColor`, one draw an emitter.
+- [Trail3d](api/Trail3d.md): the ribbon a moving edge leaves, such as a sword's: `emitting`, `lifetime`, `color`, `endColor`, `clear`.
 
 ## 2D
 

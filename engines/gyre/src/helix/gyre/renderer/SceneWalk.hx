@@ -89,6 +89,8 @@ class SceneWalk {
 	// The emitters each placed emitter is collected by, set by the first emitter (EmitterDraws.install). Without an initial value, as
 	// collect.
 	static var collectEmitter:Null<(node:Node3d, world:Matrix4) -> Void>;
+	// The trails each placed trail is collected by, set by the first trail (Trails.install). Without an initial value, as collect.
+	static var collectTrail:Null<(node:Node3d) -> Void>;
 	// The shadows' passes after a layer's walk, before the screen's pass, and the layer's shadows read back before its draws in the
 	// screen's pass, set by the first light whose castsShadows is set (ShadowPasses.install). Without initial values, as collect.
 	static var castShadows:Null<(renderer:Renderer, layer:SceneLayer3d) -> Void>;
@@ -388,6 +390,8 @@ class SceneWalk {
 			collectSprite(node, world);
 		if (node.drawsEmitter)
 			collectEmitter(node, world);
+		if (node.drawsTrail)
+			collectTrail(node);
 		for (child in node.children)
 			if (child.visible)
 				place(child, world, changed, fraction);

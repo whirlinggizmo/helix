@@ -26,7 +26,8 @@ animations. While one layer plays alone at full weight, without a mask or a blen
 bones that animation moves are placed again each frame. Up to 4 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones: a directional light
 in a square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their
 `range`. A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`, moved by their velocity and
-`gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A material
+`gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A
+`Trail3d` leaves a ribbon behind a moving edge, a blade's, for its `lifetime`. A material
 is shaded by the application's own GLSL through a surface shader (`Material3d.compileSurface`, `Resources.createShader`), its uniforms
 set by the material's values and its instance uniforms by each model's (`setShaderValue`, `setShaderColor`), on static and skinned models, lit or unlit,
 blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `materialHandle`. A `SceneLayer2d`'s `Sprite2d` nodes are
@@ -62,7 +63,7 @@ find the colliders at a place and along a ray._
 | Part | Types |
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Pointer`, `Scene`, `SceneLayer`, `SceneLayer3d`, `SceneLayer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData`, `SpriteSheet` |
-| Nodes | `Node`, `Node3d`, `Model3d`, `Mesh3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
+| Nodes | `Node`, `Node3d`, `Model3d`, `Mesh3d`, `Sprite3d`, `ParticleEmitter3d`, `Trail3d`, `Camera3d` |
 | 2D | `SceneLayer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d`, `TileMap2d`, `TileLayer2d`, `ObjectLayer2d`, `ImageLayer2d` |
 | 2D collision | `Collider2d`, `Body2d`, `ColliderShape2d` (`CircleShape`, `RectangleShape`), `ColliderHit2d`, `TileLayer2d.solid`, `SceneLayer2d.findColliders`, `SceneLayer2d.castRay` |
 | 3D collision | `Collider3d`, `Body3d`, `ColliderShape3d` and `BodyShape3d` (`SphereShape`, `BoxShape`, `CapsuleShape3d`), `MeshShape3d`, `ColliderHit3d`, `SceneLayer3d.findColliders`, `SceneLayer3d.castRay`, `Model3d.createBoneColliders`, `Model3d.createMeshColliders`, `Animator3d.posesInSteps` |

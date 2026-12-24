@@ -46,6 +46,8 @@ class Renderer {
 	var installedSprites:Null<SpriteDraws>;
 	// The particles' program, installed by the first emitter drawn. It doesn't have an initial value, as installedSprites.
 	var installedEmitters:Null<EmitterDraws>;
+	// The trails' program, installed by the first trail drawn. It doesn't have an initial value, as installedSprites.
+	var installedTrails:Null<Trails>;
 	// The depth's clear between two layers, installed by the first layer drawn after another. It doesn't have an initial value, as
 	// installedSprites.
 	var installedDepthClear:Null<DepthClear>;

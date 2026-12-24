@@ -12,17 +12,18 @@ import haxe.io.Bytes;
 	they were added in: the parts in the models' tree order, then the sprites and the emitters in the tree's order. An item's depth is its middle's distance along the camera's
 	forward direction.
 
-	Installed by the first `Sprite3d` (`SpriteDraws`), the first `ParticleEmitter3d` (`EmitterDraws`) or the first material whose blend
+	Installed by the first `Sprite3d` (`SpriteDraws`), the first `ParticleEmitter3d` (`EmitterDraws`), the first `Trail3d` (`Trails`) or the first material whose blend
 	is set to `Alpha` or `Add` (`ModelPass`), each of which sets its kind's hooks, so an application without any doesn't link the pass,
 	and one with sprites alone doesn't link the models' blended runs. */
 @:noCompletion
 @:allow(helix.gyre)
 class BlendedPass {
-	// The kinds of item: an emitter, a sprite, and a part of the models' pass, PART plus its program's key, so parts drawn by different
+	// The kinds of item: an emitter, a sprite, a trail, and a part of the models' pass, PART plus its program's key, so parts drawn by different
 	// programs are runs apart.
 	static inline final EMITTER = 0;
 	static inline final SPRITE = 1;
-	static inline final PART = 2;
+	static inline final TRAIL = 2;
+	static inline final PART = 3;
 
 	// The kinds' hooks, set by their installations: the sprites culled and added before the sort, a run of sprites or of parts drawn
 	// by their indices, runLength of them, and the sprites forgotten after the pass. Without initial values, as SceneWalk's hooks. The
@@ -35,6 +36,10 @@ class BlendedPass {
 	static var addEmitters:Null<(renderer:Renderer, layer:SceneLayer3d) -> Void>;
 	static var drawEmitters:Null<(renderer:Renderer, emitters:Array<Int>, additive:Bool) -> Void>;
 	static var endEmitters:Null<Void->Void>;
+	// The trails' hooks, set by the first trail, as the sprites' are.
+	static var addTrails:Null<(renderer:Renderer, layer:SceneLayer3d) -> Void>;
+	static var drawTrails:Null<(renderer:Renderer, trails:Array<Int>, additive:Bool) -> Void>;
+	static var endTrails:Null<Void->Void>;
 
 	// The frame's items, by their index: each one's kind, its index among its kind's, its run's two keys and, for an item blended by
 	// alpha, its depth's sort key.
@@ -108,6 +113,8 @@ class BlendedPass {
 			addSprites(renderer, layer);
 		if (addEmitters != null)
 			addEmitters(renderer, layer);
+		if (addTrails != null)
+			addTrails(renderer, layer);
 		var application = layer.scene.owner;
 		if (itemCount > 0 && application != null) {
 			var window = application.window;
@@ -127,6 +134,8 @@ class BlendedPass {
 			endSprites();
 		if (endEmitters != null)
 			endEmitters();
+		if (endTrails != null)
+			endTrails();
 		itemCount = 0;
 		covered.resize(0);
 		blended.resize(0);
@@ -180,6 +189,8 @@ class BlendedPass {
 				drawSprites(renderer, run, additive);
 			else if (kinds[lead] == EMITTER)
 				drawEmitters(renderer, run, additive);
+			else if (kinds[lead] == TRAIL)
+				drawTrails(renderer, run, additive);
 			else
 				drawParts(renderer, run, additive);
 			first = last;

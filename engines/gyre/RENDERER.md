@@ -9,7 +9,7 @@ part moves down into a library both engines share once both engines contain it a
 that rule's second engine. This direction reverses DECISIONS 53's line that a retained engine is tried on helix-raylib itself
 (DECISIONS 97).
 
-The renderer draws the agreed API: the nodes, `Model3d` and `Mesh3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d`, the lights,
+The renderer draws the agreed API: the nodes, `Model3d` and `Mesh3d`, `Sprite3d`, `ParticleEmitter3d`, `Trail3d`, `Camera3d`, the lights,
 `Material3d`, `BlendMode` and the `Ui` types. The questions' answers changed the API in two places: a material and a surface shader are
 resources, created through `Resources` and counted by their users (DECISIONS 98), and the directional, point and spot lights share
 `Light3d`.
@@ -20,7 +20,7 @@ resources, created through `Resources` and counted by their users (DECISIONS 98)
   internal (`@:noCompletion`, `@:allow(helix.gyre)`, members without `public`), so the API reference doesn't change.
 - **Installed by use, as DECISIONS 95 installs the services.** The application constructs the renderer's core (the frame, the GPU copies,
   the quad batch). Each other part is installed when first required: the model pass by the first `Model3d`, the sprites by the first
-  `Sprite3d`, the particles by the first `ParticleEmitter3d`, the shadows by the first `castsShadows = true`, the text by the first
+  `Sprite3d`, the particles by the first `ParticleEmitter3d`, the trails by the first `Trail3d`, the shadows by the first `castsShadows = true`, the text by the first
   `UiLabel`, the lit programs by the first lit material drawn, the surface shaders by the first `Resources.createShader`, and the
   sprites drawn with a material by the first `Sprite3d.materialHandle` set. The frame names a part only through a hook its installation adds, so
   an application without models doesn't link the mesh uploads or the PBR programs.
@@ -78,7 +78,7 @@ its age, through the camera.
 8. **Transparent.** `Alpha` parts and the sprites, back to front by their view depth, sorted by a radix sort of the depths' bits. Depth is
    tested and not written. Consecutive items of one mesh and one material still share a draw. A lit run more than 8 lights reach is
    split in its order, not by place, so its instances stay back to front.
-9. **Additive.** `Add` parts and the emitters, last, sorted by state, as their order doesn't change the sum.
+9. **Additive.** `Add` parts, the emitters and the trails, last, sorted by state, as their order doesn't change the sum.
 10. **The UI.** A layout pass places each node from its anchor, its stretch and the design size's fit, then `hovered` is read from the
     pointer and the touches. The nodes are drawn in tree order through the quad batch, a run of one texture one draw, each node's
     opacity multiplied down its subtree, without depth. A `UiImageBatch` is drawn in draws of its own through `batch.vert`, which
@@ -154,6 +154,10 @@ the quad batch, each placed from its age on the CPU as the layer is drawn, so th
 share a run with the sprites of their image and blend (SCENE2D.md). The two kinds' advances are installed beside each other, each by
 its first emitter, so an application of one kind doesn't link the other's.
 
+**Trails.** A `Trail3d`'s edge is recorded each frame where it is drawn, after the animations, and its records past the lifetime are
+forgotten. The ribbon's triangles are computed on the CPU, a cubic curve through the records in steps of 4 degrees, and appended to a
+stream buffer, one draw a trail in the transparent or the additive step.
+
 **Text.** A `FontData`'s atlas is a GPU copy like a texture. A label is laid out when its text, font or `wrapWidth` changes, not each
 frame: lines broken at line breaks and wrapped between words, aligned by `alignment`, pairs kerned, and a missing character drawn as `?`,
 then as the font's .notdef (helix-render's `TextLayout` and `GpuFont`). Its glyphs are quads of the UI's batch.
@@ -222,6 +226,7 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
   `SpriteBatch2d` (`batch.vert`), and one for `Sprite3d`,
   facing the camera (`sprite.vert`), over one fragment stage. A distance-field font's fragment stage is its own program, linked only when such a font is loaded.
 - **Particles:** one program, unlit, as the API's particles are.
+- **Trails:** one program, `trail.vert` and `trail.frag`: a ribbon's colors as they are.
 - **Includes:** `surface.glsl` (the `Surface` struct and the material's reading, from helix-render's `material.glsl`, for the surface
   shaders' templates `surface.vert` and `surface.frag`), `lit_main.glsl` (the engine's lit fragment stage), `pbr.glsl`,
   `lights.glsl` (a draw's 8 lights of the three kinds, their falloff and cones, and the hemisphere's sum), `shadows.glsl` (a

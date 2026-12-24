@@ -76,6 +76,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [TextData](TextData.md): Represents a text resource: the text of a file, requested from `Resources.loadTextData`.
   - [TileLayer2d](TileLayer2d.md):  Represents a tile layer of a `TileMap2d`: a grid of cells, each a global tile id with its flip bits, drawn from the map's tilesets.
   - [TileMap2d](TileMap2d.md):  Represents a map created in Tiled in a 2D layer: a child node for each of the map's layers, in their order, a tile layer's cells read and set, and an object layer's objects read.
+  - [Trail3d](Trail3d.md):  Represents a ribbon left behind by a moving edge, which fades out: a sword's swing, a claw's scratch.
   - [UiAnchor](UiAnchor.md): Specifies which point of a UI node is placed at the same point of its parent.
   - [UiBar](UiBar.md): Represents a bar filled from its left to a fraction of its width: experience, health, loading.
   - [UiButton](UiButton.md):  Represents a button, which is pressed by a click, by a tap, or by the UI's actions while it has the focus.
