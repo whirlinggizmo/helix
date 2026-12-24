@@ -77,7 +77,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
 - [BlendSpace](api/BlendSpace.md): `add(animationName, x, y, phase = 0)`; animations placed on a plane and blended by a layer's position, in step, a phase lining up clips that start on different feet (Unity's Cycle Offset) (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
-- [Material3d](api/Material3d.md): `color`, `textureHandle`, `metallic`, `roughness`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`.
+- [Material3d](api/Material3d.md): `color`, `textureHandle`, `metallic`, `roughness`, `metallicRoughnessTextureHandle`, `normalTextureHandle`, `occlusionTextureHandle`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`.
 - [BlendMode](api/BlendMode.md): `Opaque`, `Alpha`, `Add`.
 - [Sprite3d](api/Sprite3d.md): an image facing the camera.
 - [Light3d](api/Light3d.md): `color`, `intensity`, `castsShadows`, shared by [DirectionalLight3d](api/DirectionalLight3d.md), [PointLight3d](api/PointLight3d.md) and [SpotLight3d](api/SpotLight3d.md). [HemisphereLight](api/HemisphereLight.md): sky and ground colors.

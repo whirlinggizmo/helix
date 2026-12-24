@@ -1739,3 +1739,16 @@ Why things are the way they are, numbered, in order.
      bit.
 
      A path is `isPartial` where it was `reachesEnd`, Unity's and Detour's word for it.
+
+109. **A Gyre material reads a metallic-roughness texture, a normal map and an occlusion texture, a file's or the application's.** Without
+     them a file's surface was drawn wrong, not only plainer: its metallic factor is often 1 with a texture that lowers it, so skin and
+     cloth were drawn as metal, darker. Rob, 2026-12-23.
+
+     A lit material with any of them is drawn through programs of its own, so one without them costs what it did. A surface shader reads
+     them under a uniform instead, as programs of its own for each would compile four more for every surface shader.
+
+     The normal map's directions are computed in the fragment stage from the position's and the texture coordinate's change between
+     pixels, so a mesh doesn't contain tangents.
+
+     Rejected: tangents computed at the first draw, as helix-raylib does, for 16 more bytes a vertex; and one lit program that reads white
+     texels for the textures a material doesn't have.

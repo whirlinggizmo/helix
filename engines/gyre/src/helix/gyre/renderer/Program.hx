@@ -24,13 +24,17 @@ class Program {
 	var paletteSlot = 0;
 	var shadowSlot = -1;
 	var shadowStamp = 0;
-	// A shadowed program's textures and their samplings, by slot, which its draws bind (ShadowPasses); null for the others, whose draws
+	// The slots of a lit material's other textures (maps.glsl), -1 for a program that doesn't sample them.
+	var metallicRoughnessSlot = -1;
+	var normalSlot = -1;
+	var occlusionSlot = -1;
+	// A shadowed, a surface shader's or a mapped program's textures and their samplings, by slot, which its draws bind (ShadowPasses); null for the others, whose draws
 	// bind the models' pass's. Without initial values, as only the shadows set them.
 	var textures:Null<Array<Int>>;
 	var samplings:Null<Array<helix.platform.Sampling>>;
 	// The frame whose hemisphere lights' sum was last written into its uniforms (SceneLights).
 	var hemisphereFrame = 0;
-	// A surface shader's program's own pipelines, by state (ModelPass's OPAQUE, ALPHA or ADD, plus 3 for a mirrored part; a caster's at
+	// A surface shader's program's or a mapped one's own pipelines, by state (ModelPass's OPAQUE, ALPHA or ADD, plus 3 for a mirrored part; a caster's at
 	// 0), and the places of the file's uniforms with their names and their floats (1, 3 or 4), which a draw writes from a material's
 	// values (SurfaceShaders). Without initial values, as only the surface shaders set them.
 	var pipelines:Null<Array<Int>>;
@@ -50,6 +54,25 @@ class Program {
 			if (block.stage != "vertex")
 				uniforms[4 + block.slot] = bytes;
 		}
+	}
+
+	// Its samplers' slots found (-1 for one it doesn't have), and its own textures, their samplings and its pipelines' table created: a
+	// surface shader's program, or a mapped one.
+	function findSlots():Void {
+		surfaceSlot = slotOf("surfaceTexture");
+		paletteSlot = slotOf("bonePalette");
+		shadowSlot = slotOf("shadowMap");
+		metallicRoughnessSlot = slotOf("surfaceMetallicRoughness");
+		normalSlot = slotOf("surfaceNormal");
+		occlusionSlot = slotOf("surfaceOcclusion");
+		textures = [for (_ in shader.samplers) 0];
+		samplings = [for (_ in shader.samplers) ModelPass.SURFACE];
+		pipelines = [for (_ in 0...6) 0];
+	}
+
+	function slotOf(name:String):Int {
+		var sampler = shader.findSampler(name);
+		return sampler == null ? -1 : sampler.slot;
 	}
 
 	// Each uniform's place, by its name, read from the shader at its first use, so a draw that writes it doesn't allocate.

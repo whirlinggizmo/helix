@@ -45,6 +45,7 @@ class SurfaceCompiler {
 		"surfaceColor",
 		"surfaceMaterial",
 		"surfaceEmissive",
+		"surfaceMaps",
 		"cameraPosition",
 		"lightPositions",
 		"lightDirections",
@@ -58,7 +59,14 @@ class SurfaceCompiler {
 	];
 
 	/** Gyre's own textures. */
-	static final TEXTURES = ["surfaceTexture", "bonePalette", "shadowMap"];
+	static final TEXTURES = [
+		"surfaceTexture",
+		"surfaceMetallicRoughness",
+		"surfaceNormal",
+		"surfaceOcclusion",
+		"bonePalette",
+		"shadowMap"
+	];
 
 	/** The programs: each one's name in its file's path, and its defines. */
 	static final PROGRAMS:Array<{name:String, defines:Array<String>}> = [
@@ -305,7 +313,7 @@ class SurfaceCompiler {
 	static function check(path:String, shader:Shader):Null<String> {
 		for (s in shader.samplers)
 			if (TEXTURES.indexOf(s.name) < 0)
-				return 'gyre: $path declares the texture ${s.name}. A surface shader reads the material\'s texture through s.albedo and s.alpha';
+				return 'gyre: $path declares the texture ${s.name}. A surface shader reads the material\'s textures through s (s.albedo, s.alpha, s.normal)';
 		for (u in shader.uniforms) {
 			if (OWN.indexOf(u.name) >= 0 || u.name.startsWith("helix_"))
 				continue;

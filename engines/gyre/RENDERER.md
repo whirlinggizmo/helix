@@ -69,8 +69,8 @@ its age, through the camera.
    Each pass's instance records are appended to the frame's stream buffer as its runs are drawn, and an emitter's records are
    uploaded at its draw when a particle was born since.
 6. **The shadow passes.** A depth pass for each directional or spot light that casts shadows, and six for each point light (below).
-7. **Opaque.** Parts are sorted by their program (lit, unlit, then a failed texture's; skinned, mirrored and a surface shader's
-   apart), material and mesh: one integer key each, the materials' and meshes' ranks retained between frames in their handles' order,
+7. **Opaque.** Parts are sorted by their program (lit, unlit, then a failed texture's; skinned, mirrored, a surface shader's and
+   those of a material with more textures than its base color's apart), material and mesh: one integer key each, the materials' and meshes' ranks retained between frames in their handles' order,
    sorted by a radix sort of the keys' bytes. A run of one mesh and one material is one instanced draw, a lone model a run of one. An
    instance record is 72 bytes: the world matrix's top three rows, the tint, the first bone, and one vec4 of the surface shader's
    instance uniforms (`Model3d.setShaderValue`), so models with different values stay in one run. A program without instance uniforms
@@ -197,7 +197,7 @@ both sides and places each triangle in the world.
 - **Objects count their uses** through `Resources.beginUse` and `endUse`, as `AudioPlayer` does: a node property that refers to a
   resource begins its new handle's use and ends the old one's, and `dispose` ends each. A material is a resource (DECISIONS 98,
   question 3): the scene whose code creates it retains it, and so does each model or part it's assigned to, and it is released
-  with its last use. A material retains its texture and its surface shader, and both end when it is released. A
+  with its last use. A material retains its textures and its surface shader, and both end when it is released. A
   `Model3d.fromMesh` without a material creates one, which the model alone uses.
 - **A file's images are drawn as the GPU decoded them.** A `ModelData`'s images are `ModelImage`s decoded for the GPU, not `ImageData`, so a
   file's image is a resource of its own, retained by the data and by each material that draws it, and its copy is created at the first
@@ -239,8 +239,12 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
   before the file's functions. Each record contains the model's value of each, its skeleton's owner's, the material's, or 0. More
   than four floats, another use of `instance`, a texture or a block of its own stops the build. The file is preprocessed without the
   stages' and programs' defines.
-- A material with a normal map and a mesh without tangents receives tangents at the first draw (helix-raylib's `LitProgram`), and a
-  missing normal map is a flat texel.
+- **A material's other textures** (metallic and rough values, normal map, occlusion: `maps.glsl`) are read by the lit programs' mapped
+  twins, `lit_mapped.frag` and `lit_mapped_shadowed.frag`, so a material without any is drawn by the same program as before. One it
+  doesn't have is a white texel, and the normal map's scale is then 0. A surface shader's lit programs read them all, each under a uniform that states
+  whether the material has it, so its count of programs stays eight. The normal map's directions on the surface are computed in the
+  fragment stage from how the position and the texture coordinate change between pixels, so a mesh doesn't need tangents, and a
+  file's aren't read.
 
 ## 5. What is cribbed
 
@@ -352,7 +356,7 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
    the platform's rasterizer.
 3. **A material's lifetime:** decided by the resource's definition (DECISIONS 98). A material is a resource created through
    `Resources.createMaterial3d` or `cloneMaterial3d`. The scene whose code creates it retains it, and so does each model or part it's assigned
-   to, and it is released with its last use, its uses of its texture and its shader ending then. A file's materials
+   to, and it is released with its last use, its uses of its textures and its shader ending then. A file's materials
    are resources shared by every model created with its data.
 4. **The bunnymark's bunnies as `UiImage` nodes,** the 2D path Gyre has before its 2D slice: decided. `Sprite3d` isn't timed.
 5. **The gates:** decided. Each matching rung within 2 KB gzip of helix-raylib's, the model and skinned rungs with the lit path's 3.1 KB besides, the bunnymark at 200k not slower than raylib C, and

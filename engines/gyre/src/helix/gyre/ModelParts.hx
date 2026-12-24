@@ -223,10 +223,19 @@ class ModelParts {
 		material.lit = !m.unlit;
 		material.extras = m.extras;
 		var index = m.baseColorImageIndex;
-		material.fileImageHandle = index >= 0 && index < imageHandles.length ? imageHandles[index] : ResourceHandle.none;
+		material.fileImageHandle = imageOf(index);
 		material.fileImageFailed = material.fileImageHandle == ResourceHandle.none && index >= 0;
+		material.fileMetallicRoughnessHandle = imageOf(m.metallicRoughnessImageIndex);
+		material.fileNormalHandle = imageOf(m.normalImageIndex);
+		material.normalScale = m.normalScale;
+		material.fileOcclusionHandle = imageOf(m.occlusionImageIndex);
+		material.occlusionStrength = m.occlusionStrength;
 		return material;
 	}
+
+	// The handle of the file's image, by its index, or ResourceHandle.none for one the file doesn't have or that couldn't be read.
+	function imageOf(index:Int):ResourceHandle<ModelImage>
+		return index >= 0 && index < imageHandles.length ? imageHandles[index] : ResourceHandle.none;
 
 	// The material of a mesh: the file's, or the data's default for a mesh without one.
 	function materialFor(resources:Resources, data:ModelData, mesh:Int):ResourceHandle<Material3d> {

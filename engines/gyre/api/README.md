@@ -39,7 +39,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [ImageLayer2d](ImageLayer2d.md):  Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
   - [Light3d](Light3d.md): Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`.
   - [Line2d](Line2d.md):  Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
-  - [Material3d](Material3d.md):  Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
+  - [Material3d](Material3d.md):  Represents how a surface is shaded: its color, its metallic and rough values, its textures, or a surface shader the application provides.
   - [Mesh3d](Mesh3d.md):  Represents one mesh of a `Model3d`: a mesh's data drawn with a material, placed where its file places it.
   - [MeshShape3d](MeshShape3d.md):  Represents the triangles of a mesh, the shape of a `Collider3d`: a level, a ramp, a building.
   - [Model3d](Model3d.md):  Represents a model placed in a layer: its meshes, each a mesh's data drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.

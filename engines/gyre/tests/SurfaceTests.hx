@@ -62,6 +62,7 @@ class SurfaceTests {
 		graphics = new RecordingGraphics();
 		var files = new FakeFileSystem();
 		files.files.set("warden.gltf", Bytes.ofString(SkinnedFiles.model(false)));
+		files.files.set("mapped.gltf", Bytes.ofString(mappedFile()));
 		files.files.set("sheet.png", Bytes.ofString("4x2 ff0000ff"));
 		var window = new FakeWindow();
 		window.logicalWidth = 100;
@@ -82,6 +83,24 @@ class SurfaceTests {
 			sources: [new FileSystemSource(files)],
 			polled: [files, saves]
 		};
+	}
+
+	// The skinned file with a material of every texture, all one image.
+	static function mappedFile():String {
+		var file:Dynamic = haxe.Json.parse(SkinnedFiles.model(false));
+		file.images = [{uri: "sheet.png"}];
+		file.textures = [{source: 0}];
+		file.materials = [
+			{
+				pbrMetallicRoughness: {metallicRoughnessTexture: {index: 0}},
+				normalTexture: {index: 0, scale: .5},
+				occlusionTexture: {index: 0, strength: .25}
+			}
+		];
+		for (mesh in (file.meshes : Array<Dynamic>))
+			for (primitive in (mesh.primitives : Array<Dynamic>))
+				primitive.material = 0;
+		return haxe.Json.stringify(file);
 	}
 
 	static function frame():Void {
@@ -325,6 +344,95 @@ class SurfaceTests {
 		check(![for (s in graphics.shaders) s].contains(lit.source), "its programs are disposed with it");
 	}
 
+	// A material's textures besides its base color's.
+	static function maps():Void {
+		var scene = started();
+		var resources = app.resources;
+		var handle = resources.createMaterial3d();
+		var m = handle.resource;
+		check(m.normalScale == 1 && m.occlusionStrength == 1 && !m.mapped, "a material doesn't have other textures at first");
+		m.normalScale = -1;
+		m.occlusionStrength = 2;
+		check(m.normalScale == 0 && m.occlusionStrength == 1, "the normal map's scale and the occlusion's strength are clamped");
+		m.metallic = .5;
+		m.normalScale = .75;
+		m.occlusionStrength = .25;
+		var drawnBox = box(scene, handle, 0, 0, -5);
+		drawn();
+		var plain = graphics.shaders.get(screenDraws[0].pipeline.shader);
+		check(screenDraws.length == 1 && plain == ModelPass.litShader().source, "a material without other textures is drawn through the lit program");
+
+		var image = resources.loadImageData("sheet.png");
+		m.normalTextureHandle = image;
+		check(!image.ready && app.renderer.useModelPass().resolve(m, app) == 0, "a surface isn't drawn while its normal map loads");
+		for (_ in 0...3)
+			frame();
+		drawn();
+		var mapped = ModelPass.mappedShader();
+		var d = screenDraws[0];
+		check(screenDraws.length == 1 && drawnBy(d, mapped), "a material with a normal map is drawn through the mapped program");
+		var normal = d.textures[mapped.findSampler("surfaceNormal").slot],
+			values = d.textures[mapped.findSampler("surfaceMetallicRoughness").slot];
+		check(normal != 0 && values != 0 && normal != values && d.textures[mapped.findSampler("surfaceOcclusion").slot] == values,
+			"the normal map is bound, and a white texel in place of the others");
+		check(near(uniform(d, mapped, "surfaceMaterial"), .5)
+			&& near(uniform(d, mapped, "surfaceMaterial", 2), .75)
+			&& near(uniform(d, mapped, "surfaceMaterial", 3), .25),
+			"its scale and the occlusion's strength are written");
+		var entry = ResourceTable.entryOf(image.toInt()), uses = entry.uses;
+		var copy = resources.cloneMaterial3d(handle);
+		check(copy.resource.normalTextureHandle == image
+			&& copy.resource.normalScale == .75
+			&& copy.resource.mapped
+			&& entry.uses == uses + 1,
+			"a copy has the normal map and retains it");
+		resources.release(copy);
+		check(entry.uses == uses, "a released material's use of its normal map ends");
+
+		m.metallicRoughnessTextureHandle = resources.loadImageData("missing.png");
+		for (_ in 0...3)
+			frame();
+		drawn();
+		check(screenDraws.length == 1 && screenDraws[0].textures[mapped.findSampler("surfaceMetallicRoughness").slot] == values,
+			"a texture whose load failed is left out");
+		m.lit = false;
+		drawn();
+		check(screenDraws.length == 1 && drawnBy(screenDraws[0], ModelPass.shader()), "an unlit material doesn't read them");
+		m.lit = true;
+
+		// Through a surface shader, which reads those the material has.
+		var flash = Material3d.compileSurface("shaders/flash.glsl"),
+			lit = programsOf(flash)[SurfaceShaders.LIT];
+		var shaded = resources.cloneMaterial3d(handle, resources.createShader(flash));
+		drawnBox.dispose();
+		drawnBox = box(scene, shaded, 0, 0, -5);
+		drawn();
+		d = screenDraws[0];
+		check(drawnBy(d, lit)
+			&& d.textures[lit.findSampler("surfaceNormal").slot] == normal, "a surface shader's program binds the normal map");
+		check(near(uniform(d, lit, "surfaceMaps"), 0)
+			&& near(uniform(d, lit, "surfaceMaps", 1), 1)
+			&& near(uniform(d, lit, "surfaceMaps", 2), 0),
+			"and is written which there are");
+
+		// A file's own, skinned.
+		var data = resources.loadModelData("mapped.gltf");
+		for (_ in 0...6)
+			frame();
+		drawnBox.dispose();
+		var model = scene.world.root.add(new Model3d(data));
+		model.transform.position.set(0, 0, -5);
+		var own = model.meshes[0].materialHandle.resource;
+		check(own.mapped && own.metallic == 1 && near(own.normalScale, .5) && near(own.occlusionStrength, .25),
+			"a file's textures and their scales are read from the file");
+		check(own.fileNormalHandle != ResourceHandle.none
+			&& own.fileMetallicRoughnessHandle == own.fileNormalHandle
+			&& own.fileOcclusionHandle == own.fileNormalHandle,
+			"one image is one resource");
+		drawn();
+		check(screenDraws.length > 0 && screenDraws[0].textures.length >= 4, "a skinned model of the file is drawn with its textures");
+	}
+
 	static function skinnedAndShadowed():Void {
 		var scene = started();
 		var resources = app.resources;
@@ -449,6 +557,7 @@ class SurfaceTests {
 		compiled();
 		installation();
 		drawing();
+		maps();
 		skinnedAndShadowed();
 		sprites();
 		var report = haxe.Json.stringify({passed: true, checks: checks});

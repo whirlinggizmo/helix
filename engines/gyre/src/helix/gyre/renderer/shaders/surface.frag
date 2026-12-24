@@ -31,7 +31,7 @@ void main() {
     Surface s = gyreReadSurface();
     surface(s);
 #if defined(GYRE_LIT)
-    finalColor = vec4(gyreShade(s.albedo, s.metallic, s.roughness, s.emissive, s.worldPosition, normalize(s.normal)), s.alpha);
+    finalColor = vec4(gyreShade(s.albedo, s.metallic, s.roughness, s.occlusion, s.emissive, s.worldPosition, normalize(s.normal)), s.alpha);
 #elif !defined(GYRE_CASTER)
     finalColor = vec4(gyreEncodeSrgb(clamp(s.albedo + s.emissive, 0.0, 1.0)), s.alpha);
 #endif

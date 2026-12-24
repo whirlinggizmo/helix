@@ -67,9 +67,11 @@ class ModelPass {
 	// A part whose material has a surface shader adds SURFACE_SHADER, drawn through its shader's programs (SurfaceShaders); CASTER is the
 	// kind of a surface shader's program that draws into a shadow map (ShadowPasses).
 	static inline final SURFACE_SHADER = 16;
-	static inline final CASTER = 32;
+	static inline final CASTER = 64;
+	// A lit part whose material has textures besides the base color's (Material3d.mapped) adds MAPPED, drawn through the mapped program.
+	static inline final MAPPED = 32;
 	// The bits of a part's sort key its program's key occupies, above its material's and its mesh's ranks.
-	static inline final PROGRAM_BITS = 5;
+	static inline final PROGRAM_BITS = 6;
 	// How a posed model's part is placed (poseModel), its kind & PLACING: at the model's world matrix; at its bone's posed
 	// place; a rigid skinned part at its joint's skin matrix, drawn as a part that isn't skinned; a skinned part blending its joints, drawn through the bone palette. A part the model's box covers adds
 	// COVERED.
@@ -113,14 +115,14 @@ class ModelPass {
 	// The skinning's hooks, set by the first read of a model's skeleton (BonePalette.install): a posed model's parts placed, once for
 	// each model a pass draws, into the pass's pose arrays (poseCopies and the others), and where the model's box lies in a frustum
 	// (coarse; COARSE_PARTS without a frustum); the bone palette uploaded before the passes; and a program's skinned twin's shader, by
-	// program (lit or unlit: a skinned surface whose texture failed is drawn by the failed program in its bind pose). Without initial
+	// program (lit, unlit or MAPPED: a skinned surface whose texture failed is drawn by the failed program in its bind pose). Without initial
 	// values, as splitRun.
 	static var poseModel:Null<(pass:ModelPass, model:Model3d, world:Matrix4, frustum:Null<Frustum>) -> Void>;
 	static var uploadBones:Null<ModelPass->Void>;
 	static var skinnedShader:Null<Int->Shader>;
 	// The shadows' hooks, set by the first light whose castsShadows is set (ShadowPasses.install): the lit program's shadowed twin,
 	// static or skinned (LIT, or LIT + SKINNED), created with its samplers' slots and its own textures, which replaces the lit
-	// program; and the frame's shadows written into such a program before its draws, the shadow map among its textures. Without
+	// program, or the mapped one's (MAPPED added); and the frame's shadows written into such a program before its draws, the shadow map among its textures. Without
 	// initial values, as splitRun.
 	static var shadowedProgram:Null<(pass:ModelPass, program:Int) -> Program>;
 	static var receiveShadows:Null<(pass:ModelPass, p:Program) -> Void>;
@@ -211,6 +213,8 @@ class ModelPass {
 	var failedProgram:Null<Program> = null;
 	final failedPipelines = [for (_ in 0...12) 0];
 	final skinnedPrograms:Array<Null<Program>> = [null, null];
+	// The mapped program, its skinned twin, and the two through the shadows, each created at its first draw with its own pipelines.
+	final mappedPrograms:Array<Null<Program>> = [null, null, null, null];
 
 	// The skinning's bone palette, set by its first use (BonePalette), and its data texture as last uploaded.
 	var bones:Any;
@@ -444,7 +448,7 @@ class ModelPass {
 		programKeys[count] = (texture == failedTexture ? FAILED_PROGRAM : material.lit ? LIT : UNLIT)
 			+ (bone >= 0 ? SKINNED : 0)
 			+ (mirrors(world) ? MIRRORED : 0)
-			+ (surface ? SURFACE_SHADER : 0);
+			+ (surface ? SURFACE_SHADER : material.mapped && material.lit && texture != failedTexture ? MAPPED : 0);
 		materialKeys[count] = materialKey;
 		meshKeys[count] = meshKey;
 		if (meshKey < leastMeshKey)
@@ -588,7 +592,8 @@ class ModelPass {
 			var kind = programKeys[lead];
 			var program = kind & PROGRAM;
 			var copy = copies[lead], material = materials[lead];
-			var q = kind & SURFACE_SHADER != 0 ? surfaceProgram(this, material, kind & (PROGRAM | SKINNED)) : null;
+			var q = kind & SURFACE_SHADER != 0 ? surfaceProgram(this, material,
+				kind & (PROGRAM | SKINNED)) : kind & MAPPED != 0 ? useMappedProgram(kind & SKINNED != 0) : null;
 			if (kind != current || q != null && q != p) {
 				current = kind;
 				var mirrored = kind & MIRRORED != 0;
@@ -617,6 +622,8 @@ class ModelPass {
 				writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
 			if (kind & SURFACE_SHADER != 0)
 				writeSurface(p, material);
+			if (p.normalSlot >= 0)
+				writeMaps(p, material);
 			if (program == LIT) {
 				var e = material.emissive;
 				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff), linear((e >> 8) & 0xff), linear(e & 0xff));
@@ -805,21 +812,63 @@ class ModelPass {
 	}
 
 	// The texture a material is drawn with: its image's with mipmaps, its file's image, white without either, magenta after its image
-	// failed; 0 while its image loads.
+	// failed; 0 while its image, or another of a lit material's textures, loads.
 	function resolve(material:Material3d, application:Application):Int {
 		var handle = material.textureHandle;
 		var image = material.fileImageHandle;
-		if (handle == ResourceHandle.none && image == ResourceHandle.none)
-			return material.fileImageFailed ? failed() : white();
-		if (handle != ResourceHandle.none && handle.failed)
+		var none = handle == ResourceHandle.none && image == ResourceHandle.none;
+		if (none && material.fileImageFailed || handle != ResourceHandle.none && handle.failed)
 			return failed();
+		if (material.mapped && material.lit && !mapsReady(material, application))
+			return 0;
+		if (none)
+			return white();
+		useSurfaceTextures(application);
+		if (handle != ResourceHandle.none)
+			return handle.ready ? surfaceTextures.texture(handle) : 0;
+		return surfaceTextures.fileTexture(image);
+	}
+
+	function useSurfaceTextures(application:Application):Void
 		if (surfaceTextures == null) {
 			surfaceTextures = new SurfaceTextures(graphics, application);
 			renderer.restores.push(surfaceTextures.restored);
 		}
+
+	// Whether a material's textures besides the base color's are on the GPU, or left out as their loads failed.
+	function mapsReady(material:Material3d, application:Application):Bool {
+		useSurfaceTextures(application);
+		return map(material.metallicRoughnessTextureHandle, material.fileMetallicRoughnessHandle) != 0
+			&& map(material.normalTextureHandle, material.fileNormalHandle) != 0
+			&& map(material.occlusionTextureHandle, material.fileOcclusionHandle) != 0;
+	}
+
+	// The texture of one of a material's maps: its own, its file's, white without either or after its load failed; 0 while it loads.
+	function map(handle:ResourceHandle<helix.services.images.ImageData>, image:ResourceHandle<helix.services.models.ModelImage>):Int {
 		if (handle != ResourceHandle.none)
-			return handle.ready ? surfaceTextures.texture(handle) : 0;
-		return surfaceTextures.fileTexture(image);
+			return handle.failed ? white() : handle.ready ? surfaceTextures.texture(handle) : 0;
+		return image != ResourceHandle.none ? surfaceTextures.fileTexture(image) : white();
+	}
+
+	// A lit material's textures besides the base color's bound to a program that samples them, with the normal map's scale and the
+	// occlusion's strength, and for a surface shader's program which of them there are.
+	function writeMaps(p:Program, material:Material3d):Void {
+		var blank = white();
+		var values = blank, normal = blank, occlusion = blank;
+		if (material.mapped) {
+			values = map(material.metallicRoughnessTextureHandle, material.fileMetallicRoughnessHandle);
+			normal = map(material.normalTextureHandle, material.fileNormalHandle);
+			occlusion = map(material.occlusionTextureHandle, material.fileOcclusionHandle);
+		}
+		p.textures[p.metallicRoughnessSlot] = values;
+		p.textures[p.normalSlot] = normal;
+		p.textures[p.occlusionSlot] = occlusion;
+		var block = p.blockOf("surfaceMaterial"),
+			at = p.offsetOf("surfaceMaterial");
+		block.setFloat(at + 8, normal != blank ? material.normalScale : 0);
+		block.setFloat(at + 12, material.occlusionStrength);
+		if (p.valueNames != null)
+			writeVector(p, "surfaceMaps", values != blank ? 1 : 0, normal != blank ? 1 : 0, occlusion != blank ? 1 : 0);
 	}
 
 	function white():Int {
@@ -871,6 +920,22 @@ class ModelPass {
 		}
 		return p;
 	}
+
+	// The mapped program, lit.vert or lit_skinned.vert over lit_mapped.frag, or its shadowed twin once shadows are installed.
+	function useMappedProgram(skinned:Bool):Program {
+		var index = (skinned ? 1 : 0) + (shadowedProgram != null ? 2 : 0);
+		var p = mappedPrograms[index];
+		if (p == null) {
+			p = mappedPrograms[index] = shadowedProgram != null ? shadowedProgram(this,
+				LIT + MAPPED + (skinned ? SKINNED : 0)) : new Program(graphics, skinned ? skinnedShader(MAPPED) : mappedShader());
+			p.findSlots();
+		}
+		return p;
+	}
+
+	// The mapped program's shader: lit.vert and lit_mapped.frag, compiled as the application builds.
+	static function mappedShader():Shader
+		return Shader.compile("shaders/lit.vert", "shaders/lit_mapped.frag");
 
 	// The lit program, created at the first lit draw: its shadowed twin (shadowedProgram) once shadows are installed.
 	function useLitProgram():Program {

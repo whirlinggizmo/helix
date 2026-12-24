@@ -2,7 +2,7 @@
 // fragment stage the material's reading (gyreReadSurface, from helix-render's material.glsl): the texel decoded from sRGB, times the
 // vertex's color with the tint and the material's color (surfaceColor, linear), the normal in the world (a mesh without normals lit
 // by its triangles' flat normals), the material's metallic and rough values (surfaceMaterial's x and y), its emission when lit
-// (surfaceEmissive, linear), and where the point is. Compiled by Material3d.compileSurface around the application's file.
+// (surfaceEmissive, linear), its other textures when lit (maps.glsl), and where the point is. Compiled by Material3d.compileSurface around the application's file.
 #ifndef GYRE_SURFACE_GLSL
 #define GYRE_SURFACE_GLSL
 #include "color.glsl"
@@ -13,6 +13,7 @@ struct Surface {
     vec3 normal;
     float metallic;
     float roughness;
+    float occlusion;
     vec3 emissive;
     vec3 worldPosition;
     vec3 modelPosition;
@@ -38,6 +39,9 @@ uniform vec4 surfaceColor;
 uniform vec4 surfaceMaterial;
 #ifdef GYRE_LIT
 uniform vec4 surfaceEmissive;
+// Which of the material's other textures it has, 1 for each: the metallic and rough values (x), the normal map (y), the occlusion (z).
+uniform vec4 surfaceMaps;
+#include "maps.glsl"
 #endif
 #ifndef GYRE_LIGHTS_GLSL
 uniform vec4 cameraPosition;
@@ -55,7 +59,17 @@ Surface gyreReadSurface() {
     s.normal = normalize(n);
     s.metallic = surfaceMaterial.x;
     s.roughness = surfaceMaterial.y;
+    s.occlusion = 1.0;
 #ifdef GYRE_LIT
+    if (surfaceMaps.x > 0.5) {
+        vec3 values = texture(surfaceMetallicRoughness, fragTexCoord).rgb;
+        s.metallic *= values.b;
+        s.roughness *= values.g;
+    }
+    if (surfaceMaps.y > 0.5)
+        s.normal = gyreMapNormal(s.normal, fragPosition, fragTexCoord, surfaceMaterial.z);
+    if (surfaceMaps.z > 0.5)
+        s.occlusion = mix(1.0, texture(surfaceOcclusion, fragTexCoord).r, surfaceMaterial.w);
     s.emissive = surfaceEmissive.rgb;
 #else
     s.emissive = vec3(0.0);

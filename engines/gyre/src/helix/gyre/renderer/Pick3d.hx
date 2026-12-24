@@ -247,8 +247,23 @@ class Pick3d {
 		}
 	}
 
-	// Whether a material's surfaces are drawn, as the models' pass resolves its texture.
+	// Whether a material's surfaces are drawn, as the models' pass resolves its textures (drawnAs), and by its base color's alone
+	// (colorDrawnAs).
 	static function drawnAs(material:Material3d):Int {
+		var drawn = colorDrawnAs(material);
+		return drawn == DRAWN
+			&& material.mapped
+			&& material.lit
+			&& !(mapReady(material.metallicRoughnessTextureHandle)
+				&& mapReady(material.normalTextureHandle)
+				&& mapReady(material.occlusionTextureHandle)) ? NOT_DRAWN : drawn;
+	}
+
+	// Whether a texture besides the base color's doesn't delay the surface: without one, once it is loaded, or after its load failed.
+	static function mapReady(texture:ResourceHandle<helix.services.images.ImageData>):Bool
+		return texture == ResourceHandle.none || texture.ready || texture.failed;
+
+	static function colorDrawnAs(material:Material3d):Int {
 		var texture = material.textureHandle;
 		if (texture != ResourceHandle.none)
 			return texture.failed ? FAILED : texture.ready ? DRAWN : NOT_DRAWN;

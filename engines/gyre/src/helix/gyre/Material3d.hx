@@ -9,12 +9,12 @@ import helix.services.images.ImageData;
 import helix.services.shaders.Shader;
 #end
 
-/** Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application
+/** Represents how a surface is shaded: its color, its metallic and rough values, its textures, or a surface shader the application
 	provides.
 
 	A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and
 	its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model, part or sprite
-	it's assigned to. It is released with its last use, and its uses of its texture and its shader end then. A model file's
+	it's assigned to. It is released with its last use, and its uses of its textures and its shader end then. A model file's
 	materials are resources too, shared by every model created with that file's data.
 
 	A material is shared by every model it's assigned to, and a change applies to all of them. An instance uniform's value for one model
@@ -28,6 +28,7 @@ import helix.services.shaders.Shader;
 	- `vec3 albedo` and `float alpha`: the base color and its opacity, in linear light.
 	- `vec3 normal`: the normal in world space, normalized.
 	- `float metallic` and `float roughness`, each from 0 to 1.
+	- `float occlusion`: how much of the surrounding light reaches the surface, from 0 to 1.
 	- `vec3 emissive`: the light the surface emits, in linear light, added after the lights.
 
 	These are provided to read: `s.worldPosition`, `s.modelPosition` (in model space before the skinning and `vertex`, so a pattern
@@ -41,7 +42,7 @@ import helix.services.shaders.Shader;
 	floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An
 	instance uniform a model doesn't set uses the material's value of that name.
 
-	The material's texture is read through `albedo` and `alpha`: the file doesn't declare a texture of its own. A `discard` in `surface`
+	The material's textures are read into these fields already: the file doesn't declare a texture of its own. A `discard` in `surface`
 	cuts the surface's shadow too. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
 	```glsl
@@ -98,6 +99,28 @@ class Material3d {
 
 	/** Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default. */
 	public var roughness(default, set):Float = 1;
+
+	/** Gets or sets the texture of the metallic and rough values, or `ResourceHandle.none`, which is the default. Its blue channel is
+		multiplied with `metallic` and its green with `roughness`, as in a glTF file.
+
+		A model file's own is drawn while this is `ResourceHandle.none`, as with `textureHandle`, `normalTextureHandle` and
+		`occlusionTextureHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load
+		failed is left out. */
+	public var metallicRoughnessTextureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+
+	/** Gets or sets the normal map, or `ResourceHandle.none`, which is the default. It bends the light over the surface, so a flat mesh
+		displays dents, seams and folds. Its green channel points up the image, as in a glTF file. */
+	public var normalTextureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+
+	/** Gets or sets how strongly the normal map bends the light, 0 or more, clamped. 1 by default. */
+	public var normalScale(default, set):Float = 1;
+
+	/** Gets or sets the texture of how much of the surrounding light reaches each point, or `ResourceHandle.none`, which is the default.
+		Its red channel darkens the `HemisphereLight`'s light in creases, and doesn't change the other lights. */
+	public var occlusionTextureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+
+	/** Gets or sets how much the occlusion texture darkens, from 0 (not at all) to 1, clamped. 1 by default. */
+	public var occlusionStrength(default, set):Float = 1;
 
 	/** Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB` in sRGB. Black by default. Added to a lit
 		surface's light, and ignored when `lit` is false. */
@@ -182,6 +205,20 @@ class Material3d {
 	@:allow(helix.gyre)
 	var fileImageFailed = false;
 
+	// The images of the file's other textures, each drawn when the texture of its kind is ResourceHandle.none, as fileImageHandle.
+	@:allow(helix.gyre)
+	var fileMetallicRoughnessHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
+
+	@:allow(helix.gyre)
+	var fileNormalHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
+
+	@:allow(helix.gyre)
+	var fileOcclusionHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
+
+	// Whether it has a texture besides the base color's, its own or its file's: a lit one is then drawn through the mapped program.
+	@:allow(helix.gyre)
+	var mapped = false;
+
 	// The blend as the models' pass reads it: 0 opaque, 1 blended by alpha, 2 added; set with blend. It doesn't have an initial value,
 	// so an application that doesn't set a blend doesn't link BlendMode, and reads 0 (undefined in a page, read as more than 0 or not).
 	@:allow(helix.gyre)
@@ -190,7 +227,7 @@ class Material3d {
 	// Whether the material was released: its uses ended.
 	var released = false;
 
-	// A copy: the values, the texture and the file's image, the copy's uses of both begun.
+	// A copy: the values, the textures and the file's images, the copy's uses of them begun.
 
 	@:allow(helix.gyre)
 	function copy():Material3d {
@@ -199,6 +236,11 @@ class Material3d {
 		other.textureHandle = textureHandle;
 		other.metallic = metallic;
 		other.roughness = roughness;
+		other.metallicRoughnessTextureHandle = metallicRoughnessTextureHandle;
+		other.normalTextureHandle = normalTextureHandle;
+		other.normalScale = normalScale;
+		other.occlusionTextureHandle = occlusionTextureHandle;
+		other.occlusionStrength = occlusionStrength;
 		other.emissive = emissive;
 		other.lit = lit;
 		// Written without the setter: the blend's installation is the original's.
@@ -206,6 +248,9 @@ class Material3d {
 		other.blendState = blendState;
 		other.fileImageHandle = fileImageHandle;
 		other.fileImageFailed = fileImageFailed;
+		other.fileMetallicRoughnessHandle = fileMetallicRoughnessHandle;
+		other.fileNormalHandle = fileNormalHandle;
+		other.fileOcclusionHandle = fileOcclusionHandle;
 		other.extras = extras;
 		if (shaderHandle != ResourceHandle.none)
 			other.useShader(shaderHandle);
@@ -214,7 +259,7 @@ class Material3d {
 		return other;
 	}
 
-	// The material's uses of its texture and its file's image ended, as its resource is released.
+	// The material's uses of its textures and its file's images ended, as its resource is released.
 
 	@:allow(helix.gyre)
 	function release():Void {
@@ -223,6 +268,12 @@ class Material3d {
 		released = true;
 		Resources.endObjectUse(textureHandle);
 		Resources.endObjectUse(fileImageHandle);
+		Resources.endObjectUse(metallicRoughnessTextureHandle);
+		Resources.endObjectUse(fileMetallicRoughnessHandle);
+		Resources.endObjectUse(normalTextureHandle);
+		Resources.endObjectUse(fileNormalHandle);
+		Resources.endObjectUse(occlusionTextureHandle);
+		Resources.endObjectUse(fileOcclusionHandle);
 		Resources.endObjectUse(shaderHandle);
 	}
 
@@ -238,21 +289,78 @@ class Material3d {
 		Resources.endObjectUse(old);
 	}
 
-	function set_fileImageHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
-		if (value != fileImageHandle && !released) {
+	// The use of a texture or an image that replaces another begun, and the last one's ended.
+	function replaceUse<T>(old:ResourceHandle<T>, value:ResourceHandle<T>):Void
+		if (value != old && !released) {
 			Resources.beginObjectUse(value);
-			Resources.endObjectUse(fileImageHandle);
+			Resources.endObjectUse(old);
 		}
+
+	function set_fileImageHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+		replaceUse(fileImageHandle, value);
 		return fileImageHandle = value;
 	}
 
 	function set_textureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
-		if (value != textureHandle && !released) {
-			Resources.beginObjectUse(value);
-			Resources.endObjectUse(textureHandle);
-		}
+		replaceUse(textureHandle, value);
 		return textureHandle = value;
 	}
+
+	function set_metallicRoughnessTextureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		replaceUse(metallicRoughnessTextureHandle, value);
+		metallicRoughnessTextureHandle = value;
+		findMapped();
+		return value;
+	}
+
+	function set_fileMetallicRoughnessHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+		replaceUse(fileMetallicRoughnessHandle, value);
+		fileMetallicRoughnessHandle = value;
+		findMapped();
+		return value;
+	}
+
+	function set_normalTextureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		replaceUse(normalTextureHandle, value);
+		normalTextureHandle = value;
+		findMapped();
+		return value;
+	}
+
+	function set_fileNormalHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+		replaceUse(fileNormalHandle, value);
+		fileNormalHandle = value;
+		findMapped();
+		return value;
+	}
+
+	function set_occlusionTextureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		replaceUse(occlusionTextureHandle, value);
+		occlusionTextureHandle = value;
+		findMapped();
+		return value;
+	}
+
+	function set_fileOcclusionHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+		replaceUse(fileOcclusionHandle, value);
+		fileOcclusionHandle = value;
+		findMapped();
+		return value;
+	}
+
+	function findMapped():Void
+		mapped = metallicRoughnessTextureHandle != ResourceHandle.none
+			|| fileMetallicRoughnessHandle != ResourceHandle.none
+			|| normalTextureHandle != ResourceHandle.none
+			|| fileNormalHandle != ResourceHandle.none
+			|| occlusionTextureHandle != ResourceHandle.none
+			|| fileOcclusionHandle != ResourceHandle.none;
+
+	function set_normalScale(value:Float):Float
+		return normalScale = value > 0 && value < Math.POSITIVE_INFINITY ? value : 0;
+
+	function set_occlusionStrength(value:Float):Float
+		return occlusionStrength = value > 0 ? (value < 1 ? value : 1) : 0;
 
 	function set_metallic(value:Float):Float
 		return metallic = value > 0 ? (value < 1 ? value : 1) : 0;

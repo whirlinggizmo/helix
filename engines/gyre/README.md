@@ -15,7 +15,7 @@ when the application sets `failedLoadsDisplayed`, the failed-load screen over ev
 between its last two fixed steps (`computeWorldPosition` and `computeDrawnPosition`), and the camera's `follow`, `project`,
 `computeRay` and `isInView` are built too, and so are the models and the lights: `Model3d` (from a file's data or `fromMesh`),
 `Mesh3d` and `Material3d`, culled by the camera and drawn as one instanced draw for each mesh and material, a lit material through
-the metallic-roughness BRDF under `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` (each draw by the 8 lights
+the metallic-roughness BRDF, with a file's or the application's metallic-roughness texture, normal map and occlusion, under `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` (each draw by the 8 lights
 reaching it most of its layer's lights, or the default sun and a dim ambient in a layer without a light), tone mapped, and an unlit one at its color. A
 material's `blend` of `Alpha` draws its surfaces after the opaque ones, back to front with the `Sprite3d` nodes, and `Add` draws
 them last. A skinned model is posed by its `AnimationLayer3d`s (`base`, `createAnimationLayer`), plays its file's animations and those added
@@ -110,14 +110,14 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   design pixels, as passed to `SceneLayer2d.pick` and `SceneLayer3d.pick`. Its `overUi` states that a press is the UI's, so the game ignores it.
 - **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
 - **A surface shader, as Godot's.** An application's shader is one GLSL function, `surface(inout Surface s)`, that changes the
-  surface's albedo, alpha, normal, metallic, roughness and emissive before the engine lights it. An optional `vertex` function changes
+  surface's albedo, alpha, normal, metallic, roughness, occlusion and emissive before the engine lights it. An optional `vertex` function changes
   a vertex after the skinning. The engine's skinning, instancing, lighting and output are retained (`Material3d.compileSurface`, then
   `Resources.createShader`). See "Writing a surface shader" below.
 - **Assets, resources and objects.** An asset is a file the application ships. A resource is reusable data, loaded or created in
   code, shared through a handle and counted by its users (DECISIONS 98): a mesh, a texture, a skeleton, an animation, a decoded sound,
   a material, a surface shader. A loaded one is one for each path. An object is the application's own, and uses resources. A resource
   is requested or created at any time through `Resources`, and its handle is usable while it loads. The scene whose code requests or
-  creates it retains it, and so does each object assigned it, a material included for its texture and its shader. It is
+  creates it retains it, and so does each object assigned it, a material included for its textures and its shader. It is
   released with its last use, with its copy on the GPU. `Resources.release` ends a scene's use of one created in code early.
 - **A node is the object.** `Node` contains what every node shares, without a transform. `Node3d`, `Node2d` and `UiNode` each add
   their own. A kind is a class on one of them with its own data alone.
@@ -160,7 +160,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 
 A surface shader is one GLSL file with `void surface(inout Surface s)`, compiled into the engine's programs while the application
 builds, so the surface is still skinned, instanced, lit and shadowed. It changes `s.albedo` and `s.alpha` (linear light), `s.normal`
-(world space, normalized), `s.metallic`, `s.roughness` and `s.emissive` (linear, added after the lights). It reads `s.worldPosition`,
+(world space, normalized), `s.metallic`, `s.roughness`, `s.occlusion` (how much of the surrounding light reaches it) and `s.emissive`
+(linear, added after the lights). The material's textures are read into them already. It reads `s.worldPosition`,
 `s.modelPosition` (model space before the skinning and `vertex`, so a pattern stays on a moving surface), `s.uv`, `s.cameraPosition` and
 `gyre_time()` (the seconds played). An optional `void vertex(inout vec3 position, inout vec3 normal)` moves each vertex in model
 space after the skinning, and the shadow follows. A `discard` in `surface` cuts the shadow too. Its own uniforms are loose `float`,

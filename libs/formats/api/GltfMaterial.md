@@ -17,7 +17,9 @@ final metallic:Float
 final roughness:Float
 final metallicRoughnessImageIndex:Int
 final normalImageIndex:Int
+final normalScale:Float
 final occlusionImageIndex:Int
+final occlusionStrength:Float
 final emissiveFactor:Array<Float>
 final emissiveImageIndex:Int
 final unlit:Bool
@@ -34,7 +36,9 @@ final extras:GltfExtras
 - `roughness`: Gets the roughness factor, 0 to 1. Defaults to 1.
 - `metallicRoughnessImageIndex`: Gets the index of the metallic-roughness image in `GltfFile.images`, or -1 when there isn't one: roughness in its green channel, metalness in its blue.
 - `normalImageIndex`: Gets the index of the normal map's image in `GltfFile.images`, or -1 when there isn't one.
+- `normalScale`: Gets how strongly the normal map bends the normals: its x and y are multiplied by it. Defaults to 1.
 - `occlusionImageIndex`: Gets the index of the occlusion image in `GltfFile.images`, or -1 when there isn't one: how much light reaches each point, in its red channel.
+- `occlusionStrength`: Gets how much the occlusion image darkens, 0 (not at all) to 1. Defaults to 1.
 - `emissiveFactor`: Gets the emissive factor: red, green and blue, each 0 to 1, multiplying the emissive image. Defaults to 0, 0, 0.
 - `emissiveImageIndex`: Gets the index of the emissive image in `GltfFile.images`, or -1 when there isn't one.
 - `unlit`: Gets whether the material is unlit, the `KHR_materials_unlit` extension: its base color is what it displays, and the rest is unused.

@@ -122,9 +122,13 @@ class ShadowPasses {
 	}
 
 	// The shadowed twin of the lit program, static or skinned (ModelPass.SKINNED added), with its samplers' slots: lit.vert or
-	// lit_skinned.vert over lit_shadowed.frag.
+	// lit_skinned.vert over lit_shadowed.frag, or over lit_mapped_shadowed.frag for the mapped one (ModelPass.MAPPED added).
 	static function shadowedProgram(pass:ModelPass, program:Int):Program {
 		var skinned = program & ModelPass.SKINNED != 0;
+		if (program & ModelPass.MAPPED != 0)
+			return new Program(pass.graphics,
+				skinned ? Shader.compile("shaders/lit_skinned.vert",
+					"shaders/lit_mapped_shadowed.frag") : Shader.compile("shaders/lit.vert", "shaders/lit_mapped_shadowed.frag"));
 		var p = new Program(pass.graphics,
 			skinned ? Shader.compile("shaders/lit_skinned.vert",
 				"shaders/lit_shadowed.frag") : Shader.compile("shaders/lit.vert", "shaders/lit_shadowed.frag"));

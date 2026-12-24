@@ -257,6 +257,14 @@ class ModelMerge {
 				&& a.textureHandle == b.textureHandle
 				&& a.fileImageHandle == b.fileImageHandle
 				&& a.fileImageFailed == b.fileImageFailed
+				&& a.metallicRoughnessTextureHandle == b.metallicRoughnessTextureHandle
+				&& a.fileMetallicRoughnessHandle == b.fileMetallicRoughnessHandle
+				&& a.normalTextureHandle == b.normalTextureHandle
+				&& a.fileNormalHandle == b.fileNormalHandle
+				&& a.normalScale == b.normalScale
+				&& a.occlusionTextureHandle == b.occlusionTextureHandle
+				&& a.fileOcclusionHandle == b.fileOcclusionHandle
+				&& a.occlusionStrength == b.occlusionStrength
 				&& (a.extras == b.extras || a.extras.names.length == 0 && b.extras.names.length == 0);
 }
 

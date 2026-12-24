@@ -58,10 +58,11 @@ class BonePalette {
 		}
 	}
 
-	// A program's skinned twin's shader, by program: lit or unlit. A skinned surface whose texture failed is drawn by the failed program
+	// A program's skinned twin's shader, by program: lit, lit and mapped (ModelPass.MAPPED), or unlit. A skinned surface whose texture failed is drawn by the failed program
 	// in its bind pose.
 	static function shader(program:Int):Shader
-		return program == ModelPass.LIT ? Shader.compile("shaders/lit_skinned.vert",
+		return program == ModelPass.MAPPED ? Shader.compile("shaders/lit_skinned.vert",
+			"shaders/lit_mapped.frag") : program == ModelPass.LIT ? Shader.compile("shaders/lit_skinned.vert",
 			"shaders/lit.frag") : Shader.compile("shaders/unlit_skinned.vert", "shaders/unlit.frag");
 
 	// A posed model's parts placed into the pass's pose arrays: each visible part's mesh copy, kind, world matrix, first bone and, for a

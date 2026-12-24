@@ -101,7 +101,7 @@ class SpriteMaterials {
 					v1 = (sprite.regionY + sprite.regionHeight) / data.height;
 				}
 			}
-			if (texture == 0)
+			if (texture == 0 || material.mapped && material.lit && !pass.mapsReady(material, application))
 				continue;
 			var world = SpriteDraws.worlds[i];
 			SpriteDraws.sides(sprite, world);

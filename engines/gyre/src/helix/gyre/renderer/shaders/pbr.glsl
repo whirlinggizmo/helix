@@ -25,14 +25,14 @@ vec3 gyreGgx(vec3 l, vec3 v, vec3 n, vec3 f0, float roughness) {
     return gyreSchlick(f0, vh) * (visibility * distribution);
 }
 
-// A surface's lit color in sRGB: its base color and emission in linear light, its metallic and rough values, its place in the world
-// and its normal, normalized. A white surface facing a light of intensity 1 is drawn at the light's color, before the tone mapping.
-vec3 gyreShade(vec3 baseColor, float metallic, float roughness, vec3 emissive, vec3 position, vec3 n) {
+// A surface's lit color in sRGB: its base color and emission in linear light, its metallic and rough values, how much of the
+// hemisphere lights reaches it, its place in the world and its normal, normalized. A white surface facing a light of intensity 1 is drawn at the light's color, before the tone mapping.
+vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion, vec3 emissive, vec3 position, vec3 n) {
     vec3 v = normalize(cameraPosition.xyz - position);
     roughness = clamp(roughness, 0.03, 1.0);
     vec3 f0 = mix(vec3(0.04), baseColor, metallic);
     vec3 diffuseColor = baseColor * (1.0 - metallic);
-    vec3 color = gyreHemisphere(n) * (diffuseColor + f0);
+    vec3 color = gyreHemisphere(n) * (diffuseColor + f0) * occlusion;
     int count = int(lightCount + 0.5);
     for (int i = 0; i < GYRE_MAX_LIGHTS; i++) {
         if (i >= count)

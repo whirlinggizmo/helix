@@ -208,13 +208,7 @@ class SurfaceShaders {
 		watch(compiled);
 		p = programs[index] = new Program(renderer.graphics, compiled);
 		var s = p.shader;
-		p.surfaceSlot = slotOf(s, "surfaceTexture");
-		p.paletteSlot = slotOf(s, "bonePalette");
-		p.shadowSlot = slotOf(s, "shadowMap");
-		var samplers = s.samplers.length;
-		p.textures = [for (_ in 0...samplers) 0];
-		p.samplings = [for (_ in 0...samplers) ModelPass.SURFACE];
-		p.pipelines = [for (_ in 0...6) 0];
+		p.findSlots();
 		var names = [], places = [], sizes = [];
 		for (u in s.uniforms)
 			if (u.blockName == "helix_uniforms" && OWN.indexOf(u.name) < 0 && !StringTools.startsWith(u.name, "helix_")) {
@@ -237,6 +231,7 @@ class SurfaceShaders {
 		"surfaceColor",
 		"surfaceMaterial",
 		"surfaceEmissive",
+		"surfaceMaps",
 		"cameraPosition",
 		"lightPositions",
 		"lightDirections",
@@ -248,12 +243,6 @@ class SurfaceShaders {
 		"shadowMatrices",
 		"shadowCasters"
 	];
-
-	// A sampler's slot, or -1 when the program doesn't sample it.
-	static function slotOf(s:Shader, name:String):Int {
-		var sampler = s.findSampler(name);
-		return sampler == null ? -1 : sampler.slot;
-	}
 
 	// A program's shader's replacement in place listened for, once: the program disposed in every copy, created again at its next draw.
 	// In a development build, its file is watched.

@@ -182,8 +182,8 @@ class GltfTests {
 				"samplers":[{"input":8,"output":9},{"input":8,"output":10,"interpolation":"STEP"}]},{"channels":[],"samplers":[]}],
 			"meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"TANGENT":4,"TEXCOORD_0":3,"JOINTS_0":5,"WEIGHTS_0":6},"indices":2},
 				{"attributes":{"POSITION":0},"mode":1}]}],
-			"materials":[{"emissiveFactor":[1,1,0],"emissiveTexture":{"index":0},"normalTexture":{"index":1}},
-				{"pbrMetallicRoughness":{"metallicRoughnessTexture":{"index":0}},"occlusionTexture":{"index":0}}],
+			"materials":[{"emissiveFactor":[1,1,0],"emissiveTexture":{"index":0},"normalTexture":{"index":1,"scale":0.5}},
+				{"pbrMetallicRoughness":{"metallicRoughnessTexture":{"index":0}},"occlusionTexture":{"index":0,"strength":0.25}}],
 			"textures":[{"source":0},{}],
 			"images":[{"uri":"data:image/png;base64,${haxe.crypto.Base64.encode(png)}"}],
 			"buffers":[{"byteLength":348,"uri":"data:application/octet-stream;base64,$buffer"}],
@@ -261,6 +261,10 @@ class GltfTests {
 		check(pbr.hasPbrMetallicRoughness
 			&& pbr.metallicRoughnessImageIndex == 0
 			&& pbr.occlusionImageIndex == 0
+			&& pbr.occlusionStrength == .25
+			&& material.normalScale == .5
+			&& pbr.normalScale == 1
+			&& material.occlusionStrength == 1
 			&& pbr.baseColorImageIndex == -1
 			&& pbr.roughness == 1,
 			".gltf: a pbrMetallicRoughness block of a metallic-roughness texture alone; an occlusion texture");

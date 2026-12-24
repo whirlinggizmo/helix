@@ -137,9 +137,10 @@ class GltfFile {
 				var pbr = field(m, "pbrMetallicRoughness");
 				new GltfMaterial(text(m, "name"), pbr != null, numbers(field(pbr, "baseColorFactor"), [1, 1, 1, 1]), image(field(pbr, "baseColorTexture")),
 					number(pbr, "metallicFactor", 1), number(pbr, "roughnessFactor", 1), image(field(pbr, "metallicRoughnessTexture")),
-					image(field(m, "normalTexture")), image(field(m, "occlusionTexture")), numbers(field(m, "emissiveFactor"), [0, 0, 0]),
-					image(field(m, "emissiveTexture")), field(field(m, "extensions"), "KHR_materials_unlit") != null,
-					field(m, "alphaMode") == null ? "OPAQUE" : text(m, "alphaMode"), number(m, "alphaCutoff", 0.5), GltfExtras.read(m));
+					image(field(m, "normalTexture")), number(field(m, "normalTexture"), "scale", 1), image(field(m, "occlusionTexture")),
+					number(field(m, "occlusionTexture"), "strength", 1), numbers(field(m, "emissiveFactor"), [0, 0, 0]), image(field(m, "emissiveTexture")),
+					field(field(m, "extensions"), "KHR_materials_unlit") != null, field(m, "alphaMode") == null ? "OPAQUE" : text(m, "alphaMode"),
+					number(m, "alphaCutoff", 0.5), GltfExtras.read(m));
 			}
 		];
 		nodes = [

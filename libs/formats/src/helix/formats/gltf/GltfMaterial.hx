@@ -31,9 +31,15 @@ class GltfMaterial {
 	/** Gets the index of the normal map's image in `GltfFile.images`, or -1 when there isn't one. */
 	public final normalImageIndex:Int;
 
+	/** Gets how strongly the normal map bends the normals: its x and y are multiplied by it. Defaults to 1. */
+	public final normalScale:Float;
+
 	/** Gets the index of the occlusion image in `GltfFile.images`, or -1 when there isn't one: how much light reaches each point, in its
 		red channel. */
 	public final occlusionImageIndex:Int;
+
+	/** Gets how much the occlusion image darkens, 0 (not at all) to 1. Defaults to 1. */
+	public final occlusionStrength:Float;
 
 	/** Gets the emissive factor: red, green and blue, each 0 to 1, multiplying the emissive image. Defaults to 0, 0, 0. */
 	public final emissiveFactor:Array<Float>;
@@ -57,8 +63,8 @@ class GltfMaterial {
 
 	@:allow(helix.formats.gltf)
 	function new(name:String, hasPbrMetallicRoughness:Bool, baseColorFactor:Array<Float>, baseColorImageIndex:Int, metallic:Float, roughness:Float,
-			metallicRoughnessImageIndex:Int, normalImageIndex:Int, occlusionImageIndex:Int, emissiveFactor:Array<Float>, emissiveImageIndex:Int, unlit:Bool,
-			alphaMode:String, alphaCutoff:Float, extras:GltfExtras) {
+			metallicRoughnessImageIndex:Int, normalImageIndex:Int, normalScale:Float, occlusionImageIndex:Int, occlusionStrength:Float,
+			emissiveFactor:Array<Float>, emissiveImageIndex:Int, unlit:Bool, alphaMode:String, alphaCutoff:Float, extras:GltfExtras) {
 		this.extras = extras;
 		this.name = name;
 		this.unlit = unlit;
@@ -71,7 +77,9 @@ class GltfMaterial {
 		this.roughness = roughness;
 		this.metallicRoughnessImageIndex = metallicRoughnessImageIndex;
 		this.normalImageIndex = normalImageIndex;
+		this.normalScale = normalScale;
 		this.occlusionImageIndex = occlusionImageIndex;
+		this.occlusionStrength = occlusionStrength;
 		this.emissiveFactor = emissiveFactor;
 		this.emissiveImageIndex = emissiveImageIndex;
 	}
