@@ -275,6 +275,9 @@ class NavigationMeshTests {
 		check(agent.body.velocity.x == 2, "the velocity is the application's while it doesn't move");
 		agent.goTo(new Vector3(8, 0, 0));
 		step();
+		check(agent.body.velocity.x > .1 && agent.body.velocity.x < 3, "it eases into its speed");
+		for (_ in 0...12)
+			step();
 		var v = agent.body.velocity;
 		check(Math.abs(Math.sqrt(v.x * v.x + v.z * v.z) - 4) < 1e-5, "alone it moves at its speed");
 		agent.stop();
@@ -365,6 +368,27 @@ class NavigationMeshTests {
 			furthest = Math.max(furthest, away);
 		}
 		check(near >= 7 && furthest < 5 && least > .6, 'a pack surrounds the hero, $near near, the last at $furthest, the nearest two at $least');
+
+		// One without a way on stands, and continues once there is one.
+		for (monster in pack)
+			monster.stop();
+		var closed = solid(level, new BoxShape(.5, 3, 16), 8, 1.5, 0);
+		pack[1].avoidsAgents = false;
+		pack[1].body.transform.position.set(6, .95, -6);
+		pack[1].arriveDistance = .1;
+		pack[1].goTo(new Vector3(11, 0, -6));
+		for (_ in 0...120)
+			step();
+		var stood = pack[1].body.transform.position.x, still = 0;
+		for (_ in 0...120) {
+			step();
+			if (Math.abs(pack[1].body.velocity.x) + Math.abs(pack[1].body.velocity.z) < .05)
+				still++;
+		}
+		check(pack[1].moving && stood < 7.5 && still > 60, 'blocked, an agent stands most of the time ($still of 120 steps)');
+		closed.dispose();
+		until(pack[1], 400);
+		check(Math.abs(pack[1].body.transform.position.x - 11) < .3, "and it continues once its way is open");
 
 		// From the function called, it may set out again, or dispose of its body.
 		var back = 0;

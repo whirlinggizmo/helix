@@ -20,7 +20,7 @@ agent.goTo(hero.transform.position);
 
 While it moves, it sets the x and z of its body's velocity in each fixed step, after `Scene.fixedUpdate`. The body then moves as any other, so walls stop it and steps are climbed. It doesn't turn the body. While it doesn't move, the velocity is the application's.
 
-Agents of one navigation mesh go around each other. One that isn't moving is avoided too, so the hero has an agent although the player moves it. An agent whose body is disabled (`Collider3d.enabled`), such as a dead monster's, isn't in the way. Agents may still touch where there isn't room: set `Body3d.pushable` for them to part. It is disposed with its body.
+Agents of one navigation mesh go around each other. One that isn't moving is avoided too, so the hero has an agent although the player moves it. An agent whose body is disabled (`Collider3d.enabled`), such as a dead monster's, isn't in the way. Agents may still touch where there isn't room: set `Body3d.pushable` for them to part. An agent the others leave without a way on stands for a second or two, still `moving`, and then tries again. It is disposed with its body.
 
 ```haxe
 function new(navigation:NavigationMesh3d, body:Body3d)
@@ -37,7 +37,7 @@ function stop():Void
 - `new`: Creates an agent that isn't moving.
   - `navigation`: The navigation mesh its paths are found on, built for a body of this one's size.
   - `body`: The body it moves.
-- `speed`: Gets or sets the speed it moves at, in world units a second, 0 or more, clamped. 4 by default. It slows only to go around others.
+- `speed`: Gets or sets the speed it moves at, in world units a second, 0 or more, clamped. 4 by default. It eases into it over a fraction of a second, and is slower only while it steers around others or stands.
 - `arriveDistance`: Gets or sets how near its path's end the agent arrives, in world units along the path, 0 or more, clamped. 0.1 by default. For a pack, it is the distance they attack from, as they can't all stand at one place.
 - `avoidsAgents`: Gets or sets a value indicating whether it steers around the other agents. True by default. When false, it follows its path alone, and the others still go around it.
 - `onArrive`: Gets or sets the function called when it arrives, once for each `goTo`: at the place, or at the reachable place nearest it (`path.isPartial`). It is called in the fixed step, once the agent has stopped. It isn't called after `stop`. Null by default.

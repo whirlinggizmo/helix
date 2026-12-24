@@ -23,7 +23,8 @@ import helix.recast.NavigationPath3d;
 
 	Agents of one navigation mesh go around each other. One that isn't moving is avoided too, so the hero has an agent although the
 	player moves it. An agent whose body is disabled (`Collider3d.enabled`), such as a dead monster's, isn't in the way. Agents may still
-	touch where there isn't room: set `Body3d.pushable` for them to part. It is disposed with its body. */
+	touch where there isn't room: set `Body3d.pushable` for them to part. An agent the others leave without a way on stands for a
+	second or two, still `moving`, and then tries again. It is disposed with its body. */
 @:allow(helix.gyre)
 class NavigationAgent3d {
 	/** Creates an agent that isn't moving.
@@ -37,11 +38,12 @@ class NavigationAgent3d {
 			steps = new AgentSteps();
 			CollisionSteps.addPart(steps);
 		}
+		turn = created++;
 		live.push(this);
 	}
 
-	/** Gets or sets the speed it moves at, in world units a second, 0 or more, clamped. 4 by default. It slows only to go around
-		others. */
+	/** Gets or sets the speed it moves at, in world units a second, 0 or more, clamped. 4 by default. It eases into it over a fraction of
+		a second, and is slower only while it steers around others or stands. */
 	public var speed(default, set):Float = 4;
 
 	/** Gets or sets how near its path's end the agent arrives, in world units along the path, 0 or more, clamped. 0.1 by default. For a
@@ -74,6 +76,10 @@ class NavigationAgent3d {
 		target.copyFrom(place);
 		// Standing until the next step, when it is called from onArrive.
 		desired.set(0, 0, 0);
+		if (!moving) {
+			waits = blockedCount = 0;
+			check();
+		}
 		moving = true;
 		return true;
 	}
@@ -88,12 +94,24 @@ class NavigationAgent3d {
 	// The agents whose bodies aren't disposed, in the order they were created, and their part of each fixed step, added by the first one.
 	static final live:Array<NavigationAgent3d> = [];
 	static var steps:Null<AgentSteps> = null;
+	static var created = 0;
 
 	// How near a corner is reached, against the body's radius; how far off its path the agent is before it computes another, against it; and
 	// the least steps between two such searches.
 	static inline final REACH = .4;
 	static inline final ASTRAY = 2.;
 	static inline final SEARCH_STEPS = 15;
+	// An agent that, over so many steps, moved less than this share of the distance its speed covers is blocked. It then stands for so
+	// many steps and as many more as its turn among the agents adds, unless its place moves further than FOLLOWED units meanwhile.
+	static inline final CHECK_STEPS = 24;
+	static inline final BLOCKED_SHARE = .25;
+	static inline final WAIT_STEPS = 45;
+	static inline final WAIT_TURNS = 45;
+	// Each time in a row it is blocked it stands as long again, up to this many times.
+	static inline final MOST_WAITS = 3;
+	static inline final FOLLOWED = 1.;
+	// The seconds in which an agent's velocity may turn from its speed one way to a stand.
+	static inline final EASE_SECONDS = .15;
 
 	// Vectors shared by every agent, which one step uses at a time.
 	static final place = new Vector3();
@@ -108,6 +126,15 @@ class NavigationAgent3d {
 	final found = new NavigationPath3d();
 	var next = 0;
 	var searchedAgo = 0;
+	// Where it was when its way was last checked, and how many steps ago; the steps it still stands, blocked, and the place it was
+	// blocked on the way to.
+	var checkedX = 0.;
+	var checkedZ = 0.;
+	var checkedAgo = 0;
+	var waits = 0;
+	var blockedCount = 0;
+	final waitedFor = new Vector3();
+	final turn:Int;
 	// The velocity it would have without the others, in this step.
 	final desired = new Vector3();
 
@@ -128,7 +155,7 @@ class NavigationAgent3d {
 	}
 
 	// The velocity along the path for this step written into desired. False when the agent has arrived.
-	function follow():Bool {
+	function follow(seconds:Float):Bool {
 		body.computeWorldPosition(place);
 		var radius = navigation.options.radius;
 		searchedAgo++;
@@ -163,11 +190,44 @@ class NavigationAgent3d {
 					return false;
 				path.getCorner(next, corner);
 			}
-			var rate = distance > 0 ? speed / distance : 0;
+			var rate = distance > 0 && !blocked(seconds) ? speed / distance : 0;
 			desired.set(dx * rate, 0, dz * rate);
 			return true;
 		}
 		return false;
+	}
+
+	// Whether the others or a wall leave it without a way on, so it stands rather than turns about on the spot. The place is where it is.
+	function blocked(seconds:Float):Bool {
+		if (waits > 0) {
+			waits--;
+			if (waits > 0 && target.distance(waitedFor) <= FOLLOWED)
+				return true;
+			waits = 0;
+			check();
+			return false;
+		}
+		if (++checkedAgo < CHECK_STEPS)
+			return false;
+		var dx = place.x - checkedX, dz = place.z - checkedZ;
+		var most = BLOCKED_SHARE * speed * CHECK_STEPS * seconds;
+		check();
+		if (dx * dx + dz * dz >= most * most) {
+			blockedCount = 0;
+			return false;
+		}
+		blockedCount = blockedCount < MOST_WAITS ? blockedCount + 1 : MOST_WAITS;
+		waits = blockedCount * WAIT_STEPS + (turn * 17) % WAIT_TURNS;
+		waitedFor.copyFrom(target);
+		return true;
+	}
+
+	// Its way is checked from where it is now.
+	function check():Void {
+		body.computeWorldPosition(place);
+		checkedX = place.x;
+		checkedZ = place.z;
+		checkedAgo = 0;
 	}
 
 	// Whether the agent's body is in a scene and in the others' way.
@@ -199,13 +259,13 @@ class AgentSteps extends StepPart {
 			if (agent.moving && agent.takesPart(scene) && runs(agent, paused))
 				running.push(agent);
 		for (agent in running)
-			if (agent.moving && !agent.body.disposed && (!agent.navigation.ready || !agent.follow())) {
+			if (agent.moving && !agent.body.disposed && (!agent.navigation.ready || !agent.follow(seconds))) {
 				agent.stop();
 				if (agent.onArrive != null && agent.navigation.ready)
 					agent.onArrive();
 			}
 		for (navigation in NavigationMesh3d.live)
-			compute(navigation, scene, paused);
+			compute(navigation, scene, seconds, paused);
 		running.resize(0);
 	}
 
@@ -214,7 +274,7 @@ class AgentSteps extends StepPart {
 		return !paused || agent.body.effectiveProcessMode() == Always;
 
 	// The velocities of a navigation mesh's agents.
-	function compute(navigation:NavigationMesh3d, scene:Scene, paused:Bool):Void {
+	function compute(navigation:NavigationMesh3d, scene:Scene, seconds:Float, paused:Bool):Void {
 		crowded.resize(0);
 		var any = false;
 		for (agent in NavigationAgent3d.live)
@@ -240,8 +300,14 @@ class AgentSteps extends StepPart {
 			if (!agent.moving || !runs(agent, paused))
 				continue;
 			var to = crowd.getVelocity(i, NavigationAgent3d.velocity);
-			agent.body.velocity.x = to.x;
-			agent.body.velocity.z = to.z;
+			// Eased toward it, so a body among others doesn't tremble.
+			var v = agent.body.velocity;
+			var dx = to.x - v.x, dz = to.z - v.z;
+			var change = Math.sqrt(dx * dx + dz * dz),
+				most = agent.speed * seconds / NavigationAgent3d.EASE_SECONDS;
+			var part = change > most ? most / change : 1;
+			v.x += dx * part;
+			v.z += dz * part;
 		}
 		crowded.resize(0);
 	}
