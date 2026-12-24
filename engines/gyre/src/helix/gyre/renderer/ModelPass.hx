@@ -109,15 +109,19 @@ class ModelPass {
 	// integer past 255 passed through a function value.
 	static var splitRun:Null<(pass:ModelPass, inOrder:Bool) -> Void>;
 	static var writeLights:Null<(pass:ModelPass, p:Program) -> Bool>;
+	// Whether the frame has a light that reaches a part by its place, a point or a spot light, so a part's own box is read (SceneLights).
+	static var lightsPlaced = false;
 	// The blended pass's hook, set by the first material blended (installBlending): a part passed to the blended pass, its index the
 	// pass's hookPart, and whether it is added. Without an initial value, as splitRun.
 	static var blendPart:Null<(pass:ModelPass, additive:Bool) -> Void>;
 	// The skinning's hooks, set by the first read of a model's skeleton (BonePalette.install): a posed model's parts placed, once for
 	// each model a pass draws, into the pass's pose arrays (poseCopies and the others), and where the model's box lies in a frustum
-	// (coarse; COARSE_PARTS without a frustum); the bone palette uploaded before the passes; and a program's skinned twin's shader, by
+	// (coarse; COARSE_INSIDE without a frustum); a blended part's box in the model's space as it is posed, the part of the model posed last
+	// at the pass's hookPart, computed only for a reader of it; the bone palette uploaded before the passes; and a program's skinned twin's shader, by
 	// program (lit, unlit or MAPPED: a skinned surface whose texture failed is drawn by the failed program in its bind pose). Without initial
 	// values, as splitRun.
 	static var poseModel:Null<(pass:ModelPass, model:Model3d, world:Matrix4, frustum:Null<Frustum>) -> Void>;
+	static var boxPart:Null<(pass:ModelPass, model:Model3d) -> Aabb3d>;
 	static var uploadBones:Null<ModelPass->Void>;
 	static var skinnedShader:Null<Int->Shader>;
 	// The shadows' hooks, set by the first light whose castsShadows is set (ShadowPasses.install): the lit program's shadowed twin,
@@ -220,13 +224,11 @@ class ModelPass {
 	var bones:Any;
 	var paletteTexture = 0;
 	// The parts of the posed model poseModel placed last, by their index among its parts: each one's mesh copy, kind (PLACED_MODEL and
-	// the others), world matrix, first bone in the palette (-1 for a part that isn't drawn through the palette) and, for a blended part,
-	// its box in the model's space; their count; and the model's box around its covered parts in the world, and where it lies (coarse).
+	// the others), world matrix and first bone in the palette (-1 for a part that isn't drawn through the palette); their count; and the model's box around its covered parts in the world, and where it lies (coarse).
 	final poseCopies:Array<Null<MeshCopy>> = [];
 	final poseKinds:Array<Int> = [];
 	final poseWorlds:Array<Null<Matrix4>> = [];
 	final poseBones:Array<Int> = [];
-	final poseBoxes:Array<Aabb3d> = [];
 	var poseCount = 0;
 	final coarseBox = new Aabb3d();
 	var coarse = COARSE_PARTS;
@@ -285,7 +287,7 @@ class ModelPass {
 	final skinOffsets = [0, 0, 0];
 	final skinTextures = [0, 0];
 	final skinSamplings:Array<Sampling> = [SURFACE, SURFACE];
-	// The indices passed to the hooks (splitRun, writeLights, blendPart): a run's first and last in order, a draw's choice of
+	// The indices passed to the hooks (splitRun, writeLights, blendPart, boxPart): a run's first and last in order, a draw's choice of
 	// lights, and a part's index. Each is set before its hook is called, so they don't have initial values.
 	var hookFirst:Int;
 	var hookLast:Int;
@@ -343,14 +345,13 @@ class ModelPass {
 		poseCount = 0;
 	}
 
-	// The pose arrays fitted to a posed model's count of parts, the boxes retained.
+	// The pose arrays fitted to a posed model's count of parts.
 	function fitPose(count:Int):Void {
-		while (poseBoxes.length < count) {
+		while (poseCopies.length < count) {
 			poseCopies.push(null);
 			poseKinds.push(PLACED_MODEL);
 			poseWorlds.push(null);
 			poseBones.push(-1);
-			poseBoxes.push(new Aabb3d());
 		}
 		if (count > poseCount)
 			poseCount = count;
@@ -397,11 +398,12 @@ class ModelPass {
 					if (kind & COVERED != 0 && coarse != COARSE_PARTS) {
 						if (coarse == COARSE_OUTSIDE)
 							continue;
-						// Inside the frustum with the model's box: the part's own box is read only by the lights' split and the blended pass.
-						placed = splitRun == null
-							&& material.blendState == OPAQUE ? coarseBox : placePosed(copy, placing, partWorld, world, index);
+						// Inside the frustum with the model's box: the part's own box is read only by the lights' split, for a light with a
+						// place, and by the blended pass.
+						placed = lightsPlaced
+							|| material.blendState > OPAQUE ? placePosed(model, copy, placing, partWorld, world, index) : coarseBox;
 					} else {
-						placed = placePosed(copy, placing, partWorld, world, index);
+						placed = placePosed(model, copy, placing, partWorld, world, index);
 						if (!frustum.intersectsBounds(placed))
 							continue;
 					}
@@ -782,32 +784,20 @@ class ModelPass {
 	static function mirrors(w:Matrix4):Bool
 		return w.m0 * (w.m5 * w.m10 - w.m6 * w.m9) - w.m4 * (w.m1 * w.m10 - w.m2 * w.m9) + w.m8 * (w.m1 * w.m6 - w.m2 * w.m5) < 0;
 
-	// A posed part's box in the world, by its placing: a blended part's box in the model's space (poseBoxes) placed by the model's world
-	// matrix, or its mesh's box placed by its own.
-	inline function placePosed(copy:MeshCopy, placing:Int, partWorld:Matrix4, world:Matrix4, index:Int):Aabb3d
-		return placing == PLACED_BLENDED ? placeBox(poseBoxes[index], world) : placeBox(copy.bounds, partWorld);
+	// A posed part's box in the world, by its placing: a blended part's box as posed (boxPart) placed by the model's world matrix, another
+	// part's mesh's box by the part's own.
+	function placePosed(model:Model3d, copy:MeshCopy, placing:Int, partWorld:Matrix4, world:Matrix4, index:Int):Aabb3d {
+		if (placing != PLACED_BLENDED)
+			return placeBox(copy.bounds, partWorld);
+		hookPart = index;
+		return placeBox(boxPart(this, model), world);
+	}
 
 	// A mesh's box placed in the world by a matrix: the box around its eight corners, written into out (the pass's shared box when
 	// omitted).
 	function placeBox(local:Aabb3d, world:Matrix4, ?out:Aabb3d):Aabb3d {
 		var box = out != null ? out : this.box;
-		box.makeEmpty();
-		for (corner in 0...8) {
-			var x = corner & 1 == 0 ? local.minX : local.maxX,
-				y = corner & 2 == 0 ? local.minY : local.maxY,
-				z = corner & 4 == 0 ? local.minZ : local.maxZ;
-			box.expand(world.m0 * x
-				+ world.m4 * y
-				+ world.m8 * z
-				+ world.m12, world.m1 * x
-				+ world.m5 * y
-				+ world.m9 * z
-				+ world.m13,
-				world.m2 * x
-				+ world.m6 * y
-				+ world.m10 * z
-				+ world.m14);
-		}
+		Model3d.addBox(local, world, box.makeEmpty());
 		return box;
 	}
 

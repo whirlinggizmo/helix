@@ -71,6 +71,7 @@ class SceneLights {
 		lightCount = 0;
 		hemisphereCount = 0;
 		choiceCount = 0;
+		ModelPass.lightsPlaced = false;
 		frame++;
 		for (k in 0...3)
 			sky[k] = ground[k] = 0;
@@ -122,6 +123,8 @@ class SceneLights {
 			values[at + 12] = Math.cos(spot.innerAngle);
 			values[at + 13] = Math.cos(spot.outerAngle);
 		}
+		if (kind != DIRECTIONAL)
+			ModelPass.lightsPlaced = true;
 		values[at + 14] = light.castsShadows && collectCaster != null ? collectCaster(light) : 0;
 		lightCount++;
 	}

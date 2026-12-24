@@ -488,7 +488,7 @@ class ShadowPasses {
 	}
 
 	// The opaque parts of the models placed this frame, each with its mesh copy, its world matrix (a posed part's), its first bone and
-	// its box in the world. A part whose mesh or texture loads isn't drawn, and doesn't cast, and a skinned part whose texture failed
+	// a box in the world that contains it. A part whose mesh or texture loads isn't drawn, and doesn't cast, and a skinned part whose texture failed
 	// casts in its bind pose, as it is drawn.
 	function gather(pass:ModelPass):Void {
 		var meshes = renderer.useMeshes();
@@ -518,7 +518,8 @@ class ShadowPasses {
 				var partWorld = world, bone = -1;
 				var placed:Aabb3d;
 				if (posed) {
-					var placing = pass.poseKinds[index] & ModelPass.PLACING;
+					var kind = pass.poseKinds[index];
+					var placing = kind & ModelPass.PLACING;
 					partWorld = pass.poseWorlds[index];
 					bone = pass.poseBones[index];
 					if (texture == pass.failedTexture && placing >= ModelPass.PLACED_RIGID) {
@@ -526,7 +527,9 @@ class ShadowPasses {
 						partWorld = world;
 						placed = pass.placeBox(copy.bounds, world);
 					} else
-						placed = pass.placePosed(copy, placing, partWorld, world, index);
+						// A covered part by its model's box, which contains its own.
+						placed = kind & ModelPass.COVERED != 0
+							&& pass.coarse == ModelPass.COARSE_INSIDE ? pass.coarseBox : pass.placePosed(model, copy, placing, partWorld, world, index);
 				} else
 					placed = pass.placeBox(copy.bounds, world);
 				copies[count] = copy;

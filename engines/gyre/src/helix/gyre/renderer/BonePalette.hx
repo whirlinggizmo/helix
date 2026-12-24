@@ -48,11 +48,14 @@ class BonePalette {
 	static inline final UNSKINNED = -3;
 	// The palette's frames, counted over every palette, so a skin written in one palette's frame isn't read as written in another's.
 	static var frames = 0;
+	// The box boxPart computed last.
+	static final partBox = new Aabb3d();
 
 	// Installs the skinning's hooks in the models' pass.
 	static function install():Void {
 		if (ModelPass.poseModel == null) {
 			ModelPass.poseModel = poseModel;
+			ModelPass.boxPart = boxPart;
 			ModelPass.uploadBones = upload;
 			ModelPass.skinnedShader = shader;
 		}
@@ -65,11 +68,9 @@ class BonePalette {
 			"shaders/lit_mapped.frag") : program == ModelPass.LIT ? Shader.compile("shaders/lit_skinned.vert",
 			"shaders/lit.frag") : Shader.compile("shaders/unlit_skinned.vert", "shaders/unlit.frag");
 
-	// A posed model's parts placed into the pass's pose arrays: each visible part's mesh copy, kind, world matrix, first bone and, for a
-	// blended part, its box in the model's space; and, with a frustum, where the model's box around its covered parts lies in it
-	// (pass.coarse). The skins are computed once a frame, the parts fitted again when one changed, and the blended parts' skins written
-	// into the palette, except when the model's box is outside the frustum. A blended part's box isn't computed when the model's box is
-	// inside the frustum and a part's own box isn't read (without the lights' split or the blended pass).
+	// A posed model's parts placed into the pass's pose arrays: each visible part's mesh copy, kind, world matrix and first bone;
+	// and the model's box around its covered parts in the world, and where it lies in the frustum (pass.coarse), inside without one. The skins are computed once a frame, the parts fitted again when one changed, and the blended parts' skins written
+	// into the palette, except when the model's box is outside the frustum. A blended part's box is computed when it is read (boxPart).
 	static function poseModel(pass:ModelPass, model:Model3d, world:Matrix4, frustum:Null<Frustum>):Void {
 		var skeleton:ModelSkeleton = cast model.posing;
 		var parts = model.meshes;
@@ -94,12 +95,12 @@ class BonePalette {
 		skeleton.poseSkins(palette.frame);
 		fitParts(pass, skeleton, model);
 		var local = coarseOf(skeleton, palette.frame);
-		if (frustum != null && !local.isEmpty) {
+		if (!local.isEmpty) {
 			var box = pass.placeBox(local, world, pass.coarseBox);
-			pass.coarse = !frustum.intersectsBounds(box) ? ModelPass.COARSE_OUTSIDE : inside(frustum, box) ? ModelPass.COARSE_INSIDE : ModelPass.COARSE_PARTS;
+			pass.coarse = frustum == null ? ModelPass.COARSE_INSIDE : !frustum.intersectsBounds(box) ? ModelPass.COARSE_OUTSIDE : inside(frustum,
+				box) ? ModelPass.COARSE_INSIDE : ModelPass.COARSE_PARTS;
 		}
 		var outside = pass.coarse == ModelPass.COARSE_OUTSIDE;
-		var boxesRead = pass.coarse != ModelPass.COARSE_INSIDE || ModelPass.splitRun != null || ModelPass.blendPart != null;
 		var joints = skeleton.fittedJoints;
 		for (index in 0...count) {
 			var copy = copies[index];
@@ -129,12 +130,18 @@ class BonePalette {
 			if (copy.skinBuffer == 0)
 				uploadSkin(pass, copy);
 			bones[index] = palette.write(skeleton, skin);
-			if (boxesRead || !covered) {
-				var box = pass.poseBoxes[index].makeEmpty();
-				if (!ModelSkeleton.addSkinnedBox(copy.jointBoxes, matrices, box))
-					box.copyFrom(copy.bounds);
-			}
 		}
+	}
+
+	// A blended part's box as posed, in the model's space: its bones' boxes moved by their skin matrices, or its mesh's without any. The
+	// part is at the pass's hookPart, of the model the pass posed last. The box is shared.
+	static function boxPart(pass:ModelPass, model:Model3d):Aabb3d {
+		var skeleton:ModelSkeleton = cast model.posing;
+		var copy = pass.poseCopies[pass.hookPart];
+		var box = partBox.makeEmpty();
+		if (!ModelSkeleton.addSkinnedBox(copy.jointBoxes, skeleton.skinnings[skeleton.skinOf(pass.hookPart)], box))
+			box.copyFrom(copy.bounds);
+		return box;
 	}
 
 	// The model's parts fitted: each one's joint (its rigid joint, BLENDED, UNCOVERED or UNSKINNED) read, and when a part's mesh or joint
@@ -254,13 +261,8 @@ class BonePalette {
 		var boxes = skeleton.coarseBoxes;
 		var b = 0;
 		while (b < boxes.length) {
-			var m = skeleton.skinnings[Std.int(boxes[b])][Std.int(boxes[b + 1])];
-			for (corner in 0...8) {
-				var x = boxes[b + (corner & 1 == 0 ? 2 : 5)],
-					y = boxes[b + (corner & 2 == 0 ? 3 : 6)],
-					z = boxes[b + (corner & 4 == 0 ? 4 : 7)];
-				local.expand(m.m0 * x + m.m4 * y + m.m8 * z + m.m12, m.m1 * x + m.m5 * y + m.m9 * z + m.m13, m.m2 * x + m.m6 * y + m.m10 * z + m.m14);
-			}
+			Model3d.addCorners(boxes[b + 2], boxes[b + 3], boxes[b + 4], boxes[b + 5], boxes[b + 6], boxes[b + 7],
+				skeleton.skinnings[Std.int(boxes[b])][Std.int(boxes[b + 1])], local);
 			b += 8;
 		}
 		return local;

@@ -6,6 +6,7 @@ import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.Model3d;
 import helix.gyre.ModelSkeleton;
+import helix.gyre.PointLight3d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.renderer.BonePalette;
 import helix.gyre.renderer.GpuMeshes.MeshCopy;
@@ -22,7 +23,8 @@ import helix.services.models.ModelData;
 	from the draws' buffers, records and palette as the shaders compute them, matching the model's pose skinned on the CPU, for a model
 	placed plainly, mirrored, scaled unevenly and both; and a sweep of the camera and of the robots across the frustum's planes, the
 	parts drawn compared with those each part's box as skinned would have drawn: each part drawn is one the skinned boxes draw, and each
-	one the skinned boxes draw is drawn unless every vertex is outside the frustum. The stand-in GPU doesn't rasterize triangles, so the
+	one the skinned boxes draw is drawn unless every vertex is outside the frustum; a part's own box read by the lights only while one has a place; and a box placed by a matrix the same as its eight
+	corners placed, to the bit. The stand-in GPU doesn't rasterize triangles, so the
 	vertex stages are compared, which decide each pixel. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
@@ -523,12 +525,91 @@ class PosingTests {
 		check(drawnParts > 1000, 'parts are drawn across the sweep ($drawnParts)');
 	}
 
+	// The box the lights are chosen by: a drawn part's own box while the scene has a light with a place, and the model's box, which
+	// contains it, with a directional light alone.
+	static function lit():Void {
+		var scene = started();
+		scene.world.root.add(new DirectionalLight3d());
+		var model = dancer(scene, 0, -1, -20, .4, 0xffffffff);
+		// Each drawn part's box, by whether it is the part's own; a part's box is contained in every box it is drawn with.
+		function own():Int {
+			frame();
+			var pass = pass(), world = model.computeWorld(), count = 0, drawn = 0;
+			for (k in 0...pass.partCount)
+				for (index in 0...model.meshes.length)
+					if (copyOf(model, index) == pass.copies[k] && BonePalette.BLENDED == skeletonOf(model).fittedJoints[index]) {
+						var box = skinnedBox(model, index, world), b = pass.partBoxes, o = k * 6;
+						drawn++;
+						check(b[o] <= box.minX + 1e-9 && b[o + 1] <= box.minY + 1e-9 && b[o + 2] <= box.minZ + 1e-9 && b[o + 3] >= box.maxX - 1e-9
+							&& b[o + 4] >= box.maxY - 1e-9 && b[o + 5] >= box.maxZ - 1e-9,
+							"a drawn part's box contains its own");
+						if (b[o] == box.minX && b[o + 1] == box.minY && b[o + 2] == box.minZ && b[o + 3] == box.maxX && b[o + 4] == box.maxY
+							&& b[o + 5] == box.maxZ)
+							count++;
+					}
+			check(drawn == 4, 'the 4 blended parts are drawn ($drawn)');
+			return count;
+		}
+		var first = own();
+		check(pass().coarse == ModelPass.COARSE_INSIDE, "the model is inside the view");
+		check(first == 0, 'the parts are lit by the model\'s box with a directional light alone ($first)');
+		var lamp = scene.world.root.add(new PointLight3d());
+		check(own() == 4, "the parts are lit by their own boxes with a point light");
+		lamp.visible = false;
+		check(own() == 0, "and by the model's again once it is hidden");
+	}
+
+	// A box placed by a matrix (Model3d.addBox) is the box around its eight corners placed one at a time, to the bit, for turned,
+	// mirrored, flattened and uneven matrices, and a box added to grows it alone.
+	static function corners():Void {
+		var random = new helix.math.Random(11);
+		function pick(scale:Float):Float
+			return (random.nextFloat() - .5) * scale;
+		for (i in 0...2000) {
+			var local = new Aabb3d().makeEmpty();
+			local.expand(pick(4), pick(4), pick(4)).expand(pick(4), pick(4), pick(4));
+			var m = new Matrix4();
+			m.m0 = pick(3);
+			m.m1 = pick(3);
+			m.m2 = pick(3);
+			m.m4 = pick(3);
+			m.m5 = pick(3);
+			m.m6 = pick(3);
+			m.m8 = i % 7 == 0 ? 0 : pick(3);
+			m.m9 = i % 7 == 0 ? 0 : pick(3);
+			m.m10 = i % 7 == 0 ? 0 : pick(3);
+			m.m12 = pick(200);
+			m.m13 = pick(200);
+			m.m14 = pick(200);
+			var expected = new Aabb3d().makeEmpty();
+			if (i % 3 == 0)
+				expected.expand(pick(200), pick(200), pick(200));
+			var placed = new Aabb3d().copyFrom(expected);
+			for (corner in 0...8) {
+				var x = corner & 1 == 0 ? local.minX : local.maxX,
+					y = corner & 2 == 0 ? local.minY : local.maxY,
+					z = corner & 4 == 0 ? local.minZ : local.maxZ;
+				expected.expand(m.m0 * x + m.m4 * y + m.m8 * z + m.m12, m.m1 * x + m.m5 * y + m.m9 * z + m.m13, m.m2 * x + m.m6 * y + m.m10 * z + m.m14);
+			}
+			Model3d.addBox(local, m, placed);
+			if (placed.minX != expected.minX || placed.minY != expected.minY || placed.minZ != expected.minZ || placed.maxX != expected.maxX
+				|| placed.maxY != expected.maxY || placed.maxZ != expected.maxZ)
+				throw 'box $i is placed as its eight corners';
+		}
+		check(true, "boxes are placed as their eight corners");
+		var empty = new Aabb3d().makeEmpty();
+		Model3d.addBox(empty, new Matrix4(), empty);
+		check(empty.isEmpty, "an empty box placed is empty");
+	}
+
 	static function main():Void {
+		corners();
 		classification();
 		posedOnce();
 		drawing();
 		growing();
 		culling();
+		lit();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

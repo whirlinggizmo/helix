@@ -212,8 +212,10 @@ class Pick3d {
 						continue;
 					matrix = pass.poseWorlds[index];
 					blended = placing == ModelPass.PLACED_BLENDED;
-					if (blended)
-						bounds = pass.poseBoxes[index];
+					if (blended && pass.coarse != ModelPass.COARSE_INSIDE) {
+						pass.hookPart = index;
+						bounds = ModelPass.boxPart(pass, model);
+					}
 				}
 			}
 			if (matrix != space) {

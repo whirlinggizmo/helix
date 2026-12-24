@@ -835,13 +835,7 @@ class ModelSkeleton {
 		while (b < boxes.length) {
 			var joint = Std.int(boxes[b]);
 			if (joint < matrices.length) {
-				var m = matrices[joint];
-				for (corner in 0...8) {
-					var x = boxes[b + (corner & 1 == 0 ? 1 : 4)],
-						y = boxes[b + (corner & 2 == 0 ? 2 : 5)],
-						z = boxes[b + (corner & 4 == 0 ? 3 : 6)];
-					out.expand(m.m0 * x + m.m4 * y + m.m8 * z + m.m12, m.m1 * x + m.m5 * y + m.m9 * z + m.m13, m.m2 * x + m.m6 * y + m.m10 * z + m.m14);
-				}
+				Model3d.addCorners(boxes[b + 1], boxes[b + 2], boxes[b + 3], boxes[b + 4], boxes[b + 5], boxes[b + 6], matrices[joint], out);
 				added = true;
 			}
 			b += 7;

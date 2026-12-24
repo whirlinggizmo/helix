@@ -459,20 +459,49 @@ class Model3d extends Node3d {
 
 	@:allow(helix.gyre)
 	static function addBox(local:Aabb3d, world:Matrix4, box:Aabb3d):Void
-		for (corner in 0...8) {
-			var x = corner & 1 == 0 ? local.minX : local.maxX,
-				y = corner & 2 == 0 ? local.minY : local.maxY,
-				z = corner & 4 == 0 ? local.minZ : local.maxZ;
-			box.expand(world.m0 * x
-				+ world.m4 * y
-				+ world.m8 * z
-				+ world.m12, world.m1 * x
-				+ world.m5 * y
-				+ world.m9 * z
-				+ world.m13,
-				world.m2 * x
-				+ world.m6 * y
-				+ world.m10 * z
-				+ world.m14);
-		}
+		addCorners(local.minX, local.minY, local.minZ, local.maxX, local.maxY, local.maxZ, world, box);
+
+	// The eight corners of a box of these coordinates placed by a matrix, added to another box. Along each axis the least corner is the
+	// sum of each column's lesser product, and the most of each one's greater: the box of the eight corners placed, to the bit, as a
+	// rounded sum doesn't decrease when a term increases, in a quarter of the products.
+
+	@:allow(helix.gyre)
+	static function addCorners(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float, m:Matrix4, box:Aabb3d):Void {
+		var x0 = m.m0 * minX,
+			x1 = m.m0 * maxX,
+			x2 = m.m4 * minY,
+			x3 = m.m4 * maxY,
+			x4 = m.m8 * minZ,
+			x5 = m.m8 * maxZ;
+		var leastX = (x0 < x1 ? x0 : x1) + (x2 < x3 ? x2 : x3) + (x4 < x5 ? x4 : x5) + m.m12;
+		var mostX = (x0 < x1 ? x1 : x0) + (x2 < x3 ? x3 : x2) + (x4 < x5 ? x5 : x4) + m.m12;
+		if (leastX < box.minX)
+			box.minX = leastX;
+		if (mostX > box.maxX)
+			box.maxX = mostX;
+		var y0 = m.m1 * minX,
+			y1 = m.m1 * maxX,
+			y2 = m.m5 * minY,
+			y3 = m.m5 * maxY,
+			y4 = m.m9 * minZ,
+			y5 = m.m9 * maxZ;
+		var leastY = (y0 < y1 ? y0 : y1) + (y2 < y3 ? y2 : y3) + (y4 < y5 ? y4 : y5) + m.m13;
+		var mostY = (y0 < y1 ? y1 : y0) + (y2 < y3 ? y3 : y2) + (y4 < y5 ? y5 : y4) + m.m13;
+		if (leastY < box.minY)
+			box.minY = leastY;
+		if (mostY > box.maxY)
+			box.maxY = mostY;
+		var z0 = m.m2 * minX,
+			z1 = m.m2 * maxX,
+			z2 = m.m6 * minY,
+			z3 = m.m6 * maxY,
+			z4 = m.m10 * minZ,
+			z5 = m.m10 * maxZ;
+		var leastZ = (z0 < z1 ? z0 : z1) + (z2 < z3 ? z2 : z3) + (z4 < z5 ? z4 : z5) + m.m14;
+		var mostZ = (z0 < z1 ? z1 : z0) + (z2 < z3 ? z3 : z2) + (z4 < z5 ? z5 : z4) + m.m14;
+		if (leastZ < box.minZ)
+			box.minZ = leastZ;
+		if (mostZ > box.maxZ)
+			box.maxZ = mostZ;
+	}
 }
