@@ -152,11 +152,13 @@ class Body3d extends Collider3d {
 	// The colliders it touches, and the step each was last found touching. A touch of two bodies is the earlier one's.
 	final touched:Array<Collider3d> = [];
 	final touchedAt:Array<Int> = [];
-	// The solids' shapes its moves last gathered, their count, the step they were gathered in, and the box they were gathered in: reused
-	// while the step lasts, as the solids don't move again before the next.
+	// The solids' shapes its moves last gathered, their count, the box they were gathered in, and the layer's solids then (Colliders3d.solidsAt)
+	// with the body's group and mask: reused, from one step to the next too, while it stays in the box and those are the same.
 	final gatheredShapes:Array<helix.gyre.collision.WorldShape3d> = [];
 	var gatheredCount = 0;
-	var gatheredStep = -1;
+	var gatheredAt = -1;
+	var gatheredGroup = 0;
+	var gatheredMask = 0;
 	var gatheredLeft = 0.;
 	var gatheredBottom = 0.;
 	var gatheredBack = 0.;

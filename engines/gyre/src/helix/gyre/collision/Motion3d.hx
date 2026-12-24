@@ -88,9 +88,9 @@ class Motion3d {
 		px = moving.px;
 		py = moving.py;
 		pz = moving.pz;
-		// The shapes the body gathered earlier in the step, as a gather would have written them.
+		// The shapes the body gathered last, while the solids and what it meets are the same.
 		shapes = moving.gatheredShapes;
-		gathered = moving.gatheredStep == Colliders3d.stepIndex;
+		gathered = moving.gatheredAt == world.solidsAt && moving.gatheredGroup == moving.group && moving.gatheredMask == moving.mask;
 		shapeCount = gathered ? moving.gatheredCount : 0;
 		for (i in 0...shapeCount)
 			shapes[i].stuck = false;
@@ -125,7 +125,9 @@ class Motion3d {
 		body.py = py;
 		body.pz = pz;
 		if (gathered) {
-			body.gatheredStep = Colliders3d.stepIndex;
+			body.gatheredAt = world.solidsAt;
+			body.gatheredGroup = body.group;
+			body.gatheredMask = body.mask;
 			body.gatheredCount = shapeCount;
 			body.gatheredLeft = gatheredLeft;
 			body.gatheredBottom = gatheredBottom;
@@ -222,6 +224,8 @@ class Motion3d {
 			ez = hz + r + Math.abs(dz) / 2 + pad;
 		for (i in 0...shapeCount) {
 			var shape = shapes[i];
+			// Met later than both the first and the first ground, a shape doesn't change them.
+			WorldShape3d.before = groundAt > first ? groundAt : first;
 			if (ignored != null && shape.owner == ignored)
 				continue;
 			if (Math.abs(shape.x - mx) > shape.ax + ex || Math.abs(shape.y - my) > shape.ay + ey || Math.abs(shape.z - mz) > shape.az + ez)
@@ -258,6 +262,7 @@ class Motion3d {
 			hitY = ny;
 			hitZ = nz;
 		}
+		WorldShape3d.before = Math.POSITIVE_INFINITY;
 		return part;
 	}
 
@@ -314,10 +319,19 @@ class Motion3d {
 		cover(0, 0, 0);
 		for (_ in 0...8) {
 			var deepest = slack, worst:Null<WorldShape3d> = null, outX = 0., outY = 0., outZ = 0.;
+			// A shape apart from the body by the skin or more isn't one it is inside.
+			var ex = hx + r + skin,
+				ey = hy + hs + r + skin,
+				ez = hz + r + skin;
 			for (i in 0...shapeCount) {
 				var shape = shapes[i];
 				if (shape.oneWay || shape.stuck)
 					continue;
+				if (Math.abs(shape.x - px) > shape.ax + ex
+					|| Math.abs(shape.y - py) > shape.ay + ey
+					|| Math.abs(shape.z - pz) > shape.az + ez)
+					continue;
+				WorldShape3d.enough = skin - deepest;
 				var apart = shape.separation(px, py, pz, hx, hy, hz, hs, r);
 				if (skin - apart > deepest) {
 					deepest = skin - apart;
@@ -327,6 +341,7 @@ class Motion3d {
 					outZ = WorldShape3d.normalZ;
 				}
 			}
+			WorldShape3d.enough = Math.POSITIVE_INFINITY;
 			if (worst == null)
 				return;
 			cover(outX * deepest, outY * deepest, outZ * deepest);

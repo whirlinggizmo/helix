@@ -108,6 +108,11 @@ class Collider3d extends Node3d {
 	var keptCount = 0;
 	var keptShape:Null<ColliderShape3d> = null;
 	var keptChanges = 0;
+	// What decides whether a solid stops a body, as last read by a step (Colliders3d.advance).
+	var keptTrigger = false;
+	var keptOneWay = false;
+	var keptGroup = 0;
+	var keptMask = 0;
 	// The node's world matrix: its axes' columns and its translation.
 	var xx = 1.;
 	var xy = 0.;

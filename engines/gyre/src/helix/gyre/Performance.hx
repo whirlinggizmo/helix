@@ -63,7 +63,8 @@ class Performance {
 		broad phase passed to the shapes'. */
 	public var colliderTestCount(default, null):Int = 0;
 
-	/** Gets the number of mesh colliders' triangles found near a body's path, a cast or a query, each then tested. */
+	/** Gets the number of mesh colliders' triangles found near a body's path, a cast or a query, each then tested. A body
+		reuses those it found while it stays near them and the solids don't change, and they aren't counted again. */
 	public var triangleTestCount(default, null):Int = 0;
 
 	/** Gets the number of skinned models whose skins were computed. */

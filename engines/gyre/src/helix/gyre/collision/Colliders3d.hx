@@ -40,8 +40,18 @@ class Colliders3d {
 	// The step it was last found in.
 	var listedAt = -1;
 
-	function new(layer:SceneLayer3d)
+	// The layer's solids, as a number of their own: another once one is added, removed, moved or set otherwise.
+	var solidsAt = 0;
+
+	static var solidsCount = 0;
+
+	function new(layer:SceneLayer3d) {
 		this.layer = layer;
+		changeSolids();
+	}
+
+	inline function changeSolids():Void
+		solidsAt = ++solidsCount;
 
 	// A layer's colliders.
 	static function of(layer:SceneLayer3d):Colliders3d {
@@ -129,6 +139,8 @@ class Colliders3d {
 		if (collider.colliders == null)
 			return;
 		collider.colliders.grid.remove(collider);
+		if (!collider.isBody)
+			collider.colliders.changeSolids();
 		collider.colliders = null;
 		collider.move.forget();
 	}
@@ -156,6 +168,9 @@ class Colliders3d {
 			collider.shape.place(collider, lx, ly, lz);
 		else
 			collider.worldShape.valid = false;
+		// A trigger that moves doesn't change the solids: one that becomes solid does, as the step reads it.
+		if (!collider.isBody && !(collider.isTrigger && collider.keptTrigger))
+			collider.colliders.changeSolids();
 		list(collider);
 	}
 
@@ -206,6 +221,16 @@ class Colliders3d {
 				continue;
 			colliderCount++;
 			if (!collider.isBody) {
+				if (collider.isTrigger != collider.keptTrigger
+					|| collider.oneWay != collider.keptOneWay
+					|| collider.group != collider.keptGroup
+					|| collider.mask != collider.keptMask) {
+					collider.keptTrigger = collider.isTrigger;
+					collider.keptOneWay = collider.oneWay;
+					collider.keptGroup = collider.group;
+					collider.keptMask = collider.mask;
+					changeSolids();
+				}
 				collider.move.follow(collider, collider.worldShape.valid);
 				continue;
 			}
@@ -508,28 +533,27 @@ class Colliders3d {
 		var r = shape.kind == WorldShape3d.BOX ? 0 : shape.radius;
 		for (i in 0...count) {
 			var other = found[i];
-			if (other == body || !meet(body, other))
+			if (other == body || touchedNow(body, other) || !meet(body, other))
 				continue;
 			var otherShape = other.worldShape;
 			// A solid is touched beside it, and what is passed through by an overlap.
 			var within = !other.isTrigger && !other.isBody ? skin / 2 : -skin / 8;
 			if (otherShape.kind == WorldShape3d.MESH) {
-				// A mesh's triangles around the body's way: touched beside one, as a solid, or crossed, as a trigger.
-				var shapeCount = shapesOf(other, left
-					- shape.ax
-					- size, bottom
-					- shape.ay
-					- size, back
-					- shape.az
-					- size, right
-					+ shape.ax
-					+ size,
-					top
-					+ shape.ay
-					+ size, front
-					+ shape.az
-					+ size);
-				if (touchesAny(shapeCount, body, other, within, fast && other.isTrigger, hx, hy, hz, hs, r))
+				// A mesh's triangles: touched beside one, as a solid, or crossed on the body's way, as a trigger.
+				var swept = fast && other.isTrigger;
+				var ex = shape.ax + size,
+					ey = shape.ay + size,
+					ez = shape.az + size;
+				var shapeCount = 0;
+				if (swept)
+					shapeCount = shapesOf(other, left - ex, bottom - ey, back - ez, right + ex, top + ey, front + ez);
+				else {
+					ex = shape.ax + skin;
+					ey = shape.ay + skin;
+					ez = shape.az + skin;
+					shapeCount = shapesOf(other, body.px - ex, body.py - ey, body.pz - ez, body.px + ex, body.py + ey, body.pz + ez);
+				}
+				if (touchesAny(shapeCount, body, other, within, swept, hx, hy, hz, hs, r))
 					touch(body, other);
 				continue;
 			}
@@ -555,9 +579,16 @@ class Colliders3d {
 
 	// Whether a body touches any of the shapes found (near): beside or inside one, or, when swept, crossing one on its way.
 	static function touchesAny(count:Int, body:Body3d, other:Collider3d, within:Float, swept:Bool, hx:Float, hy:Float, hz:Float, hs:Float, r:Float):Bool {
+		var touches = false;
+		WorldShape3d.enough = within;
 		for (k in 0...count)
-			if (near[k].separation(body.px, body.py, body.pz, hx, hy, hz, hs, r) < within)
-				return true;
+			if (near[k].separation(body.px, body.py, body.pz, hx, hy, hz, hs, r) < within) {
+				touches = true;
+				break;
+			}
+		WorldShape3d.enough = Math.POSITIVE_INFINITY;
+		if (touches)
+			return true;
 		if (!swept)
 			return false;
 		var path = body.path;
@@ -571,6 +602,17 @@ class Colliders3d {
 					&& WorldShape3d.hitAt < 1)
 					return true;
 			}
+		return false;
+	}
+
+	// Whether a body was found touching a collider in this step, such as the ground it was placed on.
+	static function touchedNow(body:Body3d, other:Collider3d):Bool {
+		if (other.isBody)
+			return false;
+		var touched = body.touched;
+		for (i in 0...touched.length)
+			if (touched[i] == other)
+				return body.touchedAt[i] == stepIndex;
 		return false;
 	}
 

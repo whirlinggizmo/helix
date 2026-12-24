@@ -127,6 +127,70 @@ class MeshCollisionTests {
 	}
 
 	// A body slides along a wall of two triangles: stopped across it, moving along it.
+	// A body at rest reuses the triangles it found, until what is solid around it changes in any way.
+	static function reused():Void {
+		var changes:Array<{what:String, change:(ground:Collider3d, body:Body3d) -> Void}> = [
+			{what: "disabled", change: (ground, _) -> ground.enabled = false},
+			{what: "disposed", change: (ground, _) -> ground.dispose()},
+			{what: "removed", change: (ground, _) -> scene.world.root.remove(ground)},
+			{what: "a trigger", change: (ground, _) -> ground.isTrigger = true},
+			{what: "of another group", change: (ground, _) -> ground.group = 2},
+			{what: "of another mask", change: (ground, _) -> ground.mask = 2},
+			{what: "lowered", change: (ground, _) -> ground.transform.position.y = -9},
+			{what: "of another shape", change: (ground, _) -> ground.shape = new MeshShape3d(meshOf(quad([20, 0, 0], [21, 0, 0], [21, 0, 1], [20, 0, 1])))},
+			{what: "not in the body's mask", change: (_, body) -> body.mask = 2}
+		];
+		for (one in changes) {
+			start();
+			var ground = level(grid(4, 4, flat));
+			var b = body(new CapsuleShape3d(.35, 1.8), 0, .9, 0);
+			b.mask = 1;
+			step(30);
+			check(b.grounded, "a body rests on the ground");
+			one.change(ground, b);
+			step(20);
+			check(y(b) < .5, 'it descends once the ground is ${one.what} (${y(b)})');
+		}
+		// Solid again, and a solid added, a mesh and a box.
+		start();
+		var ground = level(grid(4, 4, flat));
+		ground.isTrigger = true;
+		var b = body(new CapsuleShape3d(.35, 1.8), 0, 2, 0);
+		step(3);
+		ground.isTrigger = false;
+		step(60);
+		check(b.grounded && near(y(b), .9, .01), "it lands on ground that is solid again");
+		for (mesh in [true, false]) {
+			b.transform.position.set(0, .9, 0);
+			step(5);
+			var wall = mesh ? level(quad([.5, 0, -2], [.5, 3, -2], [.5, 3, 2], [.5, 0, 2])) : scene.world.root.add(new Collider3d(new BoxShape(.2, 3, 4)));
+			if (!mesh)
+				wall.transform.position.set(.6, 1.5, 0);
+			for (_ in 0...30) {
+				b.velocity.x = 3;
+				step();
+			}
+			check(near(x(b), .15, .01) && b.blockedX == 1, 'a wall added beside it stops it (${x(b)})');
+			wall.dispose();
+			for (_ in 0...10) {
+				b.velocity.x = 3;
+				step();
+			}
+			check(x(b) > .6, "and doesn't once it is removed");
+		}
+		// One that moves each step.
+		b.transform.position.set(0, .9, 0);
+		b.velocity.set(0, 0, 0);
+		var lift = scene.world.root.add(new Collider3d(new BoxShape(2, .2, 2)));
+		lift.transform.position.set(0, -.2, 0);
+		step(5);
+		for (_ in 0...60) {
+			lift.transform.position.y += .01;
+			step();
+		}
+		check(near(y(b), .9 + .5, .02), 'a solid that rises raises it (${y(b)})');
+	}
+
 	static function walls():Void {
 		for (shape in SHAPES) {
 			start();
@@ -474,6 +538,8 @@ class MeshCollisionTests {
 		step(90);
 		check(b.grounded && near(y(b), .5, .01), 'the ground\'s collider moves with the model: ${y(b)}');
 		helix.gyre.Performance.begin();
+		// The ground moved, so the body at rest searches again.
+		model.transform.position.x += .01;
 		step();
 		var p = helix.gyre.Performance.counting;
 		check(helix.gyre.Performance.stepBodies >= 1
@@ -654,6 +720,7 @@ class MeshCollisionTests {
 
 	static function main():Void {
 		standing();
+		reused();
 		walls();
 		slopes();
 		steps();

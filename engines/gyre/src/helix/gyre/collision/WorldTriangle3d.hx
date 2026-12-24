@@ -181,7 +181,9 @@ class WorldTriangle3d extends WorldShape3d {
 				+ dz * axes[i * 5 + 2],
 				low(i)
 				- round, high(i)
-				+ round, i))
+				+ round, i)
+				|| WorldShape3d.enterAt > WorldShape3d.leaveAt
+				|| WorldShape3d.enterAt >= WorldShape3d.before)
 				return false;
 		var enterAt = WorldShape3d.enterAt, leaveAt = WorldShape3d.leaveAt;
 		// A flat solid without a radius is met on its plane, where a move enters and leaves it at once.
@@ -278,10 +280,13 @@ class WorldTriangle3d extends WorldShape3d {
 	// The separation of a place from the last widened triangle's middle, its normal written.
 	function separationOf(qx:Float, qy:Float, qz:Float):Float {
 		var most = Math.NEGATIVE_INFINITY, side = 0, sign = 1.;
+		var enough = WorldShape3d.enough + WorldShape3d.widened;
 		for (i in 0...axisCount) {
 			var s = qx * axes[i * 5] + qy * axes[i * 5 + 1] + qz * axes[i * 5 + 2];
 			var below = low(i) - s, above = s - high(i);
 			var apart = above >= below ? above : below;
+			if (apart > enough)
+				return apart - WorldShape3d.widened;
 			if (apart > most) {
 				most = apart;
 				side = i;

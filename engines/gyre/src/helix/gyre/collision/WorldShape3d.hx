@@ -35,6 +35,11 @@ class WorldShape3d {
 	// How far a sweep may start inside the surface it moves into and still meet it, at 0.
 	static var tolerance = 0.;
 
+	// What the caller requires of a test, so one that can't matter ends early: a separation past enough may be any past it, its normal not
+	// written; and a sweep that meets the shape at before or later isn't reported. Each is set for a caller's tests and unset after.
+	static var enough = Math.POSITIVE_INFINITY;
+	static var before = Math.POSITIVE_INFINITY;
+
 	// Whether the shape has a size, and all its numbers are finite. One that doesn't isn't tested.
 	var valid = false;
 	// The kind.
@@ -535,6 +540,8 @@ class WorldShape3d {
 				sign = s > 0 ? 1 : -1;
 			}
 		}
+		if (most - widened > enough)
+			return most - widened;
 		normalX = nx[side] * sign;
 		normalY = ny[side] * sign;
 		normalZ = nz[side] * sign;

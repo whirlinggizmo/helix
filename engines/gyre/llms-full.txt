@@ -2132,7 +2132,7 @@ function computeAverage(frameCount:Int, ?out:Performance):Performance
 - `bodyCount`: Gets the number of bodies moved in a step, 2D and 3D, averaged over the frame's steps; the last frame with steps' while a frame doesn't have any.
 - `colliderCount`: Gets the number of colliders in the stepped layers, bodies included, averaged as `bodyCount`.
 - `colliderTestCount`: Gets the number of colliders the layers' grids found near a body's path, a cast or a query, each then tested: the work of the broad phase passed to the shapes'.
-- `triangleTestCount`: Gets the number of mesh colliders' triangles found near a body's path, a cast or a query, each then tested.
+- `triangleTestCount`: Gets the number of mesh colliders' triangles found near a body's path, a cast or a query, each then tested. A body reuses those it found while it stays near them and the solids don't change, and they aren't counted again.
 - `skinnedModelCount`: Gets the number of skinned models whose skins were computed.
 - `boneCount`: Gets the number of bones computed for the skins, over every skinned model.
 - `computeAverage`: Writes the averages of the last frames' figures, each count rounded.
