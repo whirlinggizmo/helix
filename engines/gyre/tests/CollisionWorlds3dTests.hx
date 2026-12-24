@@ -35,7 +35,7 @@ class CollisionWorlds3dTests {
 	static inline final ARENA = 20;
 
 	// The hash of every world. Recorded; another is printed as it is found.
-	static inline final RECORDED = 80549861;
+	static inline final RECORDED = 1553296060;
 
 	static var hash = 0x811c9dc5;
 

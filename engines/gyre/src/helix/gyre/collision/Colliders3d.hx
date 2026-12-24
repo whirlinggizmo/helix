@@ -35,8 +35,11 @@ class Colliders3d {
 
 	// The layer.
 	final layer:SceneLayer3d;
-	// Its colliders by their places.
+	// Its colliders by their places, the bodies apart: a crowd's search for its neighbors doesn't visit the level.
 	final grid = new ColliderGrid3d();
+	final bodies = new ColliderGrid3d();
+	// Whether it has a trigger, as its step reads them.
+	var hasTrigger = false;
 	// The step it was last found in.
 	var listedAt = -1;
 
@@ -52,6 +55,10 @@ class Colliders3d {
 
 	inline function changeSolids():Void
 		solidsAt = ++solidsCount;
+
+	// The grid a collider is listed in.
+	inline function gridOf(collider:Collider3d):ColliderGrid3d
+		return collider.isBody ? bodies : grid;
 
 	// A layer's colliders.
 	static function of(layer:SceneLayer3d):Colliders3d {
@@ -138,7 +145,7 @@ class Colliders3d {
 	static function leave(collider:Collider3d):Void {
 		if (collider.colliders == null)
 			return;
-		collider.colliders.grid.remove(collider);
+		collider.colliders.gridOf(collider).remove(collider);
 		if (!collider.isBody)
 			collider.colliders.changeSolids();
 		collider.colliders = null;
@@ -176,7 +183,7 @@ class Colliders3d {
 
 	// A collider listed in its layer's grid where it is now, when its shape is tested.
 	static function list(collider:Collider3d):Void {
-		var grid = collider.colliders.grid;
+		var grid = collider.colliders.gridOf(collider);
 		if (collider.worldShape.valid)
 			grid.place(collider);
 		else
@@ -214,6 +221,7 @@ class Colliders3d {
 
 	// Executes the layer's step.
 	function advance(seconds:Float, paused:Bool):Void {
+		hasTrigger = false;
 		var bodyCount = 0, colliderCount = 0, crowd = false, parents = false, total = live.length;
 		for (i in 0...total) {
 			var collider = live[i];
@@ -221,6 +229,7 @@ class Colliders3d {
 				continue;
 			colliderCount++;
 			if (!collider.isBody) {
+				hasTrigger = hasTrigger || collider.isTrigger;
 				if (collider.isTrigger != collider.keptTrigger
 					|| collider.oneWay != collider.keptOneWay
 					|| collider.group != collider.keptGroup
@@ -266,11 +275,17 @@ class Colliders3d {
 		}
 		for (i in 0...total)
 			if (runs(live[i])) {
-				Motion3d.begin(cast live[i]);
+				var body:Body3d = cast live[i];
+				if (body.rests && restsStill(body)) {
+					rest(body);
+					continue;
+				}
+				body.rests = false;
+				Motion3d.begin(body);
 				Motion3d.bringOut();
 				Motion3d.advance(seconds);
 				Motion3d.end();
-				moveTo(cast live[i]);
+				moveTo(body);
 			}
 		if (crowd) {
 			push(total);
@@ -279,6 +294,7 @@ class Colliders3d {
 					var body:Body3d = cast live[i];
 					if (body.px == body.crowdX && body.py == body.crowdY && body.pz == body.crowdZ)
 						continue;
+					body.rests = false;
 					Motion3d.begin(body);
 					Motion3d.spread();
 					Motion3d.end();
@@ -327,7 +343,7 @@ class Colliders3d {
 		var oldX = move.fromX, oldY = move.fromY, oldZ = move.fromZ;
 		if (!WorldShape3d.finite(oldX) || !WorldShape3d.finite(oldY) || !WorldShape3d.finite(oldZ) || !WorldShape3d.finite(reach))
 			return;
-		var count = grid.find(Math.min(shape.x - shape.ax, oldX - reach), Math.min(shape.y - shape.ay, oldY - reach),
+		var count = bodies.find(Math.min(shape.x - shape.ax, oldX - reach), Math.min(shape.y - shape.ay, oldY - reach),
 			Math.min(shape.z - shape.az, oldZ - reach), Math.max(shape.x + shape.ax, oldX + reach), Math.max(shape.y + shape.ay, oldY + reach),
 			Math.max(shape.z + shape.az, oldZ + reach), others);
 		for (i in 0...count) {
@@ -339,6 +355,24 @@ class Colliders3d {
 			Motion3d.end();
 			moveTo(cast other);
 		}
+	}
+
+	// Whether a body that ended its last step where it began it, standing, would do so again: it, its velocity and the solids are as they
+	// were.
+	function restsStill(body:Body3d):Bool {
+		var shape = body.worldShape, velocity = body.velocity;
+		return body.clearAt == solidsAt && body.px == body.clearX && body.py == body.clearY && body.pz == body.clearZ && velocity.x == 0 && velocity.y == 0
+			&& velocity.z == 0 && body.gravity == body.restGravity && body.groundY == body.restGroundY && body.grounded && shape.ax == body.clearWide
+			&& shape.ay == body.clearTall && shape.az == body.clearDeep && body.gatheredGroup == body.group && body.gatheredMask == body.mask;
+	}
+
+	// A resting body's step: where it was, touching the solids it touched.
+	static function rest(body:Body3d):Void {
+		body.ranResting = stepIndex;
+		var touched = body.touched, touchedAt = body.touchedAt;
+		for (i in 0...touched.length)
+			if (!touched[i].isBody && !touched[i].isTrigger)
+				touchedAt[i] = stepIndex;
 	}
 
 	// A body's shape moved to where the body is.
@@ -385,9 +419,9 @@ class Colliders3d {
 		var wide = shape.ax * 1.25,
 			tall = shape.ay * 1.25,
 			deep = shape.az * 1.25;
-		var count = grid.find(shape.x - wide, shape.y - tall, shape.z - deep, shape.x + wide, shape.y + tall, shape.z + deep, found);
+		var count = bodies.find(shape.x - wide, shape.y - tall, shape.z - deep, shape.x + wide, shape.y + tall, shape.z + deep, found);
 		for (i in 0...count) {
-			if (!found[i].isBody || found[i] == body)
+			if (found[i] == body)
 				continue;
 			var other:Body3d = cast found[i];
 			if (!(body.pushable || (other.pushable && runs(other))) || !meet(body, other))
@@ -474,6 +508,28 @@ class Colliders3d {
 
 	// A body's transform set to where it moved.
 	static function write(body:Body3d):Void {
+		var shape = body.worldShape;
+		body.clearAt = body.colliders.solidsAt;
+		body.clearX = body.px;
+		body.clearY = body.py;
+		body.clearZ = body.pz;
+		body.clearWide = shape.ax;
+		body.clearTall = shape.ay;
+		body.clearDeep = shape.az;
+		var velocity = body.velocity;
+		body.rests = (body.ranResting == stepIndex || (body.checkedAt == stepIndex && body.wasClear))
+			&& body.grounded
+			&& !body.wedged
+			&& body.gravity > 0
+			&& velocity.x == 0
+			&& velocity.y == 0
+			&& velocity.z == 0
+			&& shape.valid
+			&& body.px == body.startX
+			&& body.py == body.startY
+			&& body.pz == body.startZ;
+		body.restGravity = body.gravity;
+		body.restGroundY = body.groundY;
 		if (body.px == body.startX && body.py == body.startY && body.pz == body.startZ)
 			return;
 		var position = body.transform.position;
@@ -486,7 +542,8 @@ class Colliders3d {
 			parentInverse.transformPoint(body.px, body.py, body.pz, position);
 	}
 
-	// The colliders a body touches.
+	// The colliders a body touches: the solids by the shapes its moves gathered, when they were near where it is now, and the others by
+	// the grids.
 	function findTouches(body:Body3d):Void {
 		var shape = body.worldShape;
 		if (!shape.valid)
@@ -508,32 +565,40 @@ class Colliders3d {
 			if (z > front)
 				front = z;
 		}
-		// A body that moved less than half its size can't pass through another unseen.
+		// A body that moved less than half its size can't pass through another unseen: it is tested where it is.
 		var size = Math.min(shape.ax, Math.min(shape.ay, shape.az));
 		var fast = right - left > size || top - bottom > size || front - back > size;
-		var count = grid.find(left
-			- shape.ax
-			- size, bottom
-			- shape.ay
-			- size, back
-			- shape.az
-			- size, right
-			+ shape.ax
-			+ size, top
-			+ shape.ay
-			+ size,
-			front
-			+ shape.az
-			+ size, found);
 		var skin = Math.min(size / 64, 1 / 32);
 		var hx = Motion3d.halfX(shape),
 			hy = Motion3d.halfY(shape),
 			hz = Motion3d.halfZ(shape),
 			hs = Motion3d.halfSegment(shape);
 		var r = shape.kind == WorldShape3d.BOX ? 0 : shape.radius;
+		var pad = size;
+		if (!fast) {
+			left = right = body.px;
+			bottom = top = body.py;
+			back = front = body.pz;
+			pad = skin;
+		}
+		left -= shape.ax + pad;
+		right += shape.ax + pad;
+		bottom -= shape.ay + pad;
+		top += shape.ay + pad;
+		back -= shape.az + pad;
+		front += shape.az + pad;
+		var solidsRead = body.rests && body.ranResting == stepIndex || touchGathered(body, shape, skin, hx, hy, hz, hs, r);
+		var count = solidsRead && !hasTrigger ? 0 : grid.find(left, bottom, back, right, top, front, found);
+		count = bodies.find(left, bottom, back, right, top, front, found, count);
 		for (i in 0...count) {
 			var other = found[i];
 			if (other == body || touchedNow(body, other) || !meet(body, other))
+				continue;
+			if (other.isBody) {
+				// The earlier of two that both moved has tested the pair, but for what this one passed on its way.
+				if (!fast && other.serial < body.serial && (cast other : Body3d).ran == stepIndex)
+					continue;
+			} else if (solidsRead && !other.isTrigger)
 				continue;
 			var otherShape = other.worldShape;
 			// A solid is touched beside it, and what is passed through by an overlap.
@@ -575,6 +640,31 @@ class Colliders3d {
 				}
 			}
 		}
+	}
+
+	// The solids a body touches found among the shapes its moves gathered. False when those aren't all that are near it now.
+	function touchGathered(body:Body3d, shape:WorldShape3d, skin:Float, hx:Float, hy:Float, hz:Float, hs:Float, r:Float):Bool {
+		var ex = shape.ax + skin, ey = shape.ay + skin, ez = shape.az + skin;
+		var x = body.px, y = body.py, z = body.pz;
+		if (body.gatheredAt != solidsAt || body.gatheredGroup != body.group || body.gatheredMask != body.mask || x - ex < body.gatheredLeft
+			|| x + ex > body.gatheredRight || y - ey < body.gatheredBottom || y + ey > body.gatheredTop || z - ez < body.gatheredBack
+			|| z + ez > body.gatheredFront)
+			return false;
+		// A solid is touched beside it.
+		var within = skin / 2,
+			shapes = body.gatheredShapes,
+			bounds = body.gatheredBounds;
+		var round = (r + skin) * (r + skin);
+		WorldShape3d.enough = within;
+		for (i in 0...body.gatheredCount) {
+			if (Motion3d.apart(bounds, i, x, y, z, hx, hy + hs, hz) > round)
+				continue;
+			var solid = shapes[i], owner = solid.owner;
+			if (!touchedNow(body, owner) && solid.separation(x, y, z, hx, hy, hz, hs, r) < within && meet(body, owner))
+				touch(body, owner);
+		}
+		WorldShape3d.enough = Math.POSITIVE_INFINITY;
+		return true;
 	}
 
 	// Whether a body touches any of the shapes found (near): beside or inside one, or, when swept, crossing one on its way.
@@ -734,6 +824,7 @@ class Colliders3d {
 		var kept = 0;
 		if (WorldShape3d.finite(x) && WorldShape3d.finite(y) && WorldShape3d.finite(z) && radius >= 0) {
 			var count = grid.find(x - radius, y - radius, z - radius, x + radius, y + radius, z + radius, found);
+			count = bodies.find(x - radius, y - radius, z - radius, x + radius, y + radius, z + radius, found, count);
 			for (i in 0...count) {
 				var collider = found[i];
 				if (collider.group & mask == 0 || collider.disposed || !collider.enabled)
@@ -776,6 +867,8 @@ class Colliders3d {
 		rayShape = null;
 		var count = grid.find(Math.min(x, x + dx), Math.min(y, y + dy), Math.min(z, z + dz), Math.max(x, x + dx), Math.max(y, y + dy), Math.max(z, z + dz),
 			found);
+		count = bodies.find(Math.min(x, x + dx), Math.min(y, y + dy), Math.min(z, z + dz), Math.max(x, x + dx), Math.max(y, y + dy), Math.max(z, z + dz),
+			found, count);
 		for (i in 0...count) {
 			var collider = found[i];
 			if (collider.isTrigger || collider.group & mask == 0 || collider.disposed || !collider.enabled)

@@ -2,10 +2,10 @@ package helix.gyre.collision;
 
 import helix.gyre.Performance;
 
-/** The colliders of a 3D layer by where they are: a uniform grid of cubic cells, each collider listed in the cells that the box around it
+/** Colliders of a 3D layer, its bodies or the others, by where they are: a uniform grid of cells, each collider listed in the cells that the box around it
 	reaches. A collider that doesn't move isn't visited again. One that reaches over very many cells is listed apart.
 
-	The cells' size is twice the colliders' usual size, chosen again as their count grows. */
+	A cell is twice the colliders' usual size across, and twice their usual height, chosen again as their count grows. */
 @:noCompletion
 @:allow(helix.gyre)
 class ColliderGrid3d {
@@ -14,8 +14,9 @@ class ColliderGrid3d {
 	// The farthest cell from the origin, so a far place doesn't overflow an Int.
 	static inline final FARTHEST = 1e8;
 
-	// A cell's side, 0 until the first collider.
+	// A cell's side across and its height, 0 until the first collider. They are apart, as a crowd's bodies are taller than they are wide.
 	var cellSize = 0.;
+	var cellTall = 0.;
 	// Every collider listed, in any order, and their count.
 	final items:Array<Collider3d> = [];
 	var itemCount = 0;
@@ -44,8 +45,10 @@ class ColliderGrid3d {
 	function place(collider:Collider3d):Void {
 		var shape = collider.worldShape;
 		if (collider.gridIndex < 0) {
-			if (cellSize == 0)
+			if (cellSize == 0) {
 				cellSize = 4 * Math.min(shape.ax, Math.min(shape.ay, shape.az));
+				cellTall = Math.max(cellSize, 4 * shape.ay);
+			}
 			collider.gridIndex = itemCount;
 			if (itemCount < items.length)
 				items[itemCount] = collider;
@@ -61,10 +64,10 @@ class ColliderGrid3d {
 			return;
 		}
 		if (collider.cellLeft == cellOf(shape.x - shape.ax)
-			&& collider.cellBottom == cellOf(shape.y - shape.ay)
+			&& collider.cellBottom == rowOf(shape.y - shape.ay)
 			&& collider.cellBack == cellOf(shape.z - shape.az)
 			&& collider.cellRight == cellOf(shape.x + shape.ax)
-			&& collider.cellTop == cellOf(shape.y + shape.ay)
+			&& collider.cellTop == rowOf(shape.y + shape.ay)
 			&& collider.cellFront == cellOf(shape.z + shape.az))
 			return;
 		unlist(collider);
@@ -86,23 +89,23 @@ class ColliderGrid3d {
 			last.gridIndex = index;
 	}
 
-	// The colliders whose boxes a box reaches, written into an array from its start: returns their count.
-	function find(left:Float, bottom:Float, back:Float, right:Float, top:Float, front:Float, out:Array<Collider3d>):Int {
+	// The colliders whose boxes a box reaches, written into an array after those already in it, first of them: returns the array's count.
+	function find(left:Float, bottom:Float, back:Float, right:Float, top:Float, front:Float, out:Array<Collider3d>, first = 0):Int {
 		query++;
-		var count = 0;
+		var count = first;
 		if (itemCount == 0)
-			return 0;
+			return count;
 		var c0 = cellOf(left),
 			c1 = cellOf(right),
-			r0 = cellOf(bottom),
-			r1 = cellOf(top),
+			r0 = rowOf(bottom),
+			r1 = rowOf(top),
 			l0 = cellOf(back),
 			l1 = cellOf(front);
 		// A box over more cells than there are entries visits the colliders instead.
 		if ((c1 - c0 + 1.) * (r1 - r0 + 1.) * (l1 - l0 + 1.) > usedCount + 16) {
 			for (i in 0...itemCount)
 				count = reached(items[i], left, bottom, back, right, top, front, out, count);
-			Performance.counting.colliderTestCount += count;
+			Performance.counting.colliderTestCount += count - first;
 			return count;
 		}
 		for (i in 0...wideCount)
@@ -122,7 +125,7 @@ class ColliderGrid3d {
 						entry = nexts[entry];
 					}
 				}
-		Performance.counting.colliderTestCount += count;
+		Performance.counting.colliderTestCount += count - first;
 		return count;
 	}
 
@@ -140,8 +143,13 @@ class ColliderGrid3d {
 		return count;
 	}
 
-	function cellOf(place:Float):Int {
-		var cell = place / cellSize;
+	function rowOf(place:Float):Int
+		return cellAt(place / cellTall);
+
+	function cellOf(place:Float):Int
+		return cellAt(place / cellSize);
+
+	static function cellAt(cell:Float):Int {
 		return Math.floor(cell < -FARTHEST ? -FARTHEST : cell > FARTHEST ? FARTHEST : cell);
 	}
 
@@ -153,10 +161,10 @@ class ColliderGrid3d {
 	function list(collider:Collider3d):Void {
 		var shape = collider.worldShape;
 		var c0 = collider.cellLeft = cellOf(shape.x - shape.ax),
-			r0 = collider.cellBottom = cellOf(shape.y - shape.ay),
+			r0 = collider.cellBottom = rowOf(shape.y - shape.ay),
 			l0 = collider.cellBack = cellOf(shape.z - shape.az),
 			c1 = collider.cellRight = cellOf(shape.x + shape.ax),
-			r1 = collider.cellTop = cellOf(shape.y + shape.ay),
+			r1 = collider.cellTop = rowOf(shape.y + shape.ay),
 			l1 = collider.cellFront = cellOf(shape.z + shape.az);
 		if ((c1 - c0 + 1.) * (r1 - r0 + 1.) * (l1 - l0 + 1.) > MOST_CELLS) {
 			collider.gridWide = true;
@@ -249,15 +257,17 @@ class ColliderGrid3d {
 	// The cells' size chosen again from the colliders' mean smallest side: true when it changed enough that every collider was listed
 	// again.
 	function retune():Bool {
-		var sum = 0.;
+		var sum = 0., tall = 0.;
 		for (i in 0...itemCount) {
 			var shape = items[i].worldShape;
 			sum += 2 * Math.min(shape.ax, Math.min(shape.ay, shape.az));
+			tall += 2 * shape.ay;
 		}
 		var ideal = 2 * sum / itemCount;
 		if (ideal < cellSize * 2 && ideal > cellSize / 2)
 			return false;
 		cellSize = ideal;
+		cellTall = Math.max(ideal, 2 * tall / itemCount);
 		for (chain in 0...heads.length)
 			heads[chain] = -1;
 		for (entry in 0...entries.length) {

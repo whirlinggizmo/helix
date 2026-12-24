@@ -72,8 +72,8 @@ class WorldShape3d {
 	var oneWay = false;
 	// The collider the shape is, or the mesh collider of a triangle.
 	var owner:Null<Collider3d> = null;
-	// Whether a body couldn't be moved out of it this step.
-	var stuck = false;
+	// The last turn (Motion3d.turn) in which the body couldn't be moved out of it.
+	var stuckIn = -1;
 	// A mesh collider's triangles in the layer, by their index in its tree, each created as it is first gathered; and the count of the
 	// collider's placings, a triangle of an earlier placing placed again as it is gathered.
 	var triangles:Null<Array<Null<WorldTriangle3d>>> = null;

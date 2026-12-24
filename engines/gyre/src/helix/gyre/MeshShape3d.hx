@@ -218,7 +218,6 @@ class MeshShape3d extends ColliderShape3d {
 				continue;
 			shape.owner = collider;
 			shape.oneWay = collider.oneWay;
-			shape.stuck = false;
 			if (count < out.length)
 				out[count] = shape;
 			else

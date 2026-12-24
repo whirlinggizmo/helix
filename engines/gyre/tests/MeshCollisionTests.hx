@@ -18,7 +18,7 @@ import helix.math.Quaternion;
 import helix.math.Trig;
 
 /** Checks Gyre's collision against a mesh's triangles (`MeshShape3d`, `Model3d.createMeshColliders`) over the renderer tests' fakes:
-	bodies standing on a floor, sliding along a wall, on slopes under and over their `maxSlope` and one a rounding steeper, climbing a
+	bodies standing on a floor, at rest until something changes, sliding along a wall, on slopes under and over their `maxSlope` and one a rounding steeper, climbing a
 	step and stairs at a walk's speed, walking over a wall that leans by a rounding, not passing through a
 	thin wall at speed, moved with a moving and a turning mesh, on a scaled one; one tree for a shared shape; the queries; a shared
 	shape's size edited; a shape whose mesh arrives later; the colliders of a glTF file's parts, marked and not; and a level's world at
@@ -126,7 +126,88 @@ class MeshCollisionTests {
 		}
 	}
 
-	// A body slides along a wall of two triangles: stopped across it, moving along it.
+	// A body at rest isn't moved again (Colliders3d.rest) until it, its velocity or what is around it changes, and touches what it did.
+	static function resting():Void {
+		var changes:Array<{what:String, change:Body3d->Void, holds:Body3d->Bool}> = [
+			{what: "a velocity across", change: b -> b.velocity.x = 3, holds: b -> x(b) > .04},
+			{what: "a jump", change: b -> b.velocity.y = 5, holds: b -> y(b) > .95 && !b.grounded},
+			{what: "another place", change: b -> b.transform.position.y = 3, holds: b -> y(b) < 3 && !b.grounded},
+			{what: "a place inside the ground", change: b -> b.transform.position.y = .85, holds: b -> near(y(b), .9, .01)},
+			{what: "another size", change: b -> (cast b.shape : CapsuleShape3d).height = 2.2, holds: b -> near(y(b), 1.1, .01)},
+			{what: "a smaller scale", change: b -> b.transform.scale.y = .5, holds: b -> y(b) < .9 && !b.grounded},
+			{what: "gravity upward", change: b -> b.gravity = -20, holds: b -> y(b) > .901 && !b.grounded}
+		];
+		for (one in changes) {
+			start();
+			level(grid(4, 4, flat));
+			var b = body(new CapsuleShape3d(.35, 1.8), 0, 1, 0);
+			step(60);
+			check(b.rests && b.ranResting == Colliders3d.stepIndex, "a standing body rests");
+			check(b.grounded && b.blockedY == -1 && b.airTime == 0, "it is on the ground");
+			var place = y(b);
+			step(40);
+			check(y(b) == place, "it stays where it is, to the bit");
+			one.change(b);
+			step(2);
+			check(one.holds(b), 'it moves again after ${one.what} (${b.transform.position})');
+		}
+		// On a slope it stands on until its limit is under the slope.
+		start();
+		level(grid(6, 6, (x, z) -> x * .4));
+		var b = body(new CapsuleShape3d(.35, 1.8), 0, 1.2, 0);
+		step(60);
+		check(b.rests, "it rests on a slope");
+		b.maxSlope = .2;
+		step(20);
+		check(x(b) < -.1, 'it slides down once the slope is too steep for it (${x(b)})');
+		// Its touches: the ground's continues, and a trigger's and a body's are found while it rests.
+		start();
+		var ground = level(grid(6, 6, flat));
+		var b = body(new CapsuleShape3d(.35, 1.8), 0, 1, 0);
+		var entered:Array<Collider3d> = [], left:Array<Collider3d> = [];
+		b.onEnter = other -> entered.push(other);
+		b.onExit = other -> left.push(other);
+		step(60);
+		check(b.rests && entered.length == 1 && entered[0] == ground && left.length == 0, "it touches the ground once as it rests");
+		var trigger = scene.world.root.add(new Collider3d(new BoxShape(1, 1, 1)));
+		trigger.isTrigger = true;
+		trigger.transform.position.set(0, .5, 0);
+		step(12);
+		check(b.rests && entered.length == 2 && entered[1] == trigger && left.length == 0, "a trigger placed on it is touched");
+		trigger.transform.position.x = 5;
+		step(2);
+		check(left.length == 1 && left[0] == trigger, "until it is moved away");
+		var other = body(new CapsuleShape3d(.35, 1.8), .3, .9, 0);
+		step(12);
+		check(entered.length == 3 && entered[2] == other && b.rests, "another body is touched");
+		check(x(b) == 0, "which doesn't move one that isn't pushable");
+		b.pushable = true;
+		step(12);
+		check(x(b) < -.3, 'and pushes one that is (${x(b)})');
+		check(left.length == 2 && left[1] == other, "until they are apart");
+	}
+
+	static function down(x:Float, y:Float, z:Float):Ray3d {
+		var ray = new Ray3d();
+		ray.origin.set(x, y, z);
+		ray.direction.set(0, -1, 0);
+		return ray;
+	}
+
+	// The bodies and the other colliders are listed apart, and each query reaches both.
+	static function listed():Void {
+		start();
+		var ground = level(grid(4, 4, flat));
+		var b = body(new CapsuleShape3d(.35, 1.8), 0, .9, 0);
+		step(20);
+		var found = scene.world.findColliders(0, .3, 0, .5);
+		check(found.length == 2 && found.contains(ground) && found.contains(b), 'a sphere reaches the ground and the body (${found.length})');
+		var hit = scene.world.castRay(down(0, 5, 0), 10);
+		check(hit != null && hit.collider == b && near(hit.point.y, 1.8, .01), "a ray meets the body first");
+		hit = scene.world.castRay(down(1.3, 5, .3), 10);
+		check(hit != null && hit.collider == ground, "and the ground beside it");
+	}
+
 	// A body at rest reuses the triangles it found, until what is solid around it changes in any way.
 	static function reused():Void {
 		var changes:Array<{what:String, change:(ground:Collider3d, body:Body3d) -> Void}> = [
@@ -191,6 +272,7 @@ class MeshCollisionTests {
 		check(near(y(b), .9 + .5, .02), 'a solid that rises raises it (${y(b)})');
 	}
 
+	// A body slides along a wall of two triangles: stopped across it, moving along it.
 	static function walls():Void {
 		for (shape in SHAPES) {
 			start();
@@ -646,7 +728,7 @@ class MeshCollisionTests {
 
 	// A level of triangles, hills at random, crossed by bodies at random: their places and velocities, the same to the bit on every
 	// target, hashed.
-	static inline final RECORDED = -1575024566;
+	static inline final RECORDED = 1407937093;
 
 	static var hash = 0x811c9dc5;
 
@@ -721,6 +803,8 @@ class MeshCollisionTests {
 	static function main():Void {
 		standing();
 		reused();
+		resting();
+		listed();
 		walls();
 		slopes();
 		steps();

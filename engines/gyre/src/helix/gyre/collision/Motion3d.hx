@@ -22,6 +22,8 @@ class Motion3d {
 	static inline final MOST_CORNERS = 10;
 	// The most tries at a climb, each further across than the last, before one at the body's radius across.
 	static inline final MOST_CLIMBS = 4;
+	// The steps in which a body that stays clear of the solids is checked once.
+	static inline final CHECKS = 8;
 
 	// The body, its layer's colliders, its middle, and its shape skin smaller: a box's half sizes, a capsule's half segment and radius, or
 	// a sphere's radius.
@@ -45,6 +47,9 @@ class Motion3d {
 
 	// The shapes gathered, the body's, and the box they were gathered in.
 	static var shapes:Array<WorldShape3d> = [];
+	// Each gathered shape's box, six numbers by its index: its middle's x, y and z and its half sizes. One array's numbers are read faster
+	// than as many shapes' fields.
+	static var bounds:Array<Float> = [];
 	static var shapeCount = 0;
 	static var gathered = false;
 	static var gatheredLeft = 0.;
@@ -81,6 +86,9 @@ class Motion3d {
 	static inline function halfSegment(shape:WorldShape3d):Float
 		return shape.kind == WorldShape3d.CAPSULE ? Math.abs(shape.sy) : 0;
 
+	// The count of bodies read to be moved, by which a shape is known as one this body couldn't be moved out of (WorldShape3d.stuckIn).
+	static var turn = 0;
+
 	// A body read, to be moved.
 	static function begin(moving:Body3d):Void {
 		body = moving;
@@ -90,10 +98,10 @@ class Motion3d {
 		pz = moving.pz;
 		// The shapes the body gathered last, while the solids and what it meets are the same.
 		shapes = moving.gatheredShapes;
+		bounds = moving.gatheredBounds;
 		gathered = moving.gatheredAt == world.solidsAt && moving.gatheredGroup == moving.group && moving.gatheredMask == moving.mask;
 		shapeCount = gathered ? moving.gatheredCount : 0;
-		for (i in 0...shapeCount)
-			shapes[i].stuck = false;
+		turn++;
 		gatheredLeft = moving.gatheredLeft;
 		gatheredBottom = moving.gatheredBottom;
 		gatheredBack = moving.gatheredBack;
@@ -196,11 +204,37 @@ class Motion3d {
 				add(shape);
 			}
 		}
+		if (bounds.length < shapeCount * 6)
+			bounds.resize(shapeCount * 6);
+		for (i in 0...shapeCount) {
+			var shape = shapes[i], b = i * 6;
+			bounds[b] = shape.x;
+			bounds[b + 1] = shape.y;
+			bounds[b + 2] = shape.z;
+			bounds[b + 3] = shape.ax;
+			bounds[b + 4] = shape.ay;
+			bounds[b + 5] = shape.az;
+		}
+	}
+
+	// How far a gathered shape's box is from a box, squared: its middle and half sizes. A body's core widened by its radius doesn't reach a
+	// shape further than the radius from the core's box.
+	static inline function apart(bounds:Array<Float>, i:Int, mx:Float, my:Float, mz:Float, ex:Float, ey:Float, ez:Float):Float {
+		var b = i * 6;
+		var gx = Math.abs(bounds[b] - mx) - bounds[b + 3] - ex,
+			gz = Math.abs(bounds[b + 2] - mz) - bounds[b + 5] - ez,
+			gy = Math.abs(bounds[b + 1] - my) - bounds[b + 4] - ey;
+		if (gx < 0)
+			gx = 0;
+		if (gy < 0)
+			gy = 0;
+		if (gz < 0)
+			gz = 0;
+		return gx * gx + gy * gy + gz * gz;
 	}
 
 	// A shape added to those gathered.
 	static function add(shape:WorldShape3d):Void {
-		shape.stuck = false;
 		if (shapeCount < shapes.length)
 			shapes[shapeCount] = shape;
 		else
@@ -209,26 +243,29 @@ class Motion3d {
 	}
 
 	// The part of a move by dx, dy, dz that the body completes before it is stopped, 0 to 1, against the shapes gathered: writes the hit,
-	// and the ground.
-	static function sweep(dx:Float, dy:Float, dz:Float):Float {
+	// and, when it is sought, the first ground met, which may be after the hit.
+	static function sweep(dx:Float, dy:Float, dz:Float, seeksGround = false):Float {
 		hit = ground = null;
 		groundAt = Math.POSITIVE_INFINITY;
+		var groundIndex = -1;
 		var length = Math.sqrt(dx * dx + dy * dy + dz * dz);
 		var first = 1 + 8 * skin / length, part = 1.;
 		WorldShape3d.tolerance = skin;
-		// The box the move sweeps, a little wider than the body reaches: a shape whose box is apart from it isn't met, and isn't tested.
-		var pad = 4 * skin;
+		// The box the body's core sweeps: a shape whose box is further from it than the body's radius and the skin isn't met, and isn't
+		// tested. Once a shape is met, the way until then alone counts.
+		var round = (r + skin * 1.001) * (r + skin * 1.001);
 		var mx = px + dx / 2, my = py + dy / 2, mz = pz + dz / 2;
-		var ex = hx + r + Math.abs(dx) / 2 + pad,
-			ey = hy + hs + r + Math.abs(dy) / 2 + pad,
-			ez = hz + r + Math.abs(dz) / 2 + pad;
+		var ex = hx + Math.abs(dx) / 2,
+			ey = hy + hs + Math.abs(dy) / 2,
+			ez = hz + Math.abs(dz) / 2;
+		var shapes = shapes, bounds = bounds;
+		// Met later than both the first and the first ground, a shape doesn't change them.
+		WorldShape3d.before = Math.POSITIVE_INFINITY;
 		for (i in 0...shapeCount) {
-			var shape = shapes[i];
-			// Met later than both the first and the first ground, a shape doesn't change them.
-			WorldShape3d.before = groundAt > first ? groundAt : first;
-			if (ignored != null && shape.owner == ignored)
+			if (apart(bounds, i, mx, my, mz, ex, ey, ez) > round)
 				continue;
-			if (Math.abs(shape.x - mx) > shape.ax + ex || Math.abs(shape.y - my) > shape.ay + ey || Math.abs(shape.z - mz) > shape.az + ez)
+			var shape = shapes[i];
+			if (ignored != null && shape.owner == ignored)
 				continue;
 			if (!shape.sweep(px, py, pz, hx, hy, hz, hs, r, dx, dy, dz))
 				continue;
@@ -248,21 +285,45 @@ class Motion3d {
 				stop = 0;
 			if (ny >= groundLimit && at < groundAt) {
 				ground = shape;
+				groundIndex = i;
 				groundX = nx;
 				groundY = ny;
 				groundZ = nz;
 				groundAt = at;
 			}
-			if (at >= first)
-				continue;
-			first = at;
-			part = stop;
-			hit = shape;
-			hitX = nx;
-			hitY = ny;
-			hitZ = nz;
+			if (at < first) {
+				first = at;
+				part = stop;
+				hit = shape;
+				hitX = nx;
+				hitY = ny;
+				hitZ = nz;
+			}
+			var before = seeksGround && groundAt > first ? groundAt : first;
+			if (before < WorldShape3d.before) {
+				WorldShape3d.before = before;
+				if (before < 1) {
+					mx = px + dx * before / 2;
+					my = py + dy * before / 2;
+					mz = pz + dz * before / 2;
+					ex = hx + Math.abs(dx) * before / 2;
+					ey = hy + hs + Math.abs(dy) * before / 2;
+					ez = hz + Math.abs(dz) * before / 2;
+				}
+			}
 		}
 		WorldShape3d.before = Math.POSITIVE_INFINITY;
+		// The ground is tested first the next time, as what is met later than it isn't tested through.
+		if (groundIndex > 0) {
+			var met = shapes[groundIndex];
+			shapes[groundIndex] = shapes[0];
+			shapes[0] = met;
+			for (k in 0...6) {
+				var number = bounds[groundIndex * 6 + k];
+				bounds[groundIndex * 6 + k] = bounds[k];
+				bounds[k] = number;
+			}
+		}
 		return part;
 	}
 
@@ -305,6 +366,8 @@ class Motion3d {
 				continue;
 			}
 			hits++;
+			if (hitY < groundLimit)
+				body.wasClear = false;
 			var against = dx * hitX + dy * hitY + dz * hitZ;
 			dx -= hitX * against;
 			dy -= hitY * against;
@@ -312,24 +375,32 @@ class Motion3d {
 		}
 	}
 
+	// Whether the body is where its last step left it, outside every solid, and the solids are the same: its moves stop before each. A
+	// move over an edge may leave it inside by less than the skin, so it is checked every CHECKS steps still.
+	static function isClear():Bool {
+		var shape = body.worldShape;
+		return body.wasClear
+			&& (Colliders3d.stepIndex + body.serial) % CHECKS != 0 && body.clearAt == world.solidsAt && px == body.clearX && py == body.clearY
+				&& pz == body.clearZ && shape.ax == body.clearWide && shape.ay == body.clearTall && shape.az == body.clearDeep
+				&& body.gatheredGroup == body.group && body.gatheredMask == body.mask;
+	}
+
 	// Moves the body out of the solids it is inside, the deepest first, each time the shortest way and at most to another solid.
 	static function bringOut():Void {
-		if (!shaped)
+		if (!shaped || isClear())
 			return;
 		cover(0, 0, 0);
+		body.wasClear = true;
+		body.checkedAt = Colliders3d.stepIndex;
 		for (_ in 0...8) {
 			var deepest = slack, worst:Null<WorldShape3d> = null, outX = 0., outY = 0., outZ = 0.;
 			// A shape apart from the body by the skin or more isn't one it is inside.
-			var ex = hx + r + skin,
-				ey = hy + hs + r + skin,
-				ez = hz + r + skin;
+			var round = (r + skin) * (r + skin);
 			for (i in 0...shapeCount) {
-				var shape = shapes[i];
-				if (shape.oneWay || shape.stuck)
+				if (apart(bounds, i, px, py, pz, hx, hy + hs, hz) > round)
 					continue;
-				if (Math.abs(shape.x - px) > shape.ax + ex
-					|| Math.abs(shape.y - py) > shape.ay + ey
-					|| Math.abs(shape.z - pz) > shape.az + ez)
+				var shape = shapes[i];
+				if (shape.oneWay || shape.stuckIn == turn)
 					continue;
 				WorldShape3d.enough = skin - deepest;
 				var apart = shape.separation(px, py, pz, hx, hy, hz, hs, r);
@@ -344,13 +415,14 @@ class Motion3d {
 			WorldShape3d.enough = Math.POSITIVE_INFINITY;
 			if (worst == null)
 				return;
+			body.wasClear = false;
 			cover(outX * deepest, outY * deepest, outZ * deepest);
 			var part = sweep(outX * deepest, outY * deepest, outZ * deepest);
 			px += outX * deepest * part;
 			py += outY * deepest * part;
 			pz += outZ * deepest * part;
 			if (deepest * part < slack)
-				worst.stuck = true;
+				worst.stuckIn = turn;
 		}
 	}
 
@@ -542,6 +614,8 @@ class Motion3d {
 				Colliders3d.touch(body, hit.owner);
 			var nx = hitX, ny = hitY, nz = hitZ;
 			var isGround = ny >= groundLimit;
+			if (!isGround)
+				body.wasClear = false;
 			if (isGround && falls && (walking || velocity.y <= 0)) {
 				// Landed, or walked onto another slope: the rest of the way is along it, at the length across when it landed.
 				var acrossX = dx, acrossZ = dz;
@@ -705,7 +779,7 @@ class Motion3d {
 			pz += uz * part;
 			var down = up + 2 * skin;
 			cover(0, -down, 0);
-			var fall = sweep(0, -down, 0);
+			var fall = sweep(0, -down, 0, true);
 			if (ground != null && hit == ground && py - fall * down > fromY - 2 * skin) {
 				py -= fall * down;
 				walked += reach * part;
@@ -741,7 +815,7 @@ class Motion3d {
 	// Moves the body down onto the ground within a distance: false when there isn't any.
 	static function drop(most:Float):Bool {
 		cover(0, -most, 0);
-		var part = sweep(0, -most, 0);
+		var part = sweep(0, -most, 0, true);
 		if (ground == null)
 			return false;
 		// The ground counts beside a steep surface met as soon.
