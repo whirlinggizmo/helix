@@ -106,6 +106,7 @@ class EmitterDraws {
 	var placeUp:Null<UniformPlace> = null;
 	var placeClock:Null<UniformPlace> = null;
 	var placeEndColor:Null<UniformPlace> = null;
+	var placeEndScale:Null<UniformPlace> = null;
 	final pipelines = [0, 0, 0];
 	// The quad's four corner numbers and its six indices, and the particles' numbers from 0 (each instance's), as many as the largest
 	// capacity drawn; 0 until the first draw and after a lost context. A smaller numbers' buffer a larger one replaced is disposed at
@@ -171,6 +172,7 @@ class EmitterDraws {
 		writeVector(placeClock, e.clock - e.epoch, e.size, e.gravity, width / 3);
 		var c = e.endColor;
 		writeVector(placeEndColor, ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, ((c >> 24) & 255) / 255);
+		placeEndScale.bytes.setFloat(placeEndScale.offset, e.endScale);
 		textures[0] = e.records;
 		var state = switch e.blend {
 			case Opaque: 0;
@@ -191,6 +193,7 @@ class EmitterDraws {
 			placeUp = p.placeOf("particleUp");
 			placeClock = p.placeOf("particleClock");
 			placeEndColor = p.placeOf("particleEndColor");
+			placeEndScale = p.placeOf("particleEndScale");
 		}
 		return p;
 	}

@@ -169,20 +169,23 @@ class Emitters2d {
 	}
 
 	// A particle born at a time and place, in the slot after the newest (the oldest's when every slot is used): its direction an angle
-	// within the spread on either side of the emitter's up, its speed between the emitter's minimum and maximum, its lifetime the
-	// emitter's.
+	// within the spread on either side of the emitter's up, its speed and its lifetime between the emitter's minimum and
+	// maximum.
 	static function birth(e:ParticleEmitter2d, when:Float, x:Float, y:Float, color:Int):Void {
 		var angle = e.spread * (2 * e.random.nextFloat() - 1);
 		var cos = Trig.cos(angle), sin = Trig.sin(angle);
 		var dx = e.upX * cos - e.upY * sin, dy = e.upX * sin + e.upY * cos;
 		var low = e.minSpeed, high = e.maxSpeed > low ? e.maxSpeed : low;
 		var speed = low + (high - low) * e.random.nextFloat();
+		var life = e.minLifetime;
+		if (e.maxLifetime > life)
+			life += (e.maxLifetime - life) * e.random.nextFloat();
 		var slot = e.head, s = e.slots, at = slot * SLOT;
 		e.head = slot + 1 < e.capacity ? slot + 1 : 0;
 		if (e.span < e.capacity)
 			e.span++;
 		s[at + BORN] = when;
-		s[at + LIFE] = e.lifetime;
+		s[at + LIFE] = life;
 		s[at + X] = x;
 		s[at + Y] = y;
 		s[at + VX] = dx * speed;
@@ -233,8 +236,9 @@ class Emitters2d {
 		var aspect = aspectOf(e);
 		if (e.particleCount == 0 || e.reach.isEmpty || e.size <= 0 || aspect < 0)
 			return false;
-		var halfWidth = e.size / 2,
-			halfHeight = e.size * aspect / 2,
+		var most = e.size * (e.endScale > 1 ? e.endScale : 1);
+		var halfWidth = most / 2,
+			halfHeight = most * aspect / 2,
 			reach = e.reach;
 		box.expand(reach.minX - halfWidth, reach.minY - halfHeight);
 		box.expand(reach.maxX + halfWidth, reach.maxY + halfHeight);
@@ -273,8 +277,10 @@ class Emitters2d {
 			acrossY = vb * halfWidth,
 			downX = vc * halfHeight,
 			downY = vd * halfHeight;
-		var reachX = Math.abs(acrossX) + Math.abs(downX),
-			reachY = Math.abs(acrossY) + Math.abs(downY);
+		// The most its corners reach over its life.
+		var endScale = e.endScale, most = endScale > 1 ? endScale : 1.;
+		var reachX = (Math.abs(acrossX) + Math.abs(downX)) * most,
+			reachY = (Math.abs(acrossY) + Math.abs(downY)) * most;
 		var left = Walk2d.visibleX,
 			top = Walk2d.visibleY,
 			right = left + Walk2d.visibleWidth,
@@ -312,32 +318,36 @@ class Emitters2d {
 			var middleX = va * x + vc * y + vx, middleY = vb * x + vd * y + vy;
 			if (middleX + reachX <= left || middleX - reachX >= right || middleY + reachY <= top || middleY - reachY >= bottom)
 				continue;
-			var color = 0xffff00ff;
+			var color = 0xffff00ff, t = age / life;
+			var scale = 1 + (endScale - 1) * t;
+			var wideX = acrossX * scale,
+				wideY = acrossY * scale,
+				highX = downX * scale,
+				highY = downY * scale;
 			if (!failed) {
-				var t = age / life, born = colors[slot];
+				var born = colors[slot];
 				var a = (born >> 24) & 255, r = (born >> 16) & 255, g = (born >> 8) & 255, b = born & 255;
 				color = Std.int(a + (endA - a) * t + .5) << 24 | Std.int(r + (endR - r) * t + .5) << 16 | Std.int(g + (endG - g) * t + .5) << 8 | Std.int(b
 					+ (endB - b) * t + .5);
 			}
 			quads.addCorners(texture, programIndex, middleX
-				- acrossX
-				- downX, middleY
-				- acrossY
-				- downY, middleX
-				- acrossX
-				+ downX,
-				middleY
-				- acrossY
-				+ downY, middleX
-				+ acrossX
-				+ downX, middleY
-				+ acrossY
-				+ downY, middleX
-				+ acrossX
-				- downX, middleY
-				+ acrossY
-				- downY, 0, 0,
-				1, 1, color, opacity);
+				- wideX
+				- highX, middleY
+				- wideY
+				- highY, middleX
+				- wideX
+				+ highX, middleY
+				- wideY
+				+ highY,
+				middleX
+				+ wideX
+				+ highX, middleY
+				+ wideY
+				+ highY, middleX
+				+ wideX
+				- highX, middleY
+				+ wideY
+				- highY, 0, 0, 1, 1, color, opacity);
 		}
 	}
 

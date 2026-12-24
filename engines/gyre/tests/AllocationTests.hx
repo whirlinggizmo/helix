@@ -368,7 +368,7 @@ class AllocationTests {
 				var emitter = scene.world.root.add(new ParticleEmitter3d(4));
 				emitter.transform.position.set((i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
 				emitter.rate = 60;
-				emitter.lifetime = 100;
+				emitter.minLifetime = emitter.maxLifetime = 100;
 			}
 		});
 		built.set("a camera following a model", scene -> {

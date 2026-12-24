@@ -184,8 +184,8 @@ class Emitters {
 	}
 
 	// A particle born at a time and place, in the slot after the newest (the oldest's when every slot is used), its direction in the
-	// cone around the emitter's up, its speed between the emitter's minimum and maximum, its lifetime the emitter's; written into its
-	// slot and its record.
+	// cone around the emitter's up, its speed between the emitter's minimum and maximum, its lifetime between the emitter's too; written
+	// into its slot and its record.
 	static function birth(e:ParticleEmitter3d, when:Float, x:Float, y:Float, z:Float, color:Int):Void {
 		e.random.nextInCone(cone.set(e.upX, e.upY, e.upZ), e.spread, direction);
 		var low = e.minSpeed, high = e.maxSpeed > low ? e.maxSpeed : low;
@@ -193,7 +193,9 @@ class Emitters {
 		var vx = direction.x * speed,
 			vy = direction.y * speed,
 			vz = direction.z * speed;
-		var life = e.lifetime;
+		var life = e.minLifetime;
+		if (e.maxLifetime > life)
+			life += (e.maxLifetime - life) * e.random.nextFloat();
 		var slot = e.head, s = e.slots, at = slot * SLOT;
 		e.head = slot + 1 < e.capacity ? slot + 1 : 0;
 		if (e.span < e.capacity)
@@ -257,7 +259,7 @@ class Emitters {
 		}
 		e.particleCount = alive;
 		if (alive > 0) {
-			var r = e.size * CORNER;
+			var r = e.size * CORNER * (e.endScale > 1 ? e.endScale : 1);
 			box.minX -= r;
 			box.minY -= r;
 			box.minZ -= r;

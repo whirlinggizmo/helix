@@ -15,7 +15,7 @@ import helix.services.images.ImageData;
 	state is unchanged.
 
 	Each particle is a soft round dot, or the emitter's image, `size` units wide and unturned in the layer. Its place, its velocity, its
-	lifetime and its color at birth are fixed when it is emitted, and `size`, `gravity` and `endColor` apply to every particle alive. The
+	lifetime and its color at birth are fixed when it is emitted, and `size`, `endScale`, `gravity` and `endColor` apply to every particle alive. The
 	particles are drawn at the emitter's place in the layer's order, the oldest first, and multiplied by the emitter's opacity and its
 	parents'. Particles of an image next to sprites of that image and blend in the draw order are drawn in one draw with them. A particle
 	outside the camera's view isn't drawn. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter
@@ -63,9 +63,13 @@ class ParticleEmitter2d extends Node2d {
 		leaves a trail. */
 	public var rate(default, set):Float = 20;
 
-	/** Gets or sets how long a particle lasts, in seconds, 0 or more, clamped. 1 by default. A particle lasts the lifetime set when it
-		was emitted. */
-	public var lifetime(default, set):Float = 1;
+	/** Gets or sets the least a particle lasts, in seconds, 0 or more, clamped. 1 by default. Each particle lasts a time between the least
+		and the most, as they are set when it is emitted. */
+	public var minLifetime(default, set):Float = 1;
+
+	/** Gets or sets the most a particle lasts, in seconds, 0 or more, clamped. 1 by default. A maximum under `minLifetime` is read as
+		`minLifetime`. */
+	public var maxLifetime(default, set):Float = 1;
 
 	/** Gets or sets the minimum speed a particle starts at, in the layer's units a second. 50 by default. Unchanged by the node's scale. */
 	public var minSpeed:Float = 50;
@@ -90,6 +94,10 @@ class ParticleEmitter2d extends Node2d {
 
 		A particle of an image is as high as the image's proportions retain; a soft round dot is as high as it is wide. */
 	public var size(default, set):Float = 6;
+
+	/** Gets or sets a particle's size at the end of its life, as a share of `size`, 0 or more, clamped. 1 by default, so it doesn't change.
+		At 0 it shrinks away. A particle's size changes evenly over its lifetime. */
+	public var endScale(default, set):Float = 1;
 
 	/** Gets or sets a particle's color when emitted, `0xAARRGGBB`, which its image is multiplied by. White by default. */
 	public var color:Int = 0xffffffff;
@@ -153,8 +161,14 @@ class ParticleEmitter2d extends Node2d {
 	function set_rate(value:Float):Float
 		return rate = value > 0 ? value : 0;
 
-	function set_lifetime(value:Float):Float
-		return lifetime = value > 0 ? value : 0;
+	function set_minLifetime(value:Float):Float
+		return minLifetime = value > 0 ? value : 0;
+
+	function set_maxLifetime(value:Float):Float
+		return maxLifetime = value > 0 ? value : 0;
+
+	function set_endScale(value:Float):Float
+		return endScale = value > 0 ? value : 0;
 
 	function set_spread(value:Float):Float
 		return spread = value > 0 ? (value < Math.PI ? value : Math.PI) : 0;

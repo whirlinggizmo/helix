@@ -74,7 +74,7 @@ class ShapesScene extends Scene {
 		sparks.maxSpeed = 80;
 		sparks.spread = Math.PI / 6;
 		sparks.gravity = 120;
-		sparks.lifetime = 1.2;
+		sparks.minLifetime = sparks.maxLifetime = 1.2;
 		sparks.size = 4;
 		sparks.color = 0xffffd166;
 		sparks.endColor = 0x00e76f51;
@@ -83,7 +83,7 @@ class ShapesScene extends Scene {
 		var stars = root.add(new ParticleEmitter2d(3));
 		stars.rate = 0;
 		stars.minSpeed = stars.maxSpeed = 0;
-		stars.lifetime = 1000000;
+		stars.minLifetime = stars.maxLifetime = 1000000;
 		stars.endColor = stars.color;
 		for (place in [[24., 40.], [140., 36.], [110., 140.]])
 			stars.burst(1, place[0], place[1]);

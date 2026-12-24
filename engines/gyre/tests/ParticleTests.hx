@@ -124,15 +124,17 @@ class ParticleTests {
 		var e = emitter(scene, 20, 0, 0, -5);
 		check(SceneWalk.collectEmitter != null && Application.advanceEmitters != null && BlendedPass.drawEmitters != null,
 			"the first emitter installs the particles");
-		check(e.capacity == 20 && e.state == Playing && e.rate == 20 && e.lifetime == 1 && e.minSpeed == 1 && e.maxSpeed == 2,
+		check(e.capacity == 20 && e.state == Playing && e.rate == 20 && e.minLifetime == 1 && e.maxLifetime == 1 && e.endScale == 1 && e.minSpeed == 1
+			&& e.maxSpeed == 2,
 			"an emitter's defaults: playing, 20 a second, a second each, 1 to 2 units a second");
 		check(near(e.spread, Math.PI / 4) && near(e.size, .1) && e.color == 0xffffffff && e.endColor == 0x00ffffff && e.blend == Add && e.gravity == 0,
 			"the rest of the defaults: a quarter of pi, 0.1 units, white fading to clear, added");
 		e.rate = -1;
-		e.lifetime = -2;
+		e.minLifetime = e.maxLifetime = -2;
 		e.spread = 4;
 		e.size = -1;
-		check(e.rate == 0 && e.lifetime == 0 && near(e.spread, Math.PI) && e.size == 0, "rate, lifetime and size clamp to 0, spread to pi");
+		check(e.rate == 0 && e.minLifetime == 0 && e.maxLifetime == 0 && near(e.spread, Math.PI) && e.size == 0,
+			"rate, lifetime and size clamp to 0, spread to pi");
 		e.spread = -1;
 		check(e.spread == 0, "spread clamps to 0");
 		check(new ParticleEmitter3d(0).capacity == 1, "the capacity clamps to 1");
@@ -322,7 +324,7 @@ class ParticleTests {
 		e.rate = 0;
 		e.minSpeed = e.maxSpeed = 0;
 		e.gravity = -10;
-		e.lifetime = 5;
+		e.minLifetime = e.maxLifetime = 5;
 		check(e.computeBounds() == null, "an emitter without particles doesn't have bounds");
 		e.burst(1, 0, 0, -5);
 		for (_ in 0...30)
@@ -337,6 +339,41 @@ class ParticleTests {
 		check(e.epoch == Math.ffloor(e.clock) && e.epoch > 1000, "the clock is rebased past 1,024 seconds");
 		check(near(e.recordBytes.getFloat(12), born - e.epoch, 1e-3)
 			&& e.recordsChanged, "the records' birth times are counted from the new epoch");
+	}
+
+	static function lifetimesAndScale():Void {
+		var scene = started();
+		var e = emitter(scene, 200, 0, 0, -5);
+		e.rate = 0;
+		e.minSpeed = e.maxSpeed = 0;
+		e.minLifetime = 2;
+		e.maxLifetime = 4;
+		e.burst(200, 0, 0, -5);
+		var least = 9., most = 0.;
+		for (slot in 0...200) {
+			var life = e.recordBytes.getFloat(slot * 48 + 28);
+			least = Math.min(least, life);
+			most = Math.max(most, life);
+		}
+		check(least >= 2 && least < 2.2 && most <= 4 && most > 3.8, 'each lasts a time between the least and the most ($least to $most)');
+		Emitters.advance(e, 3, e.computeWorld());
+		check(e.particleCount > 60 && e.particleCount < 140, 'so they die one by one (${e.particleCount} left)');
+		e.maxLifetime = 1;
+		e.stop();
+		e.burst(1, 0, 0, -5);
+		check(e.recordBytes.getFloat(28) == 2, "a most under the least is the least");
+		var narrow = e.computeBounds(new Aabb3d());
+		var width = narrow.maxX - narrow.minX;
+		e.endScale = 3;
+		e.burst(1, 0, 0, -5);
+		var wide = e.computeBounds(new Aabb3d());
+		check(near(wide.maxX - wide.minX, width * 3, 1e-6), "the bounds are the largest a particle grows to");
+		drawn();
+		var draws = app.renderer.useEmitters();
+		check(particleDraws.length == 1
+			&& draws.placeEndScale.bytes.getFloat(draws.placeEndScale.offset) == 3, "the scale is written for the draw");
+		e.endScale = -1;
+		check(e.endScale == 0, "the scale clamps to 0");
 	}
 
 	static function lifetimeOfRecords():Void {
@@ -370,6 +407,7 @@ class ParticleTests {
 		culling();
 		states();
 		boundsAndRebase();
+		lifetimesAndScale();
 		lifetimeOfRecords();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

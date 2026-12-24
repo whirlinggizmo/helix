@@ -10,7 +10,7 @@ Represents many small particles moved by the engine in a 2D layer: sparks, dust,
 
 One emitter is created for a kind of effect and burst wherever the effect happens, so 50 hits' sparks are one emitter. Particles are moved in the layer, not with the emitter: a particle emitted before the emitter moves or turns stays on its own path. An emitter follows its `Node2d.processMode`: while the scene is paused, a pausable emitter and its particles are stopped where they are, and its state is unchanged.
 
-Each particle is a soft round dot, or the emitter's image, `size` units wide and unturned in the layer. Its place, its velocity, its lifetime and its color at birth are fixed when it is emitted, and `size`, `gravity` and `endColor` apply to every particle alive. The particles are drawn at the emitter's place in the layer's order, the oldest first, and multiplied by the emitter's opacity and its parents'. Particles of an image next to sprites of that image and blend in the draw order are drawn in one draw with them. A particle outside the camera's view isn't drawn. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again. `SceneLayer2d.pick` doesn't return an emitter.
+Each particle is a soft round dot, or the emitter's image, `size` units wide and unturned in the layer. Its place, its velocity, its lifetime and its color at birth are fixed when it is emitted, and `size`, `endScale`, `gravity` and `endColor` apply to every particle alive. The particles are drawn at the emitter's place in the layer's order, the oldest first, and multiplied by the emitter's opacity and its parents'. Particles of an image next to sprites of that image and blend in the draw order are drawn in one draw with them. A particle outside the camera's view isn't drawn. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again. `SceneLayer2d.pick` doesn't return an emitter.
 
 The emitter uses its image's resource while the image is assigned, and the use ends when the emitter is disposed. While its image loads, the particles move and aren't drawn. After the image's load failed, each particle is a magenta square.
 
@@ -20,12 +20,14 @@ var capacity(default, null):Int
 var particleCount(default, null):Int
 var state(default, null):PlayState
 var rate(default, set):Float
-var lifetime(default, set):Float
+var minLifetime(default, set):Float
+var maxLifetime(default, set):Float
 var minSpeed:Float
 var maxSpeed:Float
 var spread(default, set):Float
 var gravity:Float
 var size(default, set):Float
+var endScale(default, set):Float
 var color:Int
 var endColor:Int
 var blend:BlendMode
@@ -47,7 +49,8 @@ function stop():Void
 - `state`: Gets the emitter's state. It is `Playing` once created, and while particles are emitted at `rate`. A burst is emitted in every state.
 - `rate`: Gets or sets how many particles are emitted a second while playing, 0 or more, clamped. 20 by default. At 0, particles are emitted by `burst` alone.
   The particles of a frame are emitted evenly over the frame's time, along the way the emitter moved in it, so a moving emitter leaves a trail.
-- `lifetime`: Gets or sets how long a particle lasts, in seconds, 0 or more, clamped. 1 by default. A particle lasts the lifetime set when it was emitted.
+- `minLifetime`: Gets or sets the least a particle lasts, in seconds, 0 or more, clamped. 1 by default. Each particle lasts a time between the least and the most, as they are set when it is emitted.
+- `maxLifetime`: Gets or sets the most a particle lasts, in seconds, 0 or more, clamped. 1 by default. A maximum under `minLifetime` is read as `minLifetime`.
 - `minSpeed`: Gets or sets the minimum speed a particle starts at, in the layer's units a second. 50 by default. Unchanged by the node's scale.
 - `maxSpeed`: Gets or sets the maximum speed a particle starts at, in the layer's units a second. 100 by default. A maximum under `minSpeed` is read as `minSpeed`.
 - `spread`: Gets or sets the angle particles start within on either side of the emitter's up direction, in radians, from 0 to π, clamped. π/4 by default. At π, particles are emitted in every direction.
@@ -55,6 +58,7 @@ function stop():Void
 - `gravity`: Gets or sets the acceleration on the layer's y, in units a second squared, downward when positive. 0 by default. At 980, particles fall as they would on Earth, where 100 units are a meter.
 - `size`: Gets or sets a particle's width, in the layer's units, 0 or more, clamped. 6 by default. Unchanged by the node's scale, and multiplied by the camera's zoom as drawn.
   A particle of an image is as high as the image's proportions retain; a soft round dot is as high as it is wide.
+- `endScale`: Gets or sets a particle's size at the end of its life, as a share of `size`, 0 or more, clamped. 1 by default, so it doesn't change. At 0 it shrinks away. A particle's size changes evenly over its lifetime.
 - `color`: Gets or sets a particle's color when emitted, `0xAARRGGBB`, which its image is multiplied by. White by default.
 - `endColor`: Gets or sets a particle's color at the end of its life, `0xAARRGGBB`. A particle's color is blended toward it over the particle's lifetime. A transparent white by default, so particles fade out.
 - `blend`: Gets or sets how particles are combined with what's drawn before them. `Add` by default, so that crossing particles glow. `Opaque` particles are squares of their color, or of their image's colors without its alpha.

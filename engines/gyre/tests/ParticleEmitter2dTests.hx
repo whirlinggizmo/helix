@@ -128,16 +128,18 @@ class ParticleEmitter2dTests {
 		check(SceneWalk.collectEmitter == null, "and not the 3D particles");
 		e.dispose();
 		e = new ParticleEmitter2d(20);
-		check(e.capacity == 20 && e.state == Playing && e.rate == 20 && e.lifetime == 1 && e.minSpeed == 50 && e.maxSpeed == 100,
+		check(e.capacity == 20 && e.state == Playing && e.rate == 20 && e.minLifetime == 1 && e.maxLifetime == 1 && e.endScale == 1 && e.minSpeed == 50
+			&& e.maxSpeed == 100,
 			"an emitter's defaults: playing, 20 a second, a second each, 50 to 100 units a second");
 		check(near(e.spread, Math.PI / 4) && e.size == 6 && e.color == 0xffffffff && e.endColor == 0x00ffffff && e.blend == Add && e.gravity == 0
 			&& e.imageHandle.toInt() == 0,
 			"the rest of the defaults: a quarter of pi, 6 units, white fading to clear, added, without gravity or an image");
 		e.rate = -1;
-		e.lifetime = -2;
+		e.minLifetime = e.maxLifetime = -2;
 		e.spread = 4;
 		e.size = -1;
-		check(e.rate == 0 && e.lifetime == 0 && near(e.spread, Math.PI) && e.size == 0, "rate, lifetime and size clamp to 0, spread to pi");
+		check(e.rate == 0 && e.minLifetime == 0 && e.maxLifetime == 0 && near(e.spread, Math.PI) && e.size == 0,
+			"rate, lifetime and size clamp to 0, spread to pi");
 		e.spread = -1;
 		check(e.spread == 0, "spread clamps to 0");
 		check(new ParticleEmitter2d(0).capacity == 1 && new ParticleEmitter2d(-5).capacity == 1, "the capacity clamps to 1");
@@ -302,7 +304,7 @@ class ParticleEmitter2dTests {
 			e = parent.add(new ParticleEmitter2d(10));
 			e.rate = 0;
 			e.minSpeed = e.maxSpeed = 0;
-			e.lifetime = 1000;
+			e.minLifetime = e.maxLifetime = 1000;
 		});
 		frame();
 		check(e.particleCount == 0, "an emitter at rate 0 doesn't emit");
@@ -329,7 +331,7 @@ class ParticleEmitter2dTests {
 			e = parent.add(new ParticleEmitter2d(10));
 			e.rate = 0;
 			e.minSpeed = e.maxSpeed = 0;
-			e.lifetime = 1000;
+			e.minLifetime = e.maxLifetime = 1000;
 			e.size = 8;
 			sprite = s.world.root.add(new Sprite2d());
 			sprite.width = sprite.height = 8;
@@ -351,7 +353,7 @@ class ParticleEmitter2dTests {
 		scene.world.camera.transform.rotation = 0;
 		sprite.visible = false;
 		// The color toward endColor over the particle's life, and the opacity down the tree.
-		e.lifetime = 1;
+		e.minLifetime = e.maxLifetime = 1;
 		e.color = 0xffff0000;
 		e.endColor = 0x000000ff;
 		e.stop();
@@ -369,7 +371,7 @@ class ParticleEmitter2dTests {
 		parent.opacity = 1;
 		// Gravity, downward, and the bounds around the particles.
 		e.stop();
-		e.lifetime = 10;
+		e.minLifetime = e.maxLifetime = 10;
 		e.gravity = 100;
 		e.endColor = e.color;
 		e.burst(1, 50, 10);
@@ -425,7 +427,7 @@ class ParticleEmitter2dTests {
 			for (e in [wide, failed]) {
 				e.rate = 0;
 				e.minSpeed = e.maxSpeed = 0;
-				e.lifetime = 1000;
+				e.minLifetime = e.maxLifetime = 1000;
 				e.endColor = e.color;
 				e.size = 10;
 			}
@@ -460,7 +462,7 @@ class ParticleEmitter2dTests {
 		var late = scene.world.root.add(new ParticleEmitter2d(10, RendererTests.app.resources.loadImageData("late.png")));
 		late.rate = 0;
 		late.minSpeed = late.maxSpeed = 0;
-		late.lifetime = 1000;
+		late.minLifetime = late.maxLifetime = 1000;
 		late.endColor = late.color;
 		late.size = 10;
 		for (_ in 0...4)
@@ -508,7 +510,7 @@ class ParticleEmitter2dTests {
 			b.transform.position.set(80, 20);
 			e.rate = 0;
 			e.minSpeed = e.maxSpeed = 0;
-			e.lifetime = 1000;
+			e.minLifetime = e.maxLifetime = 1000;
 		});
 		e.burst(3, 50, 40);
 		drawn();
@@ -534,13 +536,35 @@ class ParticleEmitter2dTests {
 		check(draws() == 2 && firstQuad.draw == 0 && near(firstQuad.floats[0], 47), "sorted by y, the emitter is placed by its own y");
 	}
 
+	static function scaling():Void {
+		var e:ParticleEmitter2d = null;
+		started(s -> e = emitter(s, 10, 50, 40));
+		e.minSpeed = e.maxSpeed = 0;
+		e.minLifetime = e.maxLifetime = 1;
+		e.size = 8;
+		e.endScale = 0;
+		e.burst(1, 50, 40);
+		var width = () -> {
+			var f = quadsOf()[0].floats;
+			return Math.abs(f[4] - f[0]) + Math.abs(f[5] - f[1]);
+		};
+		drawn(0);
+		var whole = width();
+		drawn(.25);
+		drawn(.25);
+		check(near(width(), whole / 2, 1e-3), 'half through its life, a particle that shrinks away is half its size (${width()} of $whole)');
+		e.endScale = 3;
+		drawn(0);
+		check(near(width(), whole * 2, 1e-3), "and one that grows to three times is twice it");
+	}
+
 	static function culling():Void {
 		var e:ParticleEmitter2d = null;
 		var scene = started(s -> {
 			e = s.world.root.add(new ParticleEmitter2d(10));
 			e.rate = 0;
 			e.minSpeed = e.maxSpeed = 0;
-			e.lifetime = 1000;
+			e.minLifetime = e.maxLifetime = 1000;
 		});
 		e.burst(2, 50, 40);
 		e.burst(3, 500, 40);
@@ -567,7 +591,7 @@ class ParticleEmitter2dTests {
 			e.rate = 0;
 			e.minSpeed = e.maxSpeed = 0;
 			e.size = 30;
-			e.lifetime = 1000;
+			e.minLifetime = e.maxLifetime = 1000;
 		});
 		e.burst(1, 50, 60);
 		e.burst(1, 50, 20);
@@ -652,6 +676,7 @@ class ParticleEmitter2dTests {
 		drawing();
 		images();
 		order();
+		scaling();
 		culling();
 		picking();
 		states();

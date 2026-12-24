@@ -303,7 +303,8 @@ class ParticleEmitter2d extends Node2d {
 	public var particleCount(default, null):Int;
 	public var state(default, null):PlayState;
 	public var rate:Float = 20;
-	public var lifetime:Float = 1;
+	public var minLifetime:Float = 1;
+	public var maxLifetime:Float = 1;
 	/** In the layer's units a second; the node's scale doesn't change them. **/
 	public var minSpeed:Float = 50;
 	public var maxSpeed:Float = 100;
@@ -313,6 +314,8 @@ class ParticleEmitter2d extends Node2d {
 	public var gravity:Float = 0;
 	/** A particle's width in the layer's units: a square without an image, the image's proportions with one. **/
 	public var size:Float = 6;
+	/** Its size at the end of its life, as a share of `size`. **/
+	public var endScale:Float = 1;
 	public var color:Int = 0xffffffff;
 	public var endColor:Int = 0x00ffffff;
 	public var blend:BlendMode = Add;

@@ -65,7 +65,7 @@ class ParticlesScene extends Scene {
 		var smoke = world.root.add(new ParticleEmitter3d(120));
 		smoke.transform.position.set(4.6, .2, -4);
 		smoke.rate = 30;
-		smoke.lifetime = 3;
+		smoke.minLifetime = smoke.maxLifetime = 3;
 		smoke.minSpeed = .8;
 		smoke.maxSpeed = 1.2;
 		smoke.spread = .5;
@@ -86,7 +86,7 @@ class ParticlesScene extends Scene {
 		embers.minSpeed = 1;
 		embers.maxSpeed = 3;
 		embers.gravity = -6;
-		embers.lifetime = .8;
+		embers.minLifetime = embers.maxLifetime = .8;
 		embers.size = .12;
 		embers.color = 0xffffe080;
 		embers.endColor = 0x00ff4000;
@@ -108,7 +108,7 @@ class ParticlesScene extends Scene {
 		var e = world.root.add(new ParticleEmitter3d(4));
 		e.rate = 0;
 		e.minSpeed = e.maxSpeed = 0;
-		e.lifetime = 1000;
+		e.minLifetime = e.maxLifetime = 1000;
 		e.size = size;
 		e.color = color;
 		e.endColor = color;

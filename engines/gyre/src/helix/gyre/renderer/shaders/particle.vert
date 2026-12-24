@@ -18,6 +18,8 @@ uniform vec4 particleUp;
 uniform vec4 particleClock;
 // The particles' color at the end of their lives.
 uniform vec4 particleEndColor;
+// The particles' size at the end of their lives, as a share of their size.
+uniform float particleEndScale;
 void main() {
     int capacity = int(particleUp.w + 0.5);
     int slot = (int(particleRight.w + 0.5) + int(particleIndex + 0.5)) % capacity;
@@ -39,7 +41,8 @@ void main() {
     int corner = int(particleCorner + 0.5);
     vec2 side = vec2(corner < 2 ? -1.0 : 1.0, (corner == 0 || corner == 3) ? 1.0 : -1.0);
     fragDot = side;
-    fragColor = mix(color, particleEndColor, age / motion.w);
-    float halfSize = particleClock.y * 0.5;
+    float spent = age / motion.w;
+    fragColor = mix(color, particleEndColor, spent);
+    float halfSize = particleClock.y * 0.5 * mix(1.0, particleEndScale, spent);
     gl_Position = viewProjection * vec4(position + (particleRight.xyz * side.x + particleUp.xyz * side.y) * halfSize, 1.0);
 }

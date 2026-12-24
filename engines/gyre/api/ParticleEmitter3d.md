@@ -8,7 +8,7 @@ Represents many small particles moved by the engine: sparks, dust, smoke.
 
 One emitter is created for a kind of effect and burst wherever the effect happens, so 50 death bursts are one emitter and one draw. Particles are moved in the world, not with the emitter. An emitter follows its `Node3d.processMode`: while the scene is paused, a pausable emitter and its particles are stopped where they are, and its state is unchanged.
 
-Each particle is a soft round dot facing the camera. Its place, its velocity, its lifetime and its color at birth are fixed when it is emitted, and `size`, `gravity` and `endColor` apply to every particle alive. The particles of one emitter aren't sorted among themselves. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again.
+Each particle is a soft round dot facing the camera. Its place, its velocity, its lifetime and its color at birth are fixed when it is emitted, and `size`, `endScale`, `gravity` and `endColor` apply to every particle alive. The particles of one emitter aren't sorted among themselves. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again.
 
 ```haxe
 function new(capacity:Int)
@@ -16,12 +16,14 @@ var capacity(default, null):Int
 var particleCount(default, null):Int
 var state(default, null):PlayState
 var rate(default, set):Float
-var lifetime(default, set):Float
+var minLifetime(default, set):Float
+var maxLifetime(default, set):Float
 var minSpeed:Float
 var maxSpeed:Float
 var spread(default, set):Float
 var gravity:Float
 var size(default, set):Float
+var endScale(default, set):Float
 var color:Int
 var endColor:Int
 var blend:BlendMode
@@ -41,12 +43,14 @@ function stop():Void
 - `state`: Gets the emitter's state. It is `Playing` once created, and while particles are emitted at `rate`. A burst is emitted in every state.
 - `rate`: Gets or sets how many particles are emitted a second while playing, 0 or more, clamped. 20 by default. At 0, particles are emitted by `burst` alone.
   The particles of a frame are emitted evenly over the frame's time, along the way the emitter moved in it, so a moving emitter leaves a trail.
-- `lifetime`: Gets or sets how long a particle lasts, in seconds, 0 or more, clamped. 1 by default. A particle lasts the lifetime set when it was emitted.
+- `minLifetime`: Gets or sets the least a particle lasts, in seconds, 0 or more, clamped. 1 by default. Each particle lasts a time between the least and the most, as they are set when it is emitted.
+- `maxLifetime`: Gets or sets the most a particle lasts, in seconds, 0 or more, clamped. 1 by default. A maximum under `minLifetime` is read as `minLifetime`.
 - `minSpeed`: Gets or sets the minimum speed a particle starts at, in world units a second. 1 by default.
 - `maxSpeed`: Gets or sets the maximum speed a particle starts at, in world units a second. 2 by default. A maximum under `minSpeed` is read as `minSpeed`.
 - `spread`: Gets or sets the width of the cone that particles start in, in radians around the emitter's up direction, from 0 to π, clamped. π/4 by default. At π, particles are emitted in every direction.
 - `gravity`: Gets or sets the acceleration on y, in world units a second squared. 0 by default. At -9.8, particles fall as they would on Earth, where a world unit is a meter.
 - `size`: Gets or sets a particle's size, in world units, 0 or more, clamped. 0.1 by default.
+- `endScale`: Gets or sets a particle's size at the end of its life, as a share of `size`, 0 or more, clamped. 1 by default, so it doesn't change. At 0 it shrinks away. A particle's size changes evenly over its lifetime.
 - `color`: Gets or sets a particle's color when emitted, `0xAARRGGBB`. White by default.
 - `endColor`: Gets or sets a particle's color at the end of its life, `0xAARRGGBB`. A particle's color is blended toward it over the particle's lifetime. A transparent white by default, so particles fade out.
 - `blend`: Gets or sets how particles are combined with what's behind them. `Add` by default, so that crossing particles glow.
