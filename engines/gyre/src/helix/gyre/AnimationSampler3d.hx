@@ -1,9 +1,11 @@
 package helix.gyre;
 
+import helix.geometry.Aabb3d;
 import helix.geometry.Animation3d;
 import helix.geometry.AnimationTrack3d;
 import helix.geometry.Skeleton3d;
 import helix.math.Interpolate;
+import helix.math.Matrix4;
 import helix.math.Quaternion;
 import helix.math.Transform3d;
 
@@ -215,10 +217,73 @@ class AnimationSampler3d {
 		return true;
 	}
 
-	// The pose at a time sampled into out: the base pose, then each track that moves at that time.
-	function sample(time:Float, out:Array<Transform3d>):Array<Transform3d> {
+	// The box around every bone's place in the model at any time of the animation, and the most a bone is scaled, computed once: from its
+	// pose at 30 times a second or more, and widened by over half the furthest a bone moves between two of them, as it moves in arcs.
+	var reach:Null<Aabb3d> = null;
+	var reachScale = 1.;
+	// How much the box was widened, and each bone's most distance from its parent.
+	var reachPad = 0.;
+	final reachMoves:Array<Float> = [];
+
+	static inline final REACH_RATE = 30.;
+	static inline final MOST_REACHES = 600;
+	static final reachPose:Array<Transform3d> = [];
+	static final reachWorlds:Array<Matrix4> = [];
+
+	function reachOf():Aabb3d {
+		if (reach != null)
+			return reach;
+		var box = reach = new Aabb3d().makeEmpty();
+		var bones = skeleton.bones, duration = animation.duration;
+		while (reachPose.length < bones.length) {
+			reachPose.push(new Transform3d());
+			reachWorlds.push(new Matrix4());
+		}
+		var last = [for (_ in 0...bones.length * 3) 0.];
+		reachMoves.resize(0);
+		for (_ in bones)
+			reachMoves.push(0);
+		var count = duration > 0
+			&& duration * REACH_RATE < MOST_REACHES ? Math.ceil(duration * REACH_RATE) + 1 : duration > 0 ? MOST_REACHES : 1;
+		var furthest = 0., scale = 0.;
+		for (k in 0...count) {
+			sample(count > 1 ? duration * k / (count - 1) : 0, reachPose);
+			for (i in 0...bones.length) {
+				reachMoves[i] = Math.max(reachMoves[i], reachPose[i].position.length);
+				var m = reachPose[i].toMatrix(reachWorlds[i]);
+				var parent = bones[i].parentIndex;
+				if (parent >= 0)
+					Matrix4.compose(m, reachWorlds[parent], m);
+				var x = m.m12, y = m.m13, z = m.m14;
+				box.expand(x, y, z);
+				scale = Math.max(scale,
+					Math.max(m.m0 * m.m0 + m.m1 * m.m1 + m.m2 * m.m2,
+						Math.max(m.m4 * m.m4 + m.m5 * m.m5 + m.m6 * m.m6, m.m8 * m.m8 + m.m9 * m.m9 + m.m10 * m.m10)));
+				if (k > 0) {
+					var dx = x - last[i * 3],
+						dy = y - last[i * 3 + 1],
+						dz = z - last[i * 3 + 2];
+					furthest = Math.max(furthest, dx * dx + dy * dy + dz * dz);
+				}
+				last[i * 3] = x;
+				last[i * 3 + 1] = y;
+				last[i * 3 + 2] = z;
+			}
+		}
+		reachScale = Math.sqrt(scale);
+		var pad = .6 * Math.sqrt(furthest);
+		// A number that isn't finite: anywhere.
+		if (!(pad < Math.POSITIVE_INFINITY && reachScale < Math.POSITIVE_INFINITY))
+			pad = Math.POSITIVE_INFINITY;
+		reachPad = pad;
+		return box.set(box.minX - pad, box.minY - pad, box.minZ - pad, box.maxX + pad, box.maxY + pad, box.maxZ + pad);
+	}
+
+	// The pose at a time sampled into out: the base pose, then each track that moves at that time. The base pose isn't written again
+	// into the pose this sampler wrote last (again), whose moving parts the tracks replace.
+	function sample(time:Float, out:Array<Transform3d>, again = false):Array<Transform3d> {
 		var base = this.base;
-		var boneCount = Std.int(base.length / BONE_FLOATS);
+		var boneCount = again ? 0 : Std.int(base.length / BONE_FLOATS);
 		for (i in 0...boneCount) {
 			var o = i * BONE_FLOATS, target = out[i];
 			target.position.set(base[o], base[o + 1], base[o + 2]);

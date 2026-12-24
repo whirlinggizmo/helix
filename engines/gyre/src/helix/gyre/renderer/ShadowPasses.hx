@@ -94,6 +94,7 @@ class ShadowPasses {
 			SceneWalk.castShadows = drawPasses;
 			SceneWalk.restoreShadows = restore;
 			ModelPass.shadowedProgram = shadowedProgram;
+			ModelPass.casts = casts;
 			ModelPass.receiveShadows = receive;
 		}
 	}
@@ -321,6 +322,14 @@ class ShadowPasses {
 		}
 	}
 
+	// Whether a box is in the volume of one of the layer's maps, so it may cast a shadow there.
+	static function casts(box:Aabb3d):Bool {
+		for (k in firstLayer...layerCount)
+			if (volumes[k].intersectsBounds(box))
+				return true;
+		return false;
+	}
+
 	// A layer of the view and the projection fitted.
 	static function addSceneLayer():Void {
 		var k = layerCount++;
@@ -493,6 +502,7 @@ class ShadowPasses {
 	function gather(pass:ModelPass):Void {
 		var meshes = renderer.useMeshes();
 		count = 0;
+		pass.casting = true;
 		for (m in 0...ModelPass.modelCount) {
 			var model = ModelPass.models[m], world = ModelPass.worlds[m];
 			var shared = model.materialHandle;
@@ -519,6 +529,8 @@ class ShadowPasses {
 				var placed:Aabb3d;
 				if (posed) {
 					var kind = pass.poseKinds[index];
+					if (kind & ModelPass.COVERED != 0 && pass.coarse == ModelPass.COARSE_OUTSIDE)
+						continue;
 					var placing = kind & ModelPass.PLACING;
 					partWorld = pass.poseWorlds[index];
 					bone = pass.poseBones[index];
@@ -564,6 +576,7 @@ class ShadowPasses {
 				count++;
 			}
 		}
+		pass.casting = false;
 	}
 
 	// A layer drawn: the casters its volume reaches, in order, their records appended, and each run of one mesh, skinned or not, one

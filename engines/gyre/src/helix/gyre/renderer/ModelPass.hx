@@ -126,9 +126,10 @@ class ModelPass {
 	static var skinnedShader:Null<Int->Shader>;
 	// The shadows' hooks, set by the first light whose castsShadows is set (ShadowPasses.install): the lit program's shadowed twin,
 	// static or skinned (LIT, or LIT + SKINNED), created with its samplers' slots and its own textures, which replaces the lit
-	// program, or the mapped one's (MAPPED added); and the frame's shadows written into such a program before its draws, the shadow map among its textures. Without
+	// program, or the mapped one's (MAPPED added); whether a box is in one of the layer's maps; and the frame's shadows written into such a program before its draws, the shadow map among its textures. Without
 	// initial values, as splitRun.
 	static var shadowedProgram:Null<(pass:ModelPass, program:Int) -> Program>;
+	static var casts:Null<(box:Aabb3d) -> Bool>;
 	static var receiveShadows:Null<(pass:ModelPass, p:Program) -> Void>;
 	// The surface shaders' hooks, set by the first surface shader (SurfaceShaders.install): a material's surface shader's program of a
 	// kind (LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), created at its first draw with its own pipelines' table and textures;
@@ -232,6 +233,8 @@ class ModelPass {
 	var poseCount = 0;
 	final coarseBox = new Aabb3d();
 	var coarse = COARSE_PARTS;
+	// Whether the shadows' casters are gathered: a posed model outside every map isn't placed.
+	var casting = false;
 	var surfaceTextures:Null<SurfaceTextures> = null;
 	// The 1x1 white texture a surface without a texture is drawn with, and the magenta one a failed texture is; 0 until first used and
 	// after a lost context.
@@ -343,6 +346,13 @@ class ModelPass {
 			poseWorlds[i] = null;
 		}
 		poseCount = 0;
+	}
+
+	// Whether a box in the world is outside a frustum or, without one, isn't in any of the shadows' maps as the casters are gathered.
+	function misses(frustum:Null<Frustum>, box:Aabb3d):Bool {
+		if (frustum != null)
+			return !frustum.intersectsBounds(box);
+		return casting && !casts(box);
 	}
 
 	// The pose arrays fitted to a posed model's count of parts.

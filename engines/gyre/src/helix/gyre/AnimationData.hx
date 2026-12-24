@@ -13,6 +13,10 @@ class AnimationData {
 	@:allow(helix.gyre)
 	final boneNames:Array<String>;
 
+	// The animations matched to each skeleton whose models they are added to.
+	@:allow(helix.gyre)
+	final matched:Array<MatchedAnimations> = [];
+
 	/** Returns the animation of a name. When the animations don't contain that name, it returns the one whose name ends in `|` and that name
 		(Blender's `CharacterArmature|Run` is found as `Run`), as long as only one animation's name ends that way. A model locates an
 		animation the same way (`AnimationLayer3d.play`).

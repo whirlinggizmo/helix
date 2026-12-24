@@ -732,7 +732,7 @@ class SkinningTests {
 		posedAsLayers(single, true, "the warden read again");
 		check(near(single.computeBoneWorld("Root").m13, .5, 1e-3), 'Root\'s still place is the new data\'s (${single.computeBoneWorld("Root").m13})');
 		framesAsLayers(single, 5, true, "the warden read again, playing");
-		// Two models of the same data share their samplers; a model of an animation added has its own.
+		// Two models of the same data share their samplers, and those of an animation added to both.
 		var first = warden(scene), second = warden(scene);
 		first.animator.base.play("Wave", 0);
 		second.animator.base.play("Wave", 0);
@@ -752,8 +752,8 @@ class SkinningTests {
 		added.animator.base.play("Lift", 0);
 		frame();
 		var thirdSkeleton:ModelSkeleton = cast third.posing;
-		check(thirdSkeleton.placedBy != null
-			&& thirdSkeleton.placedBy != addedSkeleton.placedBy, "an animation added is sampled by each model's own");
+		check(thirdSkeleton.placedBy != null && thirdSkeleton.placedBy == addedSkeleton.placedBy,
+			"models of the same data share the sampler of an animation added to both");
 		posedAsLayers(third, true, "an animation added, beside another model's");
 		posedAsLayers(added, true, "the other model's");
 		// The robot of Gyre's skinning example dancing: Robot_Dance alone on each.

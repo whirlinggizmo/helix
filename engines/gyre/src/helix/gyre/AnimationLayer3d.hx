@@ -116,6 +116,7 @@ class AnimationLayer3d {
 		@param x  The position across.
 		@param y  The position along. */
 	public function setBlendPosition(x:Float, y:Float):Void {
+		skeleton.settle();
 		blendX = x;
 		blendY = y;
 		if (space != null)
@@ -157,6 +158,7 @@ class AnimationLayer3d {
 
 	// A play's start: the pose before it blended out over seconds, from where it is, and the layer blended in when it wasn't posing.
 	function start(blendSeconds:Float):Void {
+		skeleton.settle();
 		var blending = blendSeconds > 0;
 		if (current != null && presence > 0 && blending) {
 			if (previous != null || frozen || space != null)
@@ -232,6 +234,7 @@ class AnimationLayer3d {
 		if (bone != null && skeleton.findBone(bone) < 0)
 			return false;
 		installMasks();
+		skeleton.settle();
 		if (mask == null) {
 			fitMask(this);
 			settleMask();
@@ -261,6 +264,7 @@ class AnimationLayer3d {
 
 		@param blendSeconds  Optional. The seconds over which the layer is blended out. 0.2 by default. */
 	public function stop(blendSeconds:Float = 0.2):Void {
+		skeleton.settle();
 		state = Stopped;
 		animationName = null;
 		blendSpace = null;
@@ -599,6 +603,7 @@ class AnimationLayer3d {
 	}
 
 	function set_time(value:Float):Float {
+		skeleton.settle();
 		time = value < 0 ? 0 : value > duration ? duration : value;
 		if (space != null)
 			phase = duration > 0 ? time / duration : 0;
@@ -608,6 +613,8 @@ class AnimationLayer3d {
 	function set_speed(value:Float):Float
 		return speed = value > 0 ? value : 0;
 
-	function set_weight(value:Float):Float
+	function set_weight(value:Float):Float {
+		skeleton.settle();
 		return weight = value > 0 ? (value < 1 ? value : 1) : 0;
+	}
 }

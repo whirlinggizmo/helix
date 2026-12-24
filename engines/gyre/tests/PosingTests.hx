@@ -23,7 +23,7 @@ import helix.services.models.ModelData;
 	from the draws' buffers, records and palette as the shaders compute them, matching the model's pose skinned on the CPU, for a model
 	placed plainly, mirrored, scaled unevenly and both; and a sweep of the camera and of the robots across the frustum's planes, the
 	parts drawn compared with those each part's box as skinned would have drawn: each part drawn is one the skinned boxes draw, and each
-	one the skinned boxes draw is drawn unless every vertex is outside the frustum; a part's own box read by the lights only while one has a place; and a box placed by a matrix the same as its eight
+	one the skinned boxes draw is drawn unless every vertex is outside the frustum; a model out of view left unposed, its bones the same once read; a part's own box read by the lights only while one has a place; and a box placed by a matrix the same as its eight
 	corners placed, to the bit. The stand-in GPU doesn't rasterize triangles, so the
 	vertex stages are compared, which decide each pixel. */
 @:access(helix.gyre)
@@ -525,6 +525,76 @@ class PosingTests {
 		check(drawnParts > 1000, 'parts are drawn across the sweep ($drawnParts)');
 	}
 
+	// A model out of view isn't posed until its bones are read, which are then those of one in view that plays the same, whatever is played,
+	// weighed or moved in time between; and the box it is known to be outside by (ModelSkeleton.reachBox) contains its pose at every
+	// time, also as it blends from one animation to another, or to the rest pose.
+	static function unseen():Void {
+		var scene = started();
+		scene.world.root.add(new DirectionalLight3d()).castsShadows = true;
+		var shown = dancer(scene, 0, -1, -12, .3, 0xffffffff),
+			hidden = dancer(scene, 0, -1, 200, .3, 0xffffffff);
+		var a = skeletonOf(shown), b = skeletonOf(hidden);
+		var names = shown.animations.animationNames;
+		var random = new helix.math.Random(5);
+		var whole = 0, blended = 0, unposed = 0, reads = 0;
+		var known = new Aabb3d();
+		function same(step:Int):Void
+			for (bone in 0...a.boneCount()) {
+				var m = a.boneWorld(bone), n = b.boneWorld(bone);
+				if (m.m0 != n.m0 || m.m1 != n.m1 || m.m2 != n.m2 || m.m4 != n.m4 || m.m5 != n.m5 || m.m6 != n.m6 || m.m8 != n.m8 || m.m9 != n.m9
+					|| m.m10 != n.m10 || m.m12 != n.m12 || m.m13 != n.m13 || m.m14 != n.m14)
+					throw 'step $step: bone $bone of a model out of view is where one in view has it';
+			}
+		for (step in 0...1200) {
+			if (random.nextInt(12) == 0) {
+				var name = names[random.nextInt(names.length)],
+					blend = random.nextBool() ? 0 : random.nextFloat() * .6,
+					loops = random.nextBool();
+				var change = random.nextInt(8), at = random.nextFloat();
+				for (model in [shown, hidden]) {
+					var base = model.animator.base;
+					switch change {
+						case 0:
+							base.time = at;
+						case 1:
+							base.weight = .5 + at / 2;
+						case 2:
+							base.stop(blend);
+						default:
+							base.weight = 1;
+							base.play(name, blend, loops);
+					}
+				}
+				// Before the next frame, the bones are where the last one left them.
+				same(step);
+			}
+			frame(1 / 40);
+			check(!a.stale, "a model in view is posed");
+			if (b.stale)
+				unposed++;
+			// Half the time it is left as it is, unread.
+			var box = random.nextBool() ? b.reachBox() : null;
+			if (box != null) {
+				known.copyFrom(box);
+				if (b.soleLayer().replacesPose())
+					whole++;
+				else
+					blended++;
+				b.poseSkins(-2 - step);
+				var pose = BonePalette.coarseOf(b, -2 - step);
+				check(known.minX <= pose.minX && known.minY <= pose.minY && known.minZ <= pose.minZ && known.maxX >= pose.maxX && known.maxY >= pose.maxY
+					&& known.maxZ >= pose.maxZ,
+					'step $step: the box contains the pose');
+			}
+			if (box != null || random.nextInt(9) == 0) {
+				reads++;
+				same(step);
+			}
+		}
+		check(whole > 200 && blended > 100 && unposed > 500 && reads > 300,
+			'the model out of view played whole, blended, was left unposed and was read ($whole, $blended, $unposed, $reads)');
+	}
+
 	// The box the lights are chosen by: a drawn part's own box while the scene has a light with a place, and the model's box, which
 	// contains it, with a directional light alone.
 	static function lit():Void {
@@ -610,6 +680,7 @@ class PosingTests {
 		growing();
 		culling();
 		lit();
+		unseen();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

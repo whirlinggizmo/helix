@@ -356,7 +356,7 @@ class ShadowTests {
 		// the palette's first row of 64, and 30 blended ones 140, more than 2 rows.
 		for (i in 0...70) {
 			var model = scene.world.root.add(new Model3d(data));
-			model.transform.position.set((i % 10) - 5, -1, -5 - Std.int(i / 10));
+			model.transform.position.set((i % 10 - 4.5) * .3, -1, -5 - Std.int(i / 10));
 			model.animator.base.play("Wave");
 			if (i >= 40)
 				model.materialHandle = glass;

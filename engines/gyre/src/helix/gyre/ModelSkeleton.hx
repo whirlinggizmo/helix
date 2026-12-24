@@ -42,6 +42,7 @@ class ModelSkeleton {
 	static var placeNodes:Null<ModelSkeleton->Void>;
 	static var keepsOwner:Null<ModelSkeleton->Bool>;
 	static var addedStep:Null<(skeleton:ModelSkeleton, step:Int) -> Bool>;
+	static var addedSampler:Null<(skeleton:ModelSkeleton, animation:Animation3d) -> Null<AnimationSampler3d>>;
 	static inline final ADDED_READ = 0;
 	static inline final ADDED_LIST = 1;
 	static inline final ADDED_END = 2;
@@ -97,7 +98,7 @@ class ModelSkeleton {
 	static final localBounds = new helix.geometry.Aabb3d();
 
 	// The posed models of the current scene's layers advanced, each by the frame's game seconds, or its real seconds for a model running
-	// Always, then posed, then the nodes following their bones placed. A disposed model's skeleton is forgotten. The seconds are read
+	// Always, its pose left to its first read, then the nodes following bones placed. A disposed model's skeleton is forgotten. The seconds are read
 	// from the application, not passed, as a Float passed through a function value is boxed natively.
 	static function advanceAll(scene:Scene):Void {
 		var application = scene.owner;
@@ -114,7 +115,7 @@ class ModelSkeleton {
 				continue;
 			posed[kept++] = skeleton;
 			if (skeleton.model.inScene(scene))
-				skeleton.advance(skeleton.model.effectiveProcessMode() == Always ? realDelta : delta);
+				skeleton.advanceLayers(skeleton.model.effectiveProcessMode() == Always ? realDelta : delta);
 		}
 		for (i in kept...posed.length)
 			posed[i] = null;
@@ -142,6 +143,8 @@ class ModelSkeleton {
 	// The animations added, and each one's resource as it was last read (null until it is ready).
 	final added:Array<ResourceHandle<AnimationData>> = [];
 	final addedRead:Array<Null<AnimationData>> = [];
+	// Those ready, matched to the skeleton.
+	final matches:Array<MatchedAnimations> = [];
 	// The layers: the one posing every bone, created with the skeleton, and those created after.
 	var baseLayer:Null<AnimationLayer3d> = null;
 	final layers:Array<AnimationLayer3d> = [];
@@ -150,8 +153,10 @@ class ModelSkeleton {
 	final pose:Array<Transform3d> = [];
 	var worlds:Array<Matrix4> = [];
 	final restInverses:Array<Matrix4> = [];
-	// Whether the pose has been computed since the skeleton changed.
+	// Whether the pose has been computed since the skeleton changed; and whether the layers have advanced since, so it is computed once it is
+	// read: a model that isn't drawn isn't posed.
 	var posedOnce = false;
+	var stale = false;
 	// The sampler whose pose the last pose was, alone (the fast path), so the places of the bones its animation doesn't move are its
 	// own: null after the layers were blended, the rest pose or another skeleton's places.
 	var placedBy:Null<AnimationSampler3d> = null;
@@ -183,6 +188,9 @@ class ModelSkeleton {
 	final fittedMeshes:Array<Null<helix.geometry.MeshData>> = [];
 	final fittedJoints:Array<Int> = [];
 	final coarseBoxes:Array<Float> = [];
+	// Whether every part is covered, and how far a covered part reaches from the bone it follows, at most, before the bone's scale.
+	var allCovered = false;
+	var coarseReach = 0.;
 	final paletteLeast:Array<Int> = [];
 	final paletteMost:Array<Int> = [];
 	// The covered parts' box in the model's space, and the renderer's frame it was computed in (-1 after the parts were fitted again).
@@ -314,17 +322,52 @@ class ModelSkeleton {
 					}
 				}
 			case ADDED_LIST:
+				var before = skeleton.matches.copy();
+				skeleton.matches.resize(0);
 				for (read in addedRead)
-					if (read != null)
-						for (animation in read.animations)
-							skeleton.list(skeleton.retarget(animation, read.boneNames));
+					if (read != null) {
+						var match = skeleton.matchOf(read);
+						match.useCount++;
+						skeleton.matches.push(match);
+						for (animation in match.animations)
+							skeleton.list(animation);
+					}
+				for (match in before)
+					match.endUse();
 			default:
 				for (handle in added)
 					Resources.endObjectUse(handle);
 				added.resize(0);
 				addedRead.resize(0);
+				for (match in skeleton.matches)
+					match.endUse();
+				skeleton.matches.resize(0);
 		}
 		return changed;
+	}
+
+	// The sampler of an animation added, in its match; null for one that wasn't added. Set as addedSampler with addedStep.
+	static function samplerAdded(skeleton:ModelSkeleton, animation:Animation3d):Null<AnimationSampler3d> {
+		for (match in skeleton.matches) {
+			var at = match.animations.indexOf(animation);
+			if (at < 0)
+				continue;
+			var shared = match.samplers[at];
+			if (shared == null)
+				match.samplers[at] = shared = new AnimationSampler3d(skeleton.skeleton, animation);
+			return shared;
+		}
+		return null;
+	}
+
+	// An asset's animations matched to this skeleton's bones, those of an earlier model of the skeleton when there is one.
+	function matchOf(read:AnimationData):MatchedAnimations {
+		for (match in read.matched)
+			if (match.skeleton == skeleton)
+				return match;
+		var match = new MatchedAnimations(read, skeleton, [for (animation in read.animations) retarget(animation, read.boneNames)]);
+		read.matched.push(match);
+		return match;
 	}
 
 	// An animation of another skeleton's bones moving this skeleton's bones of the same names; the tracks of a bone this skeleton
@@ -407,7 +450,7 @@ class ModelSkeleton {
 		pose[bone].toMatrix(out[bone]);
 		var parent = skeleton.bones[bone].parentIndex;
 		if (parent >= 0)
-			Matrix4.compose(out[bone], out[parent], out[bone]);
+			composeAffine(out[bone], out[parent], out[bone]);
 	}
 
 	// An animation's pose at a time sampled into out, without allocating: the rest pose, with each track's part of its bone's transform
@@ -431,9 +474,12 @@ class ModelSkeleton {
 		return unlistedSampler;
 	}
 
-	// A listed animation's sampler: one of the data's own animations shares the sampler its data's resource retains, so the models
-	// of one data share one, prepared once; an animation added (retargeted to this skeleton) has its own.
+	// A listed animation's sampler, prepared once for the models that share it: one of the data's own animations has the sampler its
+	// data's resource retains, and one added the sampler beside it in its match.
 	function prepare(animation:Animation3d):AnimationSampler3d {
+		var matched = addedSampler != null ? addedSampler(this, animation) : null;
+		if (matched != null)
+			return matched;
 		var at = data != null && data.skeleton == skeleton ? data.animations.indexOf(animation) : -1;
 		var entry = at >= 0 ? ResourceTable.entryOf(model.modelHandle.toInt()) : null;
 		var held:Null<ModelData> = entry != null ? entry.resource : null;
@@ -477,17 +523,25 @@ class ModelSkeleton {
 		if (handle == ResourceHandle.none)
 			return;
 		addedStep = stepAdded;
+		addedSampler = samplerAdded;
 		Resources.beginObjectUse(handle);
 		added.push(handle);
 		addedRead.push(null);
 		refresh();
 	}
 
-	// The layers advanced by seconds, then the pose computed. A model bound to another isn't advanced: it follows the other's pose.
+	// The layers advanced by seconds, then the pose computed.
 	function advance(seconds:Float):Void {
+		advanceLayers(seconds);
+		computePose();
+	}
+
+	// The layers advanced by seconds. A model bound to another isn't advanced: it follows the other's pose.
+	function advanceLayers(seconds:Float):Void {
 		refresh();
 		if (skeleton == null)
 			return;
+		stale = true;
 		if (owner == null) {
 			if (baseLayer != null)
 				baseLayer.advance(seconds);
@@ -495,8 +549,53 @@ class ModelSkeleton {
 			while (i < layers.length)
 				layers[i++].advance(seconds);
 		}
-		computePose();
 	}
+
+	// The pose computed as the layers advanced it, before one of them is changed: what is read of it is the same whether it was drawn or
+	// not.
+	inline function settle():Void
+		if (stale)
+			computePose();
+
+	// A box in the model's space that contains its covered parts (BonePalette.fitParts) as posed now, without posing it. Null when that isn't
+	// known: when it is posed already, or by more than one layer, a blend space or a frozen pose.
+	function reachBox():Null<helix.geometry.Aabb3d> {
+		if (!stale || owner != null || turnCount > 0)
+			return null;
+		var sole = soleLayer();
+		if (sole == null || sole.space != null || sole.frozen)
+			return null;
+		var sampler = samplerOf(sole.current);
+		var reach = sampler.reachOf(), pad = coarseReach * sampler.reachScale;
+		if (sole.replacesPose())
+			reachLocal.set(reach.minX - pad, reach.minY - pad, reach.minZ - pad, reach.maxX + pad, reach.maxY + pad, reach.maxZ + pad);
+		else {
+			// Blended with the animation before or the rest pose, a bone is at most as far from the model's place as its parents' longest
+			// moves from one to the next add up to.
+			var other = sole.previous != null ? samplerOf(sole.previous) : sampler;
+			other.reachOf();
+			var bones = skeleton.bones, scale = Math.max(1, Math.max(sampler.reachScale, other.reachScale)), furthest = 0.;
+			while (reachChain.length < bones.length)
+				reachChain.push(0);
+			for (i in 0...bones.length) {
+				var parent = bones[i].parentIndex,
+					rest = bones[i].rest.position;
+				if (parent >= i)
+					return null;
+				var move = Math.max(sampler.reachMoves[i], other.reachMoves[i]);
+				var length = reachChain[i] = (parent < 0 ? 0 : reachChain[parent]) + Math.max(move, rest.length) * scale;
+				if (length > furthest)
+					furthest = length;
+			}
+			furthest += sampler.reachPad + other.reachPad + coarseReach * scale;
+			reachLocal.set(-furthest, -furthest, -furthest, furthest, furthest, furthest);
+		}
+		// Null for numbers that aren't finite, in the animation or the mesh.
+		return reachLocal.maxX - reachLocal.minX < Math.POSITIVE_INFINITY ? reachLocal : null;
+	}
+
+	static final reachChain:Array<Float> = [];
+	static final reachLocal = new helix.geometry.Aabb3d();
 
 	// The pose computed and each bone's place in the model. When one layer replaces the whole pose (AnimationLayer3d.replacesPose) and
 	// it is the only layer applied, without a bone's turn, its animation is sampled into the pose, and only the bones its animation moves are placed again
@@ -508,7 +607,7 @@ class ModelSkeleton {
 		var sole = owner == null && turnCount == 0 ? soleLayer() : null;
 		if (sole != null && sole.replacesPose()) {
 			var sampler = samplerOf(sole.current);
-			sampler.sample(sole.time, pose);
+			sampler.sample(sole.time, pose, placedBy == sampler);
 			if (placedBy == sampler) {
 				var moved = sampler.movedBones;
 				for (i in 0...moved.length)
@@ -525,6 +624,7 @@ class ModelSkeleton {
 			placedBy = null;
 		}
 		posedOnce = true;
+		stale = false;
 	}
 
 	// The pose from the rest pose and the layers, in their order, written into out. A model bound to another is at rest.
@@ -541,6 +641,7 @@ class ModelSkeleton {
 	// A bone's turn set, copied, or removed with null; false without a skeleton or the bone.
 	function setBoneTurn(name:String, rotation:Null<Quaternion>):Bool {
 		refresh();
+		settle();
 		var bone = findBone(name);
 		if (bone < 0)
 			return false;
@@ -597,9 +698,9 @@ class ModelSkeleton {
 		return sole;
 	}
 
-	// The pose computed once, for a model read before its first frame was drawn.
+	// The pose computed when it wasn't since the layers advanced, or for a model read before its first frame was drawn.
 	function posedNow():Void
-		if (!posedOnce)
+		if (stale || !posedOnce)
 			computePose();
 
 	// A bone's place in the model, posed: its own pose's, or its bone's in the skeleton followed.
@@ -652,6 +753,7 @@ class ModelSkeleton {
 	// a skin or a mesh that isn't skinned under its skeleton, or the other's skeleton doesn't have a bone this model's skins name.
 	function bind(other:Null<ModelSkeleton>):Bool {
 		refresh();
+		settle();
 		if (other == null || other == this) {
 			owner = null;
 			return true;
@@ -720,7 +822,7 @@ class ModelSkeleton {
 
 	// One affine matrix followed by another, as Matrix4.compose computes it, the first's and the second's last rows read as 0, 0, 0, 1:
 	// 36 products in place of 64. A glTF file's inverse binds have that last row, and a bone's place is a translation, a rotation and
-	// a scale. The product's numbers are compose's, in the same order, for matrices with that last row. The out is a third matrix.
+	// a scale. The product's numbers are compose's, in the same order, for matrices with that last row. The out may be either.
 	static inline function composeAffine(a:Matrix4, b:Matrix4, out:Matrix4):Void {
 		var a0 = a.m0, a1 = a.m1, a2 = a.m2, a4 = a.m4, a5 = a.m5, a6 = a.m6, a8 = a.m8, a9 = a.m9, a10 = a.m10, a12 = a.m12, a13 = a.m13, a14 = a.m14;
 		var b0 = b.m0, b1 = b.m1, b2 = b.m2, b4 = b.m4, b5 = b.m5, b6 = b.m6, b8 = b.m8, b9 = b.m9, b10 = b.m10, b12 = b.m12, b13 = b.m13, b14 = b.m14;
@@ -752,6 +854,14 @@ class ModelSkeleton {
 		coarseFrame = -1;
 		var start = Performance.now();
 		var counting = Performance.counting;
+		if (stale) {
+			// Posed while it is drawn, the time is the animation's.
+			computePose();
+			var posed = Performance.now();
+			counting.animationTime += posed - start;
+			Performance.posingTime += posed - start;
+			start = posed;
+		}
 		for (skin in 0...data.skins.length) {
 			computeSkin(skin);
 			counting.boneCount += data.skins[skin].boneIndices.length;

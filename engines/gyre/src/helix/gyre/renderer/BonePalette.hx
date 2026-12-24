@@ -92,13 +92,24 @@ class BonePalette {
 		if (skeleton.skeleton == null)
 			return;
 		var palette = use(pass);
-		skeleton.poseSkins(palette.frame);
 		fitParts(pass, skeleton, model);
+		if (skeleton.allCovered) {
+			// Outside by where its animation reaches at any time, it isn't posed.
+			var reach = skeleton.reachBox();
+			if (reach != null && pass.misses(frustum, pass.placeBox(reach, world, pass.coarseBox))) {
+				pass.coarse = ModelPass.COARSE_OUTSIDE;
+				for (index in 0...count)
+					kinds[index] = ModelPass.PLACED_BLENDED + ModelPass.COVERED;
+				return;
+			}
+		}
+		skeleton.poseSkins(palette.frame);
 		var local = coarseOf(skeleton, palette.frame);
 		if (!local.isEmpty) {
 			var box = pass.placeBox(local, world, pass.coarseBox);
-			pass.coarse = frustum == null ? ModelPass.COARSE_INSIDE : !frustum.intersectsBounds(box) ? ModelPass.COARSE_OUTSIDE : inside(frustum,
-				box) ? ModelPass.COARSE_INSIDE : ModelPass.COARSE_PARTS;
+			pass.coarse = pass.misses(frustum,
+				box) ? ModelPass.COARSE_OUTSIDE : frustum == null
+				|| inside(frustum, box) ? ModelPass.COARSE_INSIDE : ModelPass.COARSE_PARTS;
 		}
 		var outside = pass.coarse == ModelPass.COARSE_OUTSIDE;
 		var joints = skeleton.fittedJoints;
@@ -164,7 +175,7 @@ class BonePalette {
 			if (copy != null && skin >= 0 && copy.mesh.jointIndices != null && copy.mesh.weights != null) {
 				if (!copy.classified)
 					classify(copy);
-				var length = skeleton.skinnings[skin].length;
+				var length = skeleton.data.skins[skin].boneIndices.length;
 				if (copy.leastJoint < 0 || copy.leastJoint >= length)
 					joint = UNCOVERED;
 				else if (copy.rigidJoint >= 0 && copy.rigidJoint < length && !surfaced(model, parts[index]))
@@ -237,7 +248,7 @@ class BonePalette {
 				var bounds = copy.bounds;
 				add(skin, joint, bounds.minX, bounds.minY, bounds.minZ, bounds.maxX, bounds.maxY, bounds.maxZ);
 			} else if (joint == BLENDED) {
-				var length = skeleton.skinnings[skin].length;
+				var length = skeleton.data.skins[skin].boneIndices.length;
 				var jointBoxes = copy.jointBoxes;
 				var b = 0;
 				while (b < jointBoxes.length) {
@@ -249,7 +260,27 @@ class BonePalette {
 			}
 		}
 		skeleton.coarseFrame = -1;
+		skeleton.allCovered = joints.length > 0;
+		for (joint in joints)
+			if (joint == UNSKINNED || joint == UNCOVERED)
+				skeleton.allCovered = false;
+		// Each box's furthest corner from its joint, in the joint's bone's space, where its inverse bind places the mesh's.
+		var furthest = 0.;
+		var b = 0;
+		while (b < boxes.length) {
+			var m = skeleton.data.skins[Std.int(boxes[b])].inverseBinds[Std.int(boxes[b + 1])];
+			var box = boneBox.makeEmpty();
+			Model3d.addCorners(boxes[b + 2], boxes[b + 3], boxes[b + 4], boxes[b + 5], boxes[b + 6], boxes[b + 7], m, box);
+			var x = Math.max(-box.minX, box.maxX),
+				y = Math.max(-box.minY, box.maxY),
+				z = Math.max(-box.minZ, box.maxZ);
+			furthest = Math.max(furthest, x * x + y * y + z * z);
+			b += 8;
+		}
+		skeleton.coarseReach = Math.sqrt(furthest);
 	}
+
+	static final boneBox = new Aabb3d();
 
 	// The covered parts' box in the model's space, computed once a frame: each joint's box (fitCoarse) moved by its skin matrix.
 	static function coarseOf(skeleton:ModelSkeleton, frame:Int):Aabb3d {

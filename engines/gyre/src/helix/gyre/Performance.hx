@@ -159,13 +159,17 @@ class Performance {
 		counting.bodyCount = keptBodies;
 		counting.colliderCount = keptColliders;
 		stepBodies = stepColliders = 0;
+		posingTime = 0;
 	}
+
+	// The milliseconds of the frame's drawing in which models were posed (ModelSkeleton.poseSkins), counted as animationTime.
+	static var posingTime = 0.;
 
 	// A frame's figures, its frameTime and drawTime written to counting (drawTime the whole drawing yet), published to an application's
 	// performance, which retains them in its history; then the next frame's measuring begun.
 	static function publishTo(application:Application):Void {
 		var c = counting;
-		c.drawTime = Math.max(0, c.drawTime - c.presentTime - c.skinningTime);
+		c.drawTime = Math.max(0, c.drawTime - c.presentTime - c.skinningTime - posingTime);
 		if (c.physicsStepCount > 0) {
 			c.bodyCount = Math.round(stepBodies / c.physicsStepCount);
 			c.colliderCount = Math.round(stepColliders / c.physicsStepCount);
