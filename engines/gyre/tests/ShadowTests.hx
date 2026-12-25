@@ -258,6 +258,19 @@ class ShadowTests {
 			last = (SceneLights.lightCount - 1) * SceneLights.LIGHT_VALUES;
 		check(values[last + 14] == 0
 			&& values[last - SceneLights.LIGHT_VALUES + 14] == 4, "the fifth casting light is drawn without shadows");
+		// A caster's matrix is written at its own index, not at its layer's: the fourth caster's layer is the ninth, after the six faces.
+		var program = app.renderer.installedModelPass.litProgram;
+		var place = program.shader.findUniformPlace(program.shader.getUniform("shadowMatrices"));
+		var lit = screenDraws[0];
+		var block:Bytes = lit.uniforms[place.blockSlot] != null ? lit.uniforms[place.blockSlot] : lit.uniforms[4 + place.blockSlot];
+		var fourth = ShadowPasses.matrices[8],
+			second = ShadowPasses.matrices[1];
+		check(program.shader.getUniform("shadowMatrices").elementCount == ShadowPasses.MOST_CASTERS, "a program has a matrix for each caster");
+		check(near(block.getFloat(place.offset + 3 * 64), fourth.m0, 1e-6)
+			&& near(block.getFloat(place.offset + 3 * 64 + 56), fourth.m14, 1e-5)
+			&& near(block.getFloat(place.offset + 64 + 20), second.m5, 1e-6)
+			&& near(block.getFloat(place.offset + 64 + 56), second.m14, 1e-5),
+			"each caster's matrix is its first layer's, at the caster's index");
 	}
 
 	static function skinned():Void {

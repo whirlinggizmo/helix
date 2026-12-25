@@ -339,7 +339,7 @@ class ShadowPasses {
 		Frustum.fromMatrix(matrices[k], volumes[k]);
 	}
 
-	// The frame's shadows written into a program a lit draw is drawn through, once a frame: each layer's matrix and each caster's first
+	// The frame's shadows written into a program a lit draw is drawn through, once a frame: each caster's matrix and each caster's first
 	// layer and kind; and the map the draw binds.
 	static function receive(pass:ModelPass, p:Program):Void {
 		p.textures[p.shadowSlot] = castCount > 0 ? drawnMap : 0;
@@ -348,8 +348,9 @@ class ShadowPasses {
 		p.shadowStamp = drawnStamp;
 		var block = p.blockOf("shadowMatrices"),
 			offset = p.offsetOf("shadowMatrices");
-		for (k in 0...layerCount)
-			writeMatrix(block, offset + k * 64, matrices[k]);
+		// A square's or a cone's layer's matrix, by its caster: a point light's faces are worked out in the shader.
+		for (c in 0...castCount)
+			writeMatrix(block, offset + c * 64, matrices[Std.int(casterLayers[c * 2])]);
 		var casterBlock = p.blockOf("shadowCasters"),
 			casterOffset = p.offsetOf("shadowCasters");
 		for (c in 0...castCount) {
