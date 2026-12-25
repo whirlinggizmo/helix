@@ -393,7 +393,7 @@ class ShadowPasses {
 	// The frame's casters: each one's mesh copy, world matrix, first bone (-1 for one that isn't skinned), mesh's handle and box in the
 	// world (6 values), by its index; and how many. A caster whose material has a surface shader has its material, its material's
 	// handle (surfaceKeys, 0 for the others) and its instance values (4 floats), so the shader's caster draws it, cut and moved as the
-	// surface is. order is their indices sorted by skinned, then surface, then mesh; reached those a layer's volume reaches.
+	// surface is. Only a surface shader that cuts or moves has a caster: another's surfaces count among the others. order is their indices sorted by skinned, then surface, then mesh; reached those a layer's volume reaches.
 	final copies:Array<MeshCopy> = [];
 	final worlds:Array<Matrix4> = [];
 	final bones:Array<Int> = [];
@@ -550,7 +550,8 @@ class ShadowPasses {
 				meshKeys[count] = part.meshHandle.toInt();
 				var surface = ModelPass.surfaceProgram != null
 					&& material.shaderHandle != ResourceHandle.none
-					&& texture != pass.failedTexture;
+					&& texture != pass.failedTexture
+					&& ModelPass.castsBySurface(material);
 				surfaces[count] = surface ? material : null;
 				surfaceKeys[count] = surface ? handle.toInt() : 0;
 				var v = count * 4;

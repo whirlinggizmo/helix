@@ -496,6 +496,41 @@ class SurfaceTests {
 		var casterProgram = app.renderer.installedSurfaces.copies.get(swaying.toInt())[SurfaceShaders.CASTER];
 		check(casterProgram.surfaceSlot < 0
 			|| static_[0].textures[casterProgram.surfaceSlot] != 0, "a caster binds the material's texture");
+		// A surface shader that leaves its vertices where they are and its pixels drawn casts through the shadows' own casters.
+		var tint = Material3d.compileSurface("shaders/tint.glsl");
+		var tinting = resources.createShader(tint);
+		var tinted = box(scene, resources.createMaterial3d(tinting), -2, -1, -5);
+		var walker = scene.world.root.add(new Model3d(data));
+		walker.materialHandle = resources.cloneMaterial3d(warden.meshes[0].materialHandle, tinting);
+		walker.transform.position.set(-3.5, -1, -5);
+		walker.animator.base.play("Wave");
+		drawn();
+		var shadows = app.renderer.installedShadows;
+		check(programsOf(tint)[SurfaceShaders.CASTER] == null && programsOf(tint)[SurfaceShaders.CASTER_SKINNED] == null,
+			"a surface without a vertex function and without a discard is compiled without casters");
+		check([
+			for (s in screenDraws)
+				if (drawnBy(s, programsOf(tint)[SurfaceShaders.SHADOWED])) s
+		].length == 1 && [
+			for (s in screenDraws)
+				if (drawnBy(s, programsOf(tint)[SurfaceShaders.SHADOWED_SKINNED])) s
+		].length == 1, "and is drawn through its own lit programs");
+		var plain = [
+			for (s in casterDraws)
+				if (shadows.program != null && drawnBy(s, shadows.program.shader)) s
+		];
+		var posed = [
+			for (s in casterDraws)
+				if (shadows.skinnedProgram != null && drawnBy(s, shadows.skinnedProgram.shader)) s
+		];
+		check(plain.length == 1 && posed.length == 1 && !readsValues(posed[0]),
+			'and casts through the shadows\' own casters, which read positions alone (${plain.length} and ${posed.length} of ${casterDraws.length} caster draws)');
+		check([for (s in casterDraws) if (drawnBy(s, programs[SurfaceShaders.CASTER])) s].length == 1 && [
+			for (s in casterDraws)
+				if (drawnBy(s, programs[SurfaceShaders.CASTER_SKINNED])) s
+		].length == 1, "beside the casters of a shader that moves its vertices");
+		tinted.dispose();
+		walker.dispose();
 		crate.dispose();
 	}
 

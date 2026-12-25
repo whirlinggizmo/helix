@@ -144,6 +144,9 @@ class ModelPass {
 	// A run of shadow casters whose material has a surface shader drawn through the shader's caster, the run read from the passes'
 	// fields (ShadowPasses.runLead and the others). Set by the first surface shader, as surfaceProgram.
 	static var surfaceCasters:Null<(passes:ShadowPasses, pass:ModelPass) -> Void>;
+	// Whether a material's surface shader has casters of its own, as one that moves a vertex or discards has: the others' surfaces
+	// cast through the shadows' own casters. Set by the first surface shader, as surfaceProgram.
+	static var castsBySurface:Null<(material:Material3d) -> Bool>;
 	// The sprites' hook, set by the first sprite's material (SpriteMaterials.install): the sprites the walk placed with a material
 	// added as parts. Without an initial value, as splitRun.
 	static var addSprites:Null<(pass:ModelPass, layer:SceneLayer3d) -> Void>;

@@ -5,7 +5,8 @@ import helix.services.shaders.Shader;
 
 /** The surface shaders: each compiled by `Material3d.compileSurface` into eight programs (`SurfaceCompiler`), registered here by the
 	first, which is the shader `compileSurface` returns: lit, unlit, lit skinned, unlit skinned, the shadows' caster, the skinned caster,
-	lit through the shadows, and lit skinned through the shadows.
+	lit through the shadows, and lit skinned through the shadows. A file that leaves its vertices where they are and its pixels drawn doesn't have the two
+	casters (null), and its surfaces cast through `ShadowPasses`' own.
 
 	A surface shader's GPU copy is its programs, by its resource's handle: each program created at its first draw with its own
 	pipelines, disposed with the resource's release, and disposed when its shader is replaced in place (`Shader.reloadListeners`), so the
@@ -32,13 +33,13 @@ class SurfaceShaders {
 
 	// Each surface shader's eight, by its first; and its instance uniforms' names and sizes in floats, in their order in a record's
 	// instance values.
-	static final sets = new haxe.ds.ObjectMap<Shader, Array<Shader>>();
+	static final sets = new haxe.ds.ObjectMap<Shader, Array<Null<Shader>>>();
 	static final instanceNames = new haxe.ds.ObjectMap<Shader, Array<String>>();
 	static final instanceSizes = new haxe.ds.ObjectMap<Shader, Array<Int>>();
 
 	// A surface shader's eight programs' shaders registered with its instance uniforms; returns the first, which stands for them.
 	// Inserted by compileSurface.
-	static function register(shaders:Array<Shader>, names:Array<String>, sizes:Array<Int>):Shader {
+	static function register(shaders:Array<Null<Shader>>, names:Array<String>, sizes:Array<Int>):Shader {
 		sets.set(shaders[0], shaders);
 		instanceNames.set(shaders[0], names);
 		instanceSizes.set(shaders[0], sizes);
@@ -55,6 +56,7 @@ class SurfaceShaders {
 		ModelPass.writeSurface = write;
 		ModelPass.readInstance = readInstance;
 		ModelPass.surfaceCasters = drawCasters;
+		ModelPass.castsBySurface = castsItself;
 		var renderer = application.renderer;
 		if (renderer.installedSurfaces == null) {
 			var surfaces = new SurfaceShaders(renderer, application);
@@ -69,6 +71,12 @@ class SurfaceShaders {
 		var skinned = kind & ModelPass.SKINNED != 0;
 		var index = kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (ModelPass.shadowedProgram != null ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
 		return pass.renderer.installedSurfaces.use(material.shaderHandle.toInt(), material.shaderHandle.resource, index);
+	}
+
+	// Whether a material's surface shader has casters of its own: one whose file moves a vertex or discards.
+	static function castsItself(material:Material3d):Bool {
+		var set = sets.get(material.shaderHandle.resource);
+		return set != null && set[CASTER] != null;
 	}
 
 	// The seconds played and the file's uniforms written into a surface's program: each the material's value of its name, or 0.

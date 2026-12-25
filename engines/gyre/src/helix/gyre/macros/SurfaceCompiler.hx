@@ -21,7 +21,10 @@ using StringTools;
 	The programs, in the order `SurfaceShaders` reads them: lit, unlit, lit skinned, unlit skinned, the shadows' caster, the skinned
 	caster, lit through the shadows, and lit skinned through the shadows. Whether the file declares the optional `vertex` function is
 	found by compiling it, not by reading its text: the file compiled with a `vertex` of its own name defined compiles only when the
-	file doesn't declare one. A `vertex` declared with another signature stops the build, naming it.
+	file doesn't declare one. A `vertex` declared with another signature stops the build, naming it. Whether its `surface` function
+	discards is found the same way: its caster compiled with `discard` a name that isn't declared compiles only when the file doesn't
+	discard. A file without a `vertex` and without a `discard` is compiled without the two casters, and its surfaces cast through Gyre's own (`ShadowPasses`), which
+	draw their positions alone.
 
 	A surface shader declares loose uniforms of type `float`, `vec3` or `vec4`, which a material's values set, and doesn't declare a
 	texture or a block of its own: either stops the build, naming it. It declares each model's values as `instance uniform float flash;`
@@ -92,10 +95,13 @@ class SurfaceCompiler {
 		var vertexText = place(vertexTemplate, "surface.vert", file.name, read.text, read.assignment),
 			fragmentText = place(fragmentTemplate, "surface.frag", file.name, read.text, read.assignment);
 		var hook = declaresVertex(file.name, vertexTemplate, read.text, read.assignment, pos);
+		// A file that leaves its vertices where they are and its pixels drawn casts the shadow its mesh does.
+		var plain = !hook && !discards(file.name, vertexText, fragmentTemplate, read.text, read.assignment);
 		var asset = Path.withoutExtension(path);
 		var shaders = [
 			for (program in PROGRAMS)
-				Shader.makeExpr({name: file.name, text: vertexText}, {name: file.name, text: fragmentText}, {
+				plain && program.defines.indexOf("GYRE_CASTER") >= 0 ? macro null : Shader.makeExpr({name: file.name, text: vertexText},
+				{name: file.name, text: fragmentText}, {
 					defines: hook ? program.defines.concat(["GYRE_VERTEX_HOOK"]) : program.defines,
 					check: check.bind(path),
 					file: '$asset.${program.name}.shader'
@@ -289,6 +295,31 @@ class SurfaceCompiler {
 		if (compiles(name, vertexText, []))
 			Context.error('gyre: $name: its vertex function is declared as void vertex(inout vec3 position, inout vec3 normal)', pos);
 		return false;
+	}
+
+	// Whether the file's surface function discards: its caster's fragment stage, with discard a name that isn't declared, compiles only
+	// when the file doesn't discard. A file that doesn't compile at all counts as one that does, and the programs' compiles report its
+	// errors.
+	static function discards(name:String, vertexText:String, fragmentTemplate:String, text:String, assignment:String):Bool {
+		var probe = place(fragmentTemplate, "surface.frag", name, '#define discard gyreDiscards\n$text\n#undef discard', assignment);
+		try {
+			ShaderCompiler.compileText({name: name, text: staged(vertexText, "HELIX_VERTEX")}, {name: name, text: staged(probe, "HELIX_FRAGMENT")}, {
+				glsl410: false,
+				sdlGpu: false,
+				includeDirectories: [for (c in Context.getClassPath()) c == "" ? "." : c],
+				defines: ["GYRE_CASTER"],
+				looseUniforms: true
+			});
+			return false;
+		} catch (_:CommandException) {
+			return true;
+		}
+	}
+
+	// A stage's text with its own define after its version line.
+	static function staged(text:String, define:String):String {
+		var end = text.indexOf("\n") + 1;
+		return text.substr(0, end) + '#define $define 1\n#line 2\n' + text.substr(end);
 	}
 
 	// Whether a vertex stage compiles, over a fragment stage that doesn't read it.

@@ -3,7 +3,8 @@
 // application's file, placed at the marker line below. The material's surface is read (surface.glsl), changed by the file's surface
 // function, then drawn: with GYRE_LIT shaded by pbr.glsl under the draw's lights (with GYRE_SHADOWED through their shadows,
 // shadows.glsl), tone mapped and encoded to sRGB; without it at its color plus its emission, encoded to sRGB; with GYRE_CASTER into a
-// shadow map, its depth alone, so a discard in the surface function cuts its shadow too. The file's vertex function is compiled here
+// shadow map, its depth alone, so a discard in the surface function cuts its shadow too (a file that discards or moves a
+// vertex alone is compiled so: the others' surfaces cast through Gyre's own casters). The file's vertex function is compiled here
 // too and never called: the vertex stage's names are made harmless around the file. A file with instance uniforms defines
 // GYRE_INSTANCE_VALUES, which assigns them from the values the vertex stage passes on before its surface function.
 #ifdef GYRE_SHADOWED
