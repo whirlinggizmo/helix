@@ -18,22 +18,22 @@ class Program {
 	// a block both stages read at both.
 	final uniforms:Array<Null<Bytes>> = [for (_ in 0...8) null];
 	// The slots of a surface's samplers, set as its program is created (ModelPass): its texture's, a skinned surface's bone palette's,
-	// and a shadowed surface's shadow map's (-1 for a program without shadows). The frame whose shadows were last written into its
-	// uniforms (ShadowPasses).
+	// and a shadowed surface's shadow map's (-1 for a program without shadows).
 	var surfaceSlot = 0;
 	var paletteSlot = 0;
 	var shadowSlot = -1;
-	var shadowStamp = 0;
 	// The slots of a lit material's other textures (maps.glsl), -1 for a program that doesn't sample them.
 	var metallicRoughnessSlot = -1;
 	var normalSlot = -1;
 	var occlusionSlot = -1;
-	// A shadowed, a surface shader's or a mapped program's textures and their samplings, by slot, which its draws bind (ShadowPasses); null for the others, whose draws
-	// bind the models' pass's. Without initial values, as only the shadows set them.
+	// A lit, a skinned or a surface shader's program's textures and their samplings, by slot, which its draws bind (findSlots); null for the others, whose draws
+	// bind the models' pass's. Without initial values, as findSlots sets them.
 	var textures:Null<Array<Int>>;
 	var samplings:Null<Array<helix.platform.Sampling>>;
-	// The frame whose hemisphere lights' sum was last written into its uniforms (SceneLights).
-	var hemisphereFrame = 0;
+	// The slot of a lit program's light table (lights.glsl), -1 for an unlit one, and the walk whose lights were last written into its
+	// uniforms (SceneLights), 0 once the default sun was.
+	var lightSlot = -1;
+	var lightFrame = 0;
 	// A surface shader's program's or a mapped one's own pipelines, by state (ModelPass's OPAQUE, ALPHA or ADD, plus 3 for a mirrored part; a caster's at
 	// 0), and the places of the file's uniforms with their names and their floats (1, 3 or 4), which a draw writes from a material's
 	// values (SurfaceShaders). Without initial values, as only the surface shaders set them.
@@ -57,11 +57,12 @@ class Program {
 	}
 
 	// Its samplers' slots found (-1 for one it doesn't have), and its own textures, their samplings and its pipelines' table created: a
-	// surface shader's program, or a mapped one.
+	// surface shader's program, a lit one or a skinned one.
 	function findSlots():Void {
 		surfaceSlot = slotOf("surfaceTexture");
 		paletteSlot = slotOf("bonePalette");
 		shadowSlot = slotOf("shadowMap");
+		lightSlot = slotOf("lightTable");
 		metallicRoughnessSlot = slotOf("surfaceMetallicRoughness");
 		normalSlot = slotOf("surfaceNormal");
 		occlusionSlot = slotOf("surfaceOcclusion");

@@ -3,7 +3,7 @@ package helix.gyre;
 import helix.gyre.renderer.SceneLights;
 
 /** Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. It lights the layer's nodes
-	alone, and each draw is lit by the 8 lights of its layer reaching it most. A `HemisphereLight` isn't one of them: it is summed into every lit draw beside them.
+	alone. A surface is lit by every light that reaches it.
 
 	A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its
 	place drawn between its last two steps.
@@ -27,6 +27,10 @@ class Light3d extends Node3d {
 		under a point or spot light, 1 world unit away, and within a spot light's inner cone. */
 	public var intensity(default, set):Float = 1;
 
+	/** Gets or sets the intensity of the light's reflections on shiny surfaces, 0 or more, clamped. 1 by default. At 0, the light is
+		drawn faster, and a metal isn't lit by it, as a metal only reflects. */
+	public var specularIntensity(default, set):Float = 1;
+
 	/** Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are
 		cast and what they cost.
 
@@ -36,6 +40,9 @@ class Light3d extends Node3d {
 
 	function set_intensity(value:Float):Float
 		return intensity = value > 0 ? value : 0;
+
+	function set_specularIntensity(value:Float):Float
+		return specularIntensity = value > 0 ? value : 0;
 
 	// The shadows are installed by the first light set to cast them.
 	function set_castsShadows(value:Bool):Bool {

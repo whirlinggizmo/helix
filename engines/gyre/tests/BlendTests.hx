@@ -21,7 +21,7 @@ import helix.services.assets.FileSystemSource;
 	the pass installed by the first blended material or the first sprite, the sprites' draws by the first sprite alone; the opaque
 	pipelines retaining the target's alpha; surfaces blended by alpha drawn after the opaque ones, back to front, depth tested and not
 	written, consecutive ones of one mesh and one material one instanced draw, its records back to front; added surfaces drawn last, sorted
-	by their material; a lit blended surface lit by its lights, a run more than 8 lights reach split in its order; a material's copy
+	by their material; a lit blended surface lit by its lights, a run many lights reach drawn once in its order; a material's copy
 	retaining its blend; sprites placed facing the camera at their anchor and scale, culled by their spheres, one draw for one image's
 	sprites next to each other, between blended surfaces by depth, not drawn while their image loads, magenta after it failed, their
 	region; the anchor's clamp and a sprite's bounds; two applications drawn alternately, each retaining its own buffers; and more sprites' squares than are retained, each created once and the undrawn disposed. */
@@ -251,9 +251,10 @@ class BlendTests {
 		var draws = drawn();
 		check(draws.length == 1
 			&& draws[0].pipeline.buffers[0].attributes.length == 4, "a lit blended surface is drawn through the lit program");
-		check(uniform(draws[0], "lightCount") == 1, "a lit blended surface is lit by the default sun without a light");
+		check(LightReadings.all(draws[0], app.renderer.installedModelPass.litProgram).length == 1,
+			"a lit blended surface is lit by the default sun without a light");
 
-		// Four boxes along z, each with 8 short lamps: the run is split in its order, back to front.
+		// Four boxes along z, each with 8 short lamps: the run is one draw, back to front.
 		var lit = started();
 		for (z in [-20., -50, -30, -40]) {
 			box(lit, mesh, glass, 0, 0, z);
@@ -265,17 +266,8 @@ class BlendTests {
 		}
 		draws = drawn();
 		var zs = [for (d in draws) for (i in 0...d.instanceCount) modelZ(d, i)];
-		check(draws.length > 1 && zs.join(",") == "-50,-40,-30,-20", 'a blended run more than 8 lights reach is split in its order ($zs)');
-		for (d in draws)
-			check(uniform(d, "lightCount") == 8, "each part of the split is lit by the 8 lights near it");
-	}
-
-	// A float of a lit draw's uniform.
-	static function uniform(draw:Dynamic, name:String):Float {
-		var program = app.renderer.installedModelPass.litProgram;
-		var place = program.shader.findUniformPlace(program.shader.getUniform(name));
-		var block:Bytes = draw.uniforms[place.blockSlot] != null ? draw.uniforms[place.blockSlot] : draw.uniforms[4 + place.blockSlot];
-		return block.getFloat(place.offset);
+		check(draws.length == 1 && zs.join(",") == "-50,-40,-30,-20", 'a blended run many lights reach is one draw in its order ($zs)');
+		check(LightReadings.all(draws[0], app.renderer.installedModelPass.litProgram).length == 32, "it is lit by them all");
 	}
 
 	static function sprites():Void {

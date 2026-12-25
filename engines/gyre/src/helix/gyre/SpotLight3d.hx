@@ -4,8 +4,7 @@ package helix.gyre;
 
 	Its position is the node's, and its direction is the node's forward direction, which is set with `transform.lookAt`. The cone is
 	full within `innerAngle` and fades to zero at `outerAngle`. The light dims with the square of the distance and fades to zero at its
-	`range`. Each draw is lit by the 8 lights reaching its bounds most, scored by brightness (color times intensity), by the falloff at
-	the bounds' nearest point, and by the cone.
+	`range`.
 
 	With `castsShadows`, shadows are cast within the cone out to `range`, at the cost of one depth pass. */
 class SpotLight3d extends Light3d {
@@ -21,7 +20,7 @@ class SpotLight3d extends Light3d {
 		transform.rotation.set(-half, 0, 0, half);
 	}
 
-	/** Gets or sets how far the light reaches, in world units, more than 0, clamped. 10 by default. A draw whose bounds lie past the
+	/** Gets or sets how far the light reaches, in world units, more than 0, clamped. 10 by default. A surface past the
 		range isn't lit by the light. */
 	public var range(default, set):Float = 10;
 

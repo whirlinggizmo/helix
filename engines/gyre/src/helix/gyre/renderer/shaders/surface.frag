@@ -1,7 +1,7 @@
 #version 330
 // Gyre's surface shaders' fragment stage, compiled by Material3d.compileSurface for each of a surface shader's programs around the
 // application's file, placed at the marker line below. The material's surface is read (surface.glsl), changed by the file's surface
-// function, then drawn: with GYRE_LIT shaded by pbr.glsl under the draw's lights (with GYRE_SHADOWED through their shadows,
+// function, then drawn: with GYRE_LIT shaded by pbr.glsl under the lights reaching the pixel (with GYRE_SHADOWED through their shadows,
 // shadows.glsl), tone mapped and encoded to sRGB; without it at its color plus its emission, encoded to sRGB; with GYRE_CASTER into a
 // shadow map, its depth alone, so a discard in the surface function cuts its shadow too (a file that discards or moves a
 // vertex alone is compiled so: the others' surfaces cast through Gyre's own casters). The file's vertex function is compiled here

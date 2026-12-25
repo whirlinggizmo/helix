@@ -171,23 +171,19 @@ class ShadowTests {
 			&& casterDraws[0].pipeline.cull == helix.platform.CullFace.None
 			&& casterDraws[0].textures.length == 0,
 			"the box is drawn into the layer, depth alone, both faces");
-		check(screenDraws.length == 1 && screenDraws[0].textures.length == 2, "the box's lit draw binds its texture and the shadow map");
+		check(screenDraws.length == 1 && screenDraws[0].textures.length == 3, "the box's lit draw binds its texture, the light table and the shadow map");
 		var map = app.renderer.installedShadows.map;
 		check(screenDraws[0].textures[pass.litProgram.shadowSlot] == map, "the lit draw binds the frame's shadow map");
-		check(readCone(screenDraws[0], 0) == 1, "the sun's caster index plus 1 is written into its light");
+		check(readCaster(screenDraws[0], 0) == 1, "the sun's caster index plus 1 is written into its light");
 		sun.castsShadows = false;
 		drawn();
 		check(passes().length == 0 && casterDraws.length == 0, "a light whose castsShadows is cleared doesn't add a pass");
-		check(readCone(screenDraws[0], 0) == 0, "and its light is written without shadows");
+		check(readCaster(screenDraws[0], 0) == 0, "and its light is written without shadows");
 	}
 
-	// The z of a lit draw's lightCones[i]: its caster's index plus 1.
-	static function readCone(draw:Dynamic, i:Int):Float {
-		var program = app.renderer.installedModelPass.litProgram;
-		var place = program.shader.findUniformPlace(program.shader.getUniform("lightCones"));
-		var block:Bytes = draw.uniforms[place.blockSlot] != null ? draw.uniforms[place.blockSlot] : draw.uniforms[4 + place.blockSlot];
-		return block.getFloat(place.offset + i * 16 + 8);
-	}
+	// A lit draw's light's caster's index plus 1, by the light's index in the table.
+	static function readCaster(draw:Dynamic, i:Int):Int
+		return LightReadings.all(draw, app.renderer.installedModelPass.litProgram)[i].caster;
 
 	static function square():Void {
 		var scene = started();
@@ -260,16 +256,14 @@ class ShadowTests {
 			&& values[last - SceneLights.LIGHT_VALUES + 14] == 4, "the fifth casting light is drawn without shadows");
 		// A caster's matrix is written at its own index, not at its layer's: the fourth caster's layer is the ninth, after the six faces.
 		var program = app.renderer.installedModelPass.litProgram;
-		var place = program.shader.findUniformPlace(program.shader.getUniform("shadowMatrices"));
-		var lit = screenDraws[0];
-		var block:Bytes = lit.uniforms[place.blockSlot] != null ? lit.uniforms[place.blockSlot] : lit.uniforms[4 + place.blockSlot];
+		var value = (caster:Int, at:Int) -> LightReadings.caster(screenDraws[0], program, caster, at);
 		var fourth = ShadowPasses.matrices[8],
 			second = ShadowPasses.matrices[1];
-		check(program.shader.getUniform("shadowMatrices").elementCount == ShadowPasses.MOST_CASTERS, "a program has a matrix for each caster");
-		check(near(block.getFloat(place.offset + 3 * 64), fourth.m0, 1e-6)
-			&& near(block.getFloat(place.offset + 3 * 64 + 56), fourth.m14, 1e-5)
-			&& near(block.getFloat(place.offset + 64 + 20), second.m5, 1e-6)
-			&& near(block.getFloat(place.offset + 64 + 56), second.m14, 1e-5),
+		check([for (c in 0...4) '${value(c, 16)} ${value(c, 17)}'].join(",") == "0 0,1 1,2 2,8 1", "each caster's first layer and kind are in the table");
+		check(near(value(3, 0), fourth.m0, 1e-6)
+			&& near(value(3, 11), fourth.m14, 1e-5)
+			&& near(value(1, 5), second.m5, 1e-6)
+			&& near(value(1, 11), second.m14, 1e-5),
 			"each caster's matrix is its first layer's, at the caster's index");
 	}
 
@@ -288,7 +282,7 @@ class ShadowTests {
 			"a skinned caster is drawn by its bones: its mesh's bones and weights, and the bone palette");
 		check(casterDraws[0].textures[0] == app.renderer.installedModelPass.paletteTexture, "the caster binds the frame's bone palette");
 		var lit = [for (d in screenDraws) if (d.buffers.length == 3) d];
-		check(lit.length == 1 && lit[0].textures.length == 3, "the skinned lit draw binds its texture, the bone palette and the shadow map");
+		check(lit.length == 1 && lit[0].textures.length == 4, "the skinned lit draw binds its texture, the bone palette, the light table and the shadow map");
 	}
 
 	// A skinned model whose texture failed: drawn magenta in its bind pose, and cast in the same pose.
@@ -405,20 +399,20 @@ class ShadowTests {
 		var shadowSlot = app.renderer.installedModelPass.litProgram.shadowSlot;
 		var map = app.renderer.installedShadows.map;
 		var waterDraw = screenDraws[screenDraws.length - 1];
-		check(casterDraws.length == 1 && waterDraw.textures[shadowSlot] == map && readCone(waterDraw, 0) == 1,
+		check(casterDraws.length == 1 && waterDraw.textures[shadowSlot] == map && readCaster(waterDraw, 0) == 1,
 			"the crate casts, and the water's draw reads the sun's shadows");
 		crate.visible = false;
 		drawn();
 		waterDraw = screenDraws[screenDraws.length - 1];
 		check(casterDraws.length == 0 && screenDraws.length == 1, "the hidden crate isn't drawn onto the screen or into the map");
 		check(waterDraw.textures[shadowSlot] == 0, 'without a caster, the water\'s draw doesn\'t bind the last frame\'s map (${waterDraw.textures})');
-		check(readCone(waterDraw, 0) == 0, "without a caster, the sun is written without shadows");
+		check(readCaster(waterDraw, 0) == 0, "without a caster, the sun is written without shadows");
 		crate.visible = true;
 		drawn();
 		waterDraw = screenDraws[screenDraws.length - 1];
 		check(casterDraws.length == 1
 			&& waterDraw.textures[shadowSlot] == map
-			&& readCone(waterDraw, 0) == 1, "the crate shown again casts again");
+			&& readCaster(waterDraw, 0) == 1, "the crate shown again casts again");
 	}
 
 	// The default sun after a casting light was drawn: the light hidden, the default sun is written without the light's caster.
@@ -428,10 +422,10 @@ class ShadowTests {
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
-		check(readCone(screenDraws[0], 0) == 1, "the casting sun's caster index plus 1 is written");
+		check(readCaster(screenDraws[0], 0) == 1, "the casting sun's caster index plus 1 is written");
 		sun.visible = false;
 		drawn();
-		check(readCone(screenDraws[0], 0) == 0, 'the default sun is written without a caster (${readCone(screenDraws[0], 0)})');
+		check(readCaster(screenDraws[0], 0) == 0, 'the default sun is written without a caster (${readCaster(screenDraws[0], 0)})');
 	}
 
 	// A lit sprite with a material, without a model, under a casting sun: a caster isn't drawn, and the sprite's sun is written
@@ -446,7 +440,7 @@ class ShadowTests {
 		sun.castsShadows = true;
 		drawn();
 		check(casterDraws.length == 0 && screenDraws.length == 1, "the sprite is drawn, and doesn't cast");
-		check(readCone(screenDraws[0], 0) == 0, 'without a caster drawn, the sprite\'s sun is written without shadows (${readCone(screenDraws[0], 0)})');
+		check(readCaster(screenDraws[0], 0) == 0, 'without a caster drawn, the sprite\'s sun is written without shadows (${readCaster(screenDraws[0], 0)})');
 	}
 
 	static function main():Void {

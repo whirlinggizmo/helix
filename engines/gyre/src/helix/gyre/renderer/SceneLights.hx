@@ -1,77 +1,105 @@
 package helix.gyre.renderer;
 
+import haxe.io.Bytes;
 import helix.math.Matrix4;
 
-/** The scene's lights of a frame and each lit draw's choice of them, cribbed from helix-raylib's `SceneLights`: the walk collects each
-	visible light at its drawn world matrix, and each lit run of the models' pass is lit by the lights reaching its bounds most, at
-	most `DRAW_LIGHTS`. A run more lights reach is split by place into runs of its own (`split`). The hemisphere lights are summed into
-	one sky and one ground color.
+/** The lights of a layer and the table its lit draws read them from: the walk collects each visible light at its drawn world matrix, and
+	the layer's first lit draw writes them into a data texture with a list for each cell of the camera's view, so each pixel is lit by
+	every light that reaches it (`lights.glsl`). The hemisphere lights are summed into one sky and one ground color.
 
-	A light's score is its brightness (the luminance of its color times its intensity), times its falloff at the bounds' nearest point
-	(the shaders' inverse square faded to zero at its range, and zero past the range), times a spot light's cone toward the bounds'
-	sphere, unless the light is inside it. A directional light scores its brightness everywhere.
+	The view is divided into `ACROSS` by `UP` by `DEEP` cells. The slices of the depth cover the depths the point and spot lights reach,
+	each deeper than the one before by one ratio. A light is listed in each cell its sphere touches: a point light's its range, a spot
+	light's the least one around its cone. The spot lights and the point lights with shadows are listed first, then the other point lights, those
+	with a specular intensity before the others, so neighbouring pixels compute their highlights together. The directional lights light every pixel and aren't listed. A light at an intensity of 0, or a black one, isn't written.
 
 	Installed by the first light (`Light3d`, `HemisphereLight`), which sets the walk's and the pass's hooks, so an application without
 	a light doesn't link it, and its lit surfaces are drawn under the default sun and its ambient (`ModelPass`). */
 @:noCompletion
 @:allow(helix.gyre)
 class SceneLights {
-	// The most lights a draw is lit by, lights.glsl's GYRE_MAX_LIGHTS.
-	static inline final DRAW_LIGHTS = 8;
-
 	// The kinds, as Node3d.lightKind has them.
 	static inline final DIRECTIONAL = 1;
 	static inline final POINT = 2;
 	static inline final SPOT = 3;
 	static inline final HEMISPHERE = 4;
 
-	// The values written for each light collected this frame, LIGHT_VALUES of them by its index in the tree's order: its kind, its
+	// The cells of the view, as lights.glsl's GYRE_GRID, and their count.
+	static inline final ACROSS = 16;
+	static inline final UP = 9;
+	static inline final DEEP = 24;
+	static inline final CELLS = ACROSS * UP * DEEP;
+	// The table's texels a row, and a light's, as lights.glsl's GYRE_LIGHT_ROW and GYRE_LIGHT_TEXELS.
+	static inline final ROW = 1024;
+	static inline final LIGHT_TEXELS = 4;
+	// A shadows' caster's texels (ShadowPasses.writeCasters, and the last its light's place), as shadows.glsl's GYRE_CASTER_TEXELS.
+	static inline final CASTER_TEXELS = 6;
+	// The first slice reaches from the camera to at least this share of the farthest depth a light reaches: a nearer slice covers few
+	// surfaces.
+	static inline final FIRST_SLICE = 1 / 16;
+
+	// The values collected for each light of the frame, LIGHT_VALUES of them by its index in the tree's order: its kind, its
 	// place (3), the direction it shines (3), its color in linear light times its intensity (3), its brightness, its range (0 for a
-	// directional light), a spot light's inner and outer cosines, and its shadows' caster's index plus 1 (0 without shadows).
-	static inline final LIGHT_VALUES = 15;
+	// directional light), a spot light's inner and outer cosines, its shadows' caster's index plus 1 (0 without shadows), and its
+	// specular intensity.
+	static inline final LIGHT_VALUES = 16;
 	static final values:Array<Float> = [];
 	static var lightCount = 0;
 	// The hemisphere lights summed: the sky's and the ground's colors in linear light, and how many were summed.
 	static final sky:Array<Float> = [0, 0, 0];
 	static final ground:Array<Float> = [0, 0, 0];
 	static var hemisphereCount = 0;
-	// The frame's number, from 1, which a lit program's record of the frame whose sum it was written (Program.hemisphereFrame) is
-	// checked against: the sum is written once a frame into each lit program, the static one's and the skinned one's.
+	// The walks' number, from 1, the number of the walk whose table was built last, and a lit program's of the walk whose lights were
+	// last written into it (Program.lightFrame): the table is built once a walk, and written once into each program.
 	static var frame = 0;
+	static var built = 0;
 
-	// Each choice of a frame's draws: the count chosen, then DRAW_LIGHTS lights' indices, best first.
-	static final choices:Array<Int> = [];
-	static var choiceCount = 0;
-	// The choice in progress: its lights and the scores they won with.
-	static final chosen:Array<Int> = [for (_ in 0...DRAW_LIGHTS) 0];
-	static final scores:Array<Float> = [for (_ in 0...DRAW_LIGHTS) 0.];
-	// The bounds scored: the least x, y and z, then the most.
-	static final box:Array<Float> = [0, 0, 0, 0, 0, 0];
-	// A run's instances' middles along the axis it is split on, by part index, and their sort, created at its first use.
-	static final middles:Array<Float> = [];
-	static var byMiddle:Null<MiddleOrder> = null;
+	// The table: each written light's index in the tree's order, by their groups (order); how many directional ones and others there are,
+	// and the first point light without shadows; the lists' entries, each a cell and a light of the table, in the lights' order; how many a cell contains, then where
+	// its next entry is written; and the least depth of each slice, with the last one's end.
+	static final written:Array<Int> = [];
+	static var directionalCount = 0;
+	static var placedCount = 0;
+	static var firstPoint = 0;
+	static final entryCells:Array<Int> = [];
+	static final entryLights:Array<Int> = [];
+	static var entryCount = 0;
+	static final cellCounts:Array<Int> = [for (_ in 0...CELLS) 0];
+	static final cellNexts:Array<Int> = [for (_ in 0...CELLS) 0];
+	static final depths:Array<Float> = [for (_ in 0...DEEP + 1) 0.];
+	// The depth's logarithm's scale and offset in slices, as lights.glsl reads them.
+	static var sliceScale = 0.;
+	static var sliceOffset = 0.;
+	// The texels the shadows' casters start at, the cells do, and the entries do.
+	static var firstCaster = 0;
+	static var firstCell = 0;
+	static var firstEntry = 0;
+	// The table's bytes, whole rows of texels, which never shrink.
+	static var table = Bytes.alloc(ROW * 16);
+	static var rows = 1;
+	#if js
+	static var floats = new js.lib.Float32Array(table.getData());
+	#end
 
 	// The shadows' hook, set by the first light whose castsShadows is set (ShadowPasses.install): a casting light collected, its values
 	// the last written (at lightCount); returns its caster's index plus 1, or 0 when it is drawn without shadows. Without an initial
 	// value, as the walk's hooks. The index isn't passed, as hxcpp boxes an integer past 255 passed through a function value.
 	static var collectCaster:Null<helix.gyre.Light3d->Int>;
+	// The shadows' casters written into the table from its texel firstCaster on. Set with collectCaster.
+	static var writeCasters:Null<Void->Void>;
 
-	// Installs the lights' collection in the walk and their choice in the models' pass, called by each light as it is created.
+	// Installs the lights' collection in the walk and their table in the models' pass, called by each light as it is created.
 	static function install():Void {
 		if (SceneWalk.collectLight == null) {
 			SceneWalk.collectLight = collect;
 			SceneWalk.startLights = start;
-			ModelPass.splitRun = splitHooked;
 			ModelPass.writeLights = write;
 		}
 	}
 
-	// The frame's lights forgotten, before the walk collects them again.
+	// The walk's lights forgotten, before the walk collects them again.
 	static function start():Void {
 		lightCount = 0;
 		hemisphereCount = 0;
-		choiceCount = 0;
-		ModelPass.lightsPlaced = false;
 		frame++;
 		for (k in 0...3)
 			sky[k] = ground[k] = 0;
@@ -123,9 +151,8 @@ class SceneLights {
 			values[at + 12] = Math.cos(spot.innerAngle);
 			values[at + 13] = Math.cos(spot.outerAngle);
 		}
-		if (kind != DIRECTIONAL)
-			ModelPass.lightsPlaced = true;
 		values[at + 14] = light.castsShadows && collectCaster != null ? collectCaster(light) : 0;
+		values[at + 15] = light.specularIntensity;
 		lightCount++;
 	}
 
@@ -136,217 +163,231 @@ class SceneLights {
 		into[at + 2] += ModelPass.linear(color & 0xff) * intensity;
 	}
 
-	// The models' pass's run (its hookFirst to its hookLast) split, through splitRun.
-	static function splitHooked(pass:ModelPass, inOrder:Bool):Void
-		split(pass, pass.hookFirst, pass.hookLast, inOrder);
-
-	// Splits a lit run of the models' pass, its parts order contains from first to last, into draws by place, each lit by its own
-	// choice: a part more lights reach than a draw's is halved across its longest side, by its parts' middles, until a part's lights
-	// fit, it contains one instance, or each half is reached by as many lights as it or more. A run of the blended pass is halved in its
-	// order (inOrder), which is back to front, its parts not sorted by place.
-	static function split(pass:ModelPass, first:Int, last:Int, inOrder:Bool):Void {
-		var reached = reaching(pass, first, last);
-		if (reached <= DRAW_LIGHTS || last - first < 2) {
-			pass.addDraw(first, last - first, choose());
-			return;
-		}
-		if (!inOrder)
-			sortByPlace(pass, first, last);
-		var half = first + ((last - first) >> 1);
-		var below = reaching(pass, first, half),
-			above = reaching(pass, half, last);
-		if (below >= reached && above >= reached) {
-			reaching(pass, first, last);
-			pass.addDraw(first, last - first, choose());
-			return;
-		}
-		split(pass, first, half, inOrder);
-		split(pass, half, last, inOrder);
+	// The table built for the camera a layer is drawn by, from the lights collected: the lights written, listed by cell, and the lists.
+	static function build(camera:Camera3d):Void {
+		built = frame;
+		order();
+		var lights = directionalCount + placedCount;
+		firstCaster = lights * LIGHT_TEXELS;
+		firstCell = firstCaster + (writeCasters != null ? ShadowPasses.MOST_CASTERS * CASTER_TEXELS : 0);
+		firstEntry = firstCell + (placedCount > 0 ? CELLS >> 1 : 0);
+		entryCount = 0;
+		if (placedCount > 0)
+			list(camera);
+		fit(firstEntry + ((entryCount + 3) >> 2));
+		for (i in 0...lights)
+			writeLight(i * LIGHT_TEXELS * 4, written[i] * LIGHT_VALUES);
+		if (writeCasters != null)
+			writeCasters();
+		if (placedCount > 0)
+			writeLists();
 	}
 
-	// The parts order contains from first to last sorted by their middles along the longest side of the middles' bounds.
-	static function sortByPlace(pass:ModelPass, first:Int, last:Int):Void {
-		var boxes = pass.partBoxes, order = pass.order;
-		// The longest side of their middles' bounds.
-		var axis = 0, longest = -1.;
+	// The lights the table contains ordered: the directional ones, the spot lights and the point lights with shadows, then the point
+	// lights without shadows, those with a specular intensity first.
+	static function order():Void {
+		var n = 0;
+		for (pass in 0...4) {
+			for (light in 0...lightCount) {
+				var at = light * LIGHT_VALUES;
+				if (values[at + 10] <= 0)
+					continue;
+				var group = values[at] == DIRECTIONAL ? 0 : values[at] == SPOT || values[at + 14] > 0 ? 1 : values[at + 15] > 0 ? 2 : 3;
+				if (group == pass)
+					written[n++] = light;
+			}
+			if (pass == 0)
+				directionalCount = n;
+			else if (pass == 1)
+				firstPoint = n;
+		}
+		placedCount = n - directionalCount;
+	}
+
+	// The point and spot lights listed in the cells their spheres touch, in the camera's space: x right, y up, and the depth ahead.
+	static function list(camera:Camera3d):Void {
+		var view = camera.drawnViewProjection,
+			projection = camera.drawnProjection;
+		var first = directionalCount, last = first + placedCount;
+		// The depths the lights reach, within the camera's.
+		var least = camera.far, most = camera.near;
+		for (i in first...last) {
+			sphere(written[i] * LIGHT_VALUES);
+			var depth = view.m3 * sphereX + view.m7 * sphereY + view.m11 * sphereZ + view.m15;
+			if (depth + sphereRadius < camera.near || depth - sphereRadius > camera.far)
+				continue;
+			least = Math.min(least, depth - sphereRadius);
+			most = Math.max(most, depth + sphereRadius);
+		}
+		most = clamp(most, camera.near, camera.far);
+		var start = clamp(least, Math.max(most * FIRST_SLICE, camera.near), most);
+		// The first slice starts at the camera, and the last one reaches past the farthest light.
+		var ratio = Math.pow(most / start * 1.001, 1 / DEEP);
+		sliceScale = 1 / Math.log(ratio);
+		sliceOffset = -Math.log(start) * sliceScale;
+		depths[0] = 0;
+		for (z in 1...DEEP + 1)
+			depths[z] = start * Math.pow(ratio, z);
+		for (cell in 0...CELLS)
+			cellCounts[cell] = 0;
+		// Half the view's width and height a unit of depth.
+		var halfWidth = 1 / projection.m0, halfHeight = 1 / projection.m5;
+		for (i in first...last) {
+			sphere(written[i] * LIGHT_VALUES);
+			var x = (view.m0 * sphereX + view.m4 * sphereY + view.m8 * sphereZ + view.m12) * halfWidth,
+				y = (view.m1 * sphereX + view.m5 * sphereY + view.m9 * sphereZ + view.m13) * halfHeight,
+				depth = view.m3 * sphereX + view.m7 * sphereY + view.m11 * sphereZ + view.m15;
+			listSphere(i, x, y, depth, sphereRadius, halfWidth, halfHeight);
+		}
+	}
+
+	// A light of the table listed in each cell a sphere touches: each cell tested by its box around its corners.
+	static function listSphere(light:Int, x:Float, y:Float, depth:Float, radius:Float, halfWidth:Float, halfHeight:Float):Void {
+		for (k in 0...DEEP) {
+			var near = depths[k], far = depths[k + 1];
+			if (far < depth - radius || near > depth + radius)
+				continue;
+			var dz = outside(depth, near, far);
+			var left = radius * radius - dz * dz;
+			if (left <= 0)
+				continue;
+			for (j in 0...UP) {
+				var below = (j * 2 / UP - 1) * halfHeight,
+					above = ((j + 1) * 2 / UP - 1) * halfHeight;
+				var dy = outside(y, below * (below < 0 ? far : near), above * (above < 0 ? near : far));
+				var rest = left - dy * dy;
+				if (rest <= 0)
+					continue;
+				var row = (k * UP + j) * ACROSS;
+				for (i in 0...ACROSS) {
+					var west = (i * 2 / ACROSS - 1) * halfWidth,
+						east = ((i + 1) * 2 / ACROSS - 1) * halfWidth;
+					var dx = outside(x, west * (west < 0 ? far : near), east * (east < 0 ? near : far));
+					if (dx * dx >= rest)
+						continue;
+					cellCounts[row + i]++;
+					entryCells[entryCount] = row + i;
+					entryLights[entryCount++] = light;
+				}
+			}
+		}
+	}
+
+	// How far a value is outside a range, 0 inside it.
+	static inline function outside(value:Float, least:Float, most:Float):Float
+		return value < least ? least - value : value > most ? value - most : 0;
+
+	// The sphere sphere() computed: its middle in the world, and its radius.
+	static var sphereX = 0.;
+	static var sphereY = 0.;
+	static var sphereZ = 0.;
+	static var sphereRadius = 0.;
+
+	// The sphere around where a point or spot light reaches, its values at an index: a point light's range around its place, and the
+	// least around a spot light's cone, through its place and its rim at the range, or around the rim for a cone wider than a quarter turn.
+	static function sphere(at:Int):Void {
+		var range = values[at + 11], along = 0.;
+		sphereRadius = range;
+		if (values[at] == SPOT) {
+			var cosine = values[at + 13];
+			if (cosine * cosine > .5)
+				along = sphereRadius = range / (2 * cosine);
+			else {
+				along = range * cosine;
+				sphereRadius = range * Math.sqrt(1 - cosine * cosine);
+			}
+		}
+		sphereX = values[at + 1] + values[at + 4] * along;
+		sphereY = values[at + 2] + values[at + 5] * along;
+		sphereZ = values[at + 3] + values[at + 6] * along;
+	}
+
+	// The table's bytes fitted to a count of texels, in whole rows, a quarter more than required as they grow.
+	static function fit(texels:Int):Void {
+		var needed = Math.ceil(texels / ROW);
+		if (needed <= rows)
+			return;
+		rows = needed + (needed >> 2);
+		table = Bytes.alloc(rows * ROW * 16);
+		#if js
+		floats = new js.lib.Float32Array(table.getData());
+		#end
+	}
+
+	// A float of the table written, by its index.
+	static inline function put(at:Int, value:Float):Void {
+		#if js
+		floats[at] = value;
+		#else
+		table.setFloat(at << 2, value);
+		#end
+	}
+
+	// A light written into the table at a float's index, its values read from an index, as lights.glsl states them.
+	static function writeLight(at:Int, from:Int):Void {
 		for (k in 0...3) {
-			var least = Math.POSITIVE_INFINITY, most = Math.NEGATIVE_INFINITY;
-			for (i in first...last) {
-				var b = order[i] * 6, middle = boxes[b + k] + boxes[b + k + 3];
-				if (middle < least)
-					least = middle;
-				if (middle > most)
-					most = middle;
-			}
-			if (most - least > longest) {
-				longest = most - least;
-				axis = k;
-			}
+			put(at + k, values[from + 1 + k]);
+			put(at + 4 + k, values[from + 7 + k]);
+			put(at + 8 + k, values[from + 4 + k]);
 		}
-		for (i in first...last) {
-			var part = order[i];
-			if (middles.length <= part)
-				middles.resize(part + 1);
-			middles[part] = boxes[part * 6 + axis] + boxes[part * 6 + axis + 3];
+		put(at + 3, values[from + 11]);
+		put(at + 7, values[from + 15]);
+		put(at + 11, values[from] - 1 + 4 * values[from + 14]);
+		put(at + 12, values[from + 12]);
+		put(at + 13, values[from + 13]);
+		// A casting light's place and range in its caster's record too, or the direction toward a directional light and 0.
+		var caster = Std.int(values[from + 14]);
+		if (caster > 0) {
+			var own = (firstCaster + caster * CASTER_TEXELS) * 4 - 4;
+			for (k in 0...3)
+				put(own + k, values[from] == DIRECTIONAL ? -values[from + 4 + k] : values[from + 1 + k]);
+			put(own + 3, values[from + 11]);
 		}
-		if (byMiddle == null)
-			byMiddle = new MiddleOrder();
-		byMiddle.sort(order, first, last);
 	}
 
-	// How many lights reach the parts order contains from first to last: their bounds placed in box.
-	static function reaching(pass:ModelPass, first:Int, last:Int):Int {
-		var boxes = pass.partBoxes, order = pass.order;
-		for (i in first...last) {
-			var b = order[i] * 6;
-			for (k in 0...3) {
-				if (i == first || boxes[b + k] < box[k])
-					box[k] = boxes[b + k];
-				if (i == first || boxes[b + k + 3] > box[k + 3])
-					box[k + 3] = boxes[b + k + 3];
-			}
+	// The cells and their lists written into the table, each list in the lights' order.
+	static function writeLists():Void {
+		var at = firstCell * 4, next = 0;
+		for (cell in 0...CELLS) {
+			var count = cellCounts[cell];
+			put(at + cell * 2, next);
+			put(at + cell * 2 + 1, count);
+			cellNexts[cell] = next;
+			next += count;
 		}
-		var n = 0;
-		for (light in 0...lightCount)
-			if (score(light) > 0)
-				n++;
-		return n;
-	}
-
-	// Chooses the lights reaching box most, best first, ties in the tree's order, and records the choice; returns its index.
-	static function choose():Int {
-		var n = 0;
-		for (light in 0...lightCount) {
-			var s = score(light);
-			if (s <= 0)
-				continue;
-			var at = n;
-			while (at > 0 && scores[at - 1] < s)
-				at--;
-			if (at >= DRAW_LIGHTS)
-				continue;
-			if (n < DRAW_LIGHTS)
-				n++;
-			var j = n - 1;
-			while (j > at) {
-				scores[j] = scores[j - 1];
-				chosen[j] = chosen[j - 1];
-				j--;
-			}
-			scores[at] = s;
-			chosen[at] = light;
+		at = firstEntry * 4;
+		for (entry in 0...entryCount) {
+			var cell = entryCells[entry];
+			put(at + cellNexts[cell], entryLights[entry]);
+			cellNexts[cell]++;
 		}
-		var index = choiceCount++;
-		var at = index * (DRAW_LIGHTS + 1);
-		if (choices.length < at + DRAW_LIGHTS + 1)
-			choices.resize(at + DRAW_LIGHTS + 1);
-		choices[at] = n;
-		for (i in 0...n)
-			choices[at + 1 + i] = chosen[i];
-		return index;
-	}
-
-	// How much a light reaches box: its brightness, through its falloff at the nearest point and a spot light's cone toward the box; 0
-	// for a light that can't reach it.
-	static function score(light:Int):Float {
-		var at = light * LIGHT_VALUES;
-		var s = values[at + 10];
-		var kind = Std.int(values[at]);
-		if (s <= 0 || kind == DIRECTIONAL)
-			return s;
-		var px = values[at + 1], py = values[at + 2], pz = values[at + 3];
-		var nx = clamp(px, box[0], box[3]) - px,
-			ny = clamp(py, box[1], box[4]) - py,
-			nz = clamp(pz, box[2], box[5]) - pz;
-		var d2 = nx * nx + ny * ny + nz * nz, range = values[at + 11];
-		if (d2 >= range * range)
-			return 0;
-		// The shaders' falloff: inverse square (from 0.1 out, for the score), faded to zero at the range.
-		var q2 = d2 / (range * range), fade = clamp(1 - q2 * q2, 0, 1);
-		s *= fade * fade / (d2 > 0.01 ? d2 : 0.01);
-		if (kind == SPOT) {
-			// The cone toward the box's sphere: the angle from the cone's middle to its center, less the angle its radius covers, so a
-			// spot over part of a wide floor reaches the floor; a light within the sphere reaches it whatever its cone.
-			var tx = (box[0] + box[3]) / 2 - px,
-				ty = (box[1] + box[4]) / 2 - py,
-				tz = (box[2] + box[5]) / 2 - pz;
-			var tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
-			var rx = (box[3] - box[0]) / 2,
-				ry = (box[4] - box[1]) / 2,
-				rz = (box[5] - box[2]) / 2;
-			var radius = Math.sqrt(rx * rx + ry * ry + rz * rz);
-			if (tl > radius) {
-				var cosine = (tx * values[at + 4] + ty * values[at + 5] + tz * values[at + 6]) / tl;
-				var angle = Math.acos(clamp(cosine, -1, 1)) - Math.asin(radius / tl);
-				s *= cone(angle > 0 ? Math.cos(angle) : 1, values[at + 12], values[at + 13]);
-			}
-		}
-		return s;
-	}
-
-	// A spot light's cone at a direction, as the shaders have it: 1 inside the inner angle, fading smoothly to 0 at the outer.
-	static function cone(cosine:Float, inner:Float, outer:Float):Float {
-		if (inner - outer <= 1e-6)
-			return cosine >= outer ? 1 : 0;
-		var t = clamp((cosine - outer) / (inner - outer), 0, 1);
-		return t * t * (3 - 2 * t);
 	}
 
 	static inline function clamp(value:Float, least:Float, most:Float):Float
 		return value < least ? least : value > most ? most : value;
 
-	// A draw's lights written into a lit program: its choice's lights (the pass's hookChoice), and the hemisphere lights' sum once a
-	// frame. False when the scene doesn't have any visible light, so the default sun and its ambient light the draw.
+	// The layer's lights written into a lit program, once a walk: the table built and uploaded by the walk's first draw, then where its
+	// parts are, the camera's rows and the hemisphere lights' sum; and the table bound. False when the layer doesn't have any visible
+	// light, so the default sun and its ambient light the draw.
 	static function write(pass:ModelPass, p:Program):Bool {
 		if (lightCount == 0 && hemisphereCount == 0)
 			return false;
-		var choice = pass.hookChoice;
-		var at = choice * (DRAW_LIGHTS + 1);
-		var n = choice >= 0 && choice < choiceCount ? choices[at] : 0;
-		var positions = p.blockOf("lightPositions"),
-			positionsAt = p.offsetOf("lightPositions");
-		var directions = p.blockOf("lightDirections"),
-			directionsAt = p.offsetOf("lightDirections");
-		var colors = p.blockOf("lightColors"),
-			colorsAt = p.offsetOf("lightColors");
-		var cones = p.blockOf("lightCones"),
-			conesAt = p.offsetOf("lightCones");
-		for (i in 0...n) {
-			var v = choices[at + 1 + i] * LIGHT_VALUES, o = i * 16;
-			var kind = Std.int(values[v]);
-			positions.setFloat(positionsAt + o, values[v + 1]);
-			positions.setFloat(positionsAt + o + 4, values[v + 2]);
-			positions.setFloat(positionsAt + o + 8, values[v + 3]);
-			positions.setFloat(positionsAt + o + 12, values[v + 11]);
-			directions.setFloat(directionsAt + o, values[v + 4]);
-			directions.setFloat(directionsAt + o + 4, values[v + 5]);
-			directions.setFloat(directionsAt + o + 8, values[v + 6]);
-			directions.setFloat(directionsAt + o + 12, kind - 1);
-			colors.setFloat(colorsAt + o, values[v + 7]);
-			colors.setFloat(colorsAt + o + 4, values[v + 8]);
-			colors.setFloat(colorsAt + o + 8, values[v + 9]);
-			colors.setFloat(colorsAt + o + 12, 1);
-			cones.setFloat(conesAt + o, values[v + 12]);
-			cones.setFloat(conesAt + o + 4, values[v + 13]);
-			cones.setFloat(conesAt + o + 8, values[v + 14]);
+		if (built != frame) {
+			build(pass.camera);
+			pass.uploadLights(table, rows);
 		}
-		p.blockOf("lightCount").setFloat(p.offsetOf("lightCount"), n);
-		if (p.hemisphereFrame != frame) {
-			p.hemisphereFrame = frame;
-			ModelPass.writeVector(p, "skyLight", sky[0], sky[1], sky[2]);
-			ModelPass.writeVector(p, "groundLight", ground[0], ground[1], ground[2]);
-		}
+		p.textures[p.lightSlot] = pass.lightTexture;
+		if (p.lightFrame == frame)
+			return true;
+		p.lightFrame = frame;
+		ModelPass.writeFour(p, "lightCounts", directionalCount, firstPoint, firstCell, firstEntry);
+		var m = pass.viewProjection;
+		ModelPass.writeFour(p, "lightViewX", m.m0, m.m4, m.m8, m.m12);
+		ModelPass.writeFour(p, "lightViewY", m.m1, m.m5, m.m9, m.m13);
+		ModelPass.writeFour(p, "lightViewW", m.m3, m.m7, m.m11, m.m15);
+		ModelPass.writeFour(p, "lightSlices", sliceScale, sliceOffset, entryCount > 0 ? 1 : 0, firstCaster);
+		ModelPass.writeVector(p, "skyLight", sky[0], sky[1], sky[2]);
+		ModelPass.writeVector(p, "groundLight", ground[0], ground[1], ground[2]);
 		return true;
 	}
-}
-
-/** The order of a run's parts by their indices: by their middles along the axis the run is split on (`SceneLights.middles`). */
-@:noCompletion
-@:allow(helix.gyre)
-class MiddleOrder extends IndexSort {
-	function new()
-		super();
-
-	override function before(a:Int, b:Int):Bool
-		return SceneLights.middles[a] < SceneLights.middles[b];
 }

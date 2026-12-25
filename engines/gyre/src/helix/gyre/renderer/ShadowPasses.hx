@@ -45,7 +45,7 @@ class ShadowPasses {
 	static inline final AHEAD = 1.;
 	// A spot or point light's map widened past its cone or face by this share, so the 3 by 3 grid at the edge stays within the map.
 	static inline final MARGIN = 1 + 6 / MAP_SIZE;
-	// The kinds of a caster, as shadows.glsl reads shadowCasters[c].y.
+	// The kinds of a caster, as shadows.glsl reads a caster's.
 	static inline final SQUARE = 0;
 	static inline final CONE = 1;
 	static inline final FACES = 2;
@@ -70,10 +70,7 @@ class ShadowPasses {
 	static var layerCount = 0;
 	static final casterLayers:Array<Float> = [for (_ in 0...MOST_CASTERS * 2) 0.];
 	static var castCount = 0;
-	// Each layer's passes' number, from 1, counted over the frames; the number of the layer drawn now, which a receiving program's stamp
-	// is checked against; and the shadow map its draws bind.
-	static var stamp = 0;
-	static var drawnStamp = 0;
+	// The shadow map the draws of the layer drawn now bind.
 	static var drawnMap = 0;
 	// The first map layer of the layer's passes, the frame's layers before it drawn by the earlier layers' passes.
 	static var firstLayer = 0;
@@ -91,6 +88,7 @@ class ShadowPasses {
 	static function install():Void {
 		if (SceneLights.collectCaster == null) {
 			SceneLights.collectCaster = collect;
+			SceneLights.writeCasters = writeCasters;
 			SceneWalk.castShadows = drawPasses;
 			SceneWalk.restoreShadows = restore;
 			ModelPass.shadowedProgram = shadowedProgram;
@@ -122,7 +120,7 @@ class ShadowPasses {
 		return ++casterCount;
 	}
 
-	// The shadowed twin of the lit program, static or skinned (ModelPass.SKINNED added), with its samplers' slots: lit.vert or
+	// The shadowed twin of the lit program, static or skinned (ModelPass.SKINNED added): lit.vert or
 	// lit_skinned.vert over lit_shadowed.frag, or over lit_mapped_shadowed.frag for the mapped one (ModelPass.MAPPED added).
 	static function shadowedProgram(pass:ModelPass, program:Int):Program {
 		var skinned = program & ModelPass.SKINNED != 0;
@@ -130,17 +128,9 @@ class ShadowPasses {
 			return new Program(pass.graphics,
 				skinned ? Shader.compile("shaders/lit_skinned.vert",
 					"shaders/lit_mapped_shadowed.frag") : Shader.compile("shaders/lit.vert", "shaders/lit_mapped_shadowed.frag"));
-		var p = new Program(pass.graphics,
+		return new Program(pass.graphics,
 			skinned ? Shader.compile("shaders/lit_skinned.vert",
 				"shaders/lit_shadowed.frag") : Shader.compile("shaders/lit.vert", "shaders/lit_shadowed.frag"));
-		var s = p.shader;
-		p.surfaceSlot = s.findSampler("surfaceTexture").slot;
-		p.shadowSlot = s.findSampler("shadowMap").slot;
-		if (skinned)
-			p.paletteSlot = s.findSampler("bonePalette").slot;
-		p.textures = [for (_ in 0...(skinned ? 3 : 2)) 0];
-		p.samplings = [for (_ in 0...(skinned ? 3 : 2)) ModelPass.SURFACE];
-		return p;
 	}
 
 	// The models' pass's lit programs and their pipelines disposed when they were created before the shadows were installed: their
@@ -186,7 +176,6 @@ class ShadowPasses {
 		}
 		if (renderer.installedModelPass != null)
 			replaceLit(renderer.installedModelPass);
-		drawnStamp = ++stamp;
 		castCount = 0;
 		var count = casterCount;
 		casterCount = 0;
@@ -202,7 +191,6 @@ class ShadowPasses {
 		for (i in 0...castCount * 2)
 			kept[i] = casterLayers[i];
 		layer.shadowCastCount = castCount;
-		layer.shadowStamp = drawnStamp;
 		layer.shadowMap = drawnMap;
 	}
 
@@ -250,7 +238,6 @@ class ShadowPasses {
 		var kept = layer.shadowCasters;
 		for (i in 0...castCount * 2)
 			casterLayers[i] = kept[i];
-		drawnStamp = layer.shadowStamp;
 		drawnMap = layer.shadowMap;
 		forgetCasters(castCount);
 	}
@@ -339,24 +326,32 @@ class ShadowPasses {
 		Frustum.fromMatrix(matrices[k], volumes[k]);
 	}
 
-	// The frame's shadows written into a program a lit draw is drawn through, once a frame: each caster's matrix and each caster's first
-	// layer and kind; and the map the draw binds.
-	static function receive(pass:ModelPass, p:Program):Void {
+	// The layer's shadow map bound to a program a lit draw is drawn through.
+	static function receive(pass:ModelPass, p:Program):Void
 		p.textures[p.shadowSlot] = castCount > 0 ? drawnMap : 0;
-		if (p.shadowStamp == drawnStamp)
-			return;
-		p.shadowStamp = drawnStamp;
-		var block = p.blockOf("shadowMatrices"),
-			offset = p.offsetOf("shadowMatrices");
-		// A square's or a cone's layer's matrix, by its caster: a point light's faces are worked out in the shader.
-		for (c in 0...castCount)
-			writeMatrix(block, offset + c * 64, matrices[Std.int(casterLayers[c * 2])]);
-		var casterBlock = p.blockOf("shadowCasters"),
-			casterOffset = p.offsetOf("shadowCasters");
+
+	// The layer's casters written into the light table, as shadows.glsl states them: the rows of a square's or a cone's view and
+	// projection, its first map layer, its kind, and how much of the map a unit of the world is. Its light's place is
+	// written with the light (SceneLights.writeLight).
+	static function writeCasters():Void {
 		for (c in 0...castCount) {
-			casterBlock.setFloat(casterOffset + c * 16, casterLayers[c * 2]);
-			casterBlock.setFloat(casterOffset + c * 16 + 4, casterLayers[c * 2 + 1]);
+			var at = (SceneLights.firstCaster + c * SceneLights.CASTER_TEXELS) * 4;
+			var layer = casterLayers[c * 2], kind = casterLayers[c * 2 + 1];
+			var m = matrices[Std.int(layer)];
+			writeRow(at, m.m0, m.m4, m.m8, m.m12);
+			writeRow(at + 4, m.m1, m.m5, m.m9, m.m13);
+			writeRow(at + 8, m.m2, m.m6, m.m10, m.m14);
+			writeRow(at + 12, m.m3, m.m7, m.m11, m.m15);
+			writeRow(at + 16, layer, kind, kind == FACES ? 1 / MARGIN : Math.sqrt(m.m0 * m.m0 + m.m4 * m.m4 + m.m8 * m.m8), 0);
 		}
+	}
+
+	// A texel of the light table written at a float's index.
+	static function writeRow(at:Int, x:Float, y:Float, z:Float, w:Float):Void {
+		SceneLights.put(at, x);
+		SceneLights.put(at + 1, y);
+		SceneLights.put(at + 2, z);
+		SceneLights.put(at + 3, w);
 	}
 
 	// A matrix's 16 floats written at an offset, column by column.

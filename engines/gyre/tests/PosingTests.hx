@@ -595,8 +595,8 @@ class PosingTests {
 			'the model out of view played whole, blended, was left unposed and was read ($whole, $blended, $unposed, $reads)');
 	}
 
-	// The box the lights are chosen by: a drawn part's own box while the scene has a light with a place, and the model's box, which
-	// contains it, with a directional light alone.
+	// The box an opaque lit part inside the view is drawn with: the model's box, which contains its own, whichever lights there are, as
+	// the lights are read by each pixel's place. Its own isn't computed.
 	static function lit():Void {
 		var scene = started();
 		scene.world.root.add(new DirectionalLight3d());
@@ -622,11 +622,9 @@ class PosingTests {
 		}
 		var first = own();
 		check(pass().coarse == ModelPass.COARSE_INSIDE, "the model is inside the view");
-		check(first == 0, 'the parts are lit by the model\'s box with a directional light alone ($first)');
-		var lamp = scene.world.root.add(new PointLight3d());
-		check(own() == 4, "the parts are lit by their own boxes with a point light");
-		lamp.visible = false;
-		check(own() == 0, "and by the model's again once it is hidden");
+		check(first == 0, 'the parts are drawn with the model\'s box with a directional light ($first)');
+		scene.world.root.add(new PointLight3d());
+		check(own() == 0, "and with a point light");
 	}
 
 	// A box placed by a matrix (Model3d.addBox) is the box around its eight corners placed one at a time, to the bit, for turned,

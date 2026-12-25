@@ -4,7 +4,7 @@
 
 *class* in [`engines/gyre/src/helix/gyre/Light3d.hx`](../src/helix/gyre/Light3d.hx), `import helix.gyre.Light3d;`, extends `Node3d`
 
-Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. It lights the layer's nodes alone, and each draw is lit by the 8 lights of its layer reaching it most. A `HemisphereLight` isn't one of them: it is summed into every lit draw beside them.
+Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. It lights the layer's nodes alone. A surface is lit by every light that reaches it.
 
 A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its place drawn between its last two steps.
 
@@ -13,10 +13,12 @@ A light that isn't visible, or is under a node that isn't, doesn't light anythin
 ```haxe
 var color:Int
 var intensity(default, set):Float
+var specularIntensity(default, set):Float
 var castsShadows(default, set):Bool
 ```
 
 - `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default. Its alpha is ignored.
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone.
+- `specularIntensity`: Gets or sets the intensity of the light's reflections on shiny surfaces, 0 or more, clamped. 1 by default. At 0, the light is drawn faster, and a metal isn't lit by it, as a metal only reflects.
 - `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are cast and what they cost.
   The shadows are cast by the models' opaque surfaces and fall on the lit surfaces, blended ones included. A surface blended by `Alpha` or `Add`, and a `Sprite3d`, doesn't cast.

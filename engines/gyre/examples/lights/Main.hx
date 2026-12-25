@@ -13,8 +13,8 @@ import helix.gyre.SpotLight3d;
 
 	A white ball stands at the centre of a grey floor, a blue lamp circling it in fixed steps. A gold ball, metallic and smooth, stands
 	to its left, and a red box to its right under a spot light. Twelve posts stand in a ring, one mesh and one material, each lit by a
-	colored lamp of short range above it: more lamps reach the ring than a draw is lit by, so the ring's draw is split by place, each
-	part lit by the lamps near it. A warm sun shines from the upper left, and a hemisphere light adds a pale sky and a dark ground. The
+	colored lamp of short range above it: the ring is one draw, each post and the floor under it
+	lit by the lamps near it. A warm sun shines from the upper left, and a hemisphere light adds a pale sky and a dark ground. The
 	`quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits after that frame, for a check
 	that executes it unattended. */
 class Main {

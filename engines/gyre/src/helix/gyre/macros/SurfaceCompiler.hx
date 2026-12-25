@@ -50,15 +50,13 @@ class SurfaceCompiler {
 		"surfaceEmissive",
 		"surfaceMaps",
 		"cameraPosition",
-		"lightPositions",
-		"lightDirections",
-		"lightColors",
-		"lightCones",
+		"lightCounts",
+		"lightViewX",
+		"lightViewY",
+		"lightViewW",
+		"lightSlices",
 		"skyLight",
-		"groundLight",
-		"lightCount",
-		"shadowMatrices",
-		"shadowCasters"
+		"groundLight"
 	];
 
 	/** Gyre's own textures. */
@@ -68,6 +66,7 @@ class SurfaceCompiler {
 		"surfaceNormal",
 		"surfaceOcclusion",
 		"bonePalette",
+		"lightTable",
 		"shadowMap"
 	];
 

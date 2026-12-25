@@ -241,15 +241,13 @@ class SurfaceShaders {
 		"surfaceEmissive",
 		"surfaceMaps",
 		"cameraPosition",
-		"lightPositions",
-		"lightDirections",
-		"lightColors",
-		"lightCones",
+		"lightCounts",
+		"lightViewX",
+		"lightViewY",
+		"lightViewW",
+		"lightSlices",
 		"skyLight",
-		"groundLight",
-		"lightCount",
-		"shadowMatrices",
-		"shadowCasters"
+		"groundLight"
 	];
 
 	// A program's shader's replacement in place listened for, once: the program disposed in every copy, created again at its next draw.

@@ -128,13 +128,13 @@ class SceneLayerTests {
 	static function sequence():String
 		return [for (d in screenDraws) isClear(d) ? "C" : isModel(d) ? "M" : "?"].join("");
 
-	// A float of a lit draw's uniform: the component of an element.
-	static function uniform(draw:Dynamic, name:String, element = 0, component = 0):Float {
-		var program = app.renderer.installedModelPass.litProgram;
-		var place = program.shader.findUniformPlace(program.shader.getUniform(name));
-		var block:Bytes = draw.uniforms[place.blockSlot] != null ? draw.uniforms[place.blockSlot] : draw.uniforms[4 + place.blockSlot];
-		return block.getFloat(place.offset + element * 16 + component * 4);
-	}
+	// A component of a lit draw's uniform.
+	static function uniform(draw:Dynamic, name:String, component = 0):Float
+		return LightReadings.uniform(draw, app.renderer.installedModelPass.litProgram, name, component);
+
+	// The lights of a lit draw's table.
+	static function lightsOf(draw:Dynamic):Array<LightReadings.TableLight>
+		return LightReadings.all(draw, app.renderer.installedModelPass.litProgram);
 
 	// The models' draws of the frame, in order.
 	static function modelDraws():Array<Dynamic>
@@ -169,11 +169,11 @@ class SceneLayerTests {
 		drawn();
 		var models = modelDraws();
 		check(models.length == 2, 'each layer\'s box is drawn through its own camera, one at x 0, one at x 100 (${models.length})');
-		check(near(uniform(models[0], "viewProjection", 0, 0), back.camera.drawnViewProjection.m0)
-			&& near(uniform(models[1], "viewProjection", 0, 0), front.camera.drawnViewProjection.m0)
+		check(near(uniform(models[0], "viewProjection", 0), back.camera.drawnViewProjection.m0)
+			&& near(uniform(models[1], "viewProjection", 0), front.camera.drawnViewProjection.m0)
 			&& !near(back.camera.drawnViewProjection.m0, front.camera.drawnViewProjection.m0),
 			"each layer's draws are written its own camera's view and projection");
-		check(near(uniform(models[1], "viewProjection", 3, 0), front.camera.drawnViewProjection.m12),
+		check(near(uniform(models[1], "viewProjection", 12), front.camera.drawnViewProjection.m12),
 			"the front layer's draw is placed through its camera's position");
 		// Added again, a layer is moved above the others.
 		scene.addSceneLayer(back);
@@ -181,7 +181,7 @@ class SceneLayerTests {
 		drawn();
 		models = modelDraws();
 		check(sequence() == "MCM"
-			&& near(uniform(models[0], "viewProjection", 0, 0), front.camera.drawnViewProjection.m0), "the moved layer is drawn last");
+			&& near(uniform(models[0], "viewProjection", 0), front.camera.drawnViewProjection.m0), "the moved layer is drawn last");
 		// A layer added to another scene is removed from the first.
 		var other = new Scene();
 		other.addSceneLayer(back);
@@ -202,22 +202,18 @@ class SceneLayerTests {
 		drawn();
 		var models = modelDraws();
 		check(models.length == 2, "both layers' boxes are drawn");
-		check(Std.int(uniform(models[0], "lightCount")) == 1
-			&& uniform(models[0], "lightDirections", 0, 3) > 0, "the layer with a lamp is lit by it");
-		check(Std.int(uniform(models[1], "lightCount")) == 1
-			&& near(uniform(models[1], "lightDirections", 0, 3), 0)
-			&& uniform(models[1], "lightDirections", 0, 0) < 0,
+		check(lightsOf(models[0]).length == 1 && lightsOf(models[0])[0].kind > 0, "the layer with a lamp is lit by it");
+		check(lightsOf(models[1]).length == 1 && near(lightsOf(models[1])[0].kind, 0) && lightsOf(models[1])[0].dx < 0,
 			"the other layer isn't lit by the first layer's lamp: it is lit by the default sun");
 		var sun = dark.root.add(new DirectionalLight3d());
 		sun.transform.lookAt(0, -1, 0);
 		drawn();
 		models = modelDraws();
-		check(Std.int(uniform(models[0], "lightCount")) == 1
-			&& uniform(models[0], "lightDirections", 0, 3) > 0, "the first layer is lit by its lamp alone");
-		check(Std.int(uniform(models[1], "lightCount")) == 1
-			&& near(uniform(models[1], "lightDirections", 0, 3), 0)
-			&& near(uniform(models[1], "lightDirections", 0, 0), 0)
-			&& near(Math.abs(uniform(models[1], "lightDirections", 0, 1)), 1),
+		check(lightsOf(models[0]).length == 1 && lightsOf(models[0])[0].kind > 0, "the first layer is lit by its lamp alone");
+		check(lightsOf(models[1]).length == 1
+			&& near(lightsOf(models[1])[0].kind, 0)
+			&& near(lightsOf(models[1])[0].dx, 0)
+			&& near(Math.abs(lightsOf(models[1])[0].dy), 1),
 			"the second layer is lit by its sun alone, not the default sun");
 	}
 
@@ -258,17 +254,17 @@ class SceneLayerTests {
 		var map = app.renderer.installedShadows.map;
 		check(models[0].textures[slot] == map && models[1].textures[slot] == map, "once grown, the layers' draws bind one map");
 		// The layers are walked last to first before the screen's pass: the front layer's sun casts into map layer 0.
-		check(uniform(models[0], "shadowCasters", 0, 0) == 1 && uniform(models[1], "shadowCasters", 0, 0) == 0,
+		var program = app.renderer.installedModelPass.litProgram;
+		check(LightReadings.caster(models[0], program, 0, 16) == 1 && LightReadings.caster(models[1], program, 0, 16) == 0,
 			"each layer's draw reads its own sun's map layer");
-		check(uniform(models[0], "lightCones", 0, 2) == 1
-			&& uniform(models[1], "lightCones", 0, 2) == 1, "each layer's sun is its layer's first caster");
+		check(lightsOf(models[0])[0].caster == 1 && lightsOf(models[1])[0].caster == 1, "each layer's sun is its layer's first caster");
 		// A layer without a caster beside one with.
 		front.root.children[1].visible = false;
 		drawn();
 		models = modelDraws();
 		check(casterDraws.length == 1 && models.length == 1, "a hidden box doesn't cast or draw");
-		check(uniform(models[0], "lightCones", 0, 2) == 1 && models[0].textures[slot] == app.renderer.installedShadows.map,
-			"the back layer still reads its shadows");
+		check(lightsOf(models[0])[0].caster == 1
+			&& models[0].textures[slot] == app.renderer.installedShadows.map, "the back layer still reads its shadows");
 	}
 
 	static function visibility():Void {

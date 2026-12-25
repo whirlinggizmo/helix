@@ -48,7 +48,7 @@ import helix.gyre.CapsuleShape3d;
 import helix.gyre.BoxShape;
 
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
-	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
+	by an image and by a file's image, sorted by several materials), a lit run under many lamps, blended models (by alpha and
 	added), skinned models posed by their layers (one blended over 100 seconds, one played during a blend, one bound to another, one bound to an owner since disposed, a node on a bone), robots of rigid and blended parts dancing inside the view, outside it and across its edge, mirrored and scaled unevenly (under the default sun, and under a lamp and a sun casting shadows), a camera
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
@@ -222,8 +222,6 @@ class AllocationTests {
 		graphics.forget();
 		drawFrame();
 		check(!draws || graphics.drawCount > 0, '$name: a frame draws');
-		if (name == LAMPS)
-			check(helix.gyre.renderer.SceneLights.choiceCount > 255, '$name: more than 255 choices of lights (${helix.gyre.renderer.SceneLights.choiceCount})');
 		measured(name, runs(drawFrame, FRAMES));
 	}
 
@@ -270,7 +268,7 @@ class AllocationTests {
 			for (i in 0...9)
 				box(scene, mesh, materials[i % 3], i - 4, 0, -8);
 		});
-		built.set("a ring of posts under twelve lamps, split by place", scene -> {
+		built.set("a ring of posts under twelve lamps", scene -> {
 			var mesh = app.resources.createMeshData(MeshData.fromBox(.5, 2, .5));
 			var stone = material(0xff808080);
 			for (i in 0...12) {
@@ -350,7 +348,7 @@ class AllocationTests {
 				box(scene, mesh, glass, (i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
 			scene.world.root.add(new DirectionalLight3d());
 		});
-		built.set("300 lit boxes, each of its own material, under a sun: 300 draws, each with its choice of lights", scene -> {
+		built.set("300 lit boxes, each of its own material, under a sun: 300 draws", scene -> {
 			var mesh = app.resources.createMeshData(MeshData.fromBox(.1, .1, .1));
 			for (i in 0...300)
 				box(scene, mesh, material(0xff000000 | i), (i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
@@ -544,16 +542,13 @@ class AllocationTests {
 		}
 	}
 
-	// The case whose draws' choices of lights are checked to pass 255.
-	static inline final LAMPS = "300 lit boxes, each of its own material, under a sun: 300 draws, each with its choice of lights";
-
 	// The cases, in the order they run.
 	static final NAMES = [
 		"an empty scene",
 		"an unlit textured model",
 		"a file's lit model and its image",
 		"models of several materials, sorted",
-		"a ring of posts under twelve lamps, split by place",
+		"a ring of posts under twelve lamps",
 		"blended models, by alpha and added",
 		"skinned models, layered, blended from one animation to another, bound, with a node on a bone",
 		"a skinned model bound to an owner since disposed",
@@ -561,7 +556,7 @@ class AllocationTests {
 		ROBOTS_LIT,
 		"301 opaque lit boxes, the last a run of its own past index 255, under a sun",
 		"300 lit boxes blended by alpha, one run, under a sun",
-		"300 lit boxes, each of its own material, under a sun: 300 draws, each with its choice of lights",
+		"300 lit boxes, each of its own material, under a sun: 300 draws",
 		"300 sprites of one image, one run",
 		"300 emitters, added",
 		"a camera following a model",

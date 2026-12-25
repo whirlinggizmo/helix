@@ -348,6 +348,12 @@ class ModelTests {
 		check(refused(() -> data.ready) && refused(() -> materialHandle.ready), "the file's meshes and materials are released with its data");
 	}
 
+	// The texture a model's draw binds as its surface's image: a lit draw binds the light table too, and a failed surface's its texel alone.
+	static function imageOf(draw:Dynamic):Int
+		return draw.textures[
+			draw.textures.length == 1 ? 0 : app.renderer.installedModelPass.litProgram.surfaceSlot
+		];
+
 	static function drawing():Void {
 		var scene = new ModelScene();
 		var data:ResourceHandle<ModelData> = ResourceHandle.none;
@@ -368,7 +374,7 @@ class ModelTests {
 		var buffersBefore = Lambda.count(graphics.buffers);
 		var draws = drawn();
 		check(draws.length == 2, 'a run of one mesh and one material is one draw (${draws.length} draws)');
-		var bluePass = draws[0].textures.length == 1 && draws[0].instanceCount == 2 ? draws[0] : draws[1];
+		var bluePass = draws[0].instanceCount == 2 ? draws[0] : draws[1];
 		var greenPass = bluePass == draws[0] ? draws[1] : draws[0];
 		check(bluePass.instanceCount == 2 && greenPass.instanceCount == 1, "the two blue boxes are one instanced draw");
 		check(draws[0] == (blue.toInt() < green.toInt() ? bluePass : greenPass), "the runs are sorted by material");
@@ -411,7 +417,7 @@ class ModelTests {
 		file.transform.position.set(0, 0, -3);
 		draws = drawn();
 		check(draws.length == 3, 'a file\'s two parts are drawn beside the boxes (${draws.length})');
-		check(Lambda.exists(draws, d -> graphics.textures.get(d.textures[0]).width == 2), "a file's material is drawn with the file's image");
+		check(Lambda.exists(draws, d -> graphics.textures.get(imageOf(d)).width == 2), "a file's material is drawn with the file's image");
 		var broken = app.resources.loadModelData("broken.gltf");
 		for (_ in 0...4)
 			frame();
@@ -419,8 +425,8 @@ class ModelTests {
 		draws = drawn();
 		var triangles:Array<Dynamic> = [for (d in draws) if (d.count == 3) d];
 		check(broken.ready && triangles.length == 2, "a file whose image is missing loads, and its parts are drawn");
-		var plain:Int = triangles[0].textures[0],
-			missing:Int = triangles[1].textures[0];
+		var plain:Int = imageOf(triangles[0]),
+			missing:Int = imageOf(triangles[1]);
 		check(plain != missing && graphics.textures.get(plain).width == 1 && graphics.textures.get(missing).width == 1,
 			"its textured part is drawn with a 1x1 texture of its own, the magenta one, beside its plain part's white");
 
@@ -441,9 +447,9 @@ class ModelTests {
 			frame();
 		textured.resource.textureHandle = bad;
 		draws = drawn();
-		var failedDraw:Dynamic = Lambda.find(draws, d -> d.count == 36 && d.instanceCount == 1 && d.textures[0] != bluePass.textures[0]);
+		var failedDraw:Dynamic = Lambda.find(draws, d -> d.count == 36 && d.instanceCount == 1 && imageOf(d) != imageOf(bluePass));
 		check(failedDraw != null
-			&& graphics.textures.get(failedDraw.textures[0]).width == 1, "a surface whose texture failed is drawn with a 1x1 texture");
+			&& graphics.textures.get(imageOf(failedDraw)).width == 1, "a surface whose texture failed is drawn with a 1x1 texture");
 		var failedProgram = app.renderer.installedModelPass.failedProgram;
 		check(failedProgram != null && failedDraw.pipeline.shader == failedProgram.handle,
 			"a surface whose texture failed is drawn through the failed program: its magenta texel alone, unlit and untinted");
@@ -563,8 +569,8 @@ class ModelTests {
 			"the file's material and its image outlive the data while a model uses the material");
 		var draws = drawn();
 		check(draws.length == 2, 'both models are drawn after the data\'s release (${draws.length} draws)');
-		var texture:Int = draws[0].textures[0];
-		check(draws[1].textures[0] == texture && graphics.textures.exists(texture) && graphics.textures.get(texture).width == 2,
+		var texture:Int = imageOf(draws[0]);
+		check(imageOf(draws[1]) == texture && graphics.textures.exists(texture) && graphics.textures.get(texture).width == 2,
 			"each is drawn with the file's image, its GPU copy retained");
 		// A lost context: the image decoded again from the file's bytes the resource retains.
 		events.next.push(GraphicsRestored);
@@ -572,8 +578,8 @@ class ModelTests {
 		frame();
 		draws = drawn();
 		check(draws.length == 2
-			&& graphics.textures.get(draws[0].textures[0]).width == 2, "after a lost context the image is decoded and drawn again");
-		texture = draws[0].textures[0];
+			&& graphics.textures.get(imageOf(draws[0])).width == 2, "after a lost context the image is decoded and drawn again");
+		texture = imageOf(draws[0]);
 		shared.dispose();
 		check(refused(() -> materialHandle.ready) && imageHandle.ready, "the file's material is released with its last model, the copy's image retained");
 		copied.dispose();

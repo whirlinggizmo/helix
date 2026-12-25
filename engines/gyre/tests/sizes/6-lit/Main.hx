@@ -1,4 +1,4 @@
-// Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place.
+// Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection and their table, listed by the cells of the view.
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;

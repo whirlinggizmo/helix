@@ -1,5 +1,5 @@
 // Gyre's lit surfaces' shading, for a fragment stage, cribbed from helix-raylib's pbr.glsl: the metallic-roughness BRDF (Lambert's
-// diffuse, GGX's highlight with Smith's height-correlated visibility and Schlick's Fresnel) under a draw's lights (lights.glsl) and the
+// diffuse, GGX's highlight with Smith's height-correlated visibility and Schlick's Fresnel) under the lights reaching the pixel (lights.glsl) and the
 // hemisphere lights, tone mapped (Khronos PBR Neutral) and encoded to sRGB (color.glsl).
 #ifndef GYRE_PBR_GLSL
 #define GYRE_PBR_GLSL
@@ -9,7 +9,7 @@
 #define GYRE_PI 3.14159265358979
 
 vec3 gyreSchlick(vec3 f0, float cosine) {
-    float f = pow(1.0 - cosine, 5.0);
+    float c = 1.0 - cosine, c2 = c * c, f = c2 * c2 * c;
     return f0 * (1.0 - f) + f;
 }
 
@@ -28,22 +28,48 @@ vec3 gyreGgx(vec3 l, vec3 v, vec3 n, vec3 f0, float roughness) {
 // A surface's lit color in sRGB: its base color and emission in linear light, its metallic and rough values, how much of the
 // hemisphere lights reaches it, its place in the world and its normal, normalized. A white surface facing a light of intensity 1 is drawn at the light's color, before the tone mapping.
 vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion, vec3 emissive, vec3 position, vec3 n) {
+    ivec2 list = gyreLightList(position);
+#ifdef GYRE_LIGHT_SHADOWS
+    // How much of each casting light reaches the point past the shadows' casters, when shadows.glsl is included before.
+    uint shadows = GYRE_LIGHT_SHADOWS(list, position, n);
+#endif
     vec3 v = normalize(cameraPosition.xyz - position);
     roughness = clamp(roughness, 0.03, 1.0);
     vec3 f0 = mix(vec3(0.04), baseColor, metallic);
     vec3 diffuseColor = baseColor * (1.0 - metallic);
     vec3 color = gyreHemisphere(n) * (diffuseColor + f0) * occlusion;
-    int count = int(lightCount + 0.5);
-    for (int i = 0; i < GYRE_MAX_LIGHTS; i++) {
-        if (i >= count)
+    // The directional lights, then the list's spot lights and point lights with shadows. The list's other point lights, which are most
+    // lights, are in a loop of their own: a compiler may fold a rare light's branches into the work of every light in its loop.
+    int directional = int(lightCounts.x), points = int(lightCounts.y), i = -directional;
+    for (; i < list.y; i++) {
+        int index = i < 0 ? i + directional : gyreLightEntry(list.x + i);
+        if (index >= points)
             break;
-        vec3 l = gyreLightDirection(i, position);
-        vec3 irradiance = lightColors[i].rgb * clamp(dot(n, l), 0.0, 1.0) * gyreLightStrength(i, position);
-#ifdef GYRE_LIGHT_SHADOW
-        // The light's share reaching the point past the shadows' casters, when shadows.glsl is included before.
-        irradiance *= GYRE_LIGHT_SHADOW(i, position, n);
+        GyreLight light = gyreReadLight(index, position);
+        vec3 irradiance = light.color * clamp(dot(n, light.toward), 0.0, 1.0);
+#ifdef GYRE_LIGHT_SHADOWS
+        if (light.casts) {
+            irradiance *= float(shadows & 255u) / 255.0;
+            shadows >>= 8;
+        }
 #endif
-        color += irradiance * (diffuseColor + GYRE_PI * gyreGgx(l, v, n, f0, roughness));
+        color += irradiance * (diffuseColor + GYRE_PI * light.specular * gyreGgx(light.toward, v, n, f0, roughness));
+    }
+    for (; i < list.y; i++) {
+        int at = gyreLightEntry(list.x + i) * GYRE_LIGHT_TEXELS;
+        vec4 place = gyreLightTexel(at);
+        vec3 to = place.xyz - position;
+        float d2 = dot(to, to), facing = dot(n, to);
+        // Past its range, or behind the surface.
+        if (d2 >= place.w * place.w || facing <= 0.0)
+            continue;
+        vec4 light = gyreLightTexel(at + 1);
+        float nearness = inversesqrt(max(d2, 1e-12));
+        vec3 irradiance = light.rgb * (facing * nearness * gyreFalloff(d2, place.w));
+        color += irradiance * diffuseColor;
+        if (light.w <= 0.0)
+            continue;
+        color += irradiance * GYRE_PI * light.w * gyreGgx(to * nearness, v, n, f0, roughness);
     }
     color += emissive;
     return gyreEncodeSrgb(clamp(gyreToneMap(color), 0.0, 1.0));

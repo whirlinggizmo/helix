@@ -34,8 +34,8 @@ class LightScene extends LayeredScene {
 	collection installed by the first light; the lights' defaults and clamps; a lit material drawn through the lit program and an unlit
 	one through the unlit program; the default sun and its ambient in a scene without any light, and the scene's own lights alone in a
 	scene with a light; a directional light's direction and color in linear
-	light; the 8 lights reaching a draw most, by score, past a point light's range and outside a spot light's cone left out; the
-	hemisphere lights summed; an instanced run more than 8 lights reach split by place; a light that isn't visible left out; a light
+	light; every light that reaches a point in the cell's list there, for lights of each kind around a turned camera; the lights with a
+	specular intensity listed first; the hemisphere lights summed; a run many lights reach drawn once; a light that isn't visible left out; a light
 	disposed, which doesn't light any more; a light moved in fixed steps lighting from its drawn place; and a file's linear factors encoded to sRGB. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
@@ -123,21 +123,17 @@ class LightTests {
 	static function lit(draw:Dynamic):Bool
 		return draw.pipeline.buffers[0].attributes.length == 4;
 
-	// A float of a lit draw's uniform: the component of an element.
-	static function uniform(draw:Dynamic, name:String, element = 0, component = 0):Float {
-		var program = app.renderer.installedModelPass.litProgram;
-		var place = program.shader.findUniformPlace(program.shader.getUniform(name));
-		var block:Bytes = draw.uniforms[place.blockSlot] != null ? draw.uniforms[place.blockSlot] : draw.uniforms[4 + place.blockSlot];
-		return block.getFloat(place.offset + element * 16 + component * 4);
-	}
+	// A component of a lit draw's uniform.
+	static function uniform(draw:Dynamic, name:String, component = 0):Float
+		return LightReadings.uniform(draw, app.renderer.installedModelPass.litProgram, name, component);
 
-	// The count of lights a lit draw is lit by.
-	static function lightCount(draw:Dynamic):Int
-		return Std.int(uniform(draw, "lightCount"));
+	// The lights of a lit draw's table.
+	static function lights(draw:Dynamic):Array<LightReadings.TableLight>
+		return LightReadings.all(draw, app.renderer.installedModelPass.litProgram);
 
-	// The places of a lit draw's lights, as x of each.
-	static function lightXs(draw:Dynamic):Array<Float>
-		return [for (i in 0...lightCount(draw)) uniform(draw, "lightPositions", i, 0)];
+	// How many of a lit draw's lights may light a point.
+	static function listed(draw:Dynamic, x:Float, y:Float, z:Float):Array<Int>
+		return LightReadings.listed(draw, app.renderer.installedModelPass.litProgram, x, y, z);
 
 	// An sRGB channel's value in linear light.
 	static function linear(channel:Int):Float {
@@ -148,14 +144,14 @@ class LightTests {
 	// Whether a lit draw's hemisphere is the default ambient: a gray sky of 0.1 and a gray ground of 0.05, in linear light.
 	static function ambient(draw:Dynamic):Bool {
 		for (c in 0...3)
-			if (!near(uniform(draw, "skyLight", 0, c), .1) || !near(uniform(draw, "groundLight", 0, c), .05))
+			if (!near(uniform(draw, "skyLight", c), .1) || !near(uniform(draw, "groundLight", c), .05))
 				return false;
 		return true;
 	}
 
 	// Whether a lit draw's hemisphere is dark.
 	static function dark(draw:Dynamic):Bool
-		return near(uniform(draw, "skyLight", 0, 0), 0) && near(uniform(draw, "groundLight", 0, 0), 0);
+		return near(uniform(draw, "skyLight", 0), 0) && near(uniform(draw, "groundLight", 0), 0);
 
 	// A lit box in front of the camera, at a place.
 	static function box(scene:LayeredScene, x:Float, y:Float, z:Float):Model3d {
@@ -168,20 +164,18 @@ class LightTests {
 		var scene = new LightScene();
 		started(scene);
 		var model = box(scene, 0, 0, -5);
-		check(SceneWalk.collectLight == null && ModelPass.splitRun == null && ModelPass.writeLights == null,
-			"the lights' collection isn't installed before a light");
+		check(SceneWalk.collectLight == null && ModelPass.writeLights == null, "the lights' collection isn't installed before a light");
 		var draws = drawn();
 		check(draws.length == 1 && lit(draws[0]), "a lit material is drawn through the lit program");
-		check(lightCount(draws[0]) == 1
-			&& near(uniform(draws[0], "lightDirections", 0, 3), 0), "without a light, one directional light lights the draw");
-		var dx = uniform(draws[0], "lightDirections", 0, 0),
-			dy = uniform(draws[0], "lightDirections", 0, 1),
-			dz = uniform(draws[0], "lightDirections", 0, 2);
+		check(lights(draws[0]).length == 1 && near(lights(draws[0])[0].kind, 0), "without a light, one directional light lights the draw");
+		var dx = lights(draws[0])[0].dx,
+			dy = lights(draws[0])[0].dy,
+			dz = lights(draws[0])[0].dz;
 		check(dy < 0 && dz < 0 && dx < 0 && near(dx * dx + dy * dy + dz * dz, 1),
 			'the default sun shines from above, behind and right of the camera ($dx, $dy, $dz)');
-		check(near(uniform(draws[0], "lightColors", 0, 0), 1), "the default sun is white");
+		check(near(lights(draws[0])[0].red, 1), "the default sun is white");
 		check(ambient(draws[0]), "the default sun is written with a dim gray ambient: a sky of 0.1 and a ground of 0.05 in linear light");
-		check(near(uniform(draws[0], "cameraPosition", 0, 2), 0), "the camera's position is written");
+		check(near(uniform(draws[0], "cameraPosition", 2), 0), "the camera's position is written");
 		model.meshes[0].materialHandle.resource.lit = false;
 		draws = drawn();
 		check(draws.length == 1 && !lit(draws[0]), "an unlit material is drawn through the unlit program");
@@ -189,10 +183,13 @@ class LightTests {
 
 	static function defaults():Void {
 		var sun = new DirectionalLight3d();
-		check(SceneWalk.collectLight != null && ModelPass.splitRun != null && ModelPass.writeLights != null, "the first light installs the lights' collection");
+		check(SceneWalk.collectLight != null && ModelPass.writeLights != null, "the first light installs the lights' collection");
 		var down = sun.computeWorldDirection(0, 0, -1);
 		check(near(down.x, 0) && near(down.y, -1) && near(down.z, 0), "a directional light points down");
 		check(sun.color == 0xffffffff && sun.intensity == 1 && !sun.castsShadows && sun.shadowDistance == 30, "a directional light's defaults");
+		check(sun.specularIntensity == 1, "a light's specular intensity is 1");
+		sun.specularIntensity = -1;
+		check(sun.specularIntensity == 0, "it is clamped to 0 or more");
 		sun.intensity = -2;
 		check(sun.intensity == 0, "the intensity is clamped to 0 or more");
 		sun.shadowDistance = -1;
@@ -224,29 +221,26 @@ class LightTests {
 		sun.color = 0xff808080;
 		sun.intensity = 2;
 		var draws = drawn();
-		check(draws.length == 1 && lightCount(draws[0]) == 1, "a directional light lights the draw");
+		check(draws.length == 1 && lights(draws[0]).length == 1, "a directional light lights the draw");
 		var s = Math.sqrt(.5);
-		check(near(uniform(draws[0], "lightDirections", 0, 0), s)
-			&& near(uniform(draws[0], "lightDirections", 0, 1), -s)
-			&& near(uniform(draws[0], "lightDirections", 0, 3), 0),
+		check(near(lights(draws[0])[0].dx, s) && near(lights(draws[0])[0].dy, -s) && near(lights(draws[0])[0].kind, 0),
 			"the light shines along its node's forward direction");
-		check(near(uniform(draws[0], "lightColors", 0, 1), linear(0x80) * 2), "its color is written in linear light times its intensity");
+		check(near(lights(draws[0])[0].green, linear(0x80) * 2), "its color is written in linear light times its intensity");
 		check(dark(draws[0]), "a scene with a light of its own isn't lit by the default ambient");
 		sun.intensity = 0;
 		draws = drawn();
-		check(lightCount(draws[0]) == 0, "a light at intensity 0 darkens the scene: it doesn't light, and the default sun doesn't either");
+		check(lights(draws[0]).length == 0, "a light at intensity 0 darkens the scene: it doesn't light, and the default sun doesn't either");
 		check(dark(draws[0]), "a light at intensity 0 darkens the scene: the default ambient doesn't light it");
 		sun.intensity = 2;
 		sun.visible = false;
 		draws = drawn();
-		check(lightCount(draws[0]) == 1 && near(uniform(draws[0], "lightColors", 0, 0), 1),
+		check(lights(draws[0]).length == 1 && near(lights(draws[0])[0].red, 1),
 			"a light that isn't visible doesn't light, and the default sun lights the scene without a visible light");
 		check(ambient(draws[0]), "the default ambient lights the scene without a visible light");
 		sun.visible = true;
 		sun.dispose();
 		draws = drawn();
-		check(lightCount(draws[0]) == 1
-			&& near(uniform(draws[0], "lightColors", 0, 0), 1), "a disposed light doesn't light, and the default sun returns");
+		check(lights(draws[0]).length == 1 && near(lights(draws[0])[0].red, 1), "a disposed light doesn't light, and the default sun returns");
 		check(ambient(draws[0]), "the default ambient returns with the default sun");
 		// A hemisphere light alone: the scene's own light, which replaces the default sun and its ambient.
 		var sky = scene.world.root.add(new HemisphereLight());
@@ -254,53 +248,60 @@ class LightTests {
 		sky.groundColor = 0xff000000;
 		sky.intensity = 1;
 		draws = drawn();
-		check(lightCount(draws[0]) == 0
-			&& near(uniform(draws[0], "skyLight", 0, 0), linear(0x80))
-			&& near(uniform(draws[0], "groundLight", 0, 0), 0),
+		check(lights(draws[0]).length == 0
+			&& near(uniform(draws[0], "skyLight", 0), linear(0x80))
+			&& near(uniform(draws[0], "groundLight", 0), 0),
 			"a hemisphere light alone replaces the default sun and its ambient");
 		sky.intensity = 0;
 		draws = drawn();
-		check(lightCount(draws[0]) == 0 && dark(draws[0]), "a hemisphere light at intensity 0 darkens the scene");
+		check(lights(draws[0]).length == 0 && dark(draws[0]), "a hemisphere light at intensity 0 darkens the scene");
 		sky.dispose();
 		draws = drawn();
-		check(lightCount(draws[0]) == 1 && ambient(draws[0]), "the default sun and its ambient return after the hemisphere light");
+		check(lights(draws[0]).length == 1 && ambient(draws[0]), "the default sun and its ambient return after the hemisphere light");
 	}
 
-	static function choice():Void {
+	static function table():Void {
 		var scene = new LightScene();
 		started(scene);
 		box(scene, 0, 0, -5);
-		// Ten lamps at growing distances along x: the eight nearest light the box.
+		// Ten lamps at growing distances along x: every one lights the box's middle, which is in reach of all.
 		for (i in 0...10) {
 			var lamp = scene.world.root.add(new PointLight3d());
 			lamp.transform.position.set(1 + i, 0, -5);
 			lamp.range = 20;
+			lamp.specularIntensity = i % 2;
 		}
 		var draws = drawn();
-		var xs = lightXs(draws[0]);
-		check(xs.length == 8, 'a draw is lit by 8 lights (${xs.length})');
-		check(xs[0] == 1 && xs.indexOf(9) < 0 && xs.indexOf(10) < 0, 'the nearest lights are chosen, best first ($xs)');
-		check(near(uniform(draws[0], "lightDirections", 0, 3), 1) && near(uniform(draws[0], "lightPositions", 0, 3), 20),
-			"a point light's kind and range are written");
+		check(lights(draws[0]).length == 10
+			&& listed(draws[0], 0, 0, -4.5).length == 10, "a surface is lit by every light that reaches it");
+		var first = lights(draws[0])[0];
+		check(first.kind == 1 && near(first.range, 20) && near(first.x, 2) && near(first.specular, 1), "a point light's kind, range and place are written");
+		check([for (l in lights(draws[0])) l.specular].join(",") == "1,1,1,1,1,0,0,0,0,0",
+			"the lights with a specular intensity are first among the point lights");
+		var list = listed(draws[0], 0, 0, -4.5);
+		check([for (i in 1...list.length) if (list[i] < list[i - 1]) i].length == 0, "a list is in the lights' order");
 
-		// Out of range and outside a cone.
+		// Out of range, and outside a cone.
 		var far = new LightScene();
 		started(far);
 		box(far, 0, 0, -5);
 		var lamp = far.world.root.add(new PointLight3d());
 		lamp.transform.position.set(5, 0, -5);
-		lamp.range = 3;
+		lamp.range = 1;
 		var spot = far.world.root.add(new SpotLight3d());
-		spot.transform.position.set(0, 3, -5);
+		spot.transform.position.set(0, 1.5, -5);
 		spot.transform.lookAt(0, 10, -5);
 		draws = drawn();
-		check(lightCount(draws[0]) == 0, "a point light past its range and a spot light facing away don't light the draw");
+		check(listed(draws[0], 0, -.5, -5).length == 0, "a point light past its range and a spot light facing away aren't listed at the box");
 		spot.transform.lookAt(0, 0, -5);
 		draws = drawn();
-		check(lightCount(draws[0]) == 1 && near(uniform(draws[0], "lightDirections", 0, 3), 2), "a spot light facing the box lights it");
-		check(near(uniform(draws[0], "lightCones", 0, 0), Math.cos(Math.PI / 6))
-			&& near(uniform(draws[0], "lightCones", 0, 1), Math.cos(Math.PI / 4)),
+		check(listed(draws[0], 0, -.5, -5).length == 1 && lights(draws[0])[0].kind == 2, "a spot light facing the box is");
+		check(near(lights(draws[0])[0].inner, Math.cos(Math.PI / 6)) && near(lights(draws[0])[0].outer, Math.cos(Math.PI / 4)),
 			"a spot light's cone is written as cosines");
+		lamp.color = 0xff000000;
+		spot.intensity = 0;
+		draws = drawn();
+		check(lights(draws[0]).length == 0 && dark(draws[0]), "a black light and one at an intensity of 0 aren't written, and the default sun doesn't light");
 		var sky = far.world.root.add(new HemisphereLight());
 		sky.skyColor = 0xffffffff;
 		sky.groundColor = 0xff000000;
@@ -309,11 +310,80 @@ class LightTests {
 		other.skyColor = 0xff808080;
 		other.intensity = 1;
 		draws = drawn();
-		check(near(uniform(draws[0], "skyLight", 0, 0), .5 + linear(0x80)) && near(uniform(draws[0], "groundLight", 0, 0), linear(0x4b)),
+		check(near(uniform(draws[0], "skyLight"), .5 + linear(0x80)) && near(uniform(draws[0], "groundLight"), linear(0x4b)),
 			"the hemisphere lights are summed");
 	}
 
-	static function split():Void {
+	// A pseudorandom number from 0 to 1, the same sequence at every run.
+	static var seed = 1;
+
+	static function next():Float {
+		seed = (seed * 16807) % 2147483647;
+		return (seed & 0xffffff) / 0x1000000;
+	}
+
+	static function cells():Void {
+		var scene = new LightScene();
+		started(scene);
+		var camera = scene.world.camera;
+		camera.transform.position.set(4, 9, 12);
+		camera.transform.lookAt(-1, 0, -3);
+		// A box in view, so a draw reads the table.
+		box(scene, 0, 0, 0);
+		var sun = scene.world.root.add(new DirectionalLight3d());
+		sun.intensity = .1;
+		for (i in 0...120) {
+			var x = next() * 50 - 25,
+				y = next() * 5,
+				z = next() * 60 - 40,
+				range = .5 + next() * 8;
+			if (i % 3 == 0) {
+				var spot = scene.world.root.add(new SpotLight3d());
+				spot.transform.position.set(x, y, z);
+				spot.transform.lookAt(x + next() - .5, y + next() - .5, z + next() - .5);
+				spot.range = range;
+				spot.outerAngle = .1 + next() * 1.45;
+			} else {
+				var lamp = scene.world.root.add(new PointLight3d());
+				lamp.transform.position.set(x, y, z);
+				lamp.range = range;
+				lamp.specularIntensity = i % 2;
+			}
+		}
+		var draw = drawn()[0];
+		var all = lights(draw);
+		check(all.length == 121 && all[0].kind == 0, "the directional light is first in the table");
+		var view = camera.drawnViewProjection;
+		var points = 0, reached = 0, inLists = 0;
+		while (points < 4000) {
+			var x = next() * 60 - 30,
+				y = next() * 14 - 2,
+				z = next() * 70 - 50;
+			var w = view.m3 * x + view.m7 * y + view.m11 * z + view.m15;
+			if (w <= camera.near
+				|| Math.abs(view.m0 * x + view.m4 * y + view.m8 * z + view.m12) > w
+				|| Math.abs(view.m1 * x + view.m5 * y + view.m9 * z + view.m13) > w)
+				continue;
+			points++;
+			var list = listed(draw, x, y, z);
+			inLists += list.length;
+			check(list[0] == 0, "the directional light lights every point");
+			for (i in 1...all.length) {
+				var l = all[i];
+				var dx = x - l.x, dy = y - l.y, dz = z - l.z;
+				var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+				// A thousandth inside its edge, where rounding doesn't matter: the light is all but 0 there.
+				if (d >= l.range * .999 || l.kind == 2 && (dx * l.dx + dy * l.dy + dz * l.dz) / d <= l.outer + .001)
+					continue;
+				reached++;
+				check(list.indexOf(i) > 0, 'light $i reaches ($x, $y, $z), and is in its list');
+			}
+		}
+		check(reached > 2000, 'the points are reached by lights ($reached)');
+		check(inLists / points < 121 / 6, 'a list is a small part of the lights (${inLists / points} of 121 on average)');
+	}
+
+	static function runs():Void {
 		var scene = new LightScene();
 		started(scene);
 		var resources = app.resources;
@@ -331,25 +401,16 @@ class LightTests {
 			}
 		}
 		var draws = drawn();
-		var instances = Lambda.fold(draws, (d, n) -> n + d.instanceCount, 0);
-		check(instances == 4 && draws.length > 1, 'a run more than 8 lights reach is split by place (${draws.length} draws)');
-		for (d in draws) {
-			var xs = lightXs(d);
-			check(xs.length == 8, "each part of the split is lit by the 8 lights near it");
-			var middle = Lambda.fold(xs, (x, sum) -> sum + x, 0.) / xs.length;
-			check(d.instanceCount == 1 && places.indexOf(Math.round(middle)) >= 0, 'each part\'s lights are those around its box ($middle)');
+		check(draws.length == 1 && draws[0].instanceCount == 4, 'a run many lights reach is one draw (${draws.length} draws)');
+		for (x in places) {
+			var all = lights(draws[0]);
+			var there = [for (i in listed(draws[0], x, .5, -60)) all[i].x];
+			for (i in 0...8)
+				check(Lambda.exists(there, lx -> near(lx, x + (i - 3.5) * .2, 1e-4)), 'each box is lit by the 8 lamps around it ($there at $x)');
+			check(there.length < 32, "and not by every lamp");
 		}
-		// One box alone, the same lights: a run of one isn't split.
-		var near = new LightScene();
-		started(near);
-		var model = near.world.root.add(Model3d.fromMesh(mesh, material));
-		model.transform.position.set(0, 0, -5);
-		for (i in 0...12) {
-			var lamp = near.world.root.add(new PointLight3d());
-			lamp.transform.position.set(i * .1, 1, -5);
-		}
-		draws = drawn();
-		check(draws.length == 1 && lightCount(draws[0]) == 8, "a lone model more than 8 lights reach is lit by 8");
+		var uploads = [for (line in graphics.log) if (StringTools.startsWith(line, "update")) line];
+		check(uploads.length == 1, 'the table is uploaded once a frame ($uploads)');
 	}
 
 	static function steps():Void {
@@ -366,8 +427,8 @@ class LightTests {
 		graphics.forget();
 		app.frame();
 		var draws = [for (d in graphics.draws) if (d.pipeline.depthTest == LessEqual) d];
-		check(near(uniform(draws[0], "lightPositions", 0, 0), lamp.transform.position.x - .5),
-			'a light moved in fixed steps lights from its place drawn between its steps (${uniform(draws[0], "lightPositions", 0, 0)})');
+		check(near(lights(draws[0])[0].x, lamp.transform.position.x - .5),
+			'a light moved in fixed steps lights from its place drawn between its steps (${lights(draws[0])[0].x})');
 	}
 
 	static function fileColors():Void {
@@ -382,8 +443,9 @@ class LightTests {
 		defaultSun();
 		defaults();
 		directional();
-		choice();
-		split();
+		table();
+		cells();
+		runs();
 		steps();
 		fileColors();
 		var report = haxe.Json.stringify({passed: true, checks: checks});

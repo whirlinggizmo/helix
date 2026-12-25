@@ -24,14 +24,12 @@ import helix.services.shaders.Shader;
 	texel alone, opaque, without the lights, the colors or the tint. A lit material's surfaces are drawn through lit.vert and lit.frag (pbr.glsl's metallic-roughness BRDF, tone mapped and encoded to
 	sRGB), an unlit material's through unlit.vert and unlit.frag at its color times its texture, its vertices' colors and its model's
 	tint. Colors are multiplied in linear light: a texel, a material's color and emission and a model's tint are decoded from sRGB, a
-	vertex's color is linear. A lit run is lit by the scene's lights through two hooks the first light installs (`SceneLights`): the run
-	split by place when more lights reach it than a draw is lit by, and each draw's lights written. Without a visible light in the
-	scene, or in an application that doesn't create one, a lit draw is lit by the default sun (white, from above, behind and a little
+	vertex's color is linear. Each pixel of a lit draw is lit by every light reaching it, read from the layer's light table through a hook
+	the first light installs (`SceneLights`). Without a visible light in the layer, or in an application that doesn't create one, a lit draw is lit by the default sun (white, from above, behind and a little
 	right of the camera) and a dim gray ambient.
 
 	A part whose material's blend is `Alpha` or `Add` is passed to the blended pass (`BlendedPass`) through a hook the first such
-	material installs (`installBlending`), and drawn there in runs of its order: depth tested and not written, blended by its alpha, and
-	lit by the lights chosen for the run, split in its order when more lights reach it than a draw is lit by. An application whose
+	material installs (`installBlending`), and drawn there in runs of its order: depth tested and not written, and blended by its alpha. An application whose
 	materials are all opaque doesn't link the blended pass.
 
 	Once a light casts shadows (`ShadowPasses`), a lit material's surfaces are drawn through the lit program's shadowed twin
@@ -96,38 +94,34 @@ class ModelPass {
 	static inline final SUN_RIGHT = 0.4;
 	static inline final SUN_UP = 1.0;
 	static inline final SUN_BACK = 0.6;
+	// The texels of the default sun's table: one light's, as lights.glsl's GYRE_LIGHT_TEXELS.
+	static inline final SUN_TEXELS = 4;
 	// The default ambient written with the default sun, in linear light: a dim gray sky and a darker gray ground, as a
 	// HemisphereLight of skyColor 0xff595959 and groundColor 0xff3f3f3f at an intensity of 1. A face turned away from the sun is drawn at
 	// about a tenth of a lit face's light, dark but readable.
 	static inline final AMBIENT_SKY = 0.1;
 	static inline final AMBIENT_GROUND = 0.05;
 
-	// The lights' hooks, set by the first light (SceneLights.install): a lit run split into draws by place, each with its choice of
-	// lights (addDraw), in its order for a blended run (inOrder), the run the parts order contains from the pass's hookFirst to its
-	// hookLast; and a draw's lights written into the lit program, its choice the pass's hookChoice, false when the scene doesn't have any
-	// light. Without initial values, as SceneWalk's hooks. The hooks' indices are passed through the pass's fields, as hxcpp boxes an
-	// integer past 255 passed through a function value.
-	static var splitRun:Null<(pass:ModelPass, inOrder:Bool) -> Void>;
+	// The lights' hook, set by the first light (SceneLights.install): the layer's lights written into a lit program and their table bound,
+	// false when the layer doesn't have any light. Without an initial value, as SceneWalk's hooks.
 	static var writeLights:Null<(pass:ModelPass, p:Program) -> Bool>;
-	// Whether the frame has a light that reaches a part by its place, a point or a spot light, so a part's own box is read (SceneLights).
-	static var lightsPlaced = false;
 	// The blended pass's hook, set by the first material blended (installBlending): a part passed to the blended pass, its index the
-	// pass's hookPart, and whether it is added. Without an initial value, as splitRun.
+	// pass's hookPart, and whether it is added. Without an initial value, as writeLights.
 	static var blendPart:Null<(pass:ModelPass, additive:Bool) -> Void>;
 	// The skinning's hooks, set by the first read of a model's skeleton (BonePalette.install): a posed model's parts placed, once for
 	// each model a pass draws, into the pass's pose arrays (poseCopies and the others), and where the model's box lies in a frustum
 	// (coarse; COARSE_INSIDE without a frustum); a blended part's box in the model's space as it is posed, the part of the model posed last
 	// at the pass's hookPart, computed only for a reader of it; the bone palette uploaded before the passes; and a program's skinned twin's shader, by
 	// program (lit, unlit or MAPPED: a skinned surface whose texture failed is drawn by the failed program in its bind pose). Without initial
-	// values, as splitRun.
+	// values, as writeLights.
 	static var poseModel:Null<(pass:ModelPass, model:Model3d, world:Matrix4, frustum:Null<Frustum>) -> Void>;
 	static var boxPart:Null<(pass:ModelPass, model:Model3d) -> Aabb3d>;
 	static var uploadBones:Null<ModelPass->Void>;
 	static var skinnedShader:Null<Int->Shader>;
 	// The shadows' hooks, set by the first light whose castsShadows is set (ShadowPasses.install): the lit program's shadowed twin,
-	// static or skinned (LIT, or LIT + SKINNED), created with its samplers' slots and its own textures, which replaces the lit
-	// program, or the mapped one's (MAPPED added); whether a box is in one of the layer's maps; and the frame's shadows written into such a program before its draws, the shadow map among its textures. Without
-	// initial values, as splitRun.
+	// static or skinned (LIT, or LIT + SKINNED), which replaces the lit
+	// program, or the mapped one's (MAPPED added); whether a box is in one of the layer's maps; and the layer's shadow map bound to such a program before its draws. Without
+	// initial values, as writeLights.
 	static var shadowedProgram:Null<(pass:ModelPass, program:Int) -> Program>;
 	static var casts:Null<(box:Aabb3d) -> Bool>;
 	static var receiveShadows:Null<(pass:ModelPass, p:Program) -> Void>;
@@ -135,7 +129,7 @@ class ModelPass {
 	// kind (LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), created at its first draw with its own pipelines' table and textures;
 	// what a draw of it writes besides the material's colors: the seconds played and the material's values; and a part's instance
 	// values of the shader's instance uniforms, written into instanceFloats (a model's, its skeleton's owner's, the material's, or 0).
-	// Without initial values, as splitRun.
+	// Without initial values, as writeLights.
 	static var surfaceProgram:Null<(pass:ModelPass, material:Material3d, kind:Int) -> Program>;
 	static var writeSurface:Null<(p:Program, material:Material3d) -> Void>;
 	static var readInstance:Null<(material:Material3d, model:Null<Model3d>) -> Void>;
@@ -148,7 +142,7 @@ class ModelPass {
 	// cast through the shadows' own casters. Set by the first surface shader, as surfaceProgram.
 	static var castsBySurface:Null<(material:Material3d) -> Bool>;
 	// The sprites' hook, set by the first sprite's material (SpriteMaterials.install): the sprites the walk placed with a material
-	// added as parts. Without an initial value, as splitRun.
+	// added as parts. Without an initial value, as writeLights.
 	static var addSprites:Null<(pass:ModelPass, layer:SceneLayer3d) -> Void>;
 
 	// The models the walk placed this frame, and each one's drawn world matrix.
@@ -271,33 +265,38 @@ class ModelPass {
 	var leastMeshKey = 0;
 	// The most parts an earlier layer of the frame drew, which the next frame's start forgets with the last layer's.
 	var layerPartCount = 0;
-	// The camera's view and projection and its drawn world matrix, for the frame's draws.
+	// The layer's camera, its view and projection and its drawn world matrix, for the frame's draws.
+	var camera:Null<Camera3d> = null;
 	var viewProjection:Null<Matrix4> = null;
 	var cameraWorld:Null<Matrix4> = null;
+	// The light table's data texture (SceneLights) and its rows, 0 until the first light, and those a larger one replaced, disposed at
+	// the next frame's start.
+	var lightTexture = 0;
+	var lightRows = 0;
+	final retiredTextures:Array<Int> = [];
+	// The default sun's table: its data texture, of one light, 0 until its first draw and after a lost context; its bytes; and the direction it was last
+	// written with.
+	var sunTexture = 0;
+	final sunBytes = Bytes.alloc(SUN_TEXELS * 16);
+	var sunX = 0.;
+	var sunY = 0.;
+	var sunZ = 0.;
 	// Each drawn part's box in the world, 6 values by its index: the least x, y and z, then the most.
 	final partBoxes:Array<Float> = [];
-	// The frame's draws: each one's first part in order, its count of parts and its choice of lights (-1 for an unlit draw or one
-	// lit without the lights' hooks).
+	// The frame's draws: each one's first part in order and its count of parts.
 	final drawFirsts:Array<Int> = [];
 	final drawCounts:Array<Int> = [];
-	final drawChoices:Array<Int> = [];
 	var drawCount = 0;
 	final box = new Aabb3d();
 	final drawBuffers = [0, 0];
 	final offsets = [0, 0];
 	final textures = [0];
 	final samplings:Array<Sampling> = [SURFACE];
-	// A skinned draw's buffers (its mesh's vertices, the records, its mesh's bones and weights), their offsets, and its textures by
-	// their samplers' slots (its surface's and the bone palette).
+	// A skinned draw's buffers (its mesh's vertices, the records, its mesh's bones and weights), and their offsets.
 	final skinBuffers = [0, 0, 0];
 	final skinOffsets = [0, 0, 0];
-	final skinTextures = [0, 0];
-	final skinSamplings:Array<Sampling> = [SURFACE, SURFACE];
-	// The indices passed to the hooks (splitRun, writeLights, blendPart, boxPart): a run's first and last in order, a draw's choice of
-	// lights, and a part's index. Each is set before its hook is called, so they don't have initial values.
-	var hookFirst:Int;
-	var hookLast:Int;
-	var hookChoice:Int;
+	// The index of the part passed to a hook (blendPart, boxPart), as hxcpp boxes an integer past 255 passed through a function value. It
+	// is set before its hook is called, so it doesn't have an initial value.
 	var hookPart:Int;
 
 	// How a surface's texture is sampled: filtered linearly between its mipmaps, repeated past its edges.
@@ -335,6 +334,9 @@ class ModelPass {
 		for (b in retired)
 			graphics.disposeBuffer(b);
 		retired.resize(0);
+		for (t in retiredTextures)
+			graphics.disposeTexture(t);
+		retiredTextures.resize(0);
 		appended = 0;
 		var count = partCount > layerPartCount ? partCount : layerPartCount;
 		for (i in 0...count) {
@@ -411,10 +413,8 @@ class ModelPass {
 					if (kind & COVERED != 0 && coarse != COARSE_PARTS) {
 						if (coarse == COARSE_OUTSIDE)
 							continue;
-						// Inside the frustum with the model's box: the part's own box is read only by the lights' split, for a light with a
-						// place, and by the blended pass.
-						placed = lightsPlaced
-							|| material.blendState > OPAQUE ? placePosed(model, copy, placing, partWorld, world, index) : coarseBox;
+						// Inside the frustum with the model's box: the part's own box is read by the blended pass alone.
+						placed = material.blendState > OPAQUE ? placePosed(model, copy, placing, partWorld, world, index) : coarseBox;
 					} else {
 						placed = placePosed(model, copy, placing, partWorld, world, index);
 						if (!frustum.intersectsBounds(placed))
@@ -438,6 +438,7 @@ class ModelPass {
 		}
 		if (addSprites != null)
 			addSprites(this, layer);
+		this.camera = camera;
 		viewProjection = camera.drawnViewProjection;
 		cameraWorld = CameraView.world;
 		if (uploadBones != null)
@@ -486,8 +487,7 @@ class ModelPass {
 			order[opaqueCount++] = count;
 	}
 
-	// The opaque parts sorted into runs of one program, one material and one mesh, a lit run split into draws by the lights reaching it,
-	// their records appended, and each draw drawn as instances.
+	// The opaque parts sorted into runs of one program, one material and one mesh, their records appended, and each run drawn as instances.
 	function drawParts(count:Int, window:helix.services.window.Window):Void {
 		order.resize(count);
 		sortParts(count);
@@ -495,12 +495,7 @@ class ModelPass {
 		var first = 0;
 		while (first < count) {
 			var last = runEnd(first, count);
-			if (programKeys[order[first]] & PROGRAM == LIT && splitRun != null) {
-				hookFirst = first;
-				hookLast = last;
-				splitRun(this, false);
-			} else
-				addDraw(first, last - first, -1);
+			addDraw(first, last - first);
 			first = last;
 		}
 		var offset = appendRecords(0, count);
@@ -548,19 +543,14 @@ class ModelPass {
 		sorting.sort(order, 0, count);
 	}
 
-	// A run of the blended pass drawn: its parts, by their indices, placed in order after the opaque ones in its order, a lit run split
-	// in its order by the lights reaching it, their records appended, and each draw drawn as instances in a state (ALPHA or ADD).
+	// A run of the blended pass drawn: its parts, by their indices, placed in order after the opaque ones in its order, their records
+	// appended, and drawn as instances in a state (ALPHA or ADD).
 	function drawRun(parts:Array<Int>, count:Int, state:Int):Void {
 		var base = opaqueCount;
 		for (k in 0...count)
 			order[base + k] = parts[k];
 		drawCount = 0;
-		if (programKeys[parts[0]] & PROGRAM == LIT && splitRun != null) {
-			hookFirst = base;
-			hookLast = base + count;
-			splitRun(this, true);
-		} else
-			addDraw(base, count, -1);
+		addDraw(base, count);
 		drawRuns(base, appendRecords(base, count), state);
 	}
 
@@ -642,7 +632,6 @@ class ModelPass {
 			if (program == LIT) {
 				var e = material.emissive;
 				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff), linear((e >> 8) & 0xff), linear(e & 0xff));
-				hookChoice = drawChoices[d];
 				if (writeLights == null || !writeLights(this, p))
 					writeSun(p, cameraWorld);
 				if (p.shadowSlot >= 0)
@@ -653,11 +642,11 @@ class ModelPass {
 				skinBuffers[1] = buffer;
 				skinBuffers[2] = copy.skinBuffer;
 				skinOffsets[1] = offset;
-				var bound = p.textures != null ? p.textures : skinTextures;
+				var bound = p.textures;
 				bound[p.surfaceSlot] = partTextures[lead];
 				bound[p.paletteSlot] = paletteTexture;
-				graphics.draw(drawPipeline, skinBuffers, skinOffsets, copy.indexBuffer, 0, copy.indexCount, at - base, drawCounts[d], bound,
-					p.textures != null ? p.samplings : skinSamplings, p.uniforms);
+				graphics.draw(drawPipeline, skinBuffers, skinOffsets, copy.indexBuffer, 0, copy.indexCount, at - base, drawCounts[d], bound, p.samplings,
+					p.uniforms);
 				Performance.countDraw(copy.indexCount, drawCounts[d]);
 				continue;
 			}
@@ -682,18 +671,16 @@ class ModelPass {
 		return last;
 	}
 
-	// A draw of the frame added: its first part in order, its count of parts and its choice of lights (SceneLights), or -1.
-	function addDraw(first:Int, count:Int, choice:Int):Void {
+	// A draw of the frame added: its first part in order and its count of parts.
+	function addDraw(first:Int, count:Int):Void {
 		drawFirsts[drawCount] = first;
 		drawCounts[drawCount] = count;
-		drawChoices[drawCount] = choice;
 		drawCount++;
 	}
 
-	// The default sun written into the lit program, for a scene without any light: one white directional light from above, behind
-	// and a little right of the camera, its directions read from the camera's drawn world matrix, without a range, a cone or shadows,
-	// and the default ambient as the hemisphere. Each of the light's values is written, as a light written in an earlier draw of the
-	// program retains them.
+	// The default sun written into a lit program, for a layer without any light: one white directional light from above, behind
+	// and a little right of the camera, its direction read from the camera's drawn world matrix, in a light table of its own, and the
+	// default ambient as the hemisphere.
 	function writeSun(p:Program, camera:Matrix4):Void {
 		var x = camera.m0 * SUN_RIGHT + camera.m8 * SUN_BACK,
 			y = camera.m1 * SUN_RIGHT + SUN_UP + camera.m9 * SUN_BACK,
@@ -705,29 +692,43 @@ class ModelPass {
 			z /= length;
 		} else
 			y = 1;
-		var directions = p.blockOf("lightDirections"),
-			at = p.offsetOf("lightDirections");
-		directions.setFloat(at, -x);
-		directions.setFloat(at + 4, -y);
-		directions.setFloat(at + 8, -z);
-		directions.setFloat(at + 12, 0);
-		var positions = p.blockOf("lightPositions"),
-			positionsAt = p.offsetOf("lightPositions");
-		for (k in 0...4)
-			positions.setFloat(positionsAt + k * 4, 0);
-		var colors = p.blockOf("lightColors"),
-			colorsAt = p.offsetOf("lightColors");
-		for (k in 0...4)
-			colors.setFloat(colorsAt + k * 4, 1);
-		// The cone's inner and outer cosines, and the caster's index plus 1: 0, without shadows.
-		var cones = p.blockOf("lightCones"),
-			conesAt = p.offsetOf("lightCones");
-		cones.setFloat(conesAt, 1);
-		cones.setFloat(conesAt + 4, 1);
-		cones.setFloat(conesAt + 8, 0);
-		p.blockOf("lightCount").setFloat(p.offsetOf("lightCount"), 1);
+		if (sunTexture == 0 || x != sunX || y != sunY || z != sunZ) {
+			sunX = x;
+			sunY = y;
+			sunZ = z;
+			if (sunTexture == 0)
+				sunTexture = graphics.createDataTexture(SUN_TEXELS, 1);
+			// Its place and range, 0; its color and its specular intensity, 1; and the direction it shines, its kind 0, without shadows.
+			for (k in 0...4)
+				sunBytes.setFloat(16 + k * 4, 1);
+			sunBytes.setFloat(32, -x);
+			sunBytes.setFloat(36, -y);
+			sunBytes.setFloat(40, -z);
+			graphics.updateTexture(sunTexture, 0, 0, SUN_TEXELS, 1, sunBytes);
+		}
+		p.textures[p.lightSlot] = sunTexture;
+		p.lightFrame = 0;
+		writeFour(p, "lightCounts", 1, 1, 0, 0);
+		writeFour(p, "lightSlices", 0, 0, 0, 0);
 		writeVector(p, "skyLight", AMBIENT_SKY, AMBIENT_SKY, AMBIENT_SKY);
 		writeVector(p, "groundLight", AMBIENT_GROUND, AMBIENT_GROUND, AMBIENT_GROUND);
+	}
+
+	// The light table uploaded, its bytes whole rows of texels, into a data texture created again when the table grew.
+	function uploadLights(table:Bytes, rows:Int):Void {
+		if (lightRows != rows) {
+			if (lightTexture != 0)
+				retiredTextures.push(lightTexture);
+			lightTexture = graphics.createDataTexture(SceneLights.ROW, rows);
+			lightRows = rows;
+		}
+		graphics.updateTexture(lightTexture, 0, 0, SceneLights.ROW, rows, table);
+	}
+
+	// A vector's four components written into a program's uniform.
+	static function writeFour(p:Program, name:String, x:Float, y:Float, z:Float, w:Float):Void {
+		writeVector(p, name, x, y, z);
+		p.blockOf(name).setFloat(p.offsetOf(name) + 12, w);
 	}
 
 	// A vector's first three components written into a program's uniform (its first element, for an array).
@@ -916,10 +917,11 @@ class ModelPass {
 		var p = skinnedPrograms[program];
 		if (p == null) {
 			if (program == LIT && shadowedProgram != null)
-				return skinnedPrograms[program] = shadowedProgram(this, LIT + SKINNED);
-			p = skinnedPrograms[program] = new Program(graphics, skinnedShader(program));
-			p.surfaceSlot = p.shader.findSampler("surfaceTexture").slot;
-			p.paletteSlot = p.shader.findSampler("bonePalette").slot;
+				p = shadowedProgram(this, LIT + SKINNED);
+			else
+				p = new Program(graphics, skinnedShader(program));
+			skinnedPrograms[program] = p;
+			p.findSlots();
 		}
 		return p;
 	}
@@ -942,8 +944,10 @@ class ModelPass {
 
 	// The lit program, created at the first lit draw: its shadowed twin (shadowedProgram) once shadows are installed.
 	function useLitProgram():Program {
-		if (litProgram == null)
+		if (litProgram == null) {
 			litProgram = shadowedProgram != null ? shadowedProgram(this, LIT) : new Program(graphics, litShader());
+			litProgram.findSlots();
+		}
 		return litProgram;
 	}
 
@@ -1043,7 +1047,7 @@ class ModelPass {
 	// After a lost context: the textures are created again at their next use. The stream buffer, the program and its pipeline are
 	// created again by the platform under their handles.
 	function restored():Void {
-		whiteTexture = failedTexture = 0;
+		whiteTexture = failedTexture = sunTexture = 0;
 	}
 }
 

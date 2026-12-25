@@ -15,8 +15,8 @@ when the application sets `failedLoadsDisplayed`, the failed-load screen over ev
 between its last two fixed steps (`computeWorldPosition` and `computeDrawnPosition`), and the camera's `follow`, `project`,
 `computeRay` and `isInView` are built too, and so are the models and the lights: `Model3d` (from a file's data or `fromMesh`),
 `Mesh3d` and `Material3d`, culled by the camera and drawn as one instanced draw for each mesh and material, a lit material through
-the metallic-roughness BRDF, with a file's or the application's metallic-roughness texture, normal map and occlusion, under `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` (each draw by the 8 lights
-reaching it most of its layer's lights, or the default sun and a dim ambient in a layer without a light), tone mapped, and an unlit one at its color. A
+the metallic-roughness BRDF, with a file's or the application's metallic-roughness texture, normal map and occlusion, under `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` (a surface by every light of its layer
+that reaches it, or the default sun and a dim ambient in a layer without a light), tone mapped, and an unlit one at its color. A
 material's `blend` of `Alpha` draws its surfaces after the opaque ones, back to front with the `Sprite3d` nodes, and `Add` draws
 them last. A skinned model is posed by its `AnimationLayer3d`s (`base`, `createAnimationLayer`), plays its file's animations and those added
 from another (`addAnimations`), follows another model's skeleton (`bindSkeleton`), is merged from a character's pieces (`Model3d.fromModels`), and has nodes on its bones (`createBoneNode`,
@@ -215,7 +215,7 @@ model.setShaderValue("amount", .8); // this model alone, still one draw with the
    the frame, the images' and fonts' GPU copies through the registry's listeners, the quad batch, the UI's layout pass, its rectangles,
    text, skins and controls, the overlays, the scene's layers, and the 3D layers' walk and camera without the GPU (world matrices, interpolation between fixed
    steps, `follow`, `project`, `computeRay` and `isInView`), the models (the meshes' GPU copies, culling, the opaque sort and its
-   instanced runs, the materials), and the lights (the lit program, the 8 lights a draw by score and the split by place, the hemisphere
+   instanced runs, the materials), and the lights (the lit program, the light table and its lists by cell, the hemisphere
    lights' sum, the default sun and its ambient, tone mapping), the blended pass (the surfaces blended by alpha and the sprites
    back to front by a radix sort of their depths, then the surfaces added), and the skinning (the layers and their blends, the bone
    palette, the skinned programs, a skinned part culled by its bones' boxes, a rigid skinned part drawn by its joint, a posed model's box
