@@ -101,6 +101,8 @@ class Motion3d {
 		bounds = moving.gatheredBounds;
 		gathered = moving.gatheredAt == world.solidsAt && moving.gatheredGroup == moving.group && moving.gatheredMask == moving.mask;
 		shapeCount = gathered ? moving.gatheredCount : 0;
+		if (!gathered)
+			moving.ground = null;
 		turn++;
 		gatheredLeft = moving.gatheredLeft;
 		gatheredBottom = moving.gatheredBottom;
@@ -804,13 +806,40 @@ class Motion3d {
 		return false;
 	}
 
+	// Whether the body is still against the triangle's face it was last placed on, so the ground under it needn't be sought. What
+	// rises above that face by less than the skin may be met later so: every CHECKS steps the ground is sought still.
+	static function isOnGround():Bool {
+		var on = body.ground;
+		if (on == null || (Colliders3d.stepIndex + body.serial) % CHECKS == 0)
+			return false;
+		var nx = body.floorX, ny = body.floorY, nz = body.floorZ;
+		if (ny < groundLimit)
+			return false;
+		var x = px - on.x, y = py - hs - on.y, z = pz - on.z;
+		var away = x * nx + y * ny + z * nz - r - skin;
+		if (away > slack || away < -slack)
+			return false;
+		// The ground met since may be another, of another normal.
+		return on.covers(x - nx * (r + skin), y - ny * (r + skin), z - nz * (r + skin), nx, ny, nz);
+	}
+
+	// The body on the ground it was on.
+	static function stay():Void {
+		body.floor = body.ground.owner;
+		if (body.floor != null)
+			Colliders3d.touch(body, body.floor);
+	}
+
 	// Places a walking body on the ground under it, at most as far down as a slope falls along the way it walked, or a step down of its
 	// stepHeight.
-	static function land():Void
-		if (drop(Math.max(1.5 * walked, body.stepHeight) + 2 * skin)) {
-			body.grounded = true;
-			body.velocity.y = 0;
-		}
+	static function land():Void {
+		if (isOnGround())
+			stay();
+		else if (!drop(Math.max(1.5 * walked, body.stepHeight) + 2 * skin))
+			return;
+		body.grounded = true;
+		body.velocity.y = 0;
+	}
 
 	// Moves the body down onto the ground within a distance: false when there isn't any.
 	static function drop(most:Float):Bool {
@@ -833,6 +862,8 @@ class Motion3d {
 		body.floorZ = groundZ;
 		if (ground.owner != null)
 			Colliders3d.touch(body, ground.owner);
+		// A round body stays on a triangle's face while it is over it.
+		body.ground = hx == 0 && hy == 0 && hz == 0 && !ground.oneWay ? ground : null;
 		return true;
 	}
 
@@ -863,7 +894,7 @@ class Motion3d {
 		py = body.crowdY;
 		pz = body.crowdZ;
 		shove(dx, dy, dz);
-		if (body.grounded && body.gravity > 0 && shaped)
+		if (body.grounded && body.gravity > 0 && shaped && !isOnGround())
 			drop(1.5 * (Math.abs(dx) + Math.abs(dy) + Math.abs(dz)) + 2 * skin);
 	}
 }

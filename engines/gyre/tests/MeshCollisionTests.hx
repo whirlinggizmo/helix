@@ -317,6 +317,74 @@ class MeshCollisionTests {
 		}
 	}
 
+	// A walk over a floor of small triangles: on it in every step, and off it past its edge, on a slope too steep since, and once the
+	// floor is disabled.
+	static function walking():Void {
+		for (shape in SHAPES) {
+			start();
+			level(grid(4, 16, flat));
+			var b = body(shape, -3, below(shape), .1);
+			step(5);
+			var grounded = true, highest = -1e9, lowest = 1e9;
+			for (_ in 0...120) {
+				b.velocity.x = 3;
+				step();
+				grounded = grounded && b.grounded && b.touched.length == 1;
+				highest = Math.max(highest, y(b));
+				lowest = Math.min(lowest, y(b));
+			}
+			check(grounded && highest - lowest < 1e-6, '$shape: a walk over triangles stays on them: $lowest to $highest');
+			var held = false;
+			for (_ in 0...60) {
+				b.velocity.x = 3;
+				step();
+				held = held || b.grounded && x(b) > 4.6;
+				// A round one descends around the edge.
+				var past = x(b) - 4, radius = shape == SHAPES[1] ? .5 : .4;
+				if (shape != SHAPES[0] && past > .1 && past < radius)
+					held = held || b.grounded && y(b) > below(shape) - radius + Math.sqrt(radius * radius - past * past) + .01;
+			}
+			check(!held && !b.grounded && y(b) < -1, '$shape: a walk past the floor\'s edge falls: ${x(b)}, ${y(b)}');
+			start();
+			level(grid(4, 16, flat));
+			b = body(shape, -3, below(shape), .1);
+			var stayed = false;
+			for (_ in 0...20) {
+				step(20);
+				b.velocity.x = .5;
+				step(2);
+				b.transform.position.y += .3;
+				b.velocity.x = .5;
+				step();
+				stayed = stayed || b.grounded;
+				b.velocity.x = 0;
+			}
+			check(!stayed, '$shape: one raised off the floor isn\'t on it');
+			start();
+			var rise = Math.tan(Math.PI / 6);
+			var slope = level(grid(10, 2, (x, _) -> x * rise));
+			b = body(shape, 0, 3, .1);
+			step(120);
+			for (_ in 0...6) {
+				b.velocity.x = -1;
+				step();
+			}
+			check(b.grounded, '$shape: walks down a slope');
+			b.maxSlope = Math.PI / 9;
+			b.velocity.x = -1;
+			step();
+			check(!b.grounded, '$shape: a slope steeper than maxSlope since isn\'t ground');
+			b.maxSlope = Math.PI / 4;
+			step(60);
+			b.velocity.x = -1;
+			step(3);
+			slope.enabled = false;
+			b.velocity.x = -1;
+			step();
+			check(!b.grounded, '$shape: a floor disabled under a walk isn\'t ground');
+		}
+	}
+
 	// A step of triangles: climbed to the body's stepHeight, a wall above it.
 	static function steps():Void {
 		for (shape in SHAPES)
@@ -728,7 +796,7 @@ class MeshCollisionTests {
 
 	// A level of triangles, hills at random, crossed by bodies at random: their places and velocities, the same to the bit on every
 	// target, hashed.
-	static inline final RECORDED = 1407937093;
+	static inline final RECORDED = 187758185;
 
 	static var hash = 0x811c9dc5;
 
@@ -807,6 +875,7 @@ class MeshCollisionTests {
 		listed();
 		walls();
 		slopes();
+		walking();
 		steps();
 		stairs();
 		leaningWall();

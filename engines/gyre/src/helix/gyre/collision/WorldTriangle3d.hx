@@ -62,6 +62,19 @@ class WorldTriangle3d extends WorldShape3d {
 		}
 	}
 
+	override function covers(px:Float, py:Float, pz:Float, nx:Float, ny:Float, nz:Float):Bool
+		return Math.abs(fx * nx + fy * ny + fz * nz) > 1 - 1e-12
+			&& beside(px, py, pz, x0, y0, z0, x1, y1, z1) >= 0
+			&& beside(px, py, pz, x1, y1, z1, x2, y2, z2) >= 0
+			&& beside(px, py, pz, x2, y2, z2, x0, y0, z0) >= 0;
+
+	// On which side of an edge a place is: above 0 on the triangle's.
+	inline function beside(px:Float, py:Float, pz:Float, ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float):Float {
+		var ex = bx - ax, ey = by - ay, ez = bz - az;
+		var qx = px - ax, qy = py - ay, qz = pz - az;
+		return fx * (ey * qz - ez * qy) + fy * (ez * qx - ex * qz) + fz * (ex * qy - ey * qx);
+	}
+
 	// The faces of the triangle widened by a body's core, five numbers a face: its normal, and the corners' least and most along it,
 	// before the core widens them; their count, the count of them that are faces (a flat one's others are its sides), and whether it is
 	// flat. They depend on which of the core's half sizes aren't 0 alone, so they are retained until the triangle is placed again or a core

@@ -516,6 +516,11 @@ class WorldShape3d {
 		}
 	}
 
+	// Whether a place in the plane of a face, from the shape's middle, is within the face, one that faces along a normal or its opposite.
+	// Of a triangle alone: false of the others.
+	function covers(px:Float, py:Float, pz:Float, nx:Float, ny:Float, nz:Float):Bool
+		return false;
+
 	// How far a body is from the shape: below 0, how deep it is inside. Writes the normal, out of the shape the shortest way. Between
 	// two boxes, outside an edge or a corner, it is at most the distance.
 	function separation(px:Float, py:Float, pz:Float, hx:Float, hy:Float, hz:Float, hs:Float, r:Float):Float {

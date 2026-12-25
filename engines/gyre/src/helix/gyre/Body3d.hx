@@ -140,6 +140,8 @@ class Body3d extends Collider3d {
 	var floorX = 0.;
 	var floorY = 1.;
 	var floorZ = 0.;
+	// The shape among those it gathered that it was last placed on, or null.
+	var ground:Null<helix.gyre.collision.WorldShape3d> = null;
 	// Whether it rests between two steep slopes.
 	var wedged = false;
 	// The way it moved by its velocity in the step: the x, y and z of each corner, and their count.
