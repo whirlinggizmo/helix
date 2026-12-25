@@ -369,6 +369,29 @@ class NavigationMeshTests {
 		}
 		check(near >= 7 && furthest < 5 && least > .6, 'a pack surrounds the hero, $near near, the last at $furthest, the nearest two at $least');
 
+		// The agents choose their ways by turns, each in every other step at 60 a second.
+		var last = [for (monster in pack) monster.chosen.x + 100 * monster.chosen.z];
+		var chose = [for (_ in pack) 0], most = 0;
+		for (monster in pack)
+			monster.goTo(new Vector3(-8, 0, 4));
+		step();
+		for (_ in 0...20) {
+			var now = 0;
+			for (i => monster in pack)
+				last[i] = monster.chosen.x + 100 * monster.chosen.z;
+			step();
+			for (i => monster in pack)
+				if (monster.chosen.x + 100 * monster.chosen.z != last[i]) {
+					chose[i]++;
+					now++;
+				}
+			most = now > most ? now : most;
+		}
+		var total = 0;
+		for (count in chose)
+			total += count;
+		check(total > 100 && most <= 12, 'agents choose by turns, $total times in 20 steps, $most at most in one');
+
 		// One without a way on stands, and continues once there is one.
 		for (monster in pack)
 			monster.stop();

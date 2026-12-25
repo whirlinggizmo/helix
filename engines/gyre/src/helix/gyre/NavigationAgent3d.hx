@@ -78,6 +78,7 @@ class NavigationAgent3d {
 		desired.set(0, 0, 0);
 		if (!moving) {
 			waits = blockedCount = 0;
+			isDue = true;
 			check();
 		}
 		moving = true;
@@ -112,12 +113,14 @@ class NavigationAgent3d {
 	static inline final FOLLOWED = 1.;
 	// The seconds in which an agent's velocity may turn from its speed one way to a stand.
 	static inline final EASE_SECONDS = .15;
+	// How often an agent chooses its way around the others, a second: it moves toward the last chosen meanwhile. The agents choose by
+	// turns, about as many in each step.
+	static inline final CHOICES = 30;
 
 	// Vectors shared by every agent, which one step uses at a time.
 	static final place = new Vector3();
 	static final from = new Vector3();
 	static final corner = new Vector3();
-	static final velocity = new Vector3();
 
 	final navigation:NavigationMesh3d;
 	final body:Body3d;
@@ -137,6 +140,9 @@ class NavigationAgent3d {
 	final turn:Int;
 	// The velocity it would have without the others, in this step.
 	final desired = new Vector3();
+	// The velocity around the others last chosen, and whether it is to choose in the next step whatever its turn, as it sets off.
+	final chosen = new Vector3();
+	var isDue = true;
 
 	function set_speed(value:Float):Float
 		return speed = value > 0 && value < Math.POSITIVE_INFINITY ? value : 0;
@@ -244,6 +250,7 @@ class AgentSteps extends StepPart {
 	// The agents of the step, as a function called may create or dispose of others.
 	final running:Array<NavigationAgent3d> = [];
 	final crowded:Array<NavigationAgent3d> = [];
+	var stepCount = 0;
 
 	function new()
 		super(1);
@@ -264,6 +271,7 @@ class AgentSteps extends StepPart {
 				if (agent.onArrive != null && agent.navigation.ready)
 					agent.onArrive();
 			}
+		stepCount++;
 		for (navigation in NavigationMesh3d.live)
 			compute(navigation, scene, seconds, paused);
 		running.resize(0);
@@ -289,17 +297,27 @@ class AgentSteps extends StepPart {
 			return;
 		crowd.bodyCount = crowded.length;
 		var radius = navigation.options.radius;
+		// The steps between an agent's choices: 2 at 60 steps a second.
+		var turns = Math.round(1 / (NavigationAgent3d.CHOICES * seconds));
+		if (turns < 1)
+			turns = 1;
 		for (i in 0...crowded.length) {
 			var agent = crowded[i], velocity = agent.body.velocity;
+			// One that stood doesn't have a velocity to continue at.
+			agent.isDue = agent.isDue || (stepCount + agent.turn) % turns == 0 || agent.chosen.x == 0 && agent.chosen.z == 0;
 			crowd.setBody(i, agent.body.computeWorldPosition(NavigationAgent3d.place), velocity, agent.moving ? agent.desired : velocity, radius, agent.moving
-				&& agent.avoidsAgents);
+				&& agent.avoidsAgents && agent.isDue);
 		}
 		crowd.computeVelocities();
 		for (i in 0...crowded.length) {
 			var agent = crowded[i];
 			if (!agent.moving || !runs(agent, paused))
 				continue;
-			var to = crowd.getVelocity(i, NavigationAgent3d.velocity);
+			// One that doesn't avoid the others, or stands, has the velocity its path requires in each step.
+			var to = agent.chosen;
+			if (agent.isDue || !agent.avoidsAgents || agent.desired.x == 0 && agent.desired.z == 0)
+				crowd.getVelocity(i, to);
+			agent.isDue = false;
 			// Eased toward it, so a body among others doesn't tremble.
 			var v = agent.body.velocity;
 			var dx = to.x - v.x, dz = to.z - v.z;
