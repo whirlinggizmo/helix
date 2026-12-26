@@ -79,7 +79,7 @@ What each choice is, and why. [FEATURES.md](FEATURES.md) states what each part d
 
 ## Names and members
 
-- **A property that refers to a resource states that it is a handle:** `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`,
+- **A property that refers to a resource states that it is a handle:** `imageHandle`, `fontHandle`, `meshHandle`,
   `modelHandle`, `materialHandle`, `shaderHandle`. The name is the resource's, with `Handle` after it.
 - **An object is named for its kind** (`Model3d`, `Sprite3d`, `Camera3d`, `DirectionalLight3d`), and a resource for what it contains
   (`MeshData`, `ImageData`, `Skeleton3d`). A material created in code is `Material3d`, not `MaterialData`: `Data` names what a

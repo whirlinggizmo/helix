@@ -198,7 +198,7 @@ class DecalTests {
 		check(value(draw, 0, 20) == 0, "without a glow");
 		d.roughness = 3;
 		check(d.roughness == 1, "a roughness is clamped");
-		d.normalTextureHandle = picture(64);
+		d.normalImageHandle = picture(64);
 		d.emissive = 0xff00ff00;
 		drawn();
 		drawn();

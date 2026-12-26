@@ -6,9 +6,9 @@
 Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../../libs/formats/api/GltfExtras.md), [`import helix.math.Vector4;`](../../../libs/math/api/Vector4.md), [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md), [`import helix.services.shaders.Shader;`](../../../libs/services/api/Shader.md).
 
 
-Represents how a surface is shaded: its color, its metallic and rough values, its textures, or a surface shader the application provides.
+Represents how a surface is shaded: its color, its metallic and rough values, its images, or a surface shader the application provides.
 
-A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model, part or sprite it's assigned to. It is released with its last use, and its uses of its textures and its shader end then. A model file's materials are resources too, shared by every model created with that file's data.
+A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model, part or sprite it's assigned to. It is released with its last use, and its uses of its images and its shader end then. A model file's materials are resources too, shared by every model created with that file's data.
 
 A material is shared by every model it's assigned to, and a change applies to all of them. An instance uniform's value for one model alone is set on that model (`Model3d.setShaderValue`), and a material changed for some models alone is a copy (`Resources.cloneMaterial3d`). A file's material is shaded by a surface shader through a copy too (`resources.cloneMaterial3d(part.materialHandle, flashHandle)`).
 
@@ -48,13 +48,13 @@ struck.setShaderValue("flash", 1); // this enemy alone, still one draw with the 
 static macro function compileSurface(path:String):haxe.macro.Expr.ExprOf<Shader>
 var shaderHandle(default, null):ResourceHandle<Shader>
 var color:Int
-var textureHandle(default, set):ResourceHandle<ImageData>
+var imageHandle(default, set):ResourceHandle<ImageData>
 var metallic(default, set):Float
 var roughness(default, set):Float
-var metallicRoughnessTextureHandle(default, set):ResourceHandle<ImageData>
-var normalTextureHandle(default, set):ResourceHandle<ImageData>
+var metallicRoughnessImageHandle(default, set):ResourceHandle<ImageData>
+var normalImageHandle(default, set):ResourceHandle<ImageData>
 var normalScale(default, set):Float
-var occlusionTextureHandle(default, set):ResourceHandle<ImageData>
+var occlusionImageHandle(default, set):ResourceHandle<ImageData>
 var occlusionStrength(default, set):Float
 var emissive:Int
 var lit:Bool
@@ -64,7 +64,7 @@ function setShaderValue(name:String, x:Float, ?y:Float = 0, ?z:Float = 0, ?w:Flo
 function getShaderValue(name:String, ?out:Vector4):Vector4
 function setShaderColor(name:String, color:Int):Void
 function getShaderColor(name:String):Int
-function setShaderTexture(name:String, textureHandle:ResourceHandle<ImageData>):Void
+function setShaderTexture(name:String, imageHandle:ResourceHandle<ImageData>):Void
 function getShaderTexture(name:String):ResourceHandle<ImageData>
 ```
 
@@ -72,19 +72,19 @@ function getShaderTexture(name:String):ResourceHandle<ImageData>
   - `path`: The shader's file, relative to the build file.
   - returns: The shader, for `Resources.createShader`.
 - `shaderHandle`: Gets the surface shader's handle, or `ResourceHandle.none` when the material is shaded by its values alone. The material retains it.
-- `color`: Gets or sets the base color, `0xAARRGGBB` in sRGB, which is multiplied with the texture's in linear light. White by default. A file's linear base color factor is encoded to sRGB here.
-  The alpha is multiplied with the texture's, the vertices' and the model's `tint`. The product is the surface's opacity under `blend` `Alpha` and `Add`, and is ignored under `Opaque`.
-- `textureHandle`: Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains it. While the texture loads, the surfaces using the material aren't drawn. After the texture's load failed, those surfaces are drawn solid magenta.
+- `color`: Gets or sets the base color, `0xAARRGGBB` in sRGB, which is multiplied with the image's in linear light. White by default. A file's linear base color factor is encoded to sRGB here.
+  The alpha is multiplied with the image's, the vertices' and the model's `tint`. The product is the surface's opacity under `blend` `Alpha` and `Add`, and is ignored under `Opaque`.
+- `imageHandle`: Gets or sets the base color's image, or `ResourceHandle.none` when there isn't one, which is the default. The material retains it. While the image loads, the surfaces using the material aren't drawn. After the image's load failed, those surfaces are drawn solid magenta.
 - `metallic`: Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default.
 - `roughness`: Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default.
-- `metallicRoughnessTextureHandle`: Gets or sets the texture of the metallic and rough values, or `ResourceHandle.none`, which is the default. Its blue channel is multiplied with `metallic` and its green with `roughness`, as in a glTF file.
-  A model file's own is drawn while this is `ResourceHandle.none`, as with `textureHandle`, `normalTextureHandle` and `occlusionTextureHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load failed is left out.
-- `normalTextureHandle`: Gets or sets the normal map, or `ResourceHandle.none`, which is the default. It bends the light over the surface, so a flat mesh displays dents, seams and folds. Its green channel points up the image, as in a glTF file.
+- `metallicRoughnessImageHandle`: Gets or sets the image of the metallic and rough values, or `ResourceHandle.none`, which is the default. Its blue channel is multiplied with `metallic` and its green with `roughness`, as in a glTF file.
+  A model file's own is drawn while this is `ResourceHandle.none`, as with `imageHandle`, `normalImageHandle` and `occlusionImageHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load failed is left out.
+- `normalImageHandle`: Gets or sets the normal map, or `ResourceHandle.none`, which is the default. It bends the light over the surface, so a flat mesh displays dents, seams and folds. Its green channel points up the image, as in a glTF file.
 - `normalScale`: Gets or sets how strongly the normal map bends the light, 0 or more, clamped. 1 by default.
-- `occlusionTextureHandle`: Gets or sets the texture of how much of the surrounding light reaches each point, or `ResourceHandle.none`, which is the default. Its red channel darkens the `HemisphereLight`'s light in creases, and doesn't change the other lights.
-- `occlusionStrength`: Gets or sets how much the occlusion texture darkens, from 0 (not at all) to 1, clamped. 1 by default.
+- `occlusionImageHandle`: Gets or sets the image of how much of the surrounding light reaches each point, or `ResourceHandle.none`, which is the default. Its red channel darkens the `HemisphereLight`'s light in creases, and doesn't change the other lights.
+- `occlusionStrength`: Gets or sets how much the occlusion image darkens, from 0 (not at all) to 1, clamped. 1 by default.
 - `emissive`: Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB` in sRGB. Black by default. Added to a lit surface's light, and ignored when `lit` is false.
-- `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color times its texture, without the lights or the tone mapping.
+- `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color times its image, without the lights or the tone mapping.
 - `blend`: Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
   An `Alpha` or `Add` surface is drawn after the opaque ones, depth tested against them without writing the depth. `Alpha` surfaces are drawn back to front with the sprites, each by the middle of its box, so the halves of two crossing surfaces aren't sorted against each other. `Add` surfaces are drawn last. Models of one mesh and one material next to each other in that order are one instanced draw.
 - `extras`: Gets the custom properties of the file's material it was created from, its glTF `extras` (a Blender material's custom properties): a footstep's sound, a surface's friction. Empty for a material of an OBJ file or one the application created. A copy (`Resources.cloneMaterial3d`) has the same.
@@ -106,7 +106,7 @@ function getShaderTexture(name:String):ResourceHandle<ImageData>
   - returns: The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set as a color.
 - `setShaderTexture`: Sets a texture of the material's shader, a `uniform sampler2D`. It is filtered linearly between its mipmaps and repeated past its edges, and its texels are read as stored, so a color picture's are sRGB. The material retains it. While it loads, the surfaces using the material aren't drawn. One that isn't set, or whose load failed, is white. A texture the shader doesn't declare is ignored.
   - `name`: The uniform's name in the shader.
-  - `textureHandle`: The texture's handle, or `ResourceHandle.none` for a white one.
+  - `imageHandle`: The image's handle, or `ResourceHandle.none` for a white one.
 - `getShaderTexture`: Returns a texture of the material's shader, as it was last set (`setShaderTexture`).
   - `name`: The uniform's name in the shader.
-  - returns: The texture's handle, or `ResourceHandle.none` for one that wasn't set.
+  - returns: The image's handle, or `ResourceHandle.none` for one that wasn't set.

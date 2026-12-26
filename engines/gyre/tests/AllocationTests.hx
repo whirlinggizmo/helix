@@ -254,7 +254,7 @@ class AllocationTests {
 			var image = new ImageData("painted", 2, 2, Bytes.alloc(16));
 			var textured = material(0xffffffff);
 			textured.resource.lit = false;
-			textured.resource.textureHandle = app.resources.createImageData(image);
+			textured.resource.imageHandle = app.resources.createImageData(image);
 			box(scene, app.resources.createMeshData(MeshData.fromBox(1, 1, 1)), textured, 0, 0, -5);
 		});
 		built.set("a file's lit model and its image", scene -> {
@@ -378,7 +378,7 @@ class AllocationTests {
 				var emitter = scene.world.root.add(new ParticleEmitter3d(50));
 				emitter.transform.position.set(i * .2 - 2, 0, -8);
 				emitter.rate = 60;
-				emitter.textureHandle = image;
+				emitter.imageHandle = image;
 				emitter.columns = emitter.rows = 2;
 				emitter.frameCount = 3;
 				emitter.frameOrder = i % 2 == 0 ? Random : OverLifetime;

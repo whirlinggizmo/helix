@@ -54,7 +54,7 @@ class ModelsScene extends Scene {
 
 		var checks = resources.createMaterial3d();
 		checks.resource.lit = false;
-		checks.resource.textureHandle = resources.createImageData(ImageData.checked(64, 64, 16, 16, 0xfff4a261, 0xff264653));
+		checks.resource.imageHandle = resources.createImageData(ImageData.checked(64, 64, 16, 16, 0xfff4a261, 0xff264653));
 		var crate = world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(2, 2, 2)), checks));
 		crate.transform.position.set(0, 1, 0);
 		crate.name = "the checkered box";

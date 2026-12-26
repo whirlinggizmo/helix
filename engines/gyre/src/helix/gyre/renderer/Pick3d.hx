@@ -256,9 +256,9 @@ class Pick3d {
 		return drawn == DRAWN
 			&& material.mapped
 			&& material.lit
-			&& !(mapReady(material.metallicRoughnessTextureHandle)
-				&& mapReady(material.normalTextureHandle)
-				&& mapReady(material.occlusionTextureHandle)) ? NOT_DRAWN : drawn;
+			&& !(mapReady(material.metallicRoughnessImageHandle)
+				&& mapReady(material.normalImageHandle)
+				&& mapReady(material.occlusionImageHandle)) ? NOT_DRAWN : drawn;
 	}
 
 	// Whether a texture besides the base color's doesn't delay the surface: without one, once it is loaded, or after its load failed.
@@ -266,7 +266,7 @@ class Pick3d {
 		return texture == ResourceHandle.none || texture.ready || texture.failed;
 
 	static function colorDrawnAs(material:Material3d):Int {
-		var texture = material.textureHandle;
+		var texture = material.imageHandle;
 		if (texture != ResourceHandle.none)
 			return texture.failed ? FAILED : texture.ready ? DRAWN : NOT_DRAWN;
 		if (material.fileImageHandle != ResourceHandle.none)
@@ -483,9 +483,7 @@ class Pick3d {
 			var material = sprite.materialHandle.resource;
 			if (material == null)
 				return false;
-			if (material.textureHandle != ResourceHandle.none
-				|| material.fileImageHandle != ResourceHandle.none
-				|| material.fileImageFailed)
+			if (material.imageHandle != ResourceHandle.none || material.fileImageHandle != ResourceHandle.none || material.fileImageFailed)
 				return drawnAs(material) != NOT_DRAWN;
 		}
 		var image = sprite.imageHandle;

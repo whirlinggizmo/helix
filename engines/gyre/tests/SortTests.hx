@@ -375,9 +375,9 @@ class SortTests {
 			m.color = 0xff000000 | random(0xffffff);
 			switch kind >= 0 ? kind : random(8) {
 				case 0:
-					m.textureHandle = bad;
+					m.imageHandle = bad;
 				case 1:
-					m.textureHandle = sheet;
+					m.imageHandle = sheet;
 				case 2:
 					m.blend = BlendMode.Alpha;
 				case 3:

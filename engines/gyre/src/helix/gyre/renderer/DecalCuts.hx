@@ -105,7 +105,7 @@ class DecalCuts {
 			if (cut.vertexCount == 0)
 				continue;
 			buffers[0] = cut.buffer;
-			textures[0] = pass.surfaceTextures.texture(decal.textureHandle);
+			textures[0] = pass.surfaceTextures.texture(decal.imageHandle);
 			var alpha = p.blockOf("decalAlpha");
 			alpha.setFloat(p.offsetOf("decalAlpha"), (decal.tint >>> 24) / 255);
 			drawCut(p, multiply, decal.tint, 0, cut.vertexCount);

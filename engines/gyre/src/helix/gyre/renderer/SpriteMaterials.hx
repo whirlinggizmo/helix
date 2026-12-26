@@ -82,7 +82,7 @@ class SpriteMaterials {
 			if (material == null)
 				continue;
 			var texture = 0, u0 = 0., v0 = 0., u1 = 1., v1 = 1.;
-			if (material.textureHandle != ResourceHandle.none
+			if (material.imageHandle != ResourceHandle.none
 				|| material.fileImageHandle != ResourceHandle.none
 				|| material.fileImageFailed) {
 				texture = pass.resolve(material, application);

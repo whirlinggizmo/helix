@@ -16,22 +16,22 @@ import helix.services.images.ImageData;
 class Decal3d extends Node3d {
 	/** Creates a decal.
 
-		@param textureHandle  The picture's handle. Its alpha is how much of the surface it covers.
+		@param imageHandle  The picture's handle. Its alpha is how much of the surface it covers.
 		@param width  Optional. The box's size along x, in world units. 1 by default.
 		@param height  Optional. The box's size along z, in world units. 1 by default.
 		@param depth  Optional. The box's size along y, in world units. 1 by default. */
-	public function new(textureHandle:ResourceHandle<ImageData>, width:Float = 1, height:Float = 1, depth:Float = 1) {
+	public function new(imageHandle:ResourceHandle<ImageData>, width:Float = 1, height:Float = 1, depth:Float = 1) {
 		super();
 		Decals.install();
 		drawsDecal = true;
 		this.width = width;
 		this.height = height;
 		this.depth = depth;
-		this.textureHandle = textureHandle;
+		this.imageHandle = imageHandle;
 	}
 
 	/** Gets or sets the picture. The decal retains it, and isn't drawn while it loads or after its load failed. */
-	public var textureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+	public var imageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets the picture's width, the box's size along x, in world units. */
 	public var width:Float;
@@ -47,7 +47,7 @@ class Decal3d extends Node3d {
 
 	/** Gets or sets the normal map, or `ResourceHandle.none`, which is the default. Its bumps are added to the surface's own. Drawn at
 		`Full` alone. The decal retains it, and is drawn without it while it loads or after its load failed. */
-	public var normalTextureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+	public var normalImageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets how rough the surface is where the decal covers it, from 0 (wet) to 1 (dry), clamped. Null, the default, retains the
 		surface's own. Drawn at `Full` alone. */
@@ -68,22 +68,22 @@ class Decal3d extends Node3d {
 	function set_roughness(value:Null<Float>):Null<Float>
 		return roughness = value == null ? null : value > 0 ? value < 1 ? value : 1 : 0;
 
-	function set_textureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
-		if (refused("textureHandle") || value.toInt() == textureHandle.toInt())
-			return textureHandle;
+	function set_imageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		if (refused("imageHandle") || value.toInt() == imageHandle.toInt())
+			return imageHandle;
 		Resources.beginObjectUse(value);
-		var old = textureHandle;
-		textureHandle = value;
+		var old = imageHandle;
+		imageHandle = value;
 		Resources.endObjectUse(old);
 		return value;
 	}
 
-	function set_normalTextureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
-		if (refused("normalTextureHandle") || value.toInt() == normalTextureHandle.toInt())
-			return normalTextureHandle;
+	function set_normalImageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		if (refused("normalImageHandle") || value.toInt() == normalImageHandle.toInt())
+			return normalImageHandle;
 		Resources.beginObjectUse(value);
-		var old = normalTextureHandle;
-		normalTextureHandle = value;
+		var old = normalImageHandle;
+		normalImageHandle = value;
 		Resources.endObjectUse(old);
 		return value;
 	}
@@ -91,8 +91,8 @@ class Decal3d extends Node3d {
 	// The decal's uses of its pictures ended with the decal, and its cut's buffer disposed at the next frame's start.
 	override function disposeTree():Void {
 		super.disposeTree();
-		textureHandle = ResourceHandle.none;
-		normalTextureHandle = ResourceHandle.none;
+		imageHandle = ResourceHandle.none;
+		normalImageHandle = ResourceHandle.none;
 		if (cut != null) {
 			cut.retire();
 			cut = null;

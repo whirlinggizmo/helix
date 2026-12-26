@@ -851,7 +851,7 @@ class ModelPass {
 	// The texture a material is drawn with: its image's with mipmaps, its file's image, white without either, magenta after its image
 	// failed; 0 while its image, or another of a lit material's textures, loads.
 	function resolve(material:Material3d, application:Application):Int {
-		var handle = material.textureHandle;
+		var handle = material.imageHandle;
 		var image = material.fileImageHandle;
 		var none = handle == ResourceHandle.none && image == ResourceHandle.none;
 		if (none && material.fileImageFailed || handle != ResourceHandle.none && handle.failed)
@@ -877,9 +877,9 @@ class ModelPass {
 	// Whether a material's textures besides the base color's are on the GPU, or left out as their loads failed.
 	function mapsReady(material:Material3d, application:Application):Bool {
 		useSurfaceTextures(application);
-		return map(material.metallicRoughnessTextureHandle, material.fileMetallicRoughnessHandle) != 0
-			&& map(material.normalTextureHandle, material.fileNormalHandle) != 0
-			&& map(material.occlusionTextureHandle, material.fileOcclusionHandle) != 0;
+		return map(material.metallicRoughnessImageHandle, material.fileMetallicRoughnessHandle) != 0
+			&& map(material.normalImageHandle, material.fileNormalHandle) != 0
+			&& map(material.occlusionImageHandle, material.fileOcclusionHandle) != 0;
 	}
 
 	// The texture of one of a material's maps: its own, its file's, white without either or after its load failed; 0 while it loads.
@@ -895,9 +895,9 @@ class ModelPass {
 		var blank = white();
 		var values = blank, normal = blank, occlusion = blank;
 		if (material.mapped) {
-			values = map(material.metallicRoughnessTextureHandle, material.fileMetallicRoughnessHandle);
-			normal = map(material.normalTextureHandle, material.fileNormalHandle);
-			occlusion = map(material.occlusionTextureHandle, material.fileOcclusionHandle);
+			values = map(material.metallicRoughnessImageHandle, material.fileMetallicRoughnessHandle);
+			normal = map(material.normalImageHandle, material.fileNormalHandle);
+			occlusion = map(material.occlusionImageHandle, material.fileOcclusionHandle);
 		}
 		p.textures[p.metallicRoughnessSlot] = values;
 		p.textures[p.normalSlot] = normal;

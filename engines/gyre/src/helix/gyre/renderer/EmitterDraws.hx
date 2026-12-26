@@ -74,17 +74,17 @@ class EmitterDraws {
 
 	// Whether an emitter's texture is still loading, so its particles aren't drawn.
 	static inline function loads(e:ParticleEmitter3d):Bool
-		return e.textureHandle != ResourceHandle.none && !e.textureHandle.ready && !e.textureHandle.failed;
+		return e.imageHandle != ResourceHandle.none && !e.imageHandle.ready && !e.imageHandle.failed;
 
 	// A picture's height over its width: 1 for a dot, and while the texture isn't ready.
 	static function aspectOf(e:ParticleEmitter3d):Float {
-		var image = e.textureHandle.resource;
+		var image = e.imageHandle.resource;
 		return image == null || image.width == 0 || image.height == 0 ? 1 : image.height * e.columns / (image.width * e.rows);
 	}
 
 	// How far a particle's corner reaches from its middle, in any facing, for a size of 1.
 	static function reachOf(e:ParticleEmitter3d):Float {
-		if (e.textureHandle == ResourceHandle.none)
+		if (e.imageHandle == ResourceHandle.none)
 			return Emitters.CORNER;
 		var aspect = aspectOf(e);
 		return .5 * Math.sqrt(1 + aspect * aspect);
@@ -195,7 +195,7 @@ class EmitterDraws {
 		writeVector(own.change, e.endScale, e.drag, e.stretchSeconds, e.fadeIn);
 		writeVector(own.sheet, e.columns, e.rows, e.firstOfRange(), e.frameOrder == Random ? 0 : e.countOfRange());
 		p.textures[own.recordSlot] = e.records;
-		var image = e.textureHandle.resource;
+		var image = e.imageHandle.resource;
 		if (image != null) {
 			// A lone picture's edges are clamped by its sampler, and one of several is read half a texel inside its own.
 			var several = e.columns * e.rows > 1;
@@ -204,7 +204,7 @@ class EmitterDraws {
 			p.textures[own.textureSlot] = pictureOf(this, e);
 		} else {
 			writeVector(own.pictured, 0, 0, 1, 0);
-			writeVector(own.kind, e.textureHandle.failed ? 2 : 0, 0, 0, 0);
+			writeVector(own.kind, e.imageHandle.failed ? 2 : 0, 0, 0, 0);
 			p.textures[own.textureSlot] = 0;
 		}
 		if (e.lit)

@@ -254,15 +254,15 @@ class ModelMerge {
 			&& a.roughness == b.roughness
 			&& a.emissive == b.emissive
 			&& (a.blendState > 0 ? a.blendState : 0) == (b.blendState > 0 ? b.blendState : 0)
-				&& a.textureHandle == b.textureHandle
+				&& a.imageHandle == b.imageHandle
 				&& a.fileImageHandle == b.fileImageHandle
 				&& a.fileImageFailed == b.fileImageFailed
-				&& a.metallicRoughnessTextureHandle == b.metallicRoughnessTextureHandle
+				&& a.metallicRoughnessImageHandle == b.metallicRoughnessImageHandle
 				&& a.fileMetallicRoughnessHandle == b.fileMetallicRoughnessHandle
-				&& a.normalTextureHandle == b.normalTextureHandle
+				&& a.normalImageHandle == b.normalImageHandle
 				&& a.fileNormalHandle == b.fileNormalHandle
 				&& a.normalScale == b.normalScale
-				&& a.occlusionTextureHandle == b.occlusionTextureHandle
+				&& a.occlusionImageHandle == b.occlusionImageHandle
 				&& a.fileOcclusionHandle == b.fileOcclusionHandle
 				&& a.occlusionStrength == b.occlusionStrength
 				&& (a.extras == b.extras || a.extras.names.length == 0 && b.extras.names.length == 0);

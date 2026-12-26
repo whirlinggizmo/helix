@@ -9,12 +9,12 @@ import helix.services.images.ImageData;
 import helix.services.shaders.Shader;
 #end
 
-/** Represents how a surface is shaded: its color, its metallic and rough values, its textures, or a surface shader the application
+/** Represents how a surface is shaded: its color, its metallic and rough values, its images, or a surface shader the application
 	provides.
 
 	A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and
 	its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model, part or sprite
-	it's assigned to. It is released with its last use, and its uses of its textures and its shader end then. A model file's
+	it's assigned to. It is released with its last use, and its uses of its images and its shader end then. A model file's
 	materials are resources too, shared by every model created with that file's data.
 
 	A material is shared by every model it's assigned to, and a change applies to all of them. An instance uniform's value for one model
@@ -83,17 +83,17 @@ class Material3d {
 		it. */
 	public var shaderHandle(default, null):ResourceHandle<Shader> = ResourceHandle.none;
 
-	/** Gets or sets the base color, `0xAARRGGBB` in sRGB, which is multiplied with the texture's in linear light. White by default. A
+	/** Gets or sets the base color, `0xAARRGGBB` in sRGB, which is multiplied with the image's in linear light. White by default. A
 		file's linear base color factor is encoded to sRGB here.
 
-		The alpha is multiplied with the texture's, the vertices' and the model's `tint`. The product is the surface's opacity under
+		The alpha is multiplied with the image's, the vertices' and the model's `tint`. The product is the surface's opacity under
 		`blend` `Alpha` and `Add`, and is ignored under `Opaque`. */
 	public var color:Int = 0xffffffff;
 
-	/** Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains
-		it. While the texture loads, the surfaces using the material aren't drawn. After the texture's load failed, those surfaces are drawn
+	/** Gets or sets the base color's image, or `ResourceHandle.none` when there isn't one, which is the default. The material retains
+		it. While the image loads, the surfaces using the material aren't drawn. After the image's load failed, those surfaces are drawn
 		solid magenta. */
-	public var textureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+	public var imageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default. */
 	public var metallic(default, set):Float = 0;
@@ -101,26 +101,26 @@ class Material3d {
 	/** Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default. */
 	public var roughness(default, set):Float = 1;
 
-	/** Gets or sets the texture of the metallic and rough values, or `ResourceHandle.none`, which is the default. Its blue channel is
+	/** Gets or sets the image of the metallic and rough values, or `ResourceHandle.none`, which is the default. Its blue channel is
 		multiplied with `metallic` and its green with `roughness`, as in a glTF file.
 
-		A model file's own is drawn while this is `ResourceHandle.none`, as with `textureHandle`, `normalTextureHandle` and
-		`occlusionTextureHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load
+		A model file's own is drawn while this is `ResourceHandle.none`, as with `imageHandle`, `normalImageHandle` and
+		`occlusionImageHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load
 		failed is left out. */
-	public var metallicRoughnessTextureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+	public var metallicRoughnessImageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets the normal map, or `ResourceHandle.none`, which is the default. It bends the light over the surface, so a flat mesh
 		displays dents, seams and folds. Its green channel points up the image, as in a glTF file. */
-	public var normalTextureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+	public var normalImageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets how strongly the normal map bends the light, 0 or more, clamped. 1 by default. */
 	public var normalScale(default, set):Float = 1;
 
-	/** Gets or sets the texture of how much of the surrounding light reaches each point, or `ResourceHandle.none`, which is the default.
+	/** Gets or sets the image of how much of the surrounding light reaches each point, or `ResourceHandle.none`, which is the default.
 		Its red channel darkens the `HemisphereLight`'s light in creases, and doesn't change the other lights. */
-	public var occlusionTextureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+	public var occlusionImageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
-	/** Gets or sets how much the occlusion texture darkens, from 0 (not at all) to 1, clamped. 1 by default. */
+	/** Gets or sets how much the occlusion image darkens, from 0 (not at all) to 1, clamped. 1 by default. */
 	public var occlusionStrength(default, set):Float = 1;
 
 	/** Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB` in sRGB. Black by default. Added to a lit
@@ -128,7 +128,7 @@ class Material3d {
 	public var emissive:Int = 0xff000000;
 
 	/** Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is
-		drawn at its color times its texture, without the lights or the tone mapping. */
+		drawn at its color times its image, without the lights or the tone mapping. */
 	public var lit:Bool = true;
 
 	/** Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
@@ -192,19 +192,19 @@ class Material3d {
 		ignored.
 
 		@param name  The uniform's name in the shader.
-		@param textureHandle  The texture's handle, or `ResourceHandle.none` for a white one. */
-	public function setShaderTexture(name:String, textureHandle:ResourceHandle<ImageData>):Void {
+		@param imageHandle  The image's handle, or `ResourceHandle.none` for a white one. */
+	public function setShaderTexture(name:String, imageHandle:ResourceHandle<ImageData>):Void {
 		if (released)
 			return;
 		if (shaderTextures == null)
 			shaderTextures = new SurfaceTextureValues();
-		shaderTextures.set(name, textureHandle);
+		shaderTextures.set(name, imageHandle);
 	}
 
 	/** Returns a texture of the material's shader, as it was last set (`setShaderTexture`).
 
 		@param name  The uniform's name in the shader.
-		@return  The texture's handle, or `ResourceHandle.none` for one that wasn't set. */
+		@return  The image's handle, or `ResourceHandle.none` for one that wasn't set. */
 	public function getShaderTexture(name:String):ResourceHandle<ImageData> {
 		return shaderTextures == null ? ResourceHandle.none : shaderTextures.get(name);
 	}
@@ -224,7 +224,7 @@ class Material3d {
 		return values;
 	}
 
-	// The base color's image read from a model's file, a resource the material retains, drawn when textureHandle is ResourceHandle.none:
+	// The base color's image read from a model's file, a resource the material retains, drawn when imageHandle is ResourceHandle.none:
 	// a file's images are decoded for the GPU, not retained as an ImageData. ResourceHandle.none for a material without one. Retaining
 	// the image, not the file's data, permits the material to draw it after the data's release.
 	@:allow(helix.gyre)
@@ -262,13 +262,13 @@ class Material3d {
 	function copy():Material3d {
 		var other = new Material3d();
 		other.color = color;
-		other.textureHandle = textureHandle;
+		other.imageHandle = imageHandle;
 		other.metallic = metallic;
 		other.roughness = roughness;
-		other.metallicRoughnessTextureHandle = metallicRoughnessTextureHandle;
-		other.normalTextureHandle = normalTextureHandle;
+		other.metallicRoughnessImageHandle = metallicRoughnessImageHandle;
+		other.normalImageHandle = normalImageHandle;
 		other.normalScale = normalScale;
-		other.occlusionTextureHandle = occlusionTextureHandle;
+		other.occlusionImageHandle = occlusionImageHandle;
 		other.occlusionStrength = occlusionStrength;
 		other.emissive = emissive;
 		other.lit = lit;
@@ -297,13 +297,13 @@ class Material3d {
 		if (released)
 			return;
 		released = true;
-		Resources.endObjectUse(textureHandle);
+		Resources.endObjectUse(imageHandle);
 		Resources.endObjectUse(fileImageHandle);
-		Resources.endObjectUse(metallicRoughnessTextureHandle);
+		Resources.endObjectUse(metallicRoughnessImageHandle);
 		Resources.endObjectUse(fileMetallicRoughnessHandle);
-		Resources.endObjectUse(normalTextureHandle);
+		Resources.endObjectUse(normalImageHandle);
 		Resources.endObjectUse(fileNormalHandle);
-		Resources.endObjectUse(occlusionTextureHandle);
+		Resources.endObjectUse(occlusionImageHandle);
 		Resources.endObjectUse(fileOcclusionHandle);
 		Resources.endObjectUse(shaderHandle);
 		if (shaderTextures != null)
@@ -334,14 +334,14 @@ class Material3d {
 		return fileImageHandle = value;
 	}
 
-	function set_textureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
-		replaceUse(textureHandle, value);
-		return textureHandle = value;
+	function set_imageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		replaceUse(imageHandle, value);
+		return imageHandle = value;
 	}
 
-	function set_metallicRoughnessTextureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
-		replaceUse(metallicRoughnessTextureHandle, value);
-		metallicRoughnessTextureHandle = value;
+	function set_metallicRoughnessImageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		replaceUse(metallicRoughnessImageHandle, value);
+		metallicRoughnessImageHandle = value;
 		findMapped();
 		return value;
 	}
@@ -353,9 +353,9 @@ class Material3d {
 		return value;
 	}
 
-	function set_normalTextureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
-		replaceUse(normalTextureHandle, value);
-		normalTextureHandle = value;
+	function set_normalImageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		replaceUse(normalImageHandle, value);
+		normalImageHandle = value;
 		findMapped();
 		return value;
 	}
@@ -367,9 +367,9 @@ class Material3d {
 		return value;
 	}
 
-	function set_occlusionTextureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
-		replaceUse(occlusionTextureHandle, value);
-		occlusionTextureHandle = value;
+	function set_occlusionImageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		replaceUse(occlusionImageHandle, value);
+		occlusionImageHandle = value;
 		findMapped();
 		return value;
 	}
@@ -382,11 +382,11 @@ class Material3d {
 	}
 
 	function findMapped():Void
-		mapped = metallicRoughnessTextureHandle != ResourceHandle.none
+		mapped = metallicRoughnessImageHandle != ResourceHandle.none
 			|| fileMetallicRoughnessHandle != ResourceHandle.none
-			|| normalTextureHandle != ResourceHandle.none
+			|| normalImageHandle != ResourceHandle.none
 			|| fileNormalHandle != ResourceHandle.none
-			|| occlusionTextureHandle != ResourceHandle.none
+			|| occlusionImageHandle != ResourceHandle.none
 			|| fileOcclusionHandle != ResourceHandle.none;
 
 	function set_normalScale(value:Float):Float

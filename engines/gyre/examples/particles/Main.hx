@@ -108,7 +108,7 @@ class ParticlesScene extends Scene {
 		var sheet = resources.createImageData(paintSheet());
 		for (i in 0...3) {
 			var picture = marker(Alpha, .7, 0xffffffff);
-			picture.textureHandle = sheet;
+			picture.imageHandle = sheet;
 			picture.columns = 4;
 			picture.firstFrame = i == 0 ? 2 : 3;
 			picture.frameCount = 1;

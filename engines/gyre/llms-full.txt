@@ -78,12 +78,12 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
 - [BlendSpace](api/BlendSpace.md): `add(animationName, x, y, phase = 0)`; animations placed on a plane and blended by a layer's position, in step, a phase lining up clips that start on different feet (Unity's Cycle Offset) (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
-- [Material3d](api/Material3d.md): `color`, `textureHandle`, `metallic`, `roughness`, `metallicRoughnessTextureHandle`, `normalTextureHandle`, `occlusionTextureHandle`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`, its uniforms `setShaderValue`, `setShaderColor` and `setShaderTexture`.
+- [Material3d](api/Material3d.md): `color`, `imageHandle`, `metallic`, `roughness`, `metallicRoughnessImageHandle`, `normalImageHandle`, `occlusionImageHandle`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`, its uniforms `setShaderValue`, `setShaderColor` and `setShaderTexture`.
 - [BlendMode](api/BlendMode.md): `Opaque`, `Alpha`, `Add`.
 - [Sprite3d](api/Sprite3d.md): an image facing the camera.
-- [Decal3d](api/Decal3d.md): a picture laid on the surfaces in its box, down its y axis: `textureHandle`, `width`, `height`, `depth`, `tint` (its alpha fades it), `normalTextureHandle`, `roughness`, `emissive`, `decalMask` (with `Model3d.decalLayers`).
+- [Decal3d](api/Decal3d.md): a picture laid on the surfaces in its box, down its y axis: `imageHandle`, `width`, `height`, `depth`, `tint` (its alpha fades it), `normalImageHandle`, `roughness`, `emissive`, `decalMask` (with `Model3d.decalLayers`).
 - [Light3d](api/Light3d.md): `color`, `intensity`, `specularIntensity`, `castsShadows`, `shadowStrength`, `lightMask`, shared by [DirectionalLight3d](api/DirectionalLight3d.md), [PointLight3d](api/PointLight3d.md) and [SpotLight3d](api/SpotLight3d.md). [HemisphereLight](api/HemisphereLight.md): sky and ground colors.
-- [ParticleEmitter3d](api/ParticleEmitter3d.md): `rate`, `burst`, `minLifetime` and `maxLifetime`, `minSpeed` and `maxSpeed`, `size` and `endScale`, `color` and `endColor`, one draw an emitter.
+- [ParticleEmitter3d](api/ParticleEmitter3d.md): `rate`, `burst`, `minLifetime` and `maxLifetime`, `minSpeed` and `maxSpeed`, `size` and `endScale`, `color` and `endColor`, `imageHandle` with `columns`, `rows`, `firstFrame`, `frameCount` and `frameOrder`, `lit`, `drag`, `fadeIn`, `stretchSeconds`, `advance`, one draw an emitter.
 - [Trail3d](api/Trail3d.md): the ribbon a moving edge leaves, such as a sword's: `emitting`, `lifetime`, `color`, `endColor`, `clear`.
 
 ## 2D
@@ -1241,29 +1241,29 @@ The box is centered on the node. The picture is laid down the node's y axis, its
 Decals are laid on the opaque, lit surfaces of the layer's models that `decalMask` includes. Where decals overlap, the later in the layer's tree is on top. How they are drawn is `GraphicsSettings.decalQuality`.
 
 ```haxe
-function new(textureHandle:ResourceHandle<ImageData>, ?width:Float = 1, ?height:Float = 1, ?depth:Float = 1)
-var textureHandle(default, set):ResourceHandle<ImageData>
+function new(imageHandle:ResourceHandle<ImageData>, ?width:Float = 1, ?height:Float = 1, ?depth:Float = 1)
+var imageHandle(default, set):ResourceHandle<ImageData>
 var width:Float
 var height:Float
 var depth:Float
 var tint:Int
-var normalTextureHandle(default, set):ResourceHandle<ImageData>
+var normalImageHandle(default, set):ResourceHandle<ImageData>
 var roughness(default, set):Null<Float>
 var emissive:Int
 var decalMask:Int
 ```
 
 - `new`: Creates a decal.
-  - `textureHandle`: The picture's handle. Its alpha is how much of the surface it covers.
+  - `imageHandle`: The picture's handle. Its alpha is how much of the surface it covers.
   - `width`: Optional. The box's size along x, in world units. 1 by default.
   - `height`: Optional. The box's size along z, in world units. 1 by default.
   - `depth`: Optional. The box's size along y, in world units. 1 by default.
-- `textureHandle`: Gets or sets the picture. The decal retains it, and isn't drawn while it loads or after its load failed.
+- `imageHandle`: Gets or sets the picture. The decal retains it, and isn't drawn while it loads or after its load failed.
 - `width`: Gets or sets the picture's width, the box's size along x, in world units.
 - `height`: Gets or sets the picture's height, the box's size along z, in world units.
 - `depth`: Gets or sets how deep the box is along y, half above the node and half below, in world units.
 - `tint`: Gets or sets the tint, the color the picture is multiplied by, `0xAARRGGBB`. White by default. Its alpha fades the decal.
-- `normalTextureHandle`: Gets or sets the normal map, or `ResourceHandle.none`, which is the default. Its bumps are added to the surface's own. Drawn at `Full` alone. The decal retains it, and is drawn without it while it loads or after its load failed.
+- `normalImageHandle`: Gets or sets the normal map, or `ResourceHandle.none`, which is the default. Its bumps are added to the surface's own. Drawn at `Full` alone. The decal retains it, and is drawn without it while it loads or after its load failed.
 - `roughness`: Gets or sets how rough the surface is where the decal covers it, from 0 (wet) to 1 (dry), clamped. Null, the default, retains the surface's own. Drawn at `Full` alone.
 - `emissive`: Gets or sets the color the picture emits regardless of the lights, `0xAARRGGBB`, multiplied by the picture. Black by default. Its alpha is ignored.
 - `decalMask`: Gets or sets the decal layers the decal is laid on, a bit for each of 32. Every one by default. It is laid on a model when one of the model's `Model3d.decalLayers` is among them. A decal leaves out the models of the second layer, 2, with a mask of `~2`.
@@ -1441,9 +1441,9 @@ var closed:Bool
 Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../libs/formats/api/GltfExtras.md), [`import helix.math.Vector4;`](../../libs/math/api/Vector4.md), [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md), [`import helix.services.shaders.Shader;`](../../libs/services/api/Shader.md).
 
 
-Represents how a surface is shaded: its color, its metallic and rough values, its textures, or a surface shader the application provides.
+Represents how a surface is shaded: its color, its metallic and rough values, its images, or a surface shader the application provides.
 
-A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model, part or sprite it's assigned to. It is released with its last use, and its uses of its textures and its shader end then. A model file's materials are resources too, shared by every model created with that file's data.
+A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model, part or sprite it's assigned to. It is released with its last use, and its uses of its images and its shader end then. A model file's materials are resources too, shared by every model created with that file's data.
 
 A material is shared by every model it's assigned to, and a change applies to all of them. An instance uniform's value for one model alone is set on that model (`Model3d.setShaderValue`), and a material changed for some models alone is a copy (`Resources.cloneMaterial3d`). A file's material is shaded by a surface shader through a copy too (`resources.cloneMaterial3d(part.materialHandle, flashHandle)`).
 
@@ -1483,13 +1483,13 @@ struck.setShaderValue("flash", 1); // this enemy alone, still one draw with the 
 static macro function compileSurface(path:String):haxe.macro.Expr.ExprOf<Shader>
 var shaderHandle(default, null):ResourceHandle<Shader>
 var color:Int
-var textureHandle(default, set):ResourceHandle<ImageData>
+var imageHandle(default, set):ResourceHandle<ImageData>
 var metallic(default, set):Float
 var roughness(default, set):Float
-var metallicRoughnessTextureHandle(default, set):ResourceHandle<ImageData>
-var normalTextureHandle(default, set):ResourceHandle<ImageData>
+var metallicRoughnessImageHandle(default, set):ResourceHandle<ImageData>
+var normalImageHandle(default, set):ResourceHandle<ImageData>
 var normalScale(default, set):Float
-var occlusionTextureHandle(default, set):ResourceHandle<ImageData>
+var occlusionImageHandle(default, set):ResourceHandle<ImageData>
 var occlusionStrength(default, set):Float
 var emissive:Int
 var lit:Bool
@@ -1499,7 +1499,7 @@ function setShaderValue(name:String, x:Float, ?y:Float = 0, ?z:Float = 0, ?w:Flo
 function getShaderValue(name:String, ?out:Vector4):Vector4
 function setShaderColor(name:String, color:Int):Void
 function getShaderColor(name:String):Int
-function setShaderTexture(name:String, textureHandle:ResourceHandle<ImageData>):Void
+function setShaderTexture(name:String, imageHandle:ResourceHandle<ImageData>):Void
 function getShaderTexture(name:String):ResourceHandle<ImageData>
 ```
 
@@ -1507,19 +1507,19 @@ function getShaderTexture(name:String):ResourceHandle<ImageData>
   - `path`: The shader's file, relative to the build file.
   - returns: The shader, for `Resources.createShader`.
 - `shaderHandle`: Gets the surface shader's handle, or `ResourceHandle.none` when the material is shaded by its values alone. The material retains it.
-- `color`: Gets or sets the base color, `0xAARRGGBB` in sRGB, which is multiplied with the texture's in linear light. White by default. A file's linear base color factor is encoded to sRGB here.
-  The alpha is multiplied with the texture's, the vertices' and the model's `tint`. The product is the surface's opacity under `blend` `Alpha` and `Add`, and is ignored under `Opaque`.
-- `textureHandle`: Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains it. While the texture loads, the surfaces using the material aren't drawn. After the texture's load failed, those surfaces are drawn solid magenta.
+- `color`: Gets or sets the base color, `0xAARRGGBB` in sRGB, which is multiplied with the image's in linear light. White by default. A file's linear base color factor is encoded to sRGB here.
+  The alpha is multiplied with the image's, the vertices' and the model's `tint`. The product is the surface's opacity under `blend` `Alpha` and `Add`, and is ignored under `Opaque`.
+- `imageHandle`: Gets or sets the base color's image, or `ResourceHandle.none` when there isn't one, which is the default. The material retains it. While the image loads, the surfaces using the material aren't drawn. After the image's load failed, those surfaces are drawn solid magenta.
 - `metallic`: Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default.
 - `roughness`: Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default.
-- `metallicRoughnessTextureHandle`: Gets or sets the texture of the metallic and rough values, or `ResourceHandle.none`, which is the default. Its blue channel is multiplied with `metallic` and its green with `roughness`, as in a glTF file.
-  A model file's own is drawn while this is `ResourceHandle.none`, as with `textureHandle`, `normalTextureHandle` and `occlusionTextureHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load failed is left out.
-- `normalTextureHandle`: Gets or sets the normal map, or `ResourceHandle.none`, which is the default. It bends the light over the surface, so a flat mesh displays dents, seams and folds. Its green channel points up the image, as in a glTF file.
+- `metallicRoughnessImageHandle`: Gets or sets the image of the metallic and rough values, or `ResourceHandle.none`, which is the default. Its blue channel is multiplied with `metallic` and its green with `roughness`, as in a glTF file.
+  A model file's own is drawn while this is `ResourceHandle.none`, as with `imageHandle`, `normalImageHandle` and `occlusionImageHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load failed is left out.
+- `normalImageHandle`: Gets or sets the normal map, or `ResourceHandle.none`, which is the default. It bends the light over the surface, so a flat mesh displays dents, seams and folds. Its green channel points up the image, as in a glTF file.
 - `normalScale`: Gets or sets how strongly the normal map bends the light, 0 or more, clamped. 1 by default.
-- `occlusionTextureHandle`: Gets or sets the texture of how much of the surrounding light reaches each point, or `ResourceHandle.none`, which is the default. Its red channel darkens the `HemisphereLight`'s light in creases, and doesn't change the other lights.
-- `occlusionStrength`: Gets or sets how much the occlusion texture darkens, from 0 (not at all) to 1, clamped. 1 by default.
+- `occlusionImageHandle`: Gets or sets the image of how much of the surrounding light reaches each point, or `ResourceHandle.none`, which is the default. Its red channel darkens the `HemisphereLight`'s light in creases, and doesn't change the other lights.
+- `occlusionStrength`: Gets or sets how much the occlusion image darkens, from 0 (not at all) to 1, clamped. 1 by default.
 - `emissive`: Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB` in sRGB. Black by default. Added to a lit surface's light, and ignored when `lit` is false.
-- `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color times its texture, without the lights or the tone mapping.
+- `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color times its image, without the lights or the tone mapping.
 - `blend`: Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
   An `Alpha` or `Add` surface is drawn after the opaque ones, depth tested against them without writing the depth. `Alpha` surfaces are drawn back to front with the sprites, each by the middle of its box, so the halves of two crossing surfaces aren't sorted against each other. `Add` surfaces are drawn last. Models of one mesh and one material next to each other in that order are one instanced draw.
 - `extras`: Gets the custom properties of the file's material it was created from, its glTF `extras` (a Blender material's custom properties): a footstep's sound, a surface's friction. Empty for a material of an OBJ file or one the application created. A copy (`Resources.cloneMaterial3d`) has the same.
@@ -1541,10 +1541,10 @@ function getShaderTexture(name:String):ResourceHandle<ImageData>
   - returns: The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set as a color.
 - `setShaderTexture`: Sets a texture of the material's shader, a `uniform sampler2D`. It is filtered linearly between its mipmaps and repeated past its edges, and its texels are read as stored, so a color picture's are sRGB. The material retains it. While it loads, the surfaces using the material aren't drawn. One that isn't set, or whose load failed, is white. A texture the shader doesn't declare is ignored.
   - `name`: The uniform's name in the shader.
-  - `textureHandle`: The texture's handle, or `ResourceHandle.none` for a white one.
+  - `imageHandle`: The image's handle, or `ResourceHandle.none` for a white one.
 - `getShaderTexture`: Returns a texture of the material's shader, as it was last set (`setShaderTexture`).
   - `name`: The uniform's name in the shader.
-  - returns: The texture's handle, or `ResourceHandle.none` for one that wasn't set.
+  - returns: The image's handle, or `ResourceHandle.none` for one that wasn't set.
 
 ## Mesh3d
 
@@ -2128,12 +2128,14 @@ function stop():Void
 ## ParticleEmitter3d
 
 *class* in [`engines/gyre/src/helix/gyre/ParticleEmitter3d.hx`](src/helix/gyre/ParticleEmitter3d.hx), `import helix.gyre.ParticleEmitter3d;`, extends `Node3d`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
 
 Represents many small particles moved by the engine: sparks, dust, smoke.
 
 One emitter is created for a kind of effect and burst wherever the effect happens, so 50 death bursts are one emitter and one draw. Particles are moved in the world, not with the emitter. An emitter follows its `Node3d.processMode`: while the scene is paused, a pausable emitter and its particles are stopped where they are, and its state is unchanged.
 
-Each particle is a soft round dot facing the camera. Its place, its velocity, its lifetime and its color at birth are fixed when it is emitted, and `size`, `endScale`, `gravity` and `endColor` apply to every particle alive. The particles of one emitter aren't sorted among themselves. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again.
+Each particle is a soft round dot facing the camera, or a picture of `imageHandle`. Its place, its velocity, its lifetime, its color at birth and what is drawn at random for it are fixed when it is emitted, and the other values, as `size`, `gravity` and `endColor`, apply to every particle alive. The particles of one emitter aren't sorted among themselves. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again.
 
 ```haxe
 function new(capacity:Int)
@@ -2147,12 +2149,25 @@ var minSpeed:Float
 var maxSpeed:Float
 var spread(default, set):Float
 var gravity:Float
+var drag(default, set):Float
 var size(default, set):Float
 var endScale(default, set):Float
+var sizeVariation(default, set):Float
+var angleVariation(default, set):Float
+var stretchSeconds(default, set):Float
 var color:Int
 var endColor:Int
+var fadeIn(default, set):Float
+var imageHandle(default, set):ResourceHandle<ImageData>
+var columns(default, set):Int
+var rows(default, set):Int
+var firstFrame(default, set):Int
+var frameCount(default, set):Null<Int>
+var frameOrder:ParticleFrameOrder
+var lit(default, set):Bool
 var blend:BlendMode
 function burst(count:Int, x:Float, y:Float, z:Float, ?color:Int):Void
+function advance(seconds:Float):Void
 function play():Void
 function pause():Void
 function resume():Void
@@ -2174,10 +2189,22 @@ function stop():Void
 - `maxSpeed`: Gets or sets the maximum speed a particle starts at, in world units a second. 2 by default. A maximum under `minSpeed` is read as `minSpeed`.
 - `spread`: Gets or sets the width of the cone that particles start in, in radians around the emitter's up direction, from 0 to π, clamped. π/4 by default. At π, particles are emitted in every direction.
 - `gravity`: Gets or sets the acceleration on y, in world units a second squared. 0 by default. At -9.8, particles fall as they would on Earth, where a world unit is a meter.
-- `size`: Gets or sets a particle's size, in world units, 0 or more, clamped. 0.1 by default.
+- `drag`: Gets or sets how much the air slows a particle, 0 or more, clamped. 0 by default, so it doesn't slow. After a second at 1, a particle has about a third of its speed left, and at 2 about a seventh.
+- `size`: Gets or sets a particle's size, in world units, 0 or more, clamped. 0.1 by default. It is a picture's width, whose height follows its proportions.
 - `endScale`: Gets or sets a particle's size at the end of its life, as a share of `size`, 0 or more, clamped. 1 by default, so it doesn't change. At 0 it shrinks away. A particle's size changes evenly over its lifetime.
+- `sizeVariation`: Gets or sets how much the particles' sizes differ, as a share of `size`, from 0 to 1, clamped. 0 by default. At 0.5, a particle is between a half and one and a half times `size`.
+- `angleVariation`: Gets or sets how far a particle's picture is turned at random, in radians to either side of upright, from 0 to π, clamped. 0 by default. Ignored while `stretchSeconds` is more than 0.
+- `stretchSeconds`: Gets or sets how much of its motion a particle is stretched along, in seconds, 0 or more, clamped. 0 by default. At more than 0, a picture's top points the way the particle moves on the screen, and it is longer by the way it moves in that time.
 - `color`: Gets or sets a particle's color when emitted, `0xAARRGGBB`. White by default.
 - `endColor`: Gets or sets a particle's color at the end of its life, `0xAARRGGBB`. A particle's color is blended toward it over the particle's lifetime. A transparent white by default, so particles fade out.
+- `fadeIn`: Gets or sets the share of its life a particle fades in over, from 0 to 1, clamped. 0 by default, so it starts at its whole color. Its color is blended toward `endColor` over the rest of its life.
+- `imageHandle`: Gets or sets the image the particles' pictures are in, or `ResourceHandle.none` for a soft round dot, which is the default. The emitter retains it. The particles aren't drawn while it loads, and are magenta squares after its load failed.
+- `columns`: Gets or sets how many pictures of one size the image has across, 1 or more, clamped. 1 by default.
+- `rows`: Gets or sets how many pictures of one size the image has down, 1 or more, clamped. 1 by default.
+- `firstFrame`: Gets or sets the first of the pictures the particles have, counted from 0 at the top left along each row. 0 by default. Clamped to the image's pictures. An image that packs several effects is used by an emitter for each, with a range of its own.
+- `frameCount`: Gets or sets how many pictures the particles have, from `firstFrame` on, 1 or more, clamped to the rest of the image's. Null, the default, is all the rest.
+- `frameOrder`: Gets or sets which of the range's pictures a particle has. `OverLifetime` by default.
+- `lit`: Gets or sets a value indicating whether the particles are lit by the scene's lights. False by default, so a particle is drawn at its own color. When true, its color is multiplied by the light at its middle, as a puff has it: the whole of the hemisphere lights, and half of what each other light adds to a surface facing it. It is never brighter than its own color, and shadows don't fall on it.
 - `blend`: Gets or sets how particles are combined with what's behind them. `Add` by default, so that crossing particles glow.
   Particles blended by `Alpha` are drawn with the surfaces blended by alpha, back to front by the middle of the emitter's particles. `Opaque` particles are squares of their color, drawn before the blended surfaces.
 - `burst`: Emits particles at once, at a point in the world, in every state. An emitter of bursts alone has a `rate` of 0.
@@ -2188,10 +2215,21 @@ function stop():Void
   - `color`: Optional. The particles' color, `0xAARRGGBB`, used in place of `color` for this burst.
 
   The particles start in the cone around the emitter's up direction, as the rate's particles do.
+- `advance`: Moves the emitter and its particles on at once, as if a time had passed with the emitter where it is: smoke has risen as a scene starts. Paused, it isn't moved on.
+  - `seconds`: The time, in seconds. Ignored when it isn't more than 0.
 - `play`: Starts emitting at `rate`. The particles alive continue.
 - `pause`: Pauses the particles where they are.
 - `resume`: Continues a paused emitter.
 - `stop`: Stops emitting and removes the particles alive. A burst after it is emitted and moves.
+
+## ParticleFrameOrder
+
+*enum* in [`engines/gyre/src/helix/gyre/ParticleFrameOrder.hx`](src/helix/gyre/ParticleFrameOrder.hx), `import helix.gyre.ParticleFrameOrder;`
+
+Which of its image's pictures a particle has (`ParticleEmitter3d.frameOrder`).
+
+- `OverLifetime`: Each particle plays every picture of the range once, in order, evenly over its lifetime.
+- `Random`: Each particle has one picture of the range, drawn at random as it is emitted, its whole life.
 
 ## Performance
 

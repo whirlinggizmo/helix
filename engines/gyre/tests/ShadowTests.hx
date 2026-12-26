@@ -410,7 +410,7 @@ class ShadowTests {
 		model.transform.position.set(0, -1, -5);
 		model.animator.base.play("Wave");
 		var failed = app.resources.createMaterial3d();
-		failed.resource.textureHandle = bad;
+		failed.resource.imageHandle = bad;
 		model.materialHandle = failed;
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;

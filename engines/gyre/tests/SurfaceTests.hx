@@ -381,7 +381,7 @@ class SurfaceTests {
 		check(screenDraws.length == 1 && plain == ModelPass.litShader().source, "a material without other textures is drawn through the lit program");
 
 		var image = resources.loadImageData("sheet.png");
-		m.normalTextureHandle = image;
+		m.normalImageHandle = image;
 		check(!image.ready && app.renderer.useModelPass().resolve(m, app) == 0, "a surface isn't drawn while its normal map loads");
 		for (_ in 0...3)
 			frame();
@@ -399,7 +399,7 @@ class SurfaceTests {
 			"its scale and the occlusion's strength are written");
 		var entry = ResourceTable.entryOf(image.toInt()), uses = entry.uses;
 		var copy = resources.cloneMaterial3d(handle);
-		check(copy.resource.normalTextureHandle == image
+		check(copy.resource.normalImageHandle == image
 			&& copy.resource.normalScale == .75
 			&& copy.resource.mapped
 			&& entry.uses == uses + 1,
@@ -407,7 +407,7 @@ class SurfaceTests {
 		resources.release(copy);
 		check(entry.uses == uses, "a released material's use of its normal map ends");
 
-		m.metallicRoughnessTextureHandle = resources.loadImageData("missing.png");
+		m.metallicRoughnessImageHandle = resources.loadImageData("missing.png");
 		for (_ in 0...3)
 			frame();
 		drawn();

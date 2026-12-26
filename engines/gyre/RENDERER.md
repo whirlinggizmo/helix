@@ -238,7 +238,7 @@ both sides and places each triangle in the world.
 - **A file's images are drawn as the GPU decoded them.** A `ModelData`'s images are `ModelImage`s decoded for the GPU, not `ImageData`, so a
   file's image is a resource of its own, retained by the data and by each material that draws it, and its copy is created at the first
   draw without mipmaps and disposed with the image's last use. A file's material used after the data's release still draws its image,
-  and the material doesn't retain the data, which retains the material. A material's `textureHandle` is drawn with its mipmaps (`ImageData.getMipmaps`), a copy apart from the UI's.
+  and the material doesn't retain the data, which retains the material. A material's `imageHandle` is drawn with its mipmaps (`ImageData.getMipmaps`), a copy apart from the UI's.
 - **A file's meshes and materials receive handles.** `Mesh3d.meshHandle` is a `ResourceHandle<MeshData>` and
   `Mesh3d.materialHandle` a `ResourceHandle<Material3d>`, so `Resources` registers each mesh and material of a `ModelData` as a
   resource of its own, used by the model's data and shared by every model created with it. A per-model copy is

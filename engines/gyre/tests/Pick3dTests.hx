@@ -416,7 +416,7 @@ class Pick3dTests {
 		var picked = () -> world.pick(50, 37.5);
 		decoder.hold = true;
 		var textured = resources.createMaterial3d();
-		textured.resource.textureHandle = resources.loadImageData("image.png");
+		textured.resource.imageHandle = resources.loadImageData("image.png");
 		var target = model(world.root, MeshData.fromBox(2, 2, 2), 0, 0, -5, textured);
 		frame();
 		check(picked() == null, "a model whose texture loads isn't drawn or hit");
@@ -425,10 +425,10 @@ class Pick3dTests {
 			frame();
 		check(picked() == target, "and is once it is ready");
 		var failing = resources.createMaterial3d();
-		failing.resource.textureHandle = resources.loadImageData("bad.png");
+		failing.resource.imageHandle = resources.loadImageData("bad.png");
 		for (_ in 0...3)
 			frame();
-		check(failing.resource.textureHandle.failed, "the texture failed");
+		check(failing.resource.imageHandle.failed, "the texture failed");
 		target.materialHandle = failing;
 		check(picked() == target, "a model drawn magenta is hit");
 		target.materialHandle = ResourceHandle.none;
@@ -526,7 +526,7 @@ class Pick3dTests {
 		sprite.materialHandle = shade;
 		check(world.pick(50, 37.5) == null, "and one whose material doesn't have a texture isn't either");
 		var painted = app.resources.createMaterial3d();
-		painted.resource.textureHandle = app.resources.createImageData(ImageData.checked(2, 2, 1, 1, 0xffffffff, 0xffffffff));
+		painted.resource.imageHandle = app.resources.createImageData(ImageData.checked(2, 2, 1, 1, 0xffffffff, 0xffffffff));
 		sprite.materialHandle = painted;
 		check(world.pick(50, 37.5) == sprite, "with a material's own texture, its image isn't drawn, and it is hit");
 		decoder.hold = false;
@@ -534,11 +534,11 @@ class Pick3dTests {
 			frame();
 		sprite.materialHandle = shade;
 		check(world.pick(50, 37.5) == sprite, "and once its image is ready");
-		shade.resource.textureHandle = app.resources.loadImageData("late.png");
+		shade.resource.imageHandle = app.resources.loadImageData("late.png");
 		check(world.pick(50, 37.5) == null, "a sprite whose material's texture loads isn't");
 		for (_ in 0...3)
 			frame();
-		check(shade.resource.textureHandle.failed && world.pick(50, 37.5) == sprite, "one whose material's texture failed is, magenta");
+		check(shade.resource.imageHandle.failed && world.pick(50, 37.5) == sprite, "one whose material's texture failed is, magenta");
 		sprite.materialHandle = ResourceHandle.none;
 		sprite.imageHandle = app.resources.loadImageData("bad.png");
 		for (_ in 0...3)
@@ -657,7 +657,7 @@ class Pick3dTests {
 		fresh.animator.base.time = 1;
 		frame();
 		var failing = app.resources.createMaterial3d();
-		failing.resource.textureHandle = app.resources.loadImageData("bad.png");
+		failing.resource.imageHandle = app.resources.loadImageData("bad.png");
 		fresh.materialHandle = failing;
 		check(at(4.1, 1.5) == null, "while its texture loads, a posed model isn't hit");
 		for (_ in 0...3)

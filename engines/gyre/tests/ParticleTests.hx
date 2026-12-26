@@ -389,7 +389,7 @@ class ParticleTests {
 		e.rate = 0;
 		e.minSpeed = e.maxSpeed = 0;
 		check(e.sizeVariation == 0 && e.angleVariation == 0 && e.drag == 0 && e.fadeIn == 0 && e.stretchSeconds == 0 && !e.lit && e.columns == 1
-			&& e.rows == 1 && e.firstFrame == 0 && e.frameCount == null && e.frameOrder == OverLifetime && e.textureHandle == ResourceHandle.none,
+			&& e.rows == 1 && e.firstFrame == 0 && e.frameCount == null && e.frameOrder == OverLifetime && e.imageHandle == ResourceHandle.none,
 			"the defaults don't vary, slow, fade in, stretch, light or picture a particle");
 		e.sizeVariation = e.fadeIn = 2;
 		e.angleVariation = 4;
@@ -479,7 +479,7 @@ class ParticleTests {
 		var e = emitter(scene, 4, 0, 0, -5);
 		e.rate = 0;
 		var sheet = app.resources.createImageData(helix.services.images.ImageData.filled(64, 32, 0xffffffff));
-		e.textureHandle = sheet;
+		e.imageHandle = sheet;
 		e.columns = 4;
 		e.rows = 4;
 		e.firstFrame = 4;
@@ -504,10 +504,10 @@ class ParticleTests {
 		e.frameOrder = Random;
 		drawn();
 		check(value(own.sheet, 3) == 0, "at random, each record's own is drawn");
-		e.textureHandle = app.resources.loadImageData("missing.png");
+		e.imageHandle = app.resources.loadImageData("missing.png");
 		drawn();
-		check(e.textureHandle.failed && particleDraws.length == 1 && value(own.kind, 0) == 2, "a failed texture's particles are drawn magenta");
-		e.textureHandle = ResourceHandle.none;
+		check(e.imageHandle.failed && particleDraws.length == 1 && value(own.kind, 0) == 2, "a failed texture's particles are drawn magenta");
+		e.imageHandle = ResourceHandle.none;
 		drawn();
 		check(value(own.kind, 0) == 0 && particleDraws[0].textures[own.textureSlot] == 0, "without a texture, dots are drawn");
 	}

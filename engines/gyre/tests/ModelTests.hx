@@ -276,7 +276,7 @@ class ModelTests {
 		var wall = resources.loadImageData("wall.png");
 		frame();
 		var wallEntry = ResourceTable.entryOf(wall.toInt());
-		m.textureHandle = wall;
+		m.imageHandle = wall;
 		check(wallEntry.uses == 1, "a material retains its texture");
 		m.color = 0xff336699;
 		var copyHandle = resources.cloneMaterial3d(handle);
@@ -284,7 +284,7 @@ class ModelTests {
 		check(copyHandle != handle
 			&& copy.color == 0xff336699
 			&& copy.metallic == 1
-			&& copy.textureHandle == wall
+			&& copy.imageHandle == wall
 			&& wallEntry.uses == 2,
 			"a copy has the material's values and retains its texture");
 		copy.color = 0xffffffff;
@@ -434,7 +434,7 @@ class ModelTests {
 		decoder.hold = true;
 		var late = resources.loadImageData("wall.png");
 		var textured = resources.createMaterial3d();
-		textured.resource.textureHandle = late;
+		textured.resource.imageHandle = late;
 		models[2].materialHandle = textured;
 		draws = drawn();
 		check(Lambda.count(draws, d -> d.instanceCount == 1 && d.count == 36) == 1, "a surface whose texture loads isn't drawn");
@@ -445,7 +445,7 @@ class ModelTests {
 		var bad = resources.loadImageData("bad.png");
 		for (_ in 0...3)
 			frame();
-		textured.resource.textureHandle = bad;
+		textured.resource.imageHandle = bad;
 		draws = drawn();
 		var failedDraw:Dynamic = Lambda.find(draws, d -> d.count == 36 && d.instanceCount == 1 && imageOf(d) != imageOf(bluePass));
 		check(failedDraw != null
@@ -665,7 +665,7 @@ class ModelTests {
 		if (retained) {
 			image = resources.loadImageData("wall.png");
 			material = resources.createMaterial3d();
-			material.resource.textureHandle = image;
+			material.resource.imageHandle = image;
 		}
 		app.start(scene);
 		for (_ in 0...6)

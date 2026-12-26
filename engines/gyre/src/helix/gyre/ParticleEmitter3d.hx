@@ -15,7 +15,7 @@ import helix.services.images.ImageData;
 	draw. Particles are moved in the world, not with the emitter. An emitter follows its `Node3d.processMode`: while the scene is
 	paused, a pausable emitter and its particles are stopped where they are, and its state is unchanged.
 
-	Each particle is a soft round dot facing the camera, or a picture of `textureHandle`. Its place, its velocity, its lifetime, its color at
+	Each particle is a soft round dot facing the camera, or a picture of `imageHandle`. Its place, its velocity, its lifetime, its color at
 	birth and what is drawn at random for it are fixed when it is emitted, and the other values, as `size`, `gravity` and `endColor`, apply to
 	every particle alive. The particles of one emitter aren't sorted among
 	themselves. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again. */
@@ -114,21 +114,21 @@ class ParticleEmitter3d extends Node3d {
 		color is blended toward `endColor` over the rest of its life. */
 	public var fadeIn(default, set):Float = 0;
 
-	/** Gets or sets the texture the particles' pictures are in, or `ResourceHandle.none` for a soft round dot, which is the default. The
+	/** Gets or sets the image the particles' pictures are in, or `ResourceHandle.none` for a soft round dot, which is the default. The
 		emitter retains it. The particles aren't drawn while it loads, and are magenta squares after its load failed. */
-	public var textureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+	public var imageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
-	/** Gets or sets how many pictures of one size the texture has across, 1 or more, clamped. 1 by default. */
+	/** Gets or sets how many pictures of one size the image has across, 1 or more, clamped. 1 by default. */
 	public var columns(default, set):Int = 1;
 
-	/** Gets or sets how many pictures of one size the texture has down, 1 or more, clamped. 1 by default. */
+	/** Gets or sets how many pictures of one size the image has down, 1 or more, clamped. 1 by default. */
 	public var rows(default, set):Int = 1;
 
 	/** Gets or sets the first of the pictures the particles have, counted from 0 at the top left along each row. 0 by default. Clamped to
-		the texture's pictures. A texture that packs several effects is used by an emitter for each, with a range of its own. */
+		the image's pictures. An image that packs several effects is used by an emitter for each, with a range of its own. */
 	public var firstFrame(default, set):Int = 0;
 
-	/** Gets or sets how many pictures the particles have, from `firstFrame` on, 1 or more, clamped to the rest of the texture's. Null, the
+	/** Gets or sets how many pictures the particles have, from `firstFrame` on, 1 or more, clamped to the rest of the image's. Null, the
 		default, is all the rest. */
 	public var frameCount(default, set):Null<Int> = null;
 
@@ -248,13 +248,13 @@ class ParticleEmitter3d extends Node3d {
 	function set_frameCount(value:Null<Int>):Null<Int>
 		return frameCount = value == null || value > 1 ? value : 1;
 
-	function set_textureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
-		if (refused("textureHandle") || value.toInt() == textureHandle.toInt())
-			return textureHandle;
+	function set_imageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		if (refused("imageHandle") || value.toInt() == imageHandle.toInt())
+			return imageHandle;
 		EmitterPictures.install();
 		Resources.beginObjectUse(value);
-		var old = textureHandle;
-		textureHandle = value;
+		var old = imageHandle;
+		imageHandle = value;
 		Resources.endObjectUse(old);
 		return value;
 	}
@@ -265,7 +265,7 @@ class ParticleEmitter3d extends Node3d {
 		return lit = value;
 	}
 
-	// The first picture of the range and how many it has, within the texture's.
+	// The first picture of the range and how many it has, within the image's.
 
 	@:allow(helix.gyre)
 	function firstOfRange():Int {
@@ -334,7 +334,7 @@ class ParticleEmitter3d extends Node3d {
 	// The records' data texture disposed with the emitter.
 	override function disposeTree():Void {
 		super.disposeTree();
-		textureHandle = ResourceHandle.none;
+		imageHandle = ResourceHandle.none;
 		if (records != 0 && recordsGraphics != null)
 			recordsGraphics.disposeTexture(records);
 		records = 0;

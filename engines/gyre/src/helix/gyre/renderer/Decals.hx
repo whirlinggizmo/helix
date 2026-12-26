@@ -129,7 +129,7 @@ class Decals {
 		pass.useSurfaceTextures(application);
 		for (i in 0...decalCount) {
 			var decal = decals[i];
-			if (!decal.textureHandle.ready || decal.tint >>> 24 == 0)
+			if (!decal.imageHandle.ready || decal.tint >>> 24 == 0)
 				continue;
 			var n = shownCount;
 			if (n == boxWorlds.length) {
@@ -145,7 +145,7 @@ class Decals {
 			if (m.invert(inverse) == null)
 				continue;
 			if (!simple) {
-				var layerIndex = pictures.layerOf(decal.textureHandle);
+				var layerIndex = pictures.layerOf(decal.imageHandle);
 				if (layerIndex < 0)
 					continue;
 				writeValues(n * VALUES, decal, layerIndex);
@@ -196,7 +196,7 @@ class Decals {
 		v[at + 9] = m.m6;
 		v[at + 10] = m.m10;
 		v[at + 11] = m.m14;
-		var normal = decal.normalTextureHandle;
+		var normal = decal.normalImageHandle;
 		v[at + 12] = layerIndex;
 		v[at + 13] = normal != ResourceHandle.none && normal.ready ? pictures.layerOf(normal) : -1;
 		v[at + 14] = decal.roughness == null ? -1 : decal.roughness;

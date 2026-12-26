@@ -43,7 +43,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [ImageLayer2d](ImageLayer2d.md):  Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
   - [Light3d](Light3d.md): Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`.
   - [Line2d](Line2d.md):  Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
-  - [Material3d](Material3d.md):  Represents how a surface is shaded: its color, its metallic and rough values, its textures, or a surface shader the application provides.
+  - [Material3d](Material3d.md):  Represents how a surface is shaded: its color, its metallic and rough values, its images, or a surface shader the application provides.
   - [Mesh3d](Mesh3d.md):  Represents one mesh of a `Model3d`: a mesh's data drawn with a material, placed where its file places it.
   - [MeshShape3d](MeshShape3d.md):  Represents the triangles of a mesh, the shape of a `Collider3d`: a level, a ramp, a building.
   - [Model3d](Model3d.md):  Represents a model placed in a layer: its meshes, each a mesh's data drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
@@ -54,7 +54,8 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Node3d](Node3d.md):  Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
   - [ObjectLayer2d](ObjectLayer2d.md):  Represents an object layer of a `TileMap2d`: the layer's objects, read as data, and its tile objects drawn.
   - [ParticleEmitter2d](ParticleEmitter2d.md):  Represents many small particles moved by the engine in a 2D layer: sparks, dust, smoke.
-  - [ParticleEmitter3d](ParticleEmitter3d.md): Represents many small particles moved by the engine: sparks, dust, smoke.
+  - [ParticleEmitter3d](ParticleEmitter3d.md):  Represents many small particles moved by the engine: sparks, dust, smoke.
+  - [ParticleFrameOrder](ParticleFrameOrder.md): Which of its image's pictures a particle has (`ParticleEmitter3d.frameOrder`).
   - [Performance](Performance.md): Represents what the last frame cost: the milliseconds spent on each part of it and the counts of what it did, read from `Application.performance` at any time, to display on a HUD or to discover what a slow frame spends its time on.
   - [PlayState](PlayState.md): Specifies the state of something that plays over time: an animation layer, a particle emitter, an audio player.
   - [PointLight3d](PointLight3d.md): Represents a light shining every way from one place, such as a lamp or a torch.

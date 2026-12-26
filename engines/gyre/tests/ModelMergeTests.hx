@@ -173,7 +173,7 @@ class ModelMergeTests {
 			m -> m.emissive = 0xffff0000,
 			m -> m.lit = false,
 			m -> m.blend = Alpha,
-			m -> m.normalTextureHandle = SkinningTests.app.resources.createImageData(helix.services.images.ImageData.filled(1, 1, 0xff8080ff)),
+			m -> m.normalImageHandle = SkinningTests.app.resources.createImageData(helix.services.images.ImageData.filled(1, 1, 0xff8080ff)),
 			m -> m.occlusionStrength = .5
 		];
 		for (i => change in changes)
