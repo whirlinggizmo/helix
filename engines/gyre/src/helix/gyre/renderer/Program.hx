@@ -35,6 +35,8 @@ class Program {
 	// The slot of a lit program's light table (lights.glsl), -1 for an unlit one, and the walk whose lights were last written into its
 	// uniforms (SceneLights), 0 once the default sun was.
 	var lightSlot = -1;
+	// The casters' rows a program of few shadows reads (shadows.glsl), or null.
+	var castersPlace:Null<UniformPlace> = null;
 	var lightFrame = 0;
 	// A surface shader's program's or a mapped one's own pipelines, by state (ModelPass's OPAQUE, ALPHA or ADD, plus 3 for a mirrored part; a caster's at
 	// 0), and the places of the file's uniforms with their names and their floats (1, 3 or 4), which a draw writes from a material's
@@ -72,6 +74,8 @@ class Program {
 		normalSlot = slotOf("surfaceNormal");
 		occlusionSlot = slotOf("surfaceOcclusion");
 		decalSlot = slotOf("gyreDecalPictures");
+		if (shader.findUniform("gyreCasters") != null)
+			castersPlace = placeOf("gyreCasters");
 		textures = [for (_ in shader.samplers) 0];
 		samplings = [for (_ in shader.samplers) ModelPass.SURFACE];
 		if (decalSlot >= 0)

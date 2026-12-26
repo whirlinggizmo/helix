@@ -46,6 +46,15 @@ typedef TableLight = {
 /** Reads the lights of a lit draw `RecordingGraphics` recorded, from the light table bound to it, as `lights.glsl` does. */
 @:access(helix.gyre.renderer)
 class LightReadings {
+	/** Returns the program a draw of a lit part was drawn through: the lit program or a shadowed twin of it.
+		@param draw  The draw.
+		@param pass  The models' pass.
+		@return  The program. */
+	public static function litOf(draw:Dynamic, pass:helix.gyre.renderer.ModelPass):Program {
+		var shadowed = Lambda.find(pass.shadowedPrograms, p -> p != null && p.handle == draw.pipeline.shader);
+		return shadowed != null ? shadowed : pass.litProgram;
+	}
+
 	/** Returns a component of a uniform of a draw.
 		@param draw  The draw.
 		@param program  The program it is drawn through.

@@ -3,7 +3,7 @@ package helix.gyre.renderer;
 import helix.gyre.Performance;
 import helix.services.shaders.Shader;
 
-/** The surface shaders: each compiled by `Material3d.compileSurface` into ten programs (`SurfaceCompiler`), registered here by the
+/** The surface shaders: each compiled by `Material3d.compileSurface` into twelve programs (`SurfaceCompiler`), registered here by the
 	first, which is the shader `compileSurface` returns: lit, unlit, lit skinned, unlit skinned, the shadows' caster, the skinned caster,
 	lit through the shadows, lit skinned through the shadows, and those two with decals laid on them. A file that leaves its vertices where they are and its pixels drawn doesn't have the two
 	casters (null), and its surfaces cast through `ShadowPasses`' own.
@@ -20,7 +20,7 @@ import helix.services.shaders.Shader;
 @:noCompletion
 @:allow(helix.gyre)
 class SurfaceShaders {
-	// The programs, by their index in a surface shader's ten.
+	// The programs, by their index in a surface shader's twelve.
 	static inline final LIT = 0;
 	static inline final UNLIT = 1;
 	static inline final LIT_SKINNED = 2;
@@ -31,15 +31,17 @@ class SurfaceShaders {
 	static inline final SHADOWED_SKINNED = 7;
 	static inline final DECALED = 8;
 	static inline final DECALED_SKINNED = 9;
-	static inline final PROGRAMS = 10;
+	static inline final FEW_SHADOWED = 10;
+	static inline final FEW_SHADOWED_SKINNED = 11;
+	static inline final PROGRAMS = 12;
 
-	// Each surface shader's ten, by its first; and its instance uniforms' names and sizes in floats, in their order in a record's
+	// Each surface shader's twelve, by its first; and its instance uniforms' names and sizes in floats, in their order in a record's
 	// instance values.
 	static final sets = new haxe.ds.ObjectMap<Shader, Array<Null<Shader>>>();
 	static final instanceNames = new haxe.ds.ObjectMap<Shader, Array<String>>();
 	static final instanceSizes = new haxe.ds.ObjectMap<Shader, Array<Int>>();
 
-	// A surface shader's ten programs' shaders registered with its instance uniforms; returns the first, which stands for them.
+	// A surface shader's twelve programs' shaders registered with its instance uniforms; returns the first, which stands for them.
 	// Inserted by compileSurface.
 	static function register(shaders:Array<Null<Shader>>, names:Array<String>, sizes:Array<Int>):Shader {
 		sets.set(shaders[0], shaders);
@@ -68,10 +70,10 @@ class SurfaceShaders {
 	}
 
 	// A material's surface shader's program of a kind (ModelPass's LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), the lit ones
-	// through the shadows once they are installed, and with DECALED the ones with decals laid on them.
+	// through the shadows while a light of the layer casts, one for few casting lights and one for more, and with DECALED the ones with decals laid on them.
 	static function program(pass:ModelPass, material:Material3d, kind:Int):Program {
 		var skinned = kind & ModelPass.SKINNED != 0;
-		var index = kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (kind & ModelPass.DECALED != 0 ? (skinned ? DECALED_SKINNED : DECALED) : ModelPass.shadowedProgram != null ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
+		var index = kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (kind & ModelPass.DECALED != 0 ? (skinned ? DECALED_SKINNED : DECALED) : ModelPass.shadows == ModelPass.FEW_SHADOWS ? (skinned ? FEW_SHADOWED_SKINNED : FEW_SHADOWED) : ModelPass.shadows == ModelPass.MANY_SHADOWS ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
 		return pass.renderer.installedSurfaces.use(material.shaderHandle.toInt(), material.shaderHandle.resource, index);
 	}
 
@@ -263,6 +265,7 @@ class SurfaceShaders {
 		"lightViewY",
 		"lightViewW",
 		"lightSlices",
+		"gyreCasters",
 		"skyLight",
 		"groundLight",
 		"gyreDecals",

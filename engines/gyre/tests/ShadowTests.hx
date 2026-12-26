@@ -152,7 +152,8 @@ class ShadowTests {
 		check(SceneWalk.castShadows != null && SceneLights.collectCaster != null && ModelPass.shadowedProgram != null && ModelPass.receiveShadows != null,
 			"the first castsShadows = true installs the shadows");
 		drawn();
-		check(pass.litProgram.shadowSlot >= 0, "once shadows are installed, the lit program is replaced by its shadowed twin");
+		var lit = LightReadings.litOf(screenDraws[0], pass);
+		check(lit == pass.shadowedPrograms[0] && lit.shadowSlot >= 0, "a part the casting light reaches is drawn through the lit program's shadowed twin");
 		var screen = -1;
 		for (i in 0...log.length)
 			if (StringTools.startsWith(log[i], "begin screen"))
@@ -173,7 +174,7 @@ class ShadowTests {
 			"the box is drawn into the layer, depth alone, both faces");
 		check(screenDraws.length == 1 && screenDraws[0].textures.length == 3, "the box's lit draw binds its texture, the light table and the shadow map");
 		var map = app.renderer.installedShadows.map;
-		check(screenDraws[0].textures[pass.litProgram.shadowSlot] == map, "the lit draw binds the frame's shadow map");
+		check(screenDraws[0].textures[lit.shadowSlot] == map, "the lit draw binds the frame's shadow map");
 		check(readCaster(screenDraws[0], 0) == 1, "the sun's caster index plus 1 is written into its light");
 		sun.castsShadows = false;
 		drawn();
@@ -183,7 +184,7 @@ class ShadowTests {
 
 	// A lit draw's light's caster's index plus 1, by the light's index in the table.
 	static function readCaster(draw:Dynamic, i:Int):Int
-		return LightReadings.all(draw, app.renderer.installedModelPass.litProgram)[i].caster;
+		return LightReadings.all(draw, LightReadings.litOf(draw, app.renderer.installedModelPass))[i].caster;
 
 	static function square():Void {
 		var scene = started();
@@ -214,6 +215,44 @@ class ShadowTests {
 		check(projection.m12 == before, "a move shorter than a texel doesn't move the square");
 		check(ShadowPasses.casterPlaces[1] == ShadowPasses.SQUARE, "the sun's kind is the square");
 		check(casterDraws.length == 2, "the two boxes, each of its own mesh, are drawn into the layer");
+	}
+
+	// The program a lit part is drawn through by how many lights cast: without shadows, for few, or for more.
+	static function programs():Void {
+		var scene = started();
+		box(scene, 1, 0, 0, -6);
+		var lamps = [
+			for (i in 0...5) {
+				var lamp = scene.world.root.add(new PointLight3d());
+				lamp.transform.position.set(i - 2, 2, -6);
+				lamp;
+			}
+		];
+		var drawnBy = () -> {
+			drawn();
+			LightReadings.litOf(screenDraws[0], app.renderer.installedModelPass);
+		};
+		var pass = app.renderer.installedModelPass;
+		for (i in 0...4) {
+			lamps[i].castsShadows = true;
+			var p = drawnBy();
+			pass = app.renderer.installedModelPass;
+			check(p == pass.shadowedPrograms[0] && p.castersPlace != null, 'with ${i + 1} casting, the box is drawn through the program for few');
+		}
+		var few = pass.shadowedPrograms[0];
+		var row = (caster:Int, float:Int) -> LightReadings.uniform(screenDraws[0], few, "gyreCasters", caster * 24 + float);
+		check([for (c in 0...4) row(c, 20)].join(",") == "-2,-1,0,1"
+			&& row(3, 23) == lamps[3].range, "each caster's place and range are uniforms");
+		check(row(4, 0) == ShadowPasses.mapSize, "the map's width is after the last caster's rows");
+		lamps[4].castsShadows = true;
+		var many = drawnBy();
+		check(many == pass.shadowedPrograms[4] && many.castersPlace == null, "with a fifth, through the one for more");
+		check(near(LightReadings.caster(screenDraws[0], many, 4, 20), 2), "which reads the fifth's place from the light table");
+		lamps[4].castsShadows = false;
+		check(drawnBy() == few, "and with four again, through the one for few");
+		for (lamp in lamps)
+			lamp.castsShadows = false;
+		check(drawnBy() == pass.litProgram, "once the last stops casting, through the lit program, which doesn't read a map");
 	}
 
 	static function kinds():Void {
@@ -257,7 +296,7 @@ class ShadowTests {
 		fourth.castsShadows = true;
 		fourth.shadowStrength = .25;
 		drawn();
-		var program = app.renderer.installedModelPass.litProgram;
+		var program = LightReadings.litOf(screenDraws[0], app.renderer.installedModelPass);
 		var value = (caster:Int, at:Int) -> LightReadings.caster(screenDraws[0], program, caster, at);
 		var view = ShadowPasses.matrices[8], second = ShadowPasses.matrices[1];
 		check([for (c in 0...4) '${value(c, 16)} ${Math.floor(value(c, 17))} ${value(c, 19)}'].join(",") == "0 1 1,1 5 1,2 9 1,3 5 0.25",
@@ -510,16 +549,17 @@ class ShadowTests {
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
-		var shadowSlot = app.renderer.installedModelPass.litProgram.shadowSlot;
 		var map = app.renderer.installedShadows.map;
 		var waterDraw = screenDraws[screenDraws.length - 1];
+		var shadowSlot = LightReadings.litOf(waterDraw, app.renderer.installedModelPass).shadowSlot;
 		check(casterDraws.length == 1 && waterDraw.textures[shadowSlot] == map && readCaster(waterDraw, 0) == 1,
 			"the crate casts, and the water's draw reads the sun's shadows");
 		crate.visible = false;
 		drawn();
 		waterDraw = screenDraws[screenDraws.length - 1];
 		check(casterDraws.length == 0 && screenDraws.length == 1, "the hidden crate isn't drawn onto the screen or into the map");
-		check(waterDraw.textures[shadowSlot] == 0, 'without a caster, the water\'s draw doesn\'t bind the last frame\'s map (${waterDraw.textures})');
+		check(LightReadings.litOf(waterDraw, app.renderer.installedModelPass).shadowSlot < 0,
+			"without a caster, the water is drawn through the lit program, which doesn't read a map");
 		check(readCaster(waterDraw, 0) == 0, "without a caster, the sun is written without shadows");
 		crate.visible = true;
 		drawn();
@@ -563,6 +603,7 @@ class ShadowTests {
 		spriteWithoutModels();
 		square();
 		kinds();
+		programs();
 		retained();
 		types();
 		skinned();

@@ -64,6 +64,7 @@ class SurfaceCompiler {
 		"lightViewY",
 		"lightViewW",
 		"lightSlices",
+		"gyreCasters",
 		"skyLight",
 		"groundLight",
 		"gyreDecals",
@@ -85,7 +86,9 @@ class SurfaceCompiler {
 		{name: "lit_shadowed", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS"]},
 		{name: "lit_shadowed_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_SKINNED"]},
 		{name: "lit_decals", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_DECALS"]},
-		{name: "lit_decals_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_DECALS", "GYRE_SKINNED"]}
+		{name: "lit_decals_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_DECALS", "GYRE_SKINNED"]},
+		{name: "lit_few_shadowed", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_FEW_SHADOWS"]},
+		{name: "lit_few_shadowed_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_FEW_SHADOWS", "GYRE_SKINNED"]}
 	];
 
 	/** The expression of `Material3d.compileSurface(path)`: the programs' shaders registered as one surface shader, the first

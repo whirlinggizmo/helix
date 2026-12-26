@@ -32,8 +32,8 @@ import helix.services.shaders.Shader;
 	material installs (`installBlending`), and drawn there in runs of its order: depth tested and not written, and blended by its alpha. An application whose
 	materials are all opaque doesn't link the blended pass.
 
-	Once a light casts shadows (`ShadowPasses`), a lit material's surfaces are drawn through the lit program's shadowed twin
-	(lit_shadowed.frag), each light's irradiance through its shadows, and the shadows' casters' records are appended to the frame's
+	In a layer with a light that casts shadows (`ShadowPasses`), a lit material's surfaces are drawn through the lit program's shadowed twins
+	(lit_shadowed.frag), one for few casting lights and one for more, each light's irradiance through its shadows, and the shadows' casters' records are appended to the frame's
 	stream buffer before the screen's pass.
 
 	A material with a surface shader is drawn through its shader's programs (`SurfaceShaders`, installed by the first surface shader),
@@ -126,7 +126,13 @@ class ModelPass {
 	// static or skinned (LIT, or LIT + SKINNED), which replaces the lit
 	// program, or the mapped one's (MAPPED added); whether a box is in one of the layer's maps; and the layer's shadow map bound to such a program before its draws. Without
 	// initial values, as writeLights.
-	static var shadowedProgram:Null<(pass:ModelPass, program:Int) -> Program>;
+	static var shadowedProgram:Null<(pass:ModelPass, program:Int, few:Bool) -> Program>;
+	// How many lights cast in the layer drawn now, by which its lit parts' programs are chosen (ShadowPasses.restore): at 0 they are drawn
+	// without shadows, then few, or more.
+	static inline final NO_SHADOWS = 0;
+	static inline final FEW_SHADOWS = 1;
+	static inline final MANY_SHADOWS = 2;
+	static var shadows = NO_SHADOWS;
 	static var casts:Null<(box:Aabb3d) -> Bool>;
 	static var receiveShadows:Null<(pass:ModelPass, p:Program) -> Void>;
 	// The decals' hooks, set by the first decal (Decals.install): the layer's collected decals computed before its parts are added; an
@@ -228,8 +234,11 @@ class ModelPass {
 	var failedProgram:Null<Program> = null;
 	final failedPipelines = [for (_ in 0...12) 0];
 	final skinnedPrograms:Array<Null<Program>> = [null, null];
-	// The mapped program, its skinned twin, and the two through the shadows, each created at its first draw with its own pipelines.
-	final mappedPrograms:Array<Null<Program>> = [null, null, null, null];
+	// The mapped program and its skinned twin, each created at its first draw with its own pipelines.
+	final mappedPrograms:Array<Null<Program>> = [null, null];
+	// The shadowed twins: the lit program's, its skinned twin's, the mapped program's and its skinned twin's, for few casting lights, then the
+	// four for more.
+	final shadowedPrograms:Array<Null<Program>> = [for (_ in 0...8) null];
 
 	// The skinning's bone palette, set by its first use (BonePalette), and its data texture as last uploaded.
 	var bones:Any;
@@ -630,7 +639,8 @@ class ModelPass {
 			var copy = copies[lead], material = materials[lead];
 			var q = kind & SURFACE_SHADER != 0 ? surfaceProgram(this, material,
 				kind & (PROGRAM | SKINNED | DECALED)) : kind & DECALED != 0 ? decaledProgram(this,
-					kind & SKINNED != 0) : kind & MAPPED != 0 ? useMappedProgram(kind & SKINNED != 0) : null;
+					kind & SKINNED != 0) : program == LIT
+				&& shadows != NO_SHADOWS ? useShadowedProgram(kind) : kind & MAPPED != 0 ? useMappedProgram(kind & SKINNED != 0) : null;
 			if (kind != current || q != null && q != p) {
 				current = kind;
 				var mirrored = kind & MIRRORED != 0;
@@ -946,28 +956,34 @@ class ModelPass {
 		return failedProgram;
 	}
 
-	// A program's skinned twin, created at its first draw: its shader the skinning's (skinnedShader), with its samplers' slots, or the
-	// shadowed lit program's (shadowedProgram) once shadows are installed.
+	// A program's skinned twin, created at its first draw: its shader the skinning's (skinnedShader), with its samplers' slots.
 	function useSkinnedProgram(program:Int):Program {
 		var p = skinnedPrograms[program];
 		if (p == null) {
-			if (program == LIT && shadowedProgram != null)
-				p = shadowedProgram(this, LIT + SKINNED);
-			else
-				p = new Program(graphics, skinnedShader(program));
-			skinnedPrograms[program] = p;
+			p = skinnedPrograms[program] = new Program(graphics, skinnedShader(program));
 			p.findSlots();
 		}
 		return p;
 	}
 
-	// The mapped program, lit.vert or lit_skinned.vert over lit_mapped.frag, or its shadowed twin once shadows are installed.
+	// The mapped program, lit.vert or lit_skinned.vert over lit_mapped.frag.
 	function useMappedProgram(skinned:Bool):Program {
-		var index = (skinned ? 1 : 0) + (shadowedProgram != null ? 2 : 0);
+		var index = skinned ? 1 : 0;
 		var p = mappedPrograms[index];
 		if (p == null) {
-			p = mappedPrograms[index] = shadowedProgram != null ? shadowedProgram(this,
-				LIT + MAPPED + (skinned ? SKINNED : 0)) : new Program(graphics, skinned ? skinnedShader(MAPPED) : mappedShader());
+			p = mappedPrograms[index] = new Program(graphics, skinned ? skinnedShader(MAPPED) : mappedShader());
+			p.findSlots();
+		}
+		return p;
+	}
+
+	// The shadowed twin of a lit part's program, by its key and how many lights cast in the layer.
+	function useShadowedProgram(kind:Int):Program {
+		var few = shadows == FEW_SHADOWS;
+		var index = (kind & SKINNED != 0 ? 1 : 0) + (kind & MAPPED != 0 ? 2 : 0) + (few ? 0 : 4);
+		var p = shadowedPrograms[index];
+		if (p == null) {
+			p = shadowedPrograms[index] = shadowedProgram(this, kind & (PROGRAM | SKINNED | MAPPED), few);
 			p.findSlots();
 		}
 		return p;
@@ -977,10 +993,10 @@ class ModelPass {
 	static function mappedShader():Shader
 		return Shader.compile("shaders/lit.vert", "shaders/lit_mapped.frag");
 
-	// The lit program, created at the first lit draw: its shadowed twin (shadowedProgram) once shadows are installed.
+	// The lit program, created at the first lit draw.
 	function useLitProgram():Program {
 		if (litProgram == null) {
-			litProgram = shadowedProgram != null ? shadowedProgram(this, LIT) : new Program(graphics, litShader());
+			litProgram = new Program(graphics, litShader());
 			litProgram.findSlots();
 		}
 		return litProgram;

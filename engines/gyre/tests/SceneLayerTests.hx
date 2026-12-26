@@ -130,11 +130,11 @@ class SceneLayerTests {
 
 	// A component of a lit draw's uniform.
 	static function uniform(draw:Dynamic, name:String, component = 0):Float
-		return LightReadings.uniform(draw, app.renderer.installedModelPass.litProgram, name, component);
+		return LightReadings.uniform(draw, LightReadings.litOf(draw, app.renderer.installedModelPass), name, component);
 
 	// The lights of a lit draw's table.
 	static function lightsOf(draw:Dynamic):Array<LightReadings.TableLight>
-		return LightReadings.all(draw, app.renderer.installedModelPass.litProgram);
+		return LightReadings.all(draw, LightReadings.litOf(draw, app.renderer.installedModelPass));
 
 	// The models' draws of the frame, in order.
 	static function modelDraws():Array<Dynamic>
@@ -243,7 +243,7 @@ class SceneLayerTests {
 		}
 		check(screenAt > lastPass, "both layers' shadow passes precede the screen's");
 		var models = modelDraws();
-		var slot = app.renderer.installedModelPass.litProgram.shadowSlot;
+		var slot = LightReadings.litOf(models[0], app.renderer.installedModelPass).shadowSlot;
 		check(models.length == 2
 			&& models[0].textures[slot] == back.shadowMap
 			&& models[1].textures[slot] == front.shadowMap
@@ -254,7 +254,7 @@ class SceneLayerTests {
 		var map = app.renderer.installedShadows.map;
 		check(models[0].textures[slot] == map && models[1].textures[slot] == map, "once grown, the layers' draws bind one map");
 		// The layers are walked last to first before the screen's pass: the front layer's sun casts into map layer 0.
-		var program = app.renderer.installedModelPass.litProgram;
+		var program = LightReadings.litOf(models[0], app.renderer.installedModelPass);
 		check(LightReadings.caster(models[0], program, 0, 16) == 1 && LightReadings.caster(models[1], program, 0, 16) == 0,
 			"each layer's draw reads its own sun's map layer");
 		check(lightsOf(models[0])[0].caster == 1 && lightsOf(models[1])[0].caster == 1, "each layer's sun is its layer's first caster");

@@ -19,7 +19,7 @@ import helix.services.models.ModelData;
 import helix.services.shaders.Shader;
 
 /** Checks Gyre's surface shaders (RENDERER.md step 10) over the platform's fakes and a stand-in GPU that records its draws: a surface
-	compiled into its ten programs, its `vertex` function found or not; the surface shaders installed by the first `createShader`,
+	compiled into its twelve programs, its `vertex` function found or not; the surface shaders installed by the first `createShader`,
 	and a shader that isn't a surface's refused; a material shaded by its surface shader drawn through the shader's lit or unlit
 	program, skinned, mirrored, blended by alpha or added, and through the shadowed lit program and the shader's casters once a light
 	casts shadows; the material's values written into a draw, 0 for one that isn't set, a color in linear light, the seconds played;
@@ -137,7 +137,7 @@ class SurfaceTests {
 		];
 	}
 
-	// The compiled shaders of a surface shader's ten programs.
+	// The compiled shaders of a surface shader's twelve programs.
 	static function programsOf(shader:Shader):Array<Shader>
 		return SurfaceShaders.sets.get(shader);
 
@@ -183,8 +183,8 @@ class SurfaceTests {
 	static function compiled():Void {
 		var flash = Material3d.compileSurface("shaders/flash.glsl");
 		var sway = Material3d.compileSurface("shaders/sway.glsl");
-		check(SurfaceShaders.isSurface(flash) && programsOf(flash).length == 10 && programsOf(flash)[0] == flash,
-			"a surface compiles into ten programs, the first standing for them");
+		check(SurfaceShaders.isSurface(flash) && programsOf(flash).length == 12 && programsOf(flash)[0] == flash,
+			"a surface compiles into twelve programs, the first standing for them");
 		check(Material3d.compileSurface("shaders/flash.glsl") == flash, "a surface compiled twice is the same shader");
 		check(sway.findAttribute("instanceValues") != null && !sway.hasUniform("lift"), "a vertex function is found and called");
 		check(flash.getUniform("shift").active && flash.getUniform("glow").type == Vec4, "the file's loose uniforms are the program's");
@@ -496,12 +496,12 @@ class SurfaceTests {
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
-		check([for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.SHADOWED])) s].length == 1 && [
+		check([for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.FEW_SHADOWED])) s].length == 1 && [
 			for (s in screenDraws)
-				if (drawnBy(s, programs[SurfaceShaders.SHADOWED_SKINNED])) s
+				if (drawnBy(s, programs[SurfaceShaders.FEW_SHADOWED_SKINNED])) s
 		].length == 1, "once a light casts shadows, the shader's lit programs are its shadowed ones");
-		var shadowed = [for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.SHADOWED])) s][0];
-		var program = app.renderer.installedSurfaces.copies.get(swaying.toInt())[SurfaceShaders.SHADOWED];
+		var shadowed = [for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.FEW_SHADOWED])) s][0];
+		var program = app.renderer.installedSurfaces.copies.get(swaying.toInt())[SurfaceShaders.FEW_SHADOWED];
 		check(shadowed.textures[program.shadowSlot] == app.renderer.installedShadows.map, "a shadowed surface binds the shadow map");
 		var static_ = [for (s in casterDraws) if (drawnBy(s, programs[SurfaceShaders.CASTER])) s];
 		var moving = [
@@ -528,10 +528,10 @@ class SurfaceTests {
 			"a surface without a vertex function and without a discard is compiled without casters");
 		check([
 			for (s in screenDraws)
-				if (drawnBy(s, programsOf(tint)[SurfaceShaders.SHADOWED])) s
+				if (drawnBy(s, programsOf(tint)[SurfaceShaders.FEW_SHADOWED])) s
 		].length == 1 && [
 			for (s in screenDraws)
-				if (drawnBy(s, programsOf(tint)[SurfaceShaders.SHADOWED_SKINNED])) s
+				if (drawnBy(s, programsOf(tint)[SurfaceShaders.FEW_SHADOWED_SKINNED])) s
 		].length == 1, "and is drawn through its own lit programs");
 		var plain = [
 			for (s in casterDraws)
@@ -595,8 +595,7 @@ class SurfaceTests {
 		spark.materialHandle = shaded;
 		drawn();
 		var added = [for (s in screenDraws) if (s.pipeline.blend == Blend.ADDITIVE) s];
-		// The shadows are installed by the suite before, so a lit surface is drawn through its shadowed program.
-		check(added.length == 1 && drawnBy(added[0], programsOf(flash)[SurfaceShaders.SHADOWED]) && near(instanceValue(added[0], 0), .25),
+		check(added.length == 1 && drawnBy(added[0], programsOf(flash)[SurfaceShaders.LIT]) && near(instanceValue(added[0], 0), .25),
 			"a sprite with a surface shader in the Add blend is drawn through the shader, added, with its material's instance value");
 		bar.materialHandle = ResourceHandle.none;
 		check(ResourceTable.entryOf(glow.toInt()).uses == 0, "a sprite's material replaced ends its use");

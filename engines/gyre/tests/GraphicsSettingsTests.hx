@@ -219,7 +219,10 @@ class GraphicsSettingsTests {
 				if (StringTools.startsWith(line, "shadow map")) line.split(" ")[3]
 		];
 		check(maps().join(",") == "2048", 'the shadow map is 2048 texels wide (${graphics.log})');
-		var filter = () -> LightReadings.caster([for (d in graphics.draws) if (!d.pipeline.depthOnly) d][0], app.renderer.installedModelPass.litProgram, 0, 17);
+		var filter = () -> {
+			var draw = [for (d in graphics.draws) if (!d.pipeline.depthOnly) d][0];
+			LightReadings.caster(draw, LightReadings.litOf(draw, app.renderer.installedModelPass), 0, 17);
+		};
 		check(filter() == 1, "its filter is Soft");
 		settings.shadowMapSize = 512;
 		settings.shadowFilter = Hard;

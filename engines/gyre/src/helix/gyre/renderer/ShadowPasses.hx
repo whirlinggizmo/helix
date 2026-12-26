@@ -38,6 +38,8 @@ class ShadowPasses {
 	// The most lights casting in a layer, and in the frame's layers together: the map's layers.
 	static inline final MOST_CASTERS = 16;
 	static inline final MOST_MAPS = 32;
+	// The most lights casting in a layer drawn through the programs of few shadows, as shadows.glsl's GYRE_SHADOW_FEW.
+	static inline final FEW_CASTERS = 4;
 	// A point light's views.
 	static inline final FACE_VIEWS = 6;
 	// Each layer's width and height, in texels: the graphics settings'.
@@ -105,6 +107,7 @@ class ShadowPasses {
 		if (SceneLights.collectCaster == null) {
 			SceneLights.collectCaster = collect;
 			SceneLights.writeCasters = writeCasters;
+			SceneLights.writeFew = writeFew;
 			SceneWalk.castShadows = drawPasses;
 			SceneWalk.restoreShadows = restore;
 			ModelPass.shadowedProgram = shadowedProgram;
@@ -139,38 +142,22 @@ class ShadowPasses {
 		return ++casterCount;
 	}
 
-	// The shadowed twin of the lit program, static or skinned (ModelPass.SKINNED added): lit.vert or
-	// lit_skinned.vert over lit_shadowed.frag, or over lit_mapped_shadowed.frag for the mapped one (ModelPass.MAPPED added).
-	static function shadowedProgram(pass:ModelPass, program:Int):Program {
+	// A shadowed twin of a lit program, static or skinned (ModelPass.SKINNED added), mapped or not (ModelPass.MAPPED added): the one for few
+	// casting lights, or the one for more.
+	static function shadowedProgram(pass:ModelPass, program:Int, few:Bool):Program {
 		var skinned = program & ModelPass.SKINNED != 0;
-		if (program & ModelPass.MAPPED != 0)
-			return new Program(pass.graphics,
+		var shader = if (program & ModelPass.MAPPED != 0) {
+			if (few)
+				skinned ? Shader.compile("shaders/lit_skinned.vert", "shaders/lit_mapped_shadowed.frag",
+					{defines: ["GYRE_FEW_SHADOWS"]}) : Shader.compile("shaders/lit.vert", "shaders/lit_mapped_shadowed.frag", {defines: ["GYRE_FEW_SHADOWS"]});
+			else
 				skinned ? Shader.compile("shaders/lit_skinned.vert",
-					"shaders/lit_mapped_shadowed.frag") : Shader.compile("shaders/lit.vert", "shaders/lit_mapped_shadowed.frag"));
-		return new Program(pass.graphics,
-			skinned ? Shader.compile("shaders/lit_skinned.vert",
-				"shaders/lit_shadowed.frag") : Shader.compile("shaders/lit.vert", "shaders/lit_shadowed.frag"));
-	}
-
-	// The models' pass's lit programs and their pipelines disposed when they were created before the shadows were installed: their
-	// shadowed twins are created at their next draws.
-	static function replaceLit(pass:ModelPass):Void {
-		var lit = pass.litProgram,
-			skinned = pass.skinnedPrograms[ModelPass.LIT];
-		if ((lit == null || lit.shadowSlot >= 0) && (skinned == null || skinned.shadowSlot >= 0))
-			return;
-		var pipelines = pass.litPipelines;
-		for (i in 0...pipelines.length)
-			if (pipelines[i] != 0) {
-				pass.graphics.disposePipeline(pipelines[i]);
-				pipelines[i] = 0;
-			}
-		if (lit != null)
-			lit.dispose();
-		if (skinned != null)
-			skinned.dispose();
-		pass.litProgram = null;
-		pass.skinnedPrograms[ModelPass.LIT] = null;
+					"shaders/lit_mapped_shadowed.frag") : Shader.compile("shaders/lit.vert", "shaders/lit_mapped_shadowed.frag");
+		} else if (few) skinned ? Shader.compile("shaders/lit_skinned.vert", "shaders/lit_shadowed.frag",
+			{defines: ["GYRE_FEW_SHADOWS"]}) : Shader.compile("shaders/lit.vert", "shaders/lit_shadowed.frag",
+				{defines: ["GYRE_FEW_SHADOWS"]}); else skinned ? Shader.compile("shaders/lit_skinned.vert",
+			"shaders/lit_shadowed.frag") : Shader.compile("shaders/lit.vert", "shaders/lit_shadowed.frag");
+		return new Program(pass.graphics, shader);
 	}
 
 	// A frame started: the views counted from the first again, and a map replaced in the last frame disposed.
@@ -194,8 +181,6 @@ class ShadowPasses {
 			viewCount = 0;
 			renderer.starts.push(() -> startFrame(renderer));
 		}
-		if (renderer.installedModelPass != null)
-			replaceLit(renderer.installedModelPass);
 		castCount = 0;
 		var count = casterCount;
 		casterCount = 0;
@@ -269,6 +254,7 @@ class ShadowPasses {
 	static function restore(layer:SceneLayer3d):Void {
 		casterCount = 0;
 		castCount = layer.shadowCastCount;
+		ModelPass.shadows = castCount == 0 ? ModelPass.NO_SHADOWS : castCount <= FEW_CASTERS ? ModelPass.FEW_SHADOWS : ModelPass.MANY_SHADOWS;
 		var kept = layer.shadowCasters;
 		for (i in 0...castCount * CASTER_PLACES)
 			casterPlaces[i] = kept[i];
@@ -388,6 +374,15 @@ class ShadowPasses {
 			var cosine = kind == CONE ? Math.cos(casters[c * CASTER_VALUES + 8]) * .9999 : 0;
 			writeRow(at + 16, slot, kind * 4 + filter + cosine * cosine, scale, casters[c * CASTER_VALUES + 10]);
 		}
+	}
+
+	// The casters' rows and the shadow map's width written into the uniforms of a program of few shadows: the light table's texels, from its
+	// first caster on.
+	static function writeFew(p:Program):Void {
+		var place = p.castersPlace, from = SceneLights.firstCaster * 4;
+		for (k in 0...(castCount < FEW_CASTERS ? castCount : FEW_CASTERS) * SceneLights.CASTER_TEXELS * 4)
+			place.bytes.setFloat(place.offset + k * 4, SceneLights.floatAt(from + k));
+		place.bytes.setFloat(place.offset + FEW_CASTERS * SceneLights.CASTER_TEXELS * 16, mapSize);
 	}
 
 	// A texel of the light table written at a float's index.

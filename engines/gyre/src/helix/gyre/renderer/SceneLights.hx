@@ -95,6 +95,8 @@ class SceneLights {
 	static var collectCaster:Null<helix.gyre.Light3d->Int>;
 	// The shadows' casters written into the table from its texel firstCaster on. Set with collectCaster.
 	static var writeCasters:Null<Void->Void>;
+	// The casters' rows written into a program that reads them as uniforms. Set with collectCaster.
+	static var writeFew:Null<Program->Void>;
 
 	// Installs the lights' collection in the walk and their table in the models' pass, called by each light as it is created.
 	static function install():Void {
@@ -350,6 +352,10 @@ class SceneLights {
 		#end
 	}
 
+	// A float of the table read, by its index.
+	static inline function floatAt(at:Int):Float
+		return #if js floats[at] #else table.getFloat(at << 2) #end;
+
 	// A light written into the table at a float's index, its values read from an index, as lights.glsl states them.
 	static function writeLight(at:Int, from:Int):Void {
 		for (k in 0...3) {
@@ -439,6 +445,8 @@ class SceneLights {
 		ModelPass.writeFour(p, "lightViewW", m.m3, m.m7, m.m11, m.m15);
 		ModelPass.writeFour(p, "lightSlices", sliceScale, sliceOffset, casterCount > MOST_LOOKED_UP ? 2 : (entryCount > 0 ? 1 : 0) + casterCount / 16,
 			firstCaster);
+		if (p.castersPlace != null)
+			writeFew(p);
 		ModelPass.writeVector(p, "skyLight", sky[0], sky[1], sky[2]);
 		ModelPass.writeVector(p, "groundLight", ground[0], ground[1], ground[2]);
 		return true;
