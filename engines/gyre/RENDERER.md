@@ -27,7 +27,7 @@ resources, created through `Resources` and counted by their users (DECISIONS 98)
 - **From `IGraphics`:** `createTexture` (with its mip levels), `createDataTexture` and `updateTexture` (the bone palette, the particles'
   records), `createStaticBuffer` (meshes), `createBuffer` and `appendBuffer` (one stream buffer for the frame's instance records and
   quads), `createShader`, `createPipeline`, `createShadowMap` and `beginShadowPass`, `beginFrame`, `applyViewport`, `applyScissor`,
-  `draw`, `endFrame` and `present`, and the `dispose` calls. Render targets wait for a post effect. `readPixels` is read by the tests.
+  `draw`, `endFrame` and `present`, and the `dispose` calls. `createRenderTarget` and `beginTargetPass` (the scene's images). `readPixels` is read by the tests.
 - **From the libraries above the platform:** helix-services' `Shader` (the build's compile macro and the reflection) and `Shaders.watch`
   (surface shaders replaced in development, in a build that writes their files with `-D helix-asset-directory`), `ImageData.getMipmaps`, `FontData`'s atlas, `ModelData` and `Window`'s fit; helix-geometry's
   frustum, boxes, rays, `Skeleton3d` and `Animation3d`; helix-math's matrices and `Trig`. The shader service's `ShaderPrograms`,
@@ -49,6 +49,13 @@ camera written into the program's uniforms (`batchAxes` and `quadView`), so a mo
 shape's and a text's quads are written as a sprite's are, their corners in the node's units through its drawn world and the camera,
 in the sprites' runs. A `ParticleEmitter2d`'s particles are quads of the same runs, each written each frame at its place in the layer from
 its age, through the camera.
+
+**The scene's images.** The application's `GraphicsSettings` state the resolution scale and the samples a pixel. At a scale of 1 and one
+sample the layers are drawn in the screen's pass, and the images aren't linked. Otherwise (`SceneImages`, installed by the first such setting) the layers
+are drawn into render targets before the screen's pass, and the last one is drawn over the screen first in it: the layers up to the last
+visible 3D one at the scale, then the 2D layers after it at the window's size, over the first image into a second one with several samples, or in
+the screen's pass with one. The UI and the overlays are drawn on the screen, with one sample. Each pipeline a layer draws through names
+the uniform by which the platform orients it in an image (`ClipFlip`).
 
 1. **Replacements.** `Resources.poll` applies the changed assets, and the replace listeners replace their GPU copies.
    `Shaders.prepareFrame` replaces the changed surface shaders.
@@ -93,11 +100,12 @@ its age, through the camera.
 
 **Lights.** The API has `DirectionalLight3d`, `PointLight3d` and `SpotLight3d`, each a `Light3d` with its color, intensity and
 `castsShadows`, as helix-raylib's Lighting extra has its directional, point and spot lights, and `HemisphereLight` beside them. The
-walk collects the lights, and a surface is lit by every light that reaches it (clustered forward lighting). The layer's first lit draw
-writes a light table, one data texture uploaded once a layer:
+walk collects the lights, and a surface is lit by every light that reaches it (clustered forward lighting). The first
+directional light, the sun, is written in uniforms, as most scenes have one and it lights every pixel. The layer's first lit draw writes the
+other lights in a light table, one data texture uploaded once a layer, which isn't read while there aren't any:
 
 - the lights, 4 texels each: place and range, color and specular intensity, direction and kind with the shadows' caster, and a spot
-  light's cone. The directional lights are first and light every pixel;
+  light's cone. The directional lights after the sun are first and light every pixel;
 - the cells of the camera's view, 16 across by 9 up by 24 deep, each with where its list starts and how long it is. The slices of the
   depth cover the depths the lights reach, each deeper than the one before by one ratio;
 - the lists: a light is in each cell its sphere touches, a spot light's sphere the least one around its cone.
@@ -123,7 +131,7 @@ light a layer without a visible light, and a light at intensity 0 darkens it.
 
 **Shadows.** At most 4 lights of a layer cast shadows, of any kind (decided): the first 4 in the layer's tree order with
 `castsShadows` set. A fifth is logged once and drawn without shadows, as `Light3d`'s doc states. The casting lights' maps, every
-layer's, are layers of one shared shadow map, 2048 texels wide, 24 at most a frame, and each map is its own depth pass, which the platform's `beginShadowPass` clears whole. A light's passes are added only while its `castsShadows` is set:
+layer's, are layers of one shared shadow map, `GraphicsSettings.shadowMapSize` texels wide, 24 at most a frame, and each map is its own depth pass, which the platform's `beginShadowPass` clears whole. A light's passes are added only while its `castsShadows` is set:
 
 - a directional light's map covers the square around the camera's target that the API states, `shadowDistance` wide, snapped to the
   map's texels, so shadows don't crawl as the camera moves;
@@ -134,7 +142,7 @@ The lessons of the earlier C frameworks (AGENTS.md names them) are applied as he
 
 - the bias is in the map's texels, not in depth units: 1 texel constant, 4 texels scaled by the slope;
 - acne is prevented by a normal-offset lookup of about a texel, larger edge-on, not by pushing the depth;
-- every pixel is sampled through the comparison sampler over a 3 by 3 grid, and a directional light's shadow fades over the square's
+- every pixel is sampled through the comparison sampler over a grid of points, 1, 3 by 3 or 5 by 5 as `GraphicsSettings.shadowFilter` states, in 1, 4 or 9 lookups, and a directional light's shadow fades over the square's
   last tenth.
 
 The casters are the opaque parts within a map's view, drawn by depth-only programs, instanced as in the color pass. A part whose
@@ -375,8 +383,8 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
 6. **Light limits:** decided. Directional, point and spot lights, each a `Light3d`, as helix-raylib's Lighting extra has them. A
    surface is lit by every light that reaches it, listed by the cells of the camera's view. The hemisphere lights are summed. At most 4 lights of any kind cast shadows, a fifth with `castsShadows` logged
    once and drawn without shadows.
-7. **Drawn straight to the screen,** tone mapped in the fragment stage, without a render target until a post effect requires one:
-   decided.
+7. **Drawn straight to the screen,** tone mapped in the fragment stage, without a render target until a setting of
+   `GraphicsSettings` or a post effect requires one: decided.
 8. **The failed-load screen** drawn over the current scene until the next `changeScene`, when the application sets
    `Application.failedLoadsDisplayed`: decided.
 9. **The Fade's timing:** decided. The fade starts at `changeScene`, and the scene changes once the color covers the view and the next

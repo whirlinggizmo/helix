@@ -10,7 +10,8 @@ import helix.math.Matrix4;
 	The view is divided into `ACROSS` by `UP` by `DEEP` cells. The slices of the depth cover the depths the point and spot lights reach,
 	each deeper than the one before by one ratio. A light is listed in each cell its sphere touches: a point light's its range, a spot
 	light's the least one around its cone. The spot lights and the point lights with shadows are listed first, then the other point lights, those
-	with a specular intensity before the others, so neighbouring pixels compute their highlights together. The directional lights light every pixel and aren't listed. A light at an intensity of 0, or a black one, isn't written.
+	with a specular intensity before the others, so neighbouring pixels compute their highlights together. The first directional light, the sun, is written in uniforms, and the others light every pixel and
+	aren't listed. A light at an intensity of 0, or a black one, isn't written.
 
 	Installed by the first light (`Light3d`, `HemisphereLight`), which sets the walk's and the pass's hooks, so an application without
 	a light doesn't link it, and its lit surfaces are drawn under the default sun and its ambient (`ModelPass`). */
@@ -52,8 +53,12 @@ class SceneLights {
 	// last written into it (Program.lightFrame): the table is built once a walk, and written once into each program.
 	static var frame = 0;
 	static var built = 0;
+	// Whether the walk's table contains anything a draw reads.
+	static var tabled = false;
 
-	// The table: each written light's index in the tree's order, by their groups (order); how many directional ones and others there are,
+	// The sun: the first directional light's index in the tree's order, written in uniforms, or -1.
+	static var sun = -1;
+	// The table: each other written light's index in the tree's order, by their groups (order); how many directional ones and placed ones there are,
 	// and the first point light without shadows; the lists' entries, each a cell and a light of the table, in the lights' order; how many a cell contains, then where
 	// its next entry is written; and the least depth of each slice, with the last one's end.
 	static final written:Array<Int> = [];
@@ -167,11 +172,15 @@ class SceneLights {
 	static function build(camera:Camera3d):Void {
 		built = frame;
 		order();
+		tabled = directionalCount + placedCount > 0 || sun >= 0 && values[sun * LIGHT_VALUES + 14] > 0;
+		entryCount = 0;
+		firstCaster = firstCell = firstEntry = 0;
+		if (!tabled)
+			return;
 		var lights = directionalCount + placedCount;
 		firstCaster = lights * LIGHT_TEXELS;
 		firstCell = firstCaster + (writeCasters != null ? ShadowPasses.MOST_CASTERS * CASTER_TEXELS : 0);
 		firstEntry = firstCell + (placedCount > 0 ? CELLS >> 1 : 0);
-		entryCount = 0;
 		if (placedCount > 0)
 			list(camera);
 		fit(firstEntry + ((entryCount + 3) >> 2));
@@ -179,21 +188,28 @@ class SceneLights {
 			writeLight(i * LIGHT_TEXELS * 4, written[i] * LIGHT_VALUES);
 		if (writeCasters != null)
 			writeCasters();
+		if (sun >= 0)
+			writeCasterLight(sun * LIGHT_VALUES);
 		if (placedCount > 0)
 			writeLists();
 	}
 
-	// The lights the table contains ordered: the directional ones, the spot lights and the point lights with shadows, then the point
+	// The sun found, and the lights the table contains ordered: the other directional ones, the spot lights and the point lights with shadows, then the point
 	// lights without shadows, those with a specular intensity first.
 	static function order():Void {
 		var n = 0;
+		sun = -1;
 		for (pass in 0...4) {
 			for (light in 0...lightCount) {
 				var at = light * LIGHT_VALUES;
 				if (values[at + 10] <= 0)
 					continue;
 				var group = values[at] == DIRECTIONAL ? 0 : values[at] == SPOT || values[at + 14] > 0 ? 1 : values[at + 15] > 0 ? 2 : 3;
-				if (group == pass)
+				if (group != pass)
+					continue;
+				if (group == 0 && sun < 0)
+					sun = light;
+				else
 					written[n++] = light;
 			}
 			if (pass == 0)
@@ -335,7 +351,11 @@ class SceneLights {
 		put(at + 11, values[from] - 1 + 4 * values[from + 14]);
 		put(at + 12, values[from + 12]);
 		put(at + 13, values[from + 13]);
-		// A casting light's place and range in its caster's record too, or the direction toward a directional light and 0.
+		writeCasterLight(from);
+	}
+
+	// A casting light's place and range written into its caster's record, or the direction toward a directional light and 0.
+	static function writeCasterLight(from:Int):Void {
 		var caster = Std.int(values[from + 14]);
 		if (caster > 0) {
 			var own = (firstCaster + caster * CASTER_TEXELS) * 4 - 4;
@@ -374,12 +394,21 @@ class SceneLights {
 			return false;
 		if (built != frame) {
 			build(pass.camera);
-			pass.uploadLights(table, rows);
+			if (tabled)
+				pass.uploadLights(table, rows);
 		}
-		p.textures[p.lightSlot] = pass.lightTexture;
+		p.textures[p.lightSlot] = tabled ? pass.lightTexture : 0;
 		if (p.lightFrame == frame)
 			return true;
 		p.lightFrame = frame;
+		if (sun >= 0) {
+			var at = sun * LIGHT_VALUES;
+			ModelPass.writeFour(p, "sunDirection", -values[at + 4], -values[at + 5], -values[at + 6], values[at + 14]);
+			ModelPass.writeFour(p, "sunColor", values[at + 7], values[at + 8], values[at + 9], values[at + 15]);
+		} else {
+			ModelPass.writeFour(p, "sunDirection", 0, 1, 0, 0);
+			ModelPass.writeFour(p, "sunColor", 0, 0, 0, 0);
+		}
 		ModelPass.writeFour(p, "lightCounts", directionalCount, firstPoint, firstCell, firstEntry);
 		var m = pass.viewProjection;
 		ModelPass.writeFour(p, "lightViewX", m.m0, m.m4, m.m8, m.m12);

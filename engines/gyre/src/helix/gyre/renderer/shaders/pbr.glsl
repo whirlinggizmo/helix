@@ -38,7 +38,18 @@ vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
     vec3 f0 = mix(vec3(0.04), baseColor, metallic);
     vec3 diffuseColor = baseColor * (1.0 - metallic);
     vec3 color = gyreHemisphere(n) * (diffuseColor + f0) * occlusion;
-    // The directional lights, then the list's spot lights and point lights with shadows. The list's other point lights, which are most
+    // The sun.
+    if (sunColor.r + sunColor.g + sunColor.b > 0.0) {
+        vec3 irradiance = sunColor.rgb * clamp(dot(n, sunDirection.xyz), 0.0, 1.0);
+#ifdef GYRE_LIGHT_SHADOWS
+        if (sunDirection.w > 0.0) {
+            irradiance *= float(shadows & 255u) / 255.0;
+            shadows >>= 8;
+        }
+#endif
+        color += irradiance * (diffuseColor + GYRE_PI * sunColor.w * gyreGgx(sunDirection.xyz, v, n, f0, roughness));
+    }
+    // The other directional lights, then the list's spot lights and point lights with shadows. The list's other point lights, which are most
     // lights, are in a loop of their own: a compiler may fold a rare light's branches into the work of every light in its loop.
     int directional = int(lightCounts.x), points = int(lightCounts.y), i = -directional;
     for (; i < list.y; i++) {

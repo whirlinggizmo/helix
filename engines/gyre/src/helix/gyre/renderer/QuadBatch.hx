@@ -446,7 +446,9 @@ class QuadBatch {
 			cull: None,
 			clockwise: false,
 			depthOnly: false,
-			flip: None
+			flip: ClipScale,
+			flipBlockSlot: p.placeOf("clipScale").blockSlot,
+			flipOffset: p.placeOf("clipScale").offset
 		});
 	}
 

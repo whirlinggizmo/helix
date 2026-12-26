@@ -1,10 +1,14 @@
 // Gyre's lights, for a fragment stage: every light of the layer that reaches a pixel, read from the light table, the hemisphere lights
 // summed, and the camera's position, written by the models' pass.
 //
+// The first directional light, the sun, is in uniforms, as most scenes have one and it lights every pixel: the direction toward it and its
+// shadows' caster's index plus 1 (sunDirection), and its color in linear light times its intensity and its specular intensity (sunColor,
+// black without one). The other lights are in the table, which isn't read while there aren't any.
+//
 // lightTable is a data texture, its texels numbered along rows of GYRE_LIGHT_ROW. The lights are first, GYRE_LIGHT_TEXELS each: a
 // light's place in the world and its range (0 for a directional light); its color in linear light times its intensity, and its specular
 // intensity; the direction it shines, and its kind (0 directional, 1 point, 2 spot) plus 4 times its shadows' caster's index plus 1; and
-// a spot light's inner and outer cosines. The directional lights are the first of them (lightCounts.x) and light every pixel. The spot
+// a spot light's inner and outer cosines. The other directional lights are the first of them (lightCounts.x) and light every pixel. The spot
 // lights and the point lights with shadows follow, then the point lights without shadows, from index lightCounts.y on, those with a
 // specular intensity first.
 //
@@ -26,6 +30,8 @@
 const ivec3 GYRE_GRID = ivec3(16, 9, 24);
 
 uniform highp sampler2D lightTable;
+uniform vec4 sunDirection;
+uniform vec4 sunColor;
 uniform vec4 lightCounts;
 uniform vec4 lightViewX;
 uniform vec4 lightViewY;

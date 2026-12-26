@@ -50,6 +50,8 @@ class SurfaceCompiler {
 		"surfaceEmissive",
 		"surfaceMaps",
 		"cameraPosition",
+		"sunDirection",
+		"sunColor",
 		"lightCounts",
 		"lightViewX",
 		"lightViewY",

@@ -38,6 +38,10 @@ class SceneLayer {
 	// own.
 	function draw(renderer:Renderer, first:Bool):Void {}
 
+	// Whether the layer is drawn at the graphics settings' resolution scale: a 3D layer is.
+	function drawnScaled():Bool
+		return false;
+
 	// The transforms of the layer's nodes recorded before the last fixed step of a frame (after false) or after it (after true).
 	function recordSteps(after:Bool):Void {}
 

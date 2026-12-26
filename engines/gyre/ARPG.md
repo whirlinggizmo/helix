@@ -37,10 +37,11 @@ cores where the target allows (THREADS.md).
 
 ## M4. It looks like a dungeon
 
-Has: directional, point and spot lights, a surface lit by every light that reaches it (clustered forward lighting), up to 4 casting shadows in a layer; soft
+Has: directional, point and spot lights, a surface lit by every light that reaches it (clustered forward lighting), up to 4 casting shadows in a layer; the graphics settings
+(`GraphicsSettings`: the resolution's scale, the antialiasing, the shadow map's size and filter); soft
 round particles; metallic-roughness textures, normal maps and occlusion; and `Trail3d`.
 
-Needs: the graphics settings, and more lights casting shadows; decals; bloom and color grading; textured,
+Needs: more lights casting shadows; decals; bloom and color grading; textured,
 animated and lit particles.
 
 ## M5. Loot and UI

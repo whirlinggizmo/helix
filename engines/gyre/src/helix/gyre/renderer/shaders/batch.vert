@@ -15,6 +15,8 @@ in vec4 quadColor;
 out vec2 fragTexCoord;
 out vec4 fragColor;
 uniform vec4 quadView;
+// The scale of clip space the platform writes, which orients a draw into an image (ClipFlip.ClipScale).
+uniform vec4 clipScale;
 uniform vec4 batchAnchor;
 uniform vec4 batchAxes;
 void main() {
@@ -28,5 +30,5 @@ void main() {
     fragTexCoord = (batchRegion.xy + across * batchRegion.zw) * batchAnchor.zw;
     fragColor = quadColor;
     vec2 placed = vec2(corner.x * batchAxes.x + corner.y * batchAxes.z, corner.x * batchAxes.y + corner.y * batchAxes.w);
-    gl_Position = vec4(placed * quadView.xy + quadView.zw, 0.0, 1.0);
+    gl_Position = vec4(placed * quadView.xy + quadView.zw, 0.0, 1.0) * clipScale;
 }

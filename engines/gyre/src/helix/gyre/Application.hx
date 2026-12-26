@@ -120,9 +120,8 @@ class Application {
 	/** Gets the frames drawn a second, averaged over the last half second. */
 	public var fps(get, never):Float;
 
-	/** Gets the number of samples a pixel of the screen is drawn with: the number `ApplicationOptions.msaaSampleCount` requested, or
-		fewer where the platform grants fewer. 1 without antialiasing. */
-	public var msaaSampleCount(get, never):Int;
+	/** Gets the graphics settings: the resolution, the antialiasing and the shadows' quality that the scenes are drawn with. */
+	public var graphicsSettings(get, never):GraphicsSettings;
 
 	/** Gets what the last frame cost: each part's milliseconds and the counts of what it did, the draws, the bodies, the bones
 		(`Performance`). Its figures are replaced each frame, from the frame after its first read. */
@@ -303,6 +302,9 @@ class Application {
 	var installedActions:Null<Actions> = null;
 	var installedWindow:Null<Window> = null;
 	var installedConfig:Null<Config> = null;
+	// The graphics settings, null while each is at its default.
+	@:allow(helix.gyre)
+	var installedGraphicsSettings:Null<GraphicsSettings> = null;
 	var installedRandom:Null<Random> = null;
 	var installedPointer:Null<UiPointer> = null;
 	// The pointer the application reads, installed by Pointer.
@@ -388,8 +390,11 @@ class Application {
 	function get_masterAudio():AudioGroup
 		return useAudio().master;
 
-	function get_msaaSampleCount():Int
-		return platform.graphics.msaaSampleCount;
+	function get_graphicsSettings():GraphicsSettings {
+		if (installedGraphicsSettings == null)
+			installedGraphicsSettings = new GraphicsSettings(renderer);
+		return installedGraphicsSettings;
+	}
 
 	function get_saves():Saves
 		return ApplicationSaves.install(this);

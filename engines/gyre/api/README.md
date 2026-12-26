@@ -35,6 +35,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [ColliderShape2d](ColliderShape2d.md): Represents the geometry of a `Collider2d` or a `Body2d`, its middle at the collider's node: `CircleShape` or `RectangleShape`.
   - [ColliderShape3d](ColliderShape3d.md): Represents the geometry of a `Collider3d`, its middle at the collider's node: `SphereShape`, `BoxShape`, `CapsuleShape3d` or `MeshShape3d`.
   - [DirectionalLight3d](DirectionalLight3d.md): Represents a light from far away in one direction, such as the sun.
+  - [GraphicsSettings](GraphicsSettings.md): Represents how an application's scenes are drawn, for a graphics menu or a machine's speed.
   - [HemisphereLight](HemisphereLight.md): Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
   - [ImageLayer2d](ImageLayer2d.md):  Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
   - [Light3d](Light3d.md): Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`.
@@ -66,6 +67,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [SceneLayer2d](SceneLayer2d.md):  Represents a layer of 2D nodes: a tree and the camera it is drawn through.
   - [SceneLayer3d](SceneLayer3d.md):  Represents a layer of 3D nodes: a tree and the camera it is drawn from.
   - [SceneTransition](SceneTransition.md): Specifies how a change of scene is displayed.
+  - [ShadowFilter](ShadowFilter.md): Specifies how soft the edges of the shadows are (`GraphicsSettings.shadowFilter`).
   - [SphereShape](SphereShape.md): Represents a sphere, the shape of a `Collider3d` or a `Body3d`.
   - [SpotLight3d](SpotLight3d.md): Represents a light shining in a cone from one place, such as a flashlight or a stage light.
   - [Sprite2d](Sprite2d.md):  Represents an image, or a region of one, in a 2D layer: a ship, a tree, a coin.

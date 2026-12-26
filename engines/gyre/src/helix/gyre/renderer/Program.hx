@@ -94,7 +94,7 @@ class Program {
 			return known;
 		var place = shader.findUniformPlace(shader.getUniform(name));
 		var bytes = uniforms[place.blockSlot];
-		var found = new UniformPlace(bytes != null ? bytes : uniforms[4 + place.blockSlot], place.offset);
+		var found = new UniformPlace(bytes != null ? bytes : uniforms[4 + place.blockSlot], place.blockSlot, place.offset);
 		places.set(name, found);
 		return found;
 	}
@@ -104,15 +104,17 @@ class Program {
 		graphics.disposeShader(handle);
 }
 
-/** A uniform's place in a program: the bytes of its block and its offset there. */
+/** A uniform's place in a program: the bytes of its block, the block's slot and its offset there. */
 @:noCompletion
 @:allow(helix.gyre)
 class UniformPlace {
 	final bytes:Bytes;
+	final blockSlot:Int;
 	final offset:Int;
 
-	function new(bytes:Bytes, offset:Int) {
+	function new(bytes:Bytes, blockSlot:Int, offset:Int) {
 		this.bytes = bytes;
+		this.blockSlot = blockSlot;
 		this.offset = offset;
 	}
 }

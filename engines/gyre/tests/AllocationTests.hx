@@ -396,6 +396,13 @@ class AllocationTests {
 			lamp.transform.position.set(2, 1, -6);
 			lamp.castsShadows = true;
 		});
+		built.set("a scaled 3D layer of several samples, a 2D layer over it and the UI, drawn through two images", scene -> {
+			app.graphicsSettings.resolutionScale = .5;
+			app.graphicsSettings.msaaSampleCount = 4;
+			box(scene, app.resources.createMeshData(MeshData.fromBox(1, 1, 1)), material(0xffffffff), 0, 0, -6);
+			scene.addSceneLayer(new helix.gyre.SceneLayer2d()).root.add(new helix.gyre.Rectangle2d(10, 10));
+			scene.ui.add(new helix.gyre.UiPanel()).setRectangle(0, 0, 20, 20);
+		});
 		built.set("two 3D layers, each with lit boxes, a sprite and an emitter under a sun casting shadows, the second's camera following a box", scene -> {
 			var image = app.resources.loadImageData("sprite.png");
 			for (_ in 0...4)
@@ -561,6 +568,7 @@ class AllocationTests {
 		"300 emitters, added",
 		"a camera following a model",
 		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
+		"a scaled 3D layer of several samples, a 2D layer over it and the UI, drawn through two images",
 		"two 3D layers, each with lit boxes, a sprite and an emitter under a sun casting shadows, the second's camera following a box",
 		"sprites",
 		"surface shaders on models and sprites: static, skinned, shadowed, blended, mirrored, with values of their own",

@@ -343,8 +343,7 @@ class Walk2d {
 		if (sorted && sortDrawn != null)
 			sortDrawn(layer);
 		var window = application.window;
-		var viewportHeight = window.viewportHeight;
-		renderer.graphics.applyViewport(window.viewportX, renderer.frameHeight - window.viewportY - viewportHeight, window.viewportWidth, viewportHeight);
+		renderer.applyWindowViewport(window);
 		var quads = renderer.useQuads();
 		quads.begin(visibleX, visibleY, visibleWidth, visibleHeight);
 		var nodes = layer.drawnNodes;

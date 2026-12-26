@@ -4,7 +4,8 @@ import helix.gyre.Performance;
 import helix.platform.IGraphics;
 
 /** Gyre's renderer: a frame drawn on helix-platform's `IGraphics`: each layer's work before the screen's pass, such as its shadows'
-	passes, then the screen cleared to the scene's background, each layer drawn first to last, the scene's UI over them, then the
+	passes, then the screen cleared to the scene's background, each layer drawn first to last (or first into an image of the settings'
+	resolution and samples, `SceneImages`), the scene's UI over them, then the
 	overlays: the Fade transition's color and the failed loads' list.
 
 	The application constructs it, and its parts are installed by use: the 3D layers' walk by the first `Camera3d.follow` or `Model3d`
@@ -33,6 +34,15 @@ class Renderer {
 	// The frame's size, in framebuffer pixels.
 	var frameWidth = 1;
 	var frameHeight = 1;
+	// The size of the pass being drawn, in pixels: the frame's in the screen's pass, or an image's (SceneImages).
+	var passWidth = 1;
+	var passHeight = 1;
+	// The layers drawn into images before the screen's pass, the last one drawn over the screen first in it, and the images' settings
+	// changed, set by the first setting that requires an image (SceneImages.apply); and the first layer drawn in the screen's pass.
+	var drawLayers:Null<Scene->Void> = null;
+	var drawImage:Null<Void->Void> = null;
+	var changeImages:Null<Void->Void> = null;
+	var screenLayer = 0;
 	var installedImages:Null<GpuImages> = null;
 	var installedQuads:Null<QuadBatch> = null;
 	var installedFonts:Null<GpuFonts> = null;
@@ -79,6 +89,9 @@ class Renderer {
 	function drawFrame(scene:Null<Scene>, background:Int, width:Int, height:Int):Void {
 		frameWidth = width;
 		frameHeight = height;
+		passWidth = width;
+		passHeight = height;
+		screenLayer = 0;
 		for (start in starts)
 			start();
 		if (scene != null) {
@@ -87,15 +100,14 @@ class Renderer {
 			while (i-- > 0)
 				if (layers[i].visible)
 					layers[i].prepare(this);
+			if (drawLayers != null)
+				drawLayers(scene);
 		}
 		graphics.beginFrame(width, height, background);
 		if (scene != null) {
-			var first = true;
-			for (layer in scene.sceneLayers)
-				if (layer.visible) {
-					layer.draw(this, first);
-					first = false;
-				}
+			if (drawImage != null)
+				drawImage();
+			drawSceneLayers(scene, screenLayer, scene.sceneLayers.length);
 		}
 		if (scene != null && drawUi != null)
 			drawUi(this, scene);
@@ -107,6 +119,28 @@ class Renderer {
 		graphics.endFrame();
 		graphics.present();
 		Performance.counting.presentTime += Performance.now() - presentStart;
+	}
+
+	// The visible layers of a scene from one to another (excluded) drawn in the pass, first to last.
+	function drawSceneLayers(scene:Scene, from:Int, to:Int):Void {
+		var first = true;
+		for (i in from...to) {
+			var layer = scene.sceneLayers[i];
+			if (layer.visible) {
+				layer.draw(this, first);
+				first = false;
+			}
+		}
+	}
+
+	// The viewport the scenes are drawn in set, in the pass being drawn: the window's, scaled to the pass's size.
+	function applyWindowViewport(window:helix.services.window.Window):Void {
+		var across = passWidth / frameWidth, up = passHeight / frameHeight;
+		var left = Math.round(window.viewportX * across),
+			right = Math.round((window.viewportX + window.viewportWidth) * across),
+			top = Math.round(window.viewportY * up),
+			bottom = Math.round((window.viewportY + window.viewportHeight) * up);
+		graphics.applyViewport(left, passHeight - bottom, right > left ? right - left : 1, bottom > top ? bottom - top : 1);
 	}
 
 	// The GPU copies of the images, installed by the first image drawn.

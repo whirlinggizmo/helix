@@ -27,8 +27,7 @@ class FailedLoads {
 		if (lines.length == 0)
 			return;
 		var renderer = application.renderer, window = application.window;
-		var viewportHeight = window.viewportHeight;
-		renderer.graphics.applyViewport(window.viewportX, renderer.frameHeight - window.viewportY - viewportHeight, window.viewportWidth, viewportHeight);
+		renderer.applyWindowViewport(window);
 		var quads = renderer.useQuads();
 		quads.begin(window.visibleX, window.visibleY, window.visibleWidth, window.visibleHeight);
 		var font = DefaultFont.font(), scale = Text.BUILT_IN_SCALE;

@@ -198,7 +198,7 @@ class ShadowTests {
 		var m = ShadowPasses.matrices[0];
 		// The target's place in the layer's view: the square's middle, within a texel.
 		var t = m.transformPoint(3, 0, -10);
-		var texel = 2 / ShadowPasses.MAP_SIZE;
+		var texel = 2 / ShadowPasses.mapSize;
 		check(Math.abs(t.x) <= texel && Math.abs(t.y) <= texel, 'the square is centred on the camera\'s target (${t.x}, ${t.y})');
 		// A point 10 units from the target across the light, on the square's edge.
 		var p = ShadowPasses.views[0];
@@ -206,7 +206,7 @@ class ShadowTests {
 		var edge = m.transformPoint(3 + right.x * 10, right.y * 10, -10 + right.z * 10);
 		check(near(Math.abs(edge.x - t.x), 1, 1e-3), 'the square is shadowDistance wide (${edge.x - t.x})');
 		var projection = ShadowPasses.projections[0];
-		check(near(projection.m12 * ShadowPasses.MAP_SIZE / 2, Math.round(projection.m12 * ShadowPasses.MAP_SIZE / 2), 1e-3),
+		check(near(projection.m12 * ShadowPasses.mapSize / 2, Math.round(projection.m12 * ShadowPasses.mapSize / 2), 1e-3),
 			"the square is snapped to the map's texels");
 		var before = projection.m12;
 		target.transform.position.x += .001;

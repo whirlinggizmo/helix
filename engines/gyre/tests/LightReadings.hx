@@ -55,15 +55,35 @@ class LightReadings {
 		return block.getFloat(place.offset + component * 4);
 	}
 
-	/** Returns every light of a draw's table: the directional ones first, then the others.
+	/** Returns every light of a draw: the sun its uniforms contain, then its table's, the directional ones first.
 		@param draw  The draw.
 		@param program  The program it is drawn through.
 		@return  The lights. */
 	public static function all(draw:Dynamic, program:Program):Array<TableLight> {
-		// The shadows' casters' place follows the lights, or the default sun is the only one.
-		var end = Std.int(uniform(draw, program, "lightSlices", 3));
-		var count = end > 0 ? Std.int(end / SceneLights.LIGHT_TEXELS) : Std.int(uniform(draw, program, "lightCounts"));
-		return [for (i in 0...count) light(draw, program, i)];
+		var found = [];
+		var sun = (name:String, component:Int) -> uniform(draw, program, name, component);
+		if (sun("sunColor", 0) + sun("sunColor", 1) + sun("sunColor", 2) > 0)
+			found.push({
+				x: 0.,
+				y: 0.,
+				z: 0.,
+				range: 0.,
+				red: sun("sunColor", 0),
+				green: sun("sunColor", 1),
+				blue: sun("sunColor", 2),
+				specular: sun("sunColor", 3),
+				dx: -sun("sunDirection", 0),
+				dy: -sun("sunDirection", 1),
+				dz: -sun("sunDirection", 2),
+				kind: 0,
+				caster: Std.int(sun("sunDirection", 3)),
+				inner: 1.,
+				outer: 1.
+			});
+		// The shadows' casters' place follows the table's lights.
+		for (i in 0...Std.int(uniform(draw, program, "lightSlices", 3) / SceneLights.LIGHT_TEXELS))
+			found.push(light(draw, program, i));
+		return found;
 	}
 
 	/** Returns the lights that may light a point: the directional ones, then those its cell lists.
@@ -72,9 +92,11 @@ class LightReadings {
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  The point's z.
-		@return  The lights, by their indices in the table. */
+		@return  The lights, by their indices among all's. */
 	public static function listed(draw:Dynamic, program:Program, x:Float, y:Float, z:Float):Array<Int> {
-		var found = [for (i in 0...Std.int(uniform(draw, program, "lightCounts"))) i];
+		// The sun, 0, and the table's directional lights after it.
+		var first = uniform(draw, program, "sunColor") + uniform(draw, program, "sunColor", 1) + uniform(draw, program, "sunColor", 2) > 0 ? 1 : 0;
+		var found = [for (i in 0...first + Std.int(uniform(draw, program, "lightCounts"))) i];
 		if (uniform(draw, program, "lightSlices", 2) < .5)
 			return found;
 		var row = (name:String) -> uniform(draw, program, name) * x + uniform(draw, program, name, 1) * y + uniform(draw, program, name, 2) * z
@@ -85,11 +107,11 @@ class LightReadings {
 			deep = cell(Math.log(depth) * uniform(draw, program, "lightSlices") + uniform(draw, program, "lightSlices", 1), SceneLights.DEEP);
 		var index = (deep * SceneLights.UP + up) * SceneLights.ACROSS + across;
 		var at = Std.int(uniform(draw, program, "lightCounts", 2)) * 4 + index * 2;
-		var first = Std.int(texel(draw, program, at)),
+		var start = Std.int(texel(draw, program, at)),
 			count = Std.int(texel(draw, program, at + 1));
 		var entries = Std.int(uniform(draw, program, "lightCounts", 3)) * 4;
 		for (i in 0...count)
-			found.push(Std.int(texel(draw, program, entries + first + i)));
+			found.push(first + Std.int(texel(draw, program, entries + start + i)));
 		return found;
 	}
 

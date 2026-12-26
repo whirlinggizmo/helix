@@ -5,7 +5,7 @@ import haxe.io.Bytes;
 import helix.platform.Blend;
 import helix.services.shaders.Shader;
 
-/** The depth's clear between two layers, in the screen's pass: one triangle over the framebuffer at the far plane, through
+/** The depth's clear between two layers of a pass: one triangle over the pass's view at the far plane, through
 	`depth_clear.vert` and `depth_clear.frag`, depth tested `Always` and written, its colors masked, so the depth is the farthest and the
 	colors are retained.
 
@@ -66,7 +66,7 @@ class DepthClear {
 			corners.setFloat(20, 3);
 			buffers[0] = graphics.createStaticBuffer(corners, 24, false);
 		}
-		graphics.applyViewport(0, 0, renderer.frameWidth, renderer.frameHeight);
+		graphics.applyViewport(0, 0, renderer.passWidth, renderer.passHeight);
 		graphics.draw(pipeline, buffers, null, 0, 0, 3, 0, 1, textures, samplings, program.uniforms);
 		Performance.countDraw(3, 1);
 	}

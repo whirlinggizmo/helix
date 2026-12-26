@@ -50,8 +50,9 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## Application and scenes
 
-- [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`.
-- [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`, `msaaSampleCount`.
+- [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`, `graphicsSettings`.
+- [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`.
+- [GraphicsSettings](api/GraphicsSettings.md): `resolutionScale`, `msaaSampleCount` (antialiasing), `shadowMapSize`, `shadowFilter`, each changed while the application runs.
 - [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
 - [SceneTransition](api/SceneTransition.md): `Cut`, or `Fade(seconds, color)`.
 - [Pointer](api/Pointer.md): the mouse or the first finger: `x`, `y` in design pixels, `down`, `pressed`, `released`, `overUi`.
@@ -378,7 +379,7 @@ var saves(get, never):Saves
 var config(get, never):Config
 var random(get, never):Random
 var fps(get, never):Float
-var msaaSampleCount(get, never):Int
+var graphicsSettings(get, never):GraphicsSettings
 var performance(get, never):Performance
 function createAudioGroup(?parent:AudioGroup):AudioGroup
 function run(first:Scene):Void
@@ -402,7 +403,7 @@ function quit():Void
 - `config`: Gets the options the application was started with: the command line natively, and the page's query in a page. `--enemies=200` and `?enemies=200` are read alike.
 - `random`: Gets the application's random number generator. It is seeded from the option `seed` when that is provided, and from the clock otherwise. The same seed produces the same numbers on every target.
 - `fps`: Gets the frames drawn a second, averaged over the last half second.
-- `msaaSampleCount`: Gets the number of samples a pixel of the screen is drawn with: the number `ApplicationOptions.msaaSampleCount` requested, or fewer where the platform grants fewer. 1 without antialiasing.
+- `graphicsSettings`: Gets the graphics settings: the resolution, the antialiasing and the shadows' quality that the scenes are drawn with.
 - `performance`: Gets what the last frame cost: each part's milliseconds and the counts of what it did, the draws, the bodies, the bones (`Performance`). Its figures are replaced each frame, from the frame after its first read.
 - `createAudioGroup`: Creates a group of sounds, such as the music or the effects, with its own volume. An `AudioPlayer` is assigned it as its `group`.
   - `parent`: Optional. The group it is under. `masterAudio` by default.
@@ -428,7 +429,7 @@ Represents the settings an `Application` is constructed with.
 Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
-{title:String, designWidth:Int, designHeight:Int, ?fit:WindowFit, ?fixedStep:Float, ?maxStepsPerFrame:Int, ?resizable:Bool, ?vsync:Bool, ?msaaSampleCount:Int}
+{title:String, designWidth:Int, designHeight:Int, ?fit:WindowFit, ?fixedStep:Float, ?maxStepsPerFrame:Int, ?resizable:Bool, ?vsync:Bool}
 ```
 
 ```haxe
@@ -440,7 +441,6 @@ final fixedStep:Float = 1 / 60
 final maxStepsPerFrame:Int = 8
 final resizable:Bool = true
 final vsync:Bool = true
-final msaaSampleCount:Int = 1
 ```
 
 - `title`: The window's title.
@@ -451,7 +451,6 @@ final msaaSampleCount:Int = 1
 - `maxStepsPerFrame`: The most fixed steps a frame executes, 1 or more. Optional, 8 by default, as Godot's. A frame slower than that many steps discards the rest of its time, so the game runs slower rather than each frame executing more steps and running slower still.
 - `resizable`: Whether the window may be resized. Optional, true by default.
 - `vsync`: Whether presenting a frame waits for the display's refresh as the window opens. Optional, true by default. False presents each frame as soon as it is drawn, and the frame may tear. `application.window.vsync` changes it while the application runs. In a page the browser paces the frames, and it is ignored.
-- `msaaSampleCount`: The number of samples a pixel of the screen is drawn with, for antialiasing. Optional, 1 by default: without antialiasing. The platform may grant fewer (`Application.msaaSampleCount`). In a page, a number over 1 turns the browser's antialiasing on, and the browser chooses the number, nearly always 4.
 
 ## AudioPlayer
 
@@ -1234,6 +1233,35 @@ var shadowDistance(default, set):Float
 
 - `new`: Creates a white light at an intensity of 1, pointing down.
 - `shadowDistance`: Gets or sets the width of the square around the camera's target in which shadows are cast, in world units, 0.01 or more, clamped. 30 by default. The camera's target is the node it follows, or the point half the width ahead of a camera that isn't following one. A shorter width draws sharper shadows.
+
+## GraphicsSettings
+
+*class* in [`engines/gyre/src/helix/gyre/GraphicsSettings.hx`](src/helix/gyre/GraphicsSettings.hx), `import helix.gyre.GraphicsSettings;`
+
+Represents how an application's scenes are drawn, for a graphics menu or a machine's speed. Each setting may be changed while the application runs, and is applied from the next frame.
+
+A light's own settings are on the light, such as `Light3d.castsShadows` and `Light3d.specularIntensity`.
+
+```haxe
+var graphics = application.graphicsSettings;
+graphics.resolutionScale = .75;
+graphics.msaaSampleCount = 4;
+graphics.shadowMapSize = 1024;
+graphics.shadowFilter = Soft;
+```
+
+```haxe
+var resolutionScale(default, set):Float
+var msaaSampleCount(default, set):Int
+var shadowMapSize(default, set):Int
+var shadowFilter:ShadowFilter
+```
+
+- `resolutionScale`: Gets or sets the size the 3D layers are drawn at, as a share of the window's width and height in pixels, from 0.25 to 2, clamped. 1 by default. Below 1, a frame is drawn faster and the 3D layers are blurred. Above 1, they are drawn slower and sharper.
+  The UI is drawn at the window's size, and so is a 2D layer drawn over the last 3D layer. A 2D layer drawn under a 3D layer is drawn at the 3D layers' size.
+- `msaaSampleCount`: Gets or sets the number of samples a pixel of the layers is drawn with, by which the edges of their shapes are smoothed: 1, 2, 4 or 8. Another number is rounded down to one of them, and a number this GPU doesn't draw to the largest it does. 1 by default: the edges aren't smoothed. The UI is drawn with 1 sample.
+- `shadowMapSize`: Gets or sets the width and height of each shadow map, in texels, from 256 to 4096, clamped. 2048 by default. A larger map draws sharper shadows. A map occupies 4 bytes a texel on the GPU, 16 MB at 2048: one for each directional or spot light that casts shadows, and six for each point light.
+- `shadowFilter`: Gets or sets how soft the edges of the shadows are. `Soft` by default.
 
 ## HemisphereLight
 
@@ -2714,6 +2742,16 @@ Specifies how a change of scene is displayed.
 - `Fade(seconds:Float, color:Int)`: The view is faded to a color and back.
   - `seconds`: The length of the whole transition: half fading out, half fading in.
   - `color`: The color faded through, `0xAARRGGBB`.
+
+## ShadowFilter
+
+*enum* in [`engines/gyre/src/helix/gyre/ShadowFilter.hx`](src/helix/gyre/ShadowFilter.hx), `import helix.gyre.ShadowFilter;`
+
+Specifies how soft the edges of the shadows are (`GraphicsSettings.shadowFilter`).
+
+- `Hard`: The edges are as sharp as the shadow map, and its texels are visible when it is small. The fastest.
+- `Soft`: The edges are blended over about 3 texels of the shadow map.
+- `Softer`: The edges are blended over about 5 texels of the shadow map. The slowest.
 
 ## SphereShape
 

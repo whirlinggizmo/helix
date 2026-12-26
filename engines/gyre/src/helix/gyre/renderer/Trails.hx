@@ -365,7 +365,9 @@ class Trails {
 			cull: None,
 			clockwise: false,
 			depthOnly: false,
-			flip: None
+			flip: ViewProjection,
+			flipBlockSlot: program.placeOf("viewProjection").blockSlot,
+			flipOffset: program.placeOf("viewProjection").offset
 		});
 	}
 }

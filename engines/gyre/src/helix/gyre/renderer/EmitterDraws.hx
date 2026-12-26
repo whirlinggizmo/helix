@@ -267,7 +267,9 @@ class EmitterDraws {
 			cull: None,
 			clockwise: false,
 			depthOnly: false,
-			flip: None
+			flip: ViewProjection,
+			flipBlockSlot: p.placeOf("viewProjection").blockSlot,
+			flipOffset: p.placeOf("viewProjection").offset
 		});
 		return handle;
 	}

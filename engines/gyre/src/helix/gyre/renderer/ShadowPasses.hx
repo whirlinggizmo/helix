@@ -35,16 +35,18 @@ class ShadowPasses {
 	// The most lights casting, and the most layers their maps occupy: four point lights' faces.
 	static inline final MOST_CASTERS = 4;
 	static inline final MOST_LAYERS = 24;
-	// Each layer's width and height, in texels.
-	static inline final MAP_SIZE = 2048;
+	// Each layer's width and height, in texels: the graphics settings'.
+	static var mapSize = 2048;
 	// A spot or point light's near plane, as a share of its range, as shadows.glsl's GYRE_SHADOW_NEAR.
 	static inline final NEAR = 1 / 512;
 	// How far past the square's middle toward the light a directional light's map reaches, and away from it, in its widths: casters
 	// outside the camera's view still cast into it.
 	static inline final BACK = 2.;
 	static inline final AHEAD = 1.;
-	// A spot or point light's map widened past its cone or face by this share, so the 3 by 3 grid at the edge stays within the map.
-	static inline final MARGIN = 1 + 6 / MAP_SIZE;
+	// A spot or point light's map widened past its cone or face by this share, so the filter's grid at the edge stays within the map.
+	static var margin = 1 + 6 / 2048;
+	// How many texels each side of a point its shadow is blended over, as the graphics settings' filter: 0, 1 or 2.
+	static var filter = 1;
 	// The kinds of a caster, as shadows.glsl reads a caster's.
 	static inline final SQUARE = 0;
 	static inline final CONE = 1;
@@ -197,6 +199,7 @@ class ShadowPasses {
 	// A layer's casting lights' map layers fitted, as many as fit in the frame's map layers left, and the casters drawn into each.
 	static function castLayer(renderer:Renderer, layer:SceneLayer3d, count:Int):Void {
 		application = layer.scene.owner;
+		readSettings();
 		var camera = layer.camera;
 		var cameraWorld = CameraView.world;
 		firstLayer = layerCount;
@@ -228,6 +231,14 @@ class ShadowPasses {
 			forgetCasters(0);
 		else
 			forgetCasters(count);
+	}
+
+	// The application's graphics settings' shadow map size and filter read, before a layer's maps are fitted.
+	static function readSettings():Void {
+		var settings = application.installedGraphicsSettings;
+		mapSize = settings != null ? settings.shadowMapSize : 2048;
+		margin = 1 + 6 / mapSize;
+		filter = settings == null ? 1 : settings.shadowFilter == Hard ? 0 : settings.shadowFilter == Soft ? 1 : 2;
 	}
 
 	// A layer's shadows read back before its draws in the screen's pass: its casters' map layers and kinds, its passes' number and its
@@ -277,7 +288,7 @@ class ShadowPasses {
 		var up = Math.abs(dy) > .99;
 		Matrix4.fromLookAt(0, 0, 0, dx, dy, dz, 0, up ? 0 : 1, up ? 1 : 0, view);
 		view.transformPoint(tx, ty, tz, moved);
-		var texel = width / MAP_SIZE, half = width / 2;
+		var texel = width / mapSize, half = width / 2;
 		var cx = Math.floor(moved.x / texel) * texel,
 			cy = Math.floor(moved.y / texel) * texel;
 		Matrix4.fromOrthographic(cx - half, cx + half, cy - half, cy + half, -moved.z - width * BACK, -moved.z + width * AHEAD, projection);
@@ -289,7 +300,7 @@ class ShadowPasses {
 		var x = casters[at + 1], y = casters[at + 2], z = casters[at + 3];
 		var dx = casters[at + 4], dy = casters[at + 5], dz = casters[at + 6];
 		var range = casters[at + 7];
-		var half = Math.min(Math.atan(Math.tan(casters[at + 8]) * MARGIN), 1.5);
+		var half = Math.min(Math.atan(Math.tan(casters[at + 8]) * margin), 1.5);
 		var up = Math.abs(dy) > .99;
 		Matrix4.fromLookAt(x, y, z, x + dx, y + dy, z + dz, 0, up ? 0 : 1, up ? 1 : 0, view);
 		Matrix4.fromPerspective(half * 2, 1, range * NEAR, range, projection);
@@ -300,7 +311,7 @@ class ShadowPasses {
 	static function fitFaces(at:Int):Void {
 		var x = casters[at + 1], y = casters[at + 2], z = casters[at + 3];
 		var range = casters[at + 7];
-		Matrix4.fromPerspective(2 * Math.atan(MARGIN), 1, range * NEAR, range, projection);
+		Matrix4.fromPerspective(2 * Math.atan(margin), 1, range * NEAR, range, projection);
 		for (face in 0...6) {
 			var axis = face >> 1, sign = face & 1 == 0 ? 1 : -1;
 			Matrix4.fromLookAt(x, y, z, x + (axis == 0 ? sign : 0), y + (axis == 1 ? sign : 0), z + (axis == 2 ? sign : 0), 0, axis == 1 ? 0 : -1,
@@ -331,7 +342,7 @@ class ShadowPasses {
 		p.textures[p.shadowSlot] = castCount > 0 ? drawnMap : 0;
 
 	// The layer's casters written into the light table, as shadows.glsl states them: the rows of a square's or a cone's view and
-	// projection, its first map layer, its kind, and how much of the map a unit of the world is. Its light's place is
+	// projection, its first map layer, its kind, how much of the map a unit of the world is, and the filter. Its light's place is
 	// written with the light (SceneLights.writeLight).
 	static function writeCasters():Void {
 		for (c in 0...castCount) {
@@ -342,7 +353,7 @@ class ShadowPasses {
 			writeRow(at + 4, m.m1, m.m5, m.m9, m.m13);
 			writeRow(at + 8, m.m2, m.m6, m.m10, m.m14);
 			writeRow(at + 12, m.m3, m.m7, m.m11, m.m15);
-			writeRow(at + 16, layer, kind, kind == FACES ? 1 / MARGIN : Math.sqrt(m.m0 * m.m0 + m.m4 * m.m4 + m.m8 * m.m8), 0);
+			writeRow(at + 16, layer, kind, kind == FACES ? 1 / margin : Math.sqrt(m.m0 * m.m0 + m.m4 * m.m4 + m.m8 * m.m8), filter);
 		}
 	}
 
@@ -376,10 +387,11 @@ class ShadowPasses {
 
 	final renderer:Renderer;
 	final graphics:IGraphics;
-	// The shadow map and its layers, 0 until the first pass, and the maps a larger one replaced this frame, disposed at the next frame's
+	// The shadow map, its layers and their size, 0 until the first pass, and the maps a larger one replaced this frame, disposed at the next frame's
 	// start.
 	var map = 0;
 	var mapLayers = 0;
+	var drawnSize = 0;
 	final retired:Array<Int> = [];
 	// The casters' programs, static and skinned, created at their first draws, and each one's pipeline.
 	var program:Null<Program> = null;
@@ -438,11 +450,12 @@ class ShadowPasses {
 			return false;
 		if (ModelPass.uploadBones != null)
 			ModelPass.uploadBones(pass);
-		if (map == 0 || mapLayers < layerCount) {
+		if (map == 0 || mapLayers < layerCount || drawnSize != mapSize) {
 			if (map != 0)
 				retired.push(map);
 			mapLayers = layerCount;
-			map = graphics.createShadowMap(MAP_SIZE, mapLayers);
+			drawnSize = mapSize;
+			map = graphics.createShadowMap(mapSize, mapLayers);
 		}
 		order.resize(count);
 		for (i in 0...count)
@@ -744,7 +757,9 @@ class ShadowPasses {
 			cull: None,
 			clockwise: false,
 			depthOnly: true,
-			flip: None
+			flip: ViewProjection,
+			flipBlockSlot: p.placeOf("viewProjection").blockSlot,
+			flipOffset: p.placeOf("viewProjection").offset
 		});
 	}
 }

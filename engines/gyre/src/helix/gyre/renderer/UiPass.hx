@@ -20,8 +20,7 @@ class UiPass {
 		if (!root.visible || root.children.length == 0 || scene.owner == null)
 			return;
 		var window = scene.owner.window;
-		var viewportHeight = window.viewportHeight;
-		renderer.graphics.applyViewport(window.viewportX, renderer.frameHeight - window.viewportY - viewportHeight, window.viewportWidth, viewportHeight);
+		renderer.applyWindowViewport(window);
 		var quads = renderer.useQuads();
 		root.placeTop();
 		quads.begin(root.laidLeft, root.laidTop, root.laidWidth, root.laidHeight);

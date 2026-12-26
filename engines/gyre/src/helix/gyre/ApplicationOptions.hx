@@ -33,9 +33,4 @@ class ApplicationOptions {
 		frame as soon as it is drawn, and the frame may tear. `application.window.vsync` changes it while the application runs. In a page
 		the browser paces the frames, and it is ignored. */
 	public final vsync:Bool = true;
-
-	/** The number of samples a pixel of the screen is drawn with, for antialiasing. Optional, 1 by default: without antialiasing. The
-		platform may grant fewer (`Application.msaaSampleCount`). In a page, a number over 1 turns the browser's antialiasing on, and the
-		browser chooses the number, nearly always 4. */
-	public final msaaSampleCount:Int = 1;
 }

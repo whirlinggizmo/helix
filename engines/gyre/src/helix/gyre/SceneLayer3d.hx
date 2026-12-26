@@ -131,6 +131,9 @@ class SceneLayer3d extends SceneLayer {
 		if (Renderer.draw3d != null)
 			Renderer.draw3d(renderer, this, first);
 
+	override function drawnScaled():Bool
+		return true;
+
 	override function recordSteps(after:Bool):Void
 		SceneWalk.record(root, after);
 

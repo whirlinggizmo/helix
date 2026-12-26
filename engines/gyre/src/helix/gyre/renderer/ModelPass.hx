@@ -94,8 +94,6 @@ class ModelPass {
 	static inline final SUN_RIGHT = 0.4;
 	static inline final SUN_UP = 1.0;
 	static inline final SUN_BACK = 0.6;
-	// The texels of the default sun's table: one light's, as lights.glsl's GYRE_LIGHT_TEXELS.
-	static inline final SUN_TEXELS = 4;
 	// The default ambient written with the default sun, in linear light: a dim gray sky and a darker gray ground, as a
 	// HemisphereLight of skyColor 0xff595959 and groundColor 0xff3f3f3f at an intensity of 1. A face turned away from the sun is drawn at
 	// about a tenth of a lit face's light, dark but readable.
@@ -274,13 +272,6 @@ class ModelPass {
 	var lightTexture = 0;
 	var lightRows = 0;
 	final retiredTextures:Array<Int> = [];
-	// The default sun's table: its data texture, of one light, 0 until its first draw and after a lost context; its bytes; and the direction it was last
-	// written with.
-	var sunTexture = 0;
-	final sunBytes = Bytes.alloc(SUN_TEXELS * 16);
-	var sunX = 0.;
-	var sunY = 0.;
-	var sunZ = 0.;
 	// Each drawn part's box in the world, 6 values by its index: the least x, y and z, then the most.
 	final partBoxes:Array<Float> = [];
 	// The frame's draws: each one's first part in order and its count of parts.
@@ -499,8 +490,7 @@ class ModelPass {
 			first = last;
 		}
 		var offset = appendRecords(0, count);
-		var viewportHeight = window.viewportHeight;
-		graphics.applyViewport(window.viewportX, renderer.frameHeight - window.viewportY - viewportHeight, window.viewportWidth, viewportHeight);
+		renderer.applyWindowViewport(window);
 		drawRuns(0, offset, OPAQUE);
 	}
 
@@ -679,8 +669,8 @@ class ModelPass {
 	}
 
 	// The default sun written into a lit program, for a layer without any light: one white directional light from above, behind
-	// and a little right of the camera, its direction read from the camera's drawn world matrix, in a light table of its own, and the
-	// default ambient as the hemisphere.
+	// and a little right of the camera, its direction read from the camera's drawn world matrix, and the default ambient
+	// as the hemisphere.
 	function writeSun(p:Program, camera:Matrix4):Void {
 		var x = camera.m0 * SUN_RIGHT + camera.m8 * SUN_BACK,
 			y = camera.m1 * SUN_RIGHT + SUN_UP + camera.m9 * SUN_BACK,
@@ -692,23 +682,11 @@ class ModelPass {
 			z /= length;
 		} else
 			y = 1;
-		if (sunTexture == 0 || x != sunX || y != sunY || z != sunZ) {
-			sunX = x;
-			sunY = y;
-			sunZ = z;
-			if (sunTexture == 0)
-				sunTexture = graphics.createDataTexture(SUN_TEXELS, 1);
-			// Its place and range, 0; its color and its specular intensity, 1; and the direction it shines, its kind 0, without shadows.
-			for (k in 0...4)
-				sunBytes.setFloat(16 + k * 4, 1);
-			sunBytes.setFloat(32, -x);
-			sunBytes.setFloat(36, -y);
-			sunBytes.setFloat(40, -z);
-			graphics.updateTexture(sunTexture, 0, 0, SUN_TEXELS, 1, sunBytes);
-		}
-		p.textures[p.lightSlot] = sunTexture;
+		p.textures[p.lightSlot] = 0;
 		p.lightFrame = 0;
-		writeFour(p, "lightCounts", 1, 1, 0, 0);
+		writeFour(p, "sunDirection", x, y, z, 0);
+		writeFour(p, "sunColor", 1, 1, 1, 1);
+		writeFour(p, "lightCounts", 0, 0, 0, 0);
 		writeFour(p, "lightSlices", 0, 0, 0, 0);
 		writeVector(p, "skyLight", AMBIENT_SKY, AMBIENT_SKY, AMBIENT_SKY);
 		writeVector(p, "groundLight", AMBIENT_GROUND, AMBIENT_GROUND, AMBIENT_GROUND);
@@ -1009,7 +987,9 @@ class ModelPass {
 			cull: caster ? None : Back,
 			clockwise: mirrored,
 			depthOnly: caster,
-			flip: None
+			flip: ViewProjection,
+			flipBlockSlot: p.placeOf("viewProjection").blockSlot,
+			flipOffset: p.placeOf("viewProjection").offset
 		});
 	}
 
@@ -1047,7 +1027,7 @@ class ModelPass {
 	// After a lost context: the textures are created again at their next use. The stream buffer, the program and its pipeline are
 	// created again by the platform under their handles.
 	function restored():Void {
-		whiteTexture = failedTexture = sunTexture = 0;
+		whiteTexture = failedTexture = 0;
 	}
 }
 

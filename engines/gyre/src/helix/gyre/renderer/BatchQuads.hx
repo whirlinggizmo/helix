@@ -471,7 +471,9 @@ class BatchQuads {
 			cull: None,
 			clockwise: false,
 			depthOnly: false,
-			flip: None
+			flip: ClipScale,
+			flipBlockSlot: quads.useBatchProgram().placeOf("clipScale").blockSlot,
+			flipOffset: quads.useBatchProgram().placeOf("clipScale").offset
 		});
 	}
 

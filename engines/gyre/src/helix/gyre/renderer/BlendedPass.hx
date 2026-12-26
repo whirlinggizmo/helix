@@ -118,8 +118,7 @@ class BlendedPass {
 		var application = layer.scene.owner;
 		if (itemCount > 0 && application != null) {
 			var window = application.window;
-			var viewportHeight = window.viewportHeight;
-			renderer.graphics.applyViewport(window.viewportX, renderer.frameHeight - window.viewportY - viewportHeight, window.viewportWidth, viewportHeight);
+			renderer.applyWindowViewport(window);
 			sortByDepth();
 			if (added.length > 1) {
 				if (byState == null)
