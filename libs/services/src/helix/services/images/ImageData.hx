@@ -486,18 +486,23 @@ class ImageData {
 
 		Each level is the last one resized `Bilinear`, which at exactly half the size is the average of each 2 by 2 square, weighted by
 		alpha. (raylib's `ImageMipmaps` resizes with stb_image_resize2.)
-		@return  The levels, largest first; an empty list for an image 1 by 1 or empty. */
-	public function getMipmaps():Array<ImageData> {
-		var levels = [], level = this, w = width, h = height;
+		@param out  Optional. The array written to. It is emptied first. Created when omitted.
+		@return  The levels, largest first, each a new image; an empty list for an image 1 by 1 or empty. */
+	public function getMipmaps(?out:Array<ImageData>):Array<ImageData> {
+		if (out == null)
+			out = [];
+		else
+			out.resize(0);
+		var level = this, w = width, h = height;
 		if (w == 0 || h == 0)
-			return levels;
+			return out;
 		while (w != 1 || h != 1) {
 			w = w > 1 ? w >> 1 : 1;
 			h = h > 1 ? h >> 1 : 1;
 			level = level.resize(w, h, Bilinear);
-			levels.push(level);
+			out.push(level);
 		}
-		return levels;
+		return out;
 	}
 
 	// ---- Changed in place ----
@@ -851,21 +856,26 @@ class ImageData {
 	/** Returns its colors, each once, in the order first met, rows top first; clear pixels (alpha 0) are skipped.
 
 		@param max  The most colors returned.
+		@param out  Optional. The array written to. It is emptied first. Created when omitted.
 		@return  The colors, as 0xAARRGGBB. */
-	public function getPalette(max:Int):Array<Int> {
-		var palette:Array<Int> = [], seen = new Map<Int, Bool>();
+	public function getPalette(max:Int, ?out:Array<Int>):Array<Int> {
+		if (out == null)
+			out = [];
+		else
+			out.resize(0);
+		var seen = new Map<Int, Bool>();
 		for (i in 0...width * height) {
-			if (palette.length >= max)
+			if (out.length >= max)
 				break;
 			if (pixels.get(i * 4 + 3) == 0)
 				continue;
 			var c = getPixel(i % width, Std.int(i / width));
 			if (!seen.exists(c)) {
 				seen.set(c, true);
-				palette.push(c);
+				out.push(c);
 			}
 		}
-		return palette;
+		return out;
 	}
 
 	/** Returns the smallest rectangle containing every pixel whose alpha is over a threshold.

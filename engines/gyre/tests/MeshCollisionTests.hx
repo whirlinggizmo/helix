@@ -680,6 +680,8 @@ class MeshCollisionTests {
 		var model = scene.world.root.add(new Model3d(plain));
 		var colliders = model.createMeshColliders();
 		check(colliders.length == 2 && colliders[0].name == "Ground" && colliders[1].name == "Roof", "a collider for each mesh of a file without marks");
+		var out = colliders.copy();
+		check(new Model3d().createMeshColliders(out) == out && out.length == 0, "an array provided is emptied and returned");
 		check(colliders[0].parent == model
 			&& Std.isOfType(colliders[0].shape, MeshShape3d), "each a child of the model, of a mesh's shape");
 		check(model.meshes[0].visible && model.meshes[1].visible, "the parts are drawn");

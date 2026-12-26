@@ -44,6 +44,9 @@ class Grid2dTests {
 		check(placed, "packed: every rectangle inside the area, without overlapping");
 		check(places[0] == 0 && places[1] == 0 && places[12] == 0 && places[13] == 0 && places[14] == 1, "the tallest at the corner; an empty one at 0, 0");
 		var full = RectanglePacker.pack(10, 10, [10, 10, 1, 1]);
+		var again = [7, 7, 7, 7, 7, 7, 7];
+		check(RectanglePacker.pack(10, 10, [10, 10, 1, 1], again) == again && again.join(",") == full.join(","),
+			"pack writes to an array provided, emptied first");
 		check(full[2] == 1 && full[5] == 0, "one too many doesn't fit, and reports so");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

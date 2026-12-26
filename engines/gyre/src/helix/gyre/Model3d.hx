@@ -203,23 +203,34 @@ class Model3d extends Node3d {
 
 		@param minSize  Optional. The least size of each box's sides, in the model's units: 0 by default. A side whose vertices lie in
 			one plane is a hundredth of the box's largest side at least.
+		@param out  Optional. The array written to. It is emptied first. Created when omitted.
 		@return  The colliders, each named for its bone and a child of the bone's node, in the bones' order; empty when the model's
 			data isn't ready or doesn't have a skin. */
-	public function createBoneColliders(minSize:Float = 0):Array<Collider3d> {
-		return refused("createBoneColliders") ? [] : BoneColliders.create(useSkeleton(), minSize);
+	public function createBoneColliders(minSize:Float = 0, ?out:Array<Collider3d>):Array<Collider3d> {
+		if (out == null)
+			out = [];
+		else
+			out.resize(0);
+		if (!refused("createBoneColliders"))
+			BoneColliders.create(useSkeleton(), minSize, out);
+		return out;
 	}
 
 	/** Creates a collider for each mesh whose `Mesh3d.hasCollider` is true, with `Mesh3d.createCollider`: the colliders of a level.
 
+		@param out  Optional. The array written to. It is emptied first. Created when omitted.
 		@return  The colliders, in the meshes' order; empty when the model's data isn't ready. */
-	public function createMeshColliders():Array<Collider3d> {
-		var colliders:Array<Collider3d> = [];
+	public function createMeshColliders(?out:Array<Collider3d>):Array<Collider3d> {
+		if (out == null)
+			out = [];
+		else
+			out.resize(0);
 		if (refused("createMeshColliders"))
-			return colliders;
+			return out;
 		for (mesh in meshes)
 			if (mesh.hasCollider)
-				colliders.push(mesh.createCollider());
-		return colliders;
+				out.push(mesh.createCollider());
+		return out;
 	}
 
 	/** Computes a bone's world transform in the current pose, as a matrix.

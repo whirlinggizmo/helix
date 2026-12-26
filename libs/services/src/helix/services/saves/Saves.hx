@@ -122,13 +122,19 @@ class Saves implements IPollable {
 
 	/** Returns the keys that have a value, sorted.
 
+		@param out  Optional. The array written to. It is emptied first. Created when omitted.
 		@return  The keys.
 		@throws String  Before `load` has finished. */
-	public function getKeys():Array<String> {
+	public function getKeys(?out:Array<String>):Array<String> {
 		ready();
-		var keys = values.keys();
-		keys.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
-		return keys;
+		if (out == null)
+			out = [];
+		else
+			out.resize(0);
+		for (key in values.keys())
+			out.push(key);
+		out.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+		return out;
 	}
 
 	/** Returns a key's value as a string.

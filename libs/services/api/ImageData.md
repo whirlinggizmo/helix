@@ -45,7 +45,7 @@ function cropAlpha(threshold:Float):ImageData
 function rotate(radians:Float):ImageData
 function rotateClockwise():ImageData
 function rotateCounterclockwise():ImageData
-function getMipmaps():Array<ImageData>
+function getMipmaps(?out:Array<ImageData>):Array<ImageData>
 function flipVertical():ImageData
 function flipHorizontal():ImageData
 function tint(color:Int):ImageData
@@ -61,7 +61,7 @@ function blur(radius:Int):ImageData
 function convolve(kernel:Array<Float>):ImageData
 function dither(redBits:Int, greenBits:Int, blueBits:Int, alphaBits:Int):ImageData
 function getPixel(x:Int, y:Int):Int
-function getPalette(max:Int):Array<Int>
+function getPalette(max:Int, ?out:Array<Int>):Array<Int>
 function getAlphaBorder(threshold:Float, ?out:Aabb2d):Aabb2d
 function fill(color:Int):ImageData
 function setPixel(x:Int, y:Int, color:Int):ImageData
@@ -194,7 +194,8 @@ function drawText(font:FontData, text:String, x:Float, y:Float, size:Float, spac
 - `rotateCounterclockwise`: Returns it turned a quarter turn counterclockwise.
   - returns: The image, its width and height swapped.
 - `getMipmaps`: Returns its mipmap chain, the levels after it: each half the size of the last, rounded down, down to 1 by 1.
-  - returns: The levels, largest first; an empty list for an image 1 by 1 or empty.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
+  - returns: The levels, largest first, each a new image; an empty list for an image 1 by 1 or empty.
 
   Each level is the last one resized `Bilinear`, which at exactly half the size is the average of each 2 by 2 square, weighted by alpha. (raylib's `ImageMipmaps` resizes with stb_image_resize2.)
 - `flipVertical`: Turns it upside down.
@@ -253,6 +254,7 @@ function drawText(font:FontData, text:String, x:Float, y:Float, size:Float, spac
   - returns: The color, as 0xAARRGGBB; 0 (clear black) outside the image.
 - `getPalette`: Returns its colors, each once, in the order first met, rows top first; clear pixels (alpha 0) are skipped.
   - `max`: The most colors returned.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
   - returns: The colors, as 0xAARRGGBB.
 - `getAlphaBorder`: Returns the smallest rectangle containing every pixel whose alpha is over a threshold.
   - `threshold`: The threshold, 0 to 1, in 255ths: the rest of it is discarded.

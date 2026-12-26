@@ -86,10 +86,18 @@ class Actions {
 	/** Returns a name's bindings.
 
 		@param name  The action's name.
+		@param out  Optional. The array written to. It is emptied first. Created when omitted.
 		@return  A copy of its bindings, in the order they were bound, or an empty array for a name without bindings. */
-	public function getBindings(name:String):Array<Binding> {
+	public function getBindings(name:String, ?out:Array<Binding>):Array<Binding> {
+		if (out == null)
+			out = [];
+		else
+			out.resize(0);
 		var bound = bindings.get(name);
-		return bound == null ? [] : bound.copy();
+		if (bound != null)
+			for (binding in bound)
+				out.push(binding);
+		return out;
 	}
 
 	/** Returns whether an action is down, which is when any of its bindings is down.

@@ -93,6 +93,8 @@ class SavesTests {
 		again.poll();
 		files.poll();
 		check(!again.pending && files.writes == before + 1, "retried after a change");
+		var keys = ["old"];
+		check(again.getKeys(keys) == keys && keys.join(",") == "level,sound,x", "getKeys writes to an array provided, emptied first");
 		check(again.getKeys().join(",") == "level,sound,x", 'getKeys: every key, sorted: ${again.getKeys()}');
 
 		again.deleteKeys();

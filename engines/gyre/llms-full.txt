@@ -1657,8 +1657,8 @@ var animations(get, never):AnimationLibrary
 var animator(get, never):Animator3d
 function bindSkeleton(owner:Model3d):Bool
 function createBoneNode(bone:String):Node3d
-function createBoneColliders(?minSize:Float = 0):Array<Collider3d>
-function createMeshColliders():Array<Collider3d>
+function createBoneColliders(?minSize:Float = 0, ?out:Array<Collider3d>):Array<Collider3d>
+function createMeshColliders(?out:Array<Collider3d>):Array<Collider3d>
 function computeBoneWorld(bone:String, ?out:Matrix4):Matrix4
 function setShaderValue(name:String, x:Float, ?y:Float = 0, ?z:Float = 0, ?w:Float = 0):Void
 function getShaderValue(name:String, ?out:Vector4):Vector4
@@ -1710,10 +1710,12 @@ function getShaderColor(name:String):Int
   - returns: The node, a child of the model named for the bone, or null when the skeleton doesn't contain the bone or the model's data isn't ready.
 - `createBoneColliders`: Creates a collider for each bone that moves vertices, a box fitted to the vertices it moves the most, in the bone's own axes, on a node that follows the bone (`createBoneNode`): a robot's arm, a character's shin. They follow the model's pose, so a punch pushes the bodies in its way. Set `Animator3d.posesInSteps` so the pose they follow is the fixed step's.
   - `minSize`: Optional. The least size of each box's sides, in the model's units: 0 by default. A side whose vertices lie in one plane is a hundredth of the box's largest side at least.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
   - returns: The colliders, each named for its bone and a child of the bone's node, in the bones' order; empty when the model's data isn't ready or doesn't have a skin.
 
   Each is a `Collider3d` as any other, of group 1 and solid: it stops and pushes bodies, and moves those standing on it. For hit boxes that bodies pass through, set `isTrigger` to true on each, and its group (`Collider3d.group`) to distinguish them. A body that the model is under doesn't meet them, so a character's own colliders don't stop it. Its triangles aren't met, only the boxes.
 - `createMeshColliders`: Creates a collider for each mesh whose `Mesh3d.hasCollider` is true, with `Mesh3d.createCollider`: the colliders of a level.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
   - returns: The colliders, in the meshes' order; empty when the model's data isn't ready.
 - `computeBoneWorld`: Computes a bone's world transform in the current pose, as a matrix.
   - `bone`: The bone's name.

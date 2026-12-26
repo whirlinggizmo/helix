@@ -31,7 +31,7 @@ function new(devices:Array<IActionDevice>)
 function bind(name:String, ...bindings:Binding):Bool
 function unbind(name:String, ...bindings:Binding):Bool
 function unbindAll():Void
-function getBindings(name:String):Array<Binding>
+function getBindings(name:String, ?out:Array<Binding>):Array<Binding>
 function isDown(name:String):Bool
 function isPressed(name:String):Bool
 function isReleased(name:String):Bool
@@ -57,6 +57,7 @@ function computeVector(left:String, right:String, up:String, down:String, ?out:V
 - `unbindAll`: Removes every binding from every name, as before anything was bound.
 - `getBindings`: Returns a name's bindings.
   - `name`: The action's name.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
   - returns: A copy of its bindings, in the order they were bound, or an empty array for a name without bindings.
 - `isDown`: Returns whether an action is down, which is when any of its bindings is down.
   - `name`: The action's name.

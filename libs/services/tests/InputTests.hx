@@ -106,6 +106,11 @@ class InputTests {
 		check(actions.bind("jump", Keyboard(Space), Gamepad(0, South)), "bind: true when a binding is new");
 		check(!actions.bind("jump", Keyboard(Space)), "bind: false when every binding exists already");
 		check(actions.getBindings("jump").length == 2 && actions.getBindings("none").length == 0, "the bindings, a copy");
+		var bound = actions.getBindings("jump"), first = bound[0];
+		check(actions.getBindings("jump", bound) == bound
+			&& bound.length == 2
+			&& bound[0] == first, "written to an array provided, emptied first");
+		check(actions.getBindings("none", bound) == bound && bound.length == 0, "which is empty for a name without bindings");
 		frame([KeyDown(Space, false)]);
 		check(actions.isDown("jump") && actions.isPressed("jump"), "an action pressed");
 		frame([GamepadButtonDown(0, South)]);

@@ -151,6 +151,9 @@ class ImageTests {
 		check(mips.map(m -> m.width + "x" + m.height).join(" ") == "4x1 2x1 1x1", "mipmaps halve to 1 by 1");
 		var quad = new ImageData("", 2, 2, Bytes.ofHex("000000ff404040ff808080ffc0c0c0ff"));
 		check(quad.getMipmaps()[0].getPixel(0, 0) == 0xff606060 && noise(1, 1).getMipmaps().length == 0, "a mipmap averages 2 by 2");
+		var levels = [quad];
+		check(noise(8, 3).getMipmaps(levels) == levels && levels.length == mips.length && levels[0] != quad,
+			"getMipmaps writes to an array provided, emptied first");
 
 		// Changed in place.
 		pin("flipVertical", changed(noise(7, 13), i -> i.flipVertical()), 7, 13, 0xf1be6e2b);
@@ -216,6 +219,9 @@ class ImageTests {
 		check(paletted.getPalette(10).map(c -> StringTools.hex(c, 8)).join(",") == "FFFFFFFF,7F7F7F7F,FF102030,80405060,FF102031",
 			"getPalette: first met, clear skipped");
 		check(paletted.getPalette(2).length == 2, "getPalette stops at its most");
+		var colors = [1, 2, 3];
+		check(paletted.getPalette(2, colors) == colors && colors.length == 2 && colors[0] == 0xffffffff,
+			"getPalette writes to an array provided, emptied first");
 
 		// Drawn into.
 		pin("drawLine", changed(noise(64, 48), i -> i.drawLine(5, 40, 60, 2, A)), 64, 48, 0x01e7706b);

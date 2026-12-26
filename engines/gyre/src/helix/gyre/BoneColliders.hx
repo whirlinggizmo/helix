@@ -11,13 +11,12 @@ class BoneColliders {
 	// A bone's box's least side, as a share of its largest: a box whose vertices lie in one plane is this thick.
 	static inline final THINNEST = .01;
 
-	// The colliders created for a skeleton's bones, in the bones' order; empty while its data isn't ready.
-	static function create(skeleton:ModelSkeleton, minSize:Float):Array<Collider3d> {
+	// The colliders created for a skeleton's bones, added to an array in the bones' order, once its data is ready.
+	static function create(skeleton:ModelSkeleton, minSize:Float, out:Array<Collider3d>):Void {
 		skeleton.refresh();
-		var out:Array<Collider3d> = [];
 		var data = skeleton.data, bones = skeleton.skeleton;
 		if (data == null || bones == null)
-			return out;
+			return;
 		var count = bones.bones.length;
 		// Each bone's box in its own space, six numbers, and the bone's place at rest it is read through.
 		var boxes = [for (_ in 0...count * 6) 0.];
@@ -93,6 +92,5 @@ class BoneColliders {
 			collider.transform.position.set((boxes[at] + boxes[at + 3]) / 2, (boxes[at + 1] + boxes[at + 4]) / 2, (boxes[at + 2] + boxes[at + 5]) / 2);
 			out.push(collider);
 		}
-		return out;
 	}
 }

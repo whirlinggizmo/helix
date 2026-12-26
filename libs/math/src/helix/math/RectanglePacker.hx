@@ -8,9 +8,14 @@ class RectanglePacker {
 		@param width  The area's width.
 		@param height  The area's height.
 		@param sizes  Each rectangle's width and height, flat: width, height, width, height.
+		@param out  Optional. The array written to, apart from sizes. It is emptied first. Created when omitted.
 		@return  Each rectangle's place, flat, in the same order: x, y, and 1 when it was placed or 0 when it didn't fit. A rectangle
 			without width or height is placed at 0, 0. */
-	public static function pack(width:Int, height:Int, sizes:Array<Int>):Array<Int> {
+	public static function pack(width:Int, height:Int, sizes:Array<Int>, ?out:Array<Int>):Array<Int> {
+		if (out == null)
+			out = [];
+		else
+			out.resize(0);
 		var count = sizes.length >> 1;
 		var nodes = [for (_ in 0...count) new Node(0, 0)];
 		for (i in 0...count - 1)
@@ -27,10 +32,11 @@ class RectanglePacker {
 				wider = sizes[b * 2] - sizes[a * 2];
 			return taller != 0 ? taller : wider != 0 ? wider : a - b;
 		});
-		var places = [for (_ in 0...count * 3) 0];
+		for (_ in 0...count * 3)
+			out.push(0);
 		for (i in order) {
 			var w = sizes[i * 2], h = sizes[i * 2 + 1];
-			places[i * 3 + 2] = 1;
+			out[i * 3 + 2] = 1;
 			if (w == 0 || h == 0)
 				continue;
 			// The lowest place along the skyline, the leftmost of those.
@@ -53,7 +59,7 @@ class RectanglePacker {
 				}
 			}
 			if (best == null || bestY + h > height || free == null) {
-				places[i * 3 + 2] = 0;
+				out[i * 3 + 2] = 0;
 				continue;
 			}
 			var x = best.x;
@@ -77,10 +83,10 @@ class RectanglePacker {
 			added.next = cur;
 			if (cur.x < x + w)
 				cur.x = x + w;
-			places[i * 3] = x;
-			places[i * 3 + 1] = bestY;
+			out[i * 3] = x;
+			out[i * 3 + 1] = bestY;
 		}
-		return places;
+		return out;
 	}
 
 	// The skyline's highest point from a node to an x.

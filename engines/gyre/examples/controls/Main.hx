@@ -22,6 +22,8 @@ class Main {
 class ControlsScene extends Scene {
 	var presses = 0;
 	var frames = 0;
+	// The stick's direction, one vector written each frame.
+	final direction = new helix.math.Vector2();
 	var slider:UiSlider;
 	var status:UiLabel;
 
@@ -57,7 +59,7 @@ class ControlsScene extends Scene {
 		var last = application.config.getInt("quit_after_frame", -1);
 		if (last > 0 && ++frames >= last)
 			application.quit();
-		var stick = application.actions.computeVector("left", "right", "up", "down");
+		var stick = application.actions.computeVector("left", "right", "up", "down", direction);
 		status.text = 'pressed $presses, slider ${Math.round(slider.value * 100)}%, stick ${Math.round(stick.x * 100)} ${Math.round(stick.y * 100)}';
 	}
 }

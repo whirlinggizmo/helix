@@ -159,6 +159,10 @@ class BoneCollidersTests {
 		check(scene.world.root.add(new Model3d()).createBoneColliders().length == 0, "a model without data doesn't have bone colliders");
 		var loading = scene.world.root.add(new Model3d(PosingTests.app.resources.loadModelData("later.glb")));
 		check(loading.createBoneColliders().length == 0, "or one whose data isn't ready");
+		var out = [scene.world.root.add(new Collider3d(new BoxShape(1, 1, 1)))];
+		check(loading.createBoneColliders(out) == out && out.length == 0, "an array provided is emptied and returned");
+		var added = robot(scene);
+		check(added.createBoneColliders(0, out) == out && out.length == 36, "and the colliders written to it");
 	}
 
 	// The colliders are solid: a ball rests on the robot's head, and a ray meets it.
