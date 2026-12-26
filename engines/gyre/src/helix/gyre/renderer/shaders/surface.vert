@@ -30,7 +30,25 @@ uniform mat4 viewProjection;
 #define fwidth(v) ((v) * 0.0)
 #define gl_FrontFacing true
 #define gl_FragCoord vec4(0.0)
+// The file's textures are constants here, read by its surface function alone: these stand in for what reads them, and gyreVertexTexture is read
+// where its vertex function does, which stops the build.
+uniform float gyreVertexTexture;
+vec4 gyreNoTexture(int name, vec2 uv) { return vec4(gyreVertexTexture); }
+vec4 gyreNoTexture(int name, vec2 uv, float bias) { return vec4(gyreVertexTexture); }
+vec4 gyreNoTexture(int name, vec2 uv, vec2 dx, vec2 dy) { return vec4(gyreVertexTexture); }
+vec4 gyreNoTexture(int name, ivec2 texel, int level) { return vec4(gyreVertexTexture); }
+ivec2 gyreNoTexture(int name, int level) { return ivec2(gyreVertexTexture); }
+#define texture gyreNoTexture
+#define textureLod gyreNoTexture
+#define textureGrad gyreNoTexture
+#define texelFetch gyreNoTexture
+#define textureSize gyreNoTexture
 // gyre: the surface file
+#undef texture
+#undef textureLod
+#undef textureGrad
+#undef texelFetch
+#undef textureSize
 #undef discard
 #undef dFdx
 #undef dFdy

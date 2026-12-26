@@ -24,7 +24,7 @@ These are provided to read: `s.worldPosition`, `s.modelPosition` (in model space
 
 The file's own uniforms are declared loose, each a `float`, a `vec3` or a `vec4`. A `uniform` is the material's, set with `Material3d.setShaderValue` and `setShaderColor`. An `instance uniform` is each model's, set with `Model3d.setShaderValue` and `setShaderColor`, and models with different values are still drawn as one instanced draw. A shader's instance uniforms contain four floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An instance uniform a model doesn't set uses the material's value of that name.
 
-The material's textures are read into these fields already: the file doesn't declare a texture of its own. A `discard` in `surface` cuts the surface's shadow too, and one executed only where `gyre_in_shadow_pass()` is false leaves the shadow whole. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
+The material's own textures are read into these fields already. The file declares up to four more, each a `uniform sampler2D`, set with `Material3d.setShaderTexture` and read in `surface`. A `discard` in `surface` cuts the surface's shadow too, and one executed only where `gyre_in_shadow_pass()` is false leaves the shadow whole. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
 ```glsl
 instance uniform float flash;
@@ -64,6 +64,8 @@ function setShaderValue(name:String, x:Float, ?y:Float = 0, ?z:Float = 0, ?w:Flo
 function getShaderValue(name:String, ?out:Vector4):Vector4
 function setShaderColor(name:String, color:Int):Void
 function getShaderColor(name:String):Int
+function setShaderTexture(name:String, textureHandle:ResourceHandle<ImageData>):Void
+function getShaderTexture(name:String):ResourceHandle<ImageData>
 ```
 
 - `compileSurface`: Compiles a surface shader while the application builds. A shader that fails to compile fails the build, naming its file and line. In development, the shader is compiled again in place when its file changes.
@@ -102,3 +104,9 @@ function getShaderColor(name:String):Int
 - `getShaderColor`: Returns a color uniform of the material's shader, as it was last set (`setShaderColor`).
   - `name`: The uniform's name in the shader.
   - returns: The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set as a color.
+- `setShaderTexture`: Sets a texture of the material's shader, a `uniform sampler2D`. It is filtered linearly between its mipmaps and repeated past its edges, and its texels are read as stored, so a color picture's are sRGB. The material retains it. While it loads, the surfaces using the material aren't drawn. One that isn't set, or whose load failed, is white. A texture the shader doesn't declare is ignored.
+  - `name`: The uniform's name in the shader.
+  - `textureHandle`: The texture's handle, or `ResourceHandle.none` for a white one.
+- `getShaderTexture`: Returns a texture of the material's shader, as it was last set (`setShaderTexture`).
+  - `name`: The uniform's name in the shader.
+  - returns: The texture's handle, or `ResourceHandle.none` for one that wasn't set.

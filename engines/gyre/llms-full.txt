@@ -52,7 +52,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`, `graphicsSettings`.
 - [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`.
-- [GraphicsSettings](api/GraphicsSettings.md): `resolutionScale`, `msaaSampleCount` (antialiasing), `shadowMapSize`, `shadowFilter`, each changed while the application runs.
+- [GraphicsSettings](api/GraphicsSettings.md): `resolutionScale`, `msaaSampleCount` (antialiasing), `shadowMapSize`, `shadowFilter`, `decalQuality` ([DecalQuality](api/DecalQuality.md): `None`, `Simple`, `Full`), each changed while the application runs.
 - [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
 - [SceneTransition](api/SceneTransition.md): `Cut`, or `Fade(seconds, color)`.
 - [Pointer](api/Pointer.md): the mouse or the first finger: `x`, `y` in design pixels, `down`, `pressed`, `released`, `overUi`.
@@ -78,9 +78,10 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
 - [BlendSpace](api/BlendSpace.md): `add(animationName, x, y, phase = 0)`; animations placed on a plane and blended by a layer's position, in step, a phase lining up clips that start on different feet (Unity's Cycle Offset) (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
-- [Material3d](api/Material3d.md): `color`, `textureHandle`, `metallic`, `roughness`, `metallicRoughnessTextureHandle`, `normalTextureHandle`, `occlusionTextureHandle`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`.
+- [Material3d](api/Material3d.md): `color`, `textureHandle`, `metallic`, `roughness`, `metallicRoughnessTextureHandle`, `normalTextureHandle`, `occlusionTextureHandle`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`, its uniforms `setShaderValue`, `setShaderColor` and `setShaderTexture`.
 - [BlendMode](api/BlendMode.md): `Opaque`, `Alpha`, `Add`.
 - [Sprite3d](api/Sprite3d.md): an image facing the camera.
+- [Decal3d](api/Decal3d.md): a picture laid on the surfaces in its box, down its y axis: `textureHandle`, `width`, `height`, `depth`, `tint` (its alpha fades it), `normalTextureHandle`, `roughness`, `emissive`, `decalMask` (with `Model3d.decalLayers`).
 - [Light3d](api/Light3d.md): `color`, `intensity`, `specularIntensity`, `castsShadows`, `shadowStrength`, `lightMask`, shared by [DirectionalLight3d](api/DirectionalLight3d.md), [PointLight3d](api/PointLight3d.md) and [SpotLight3d](api/SpotLight3d.md). [HemisphereLight](api/HemisphereLight.md): sky and ground colors.
 - [ParticleEmitter3d](api/ParticleEmitter3d.md): `rate`, `burst`, `minLifetime` and `maxLifetime`, `minSpeed` and `maxSpeed`, `size` and `endScale`, `color` and `endColor`, one draw an emitter.
 - [Trail3d](api/Trail3d.md): the ribbon a moving edge leaves, such as a sword's: `emitting`, `lifetime`, `color`, `endColor`, `clear`.
@@ -1227,6 +1228,56 @@ Represents the geometry of a `Collider3d`, its middle at the collider's node: `S
 
 A shape is the geometry alone. A collider places it in the layer, with the rules of what it stops. One shape may be shared by many colliders, as a mesh is by many models, and a change of its size moves each of them. It is in the node's units, so the node's scale applies.
 
+## Decal3d
+
+*class* in [`engines/gyre/src/helix/gyre/Decal3d.hx`](src/helix/gyre/Decal3d.hx), `import helix.gyre.Decal3d;`, extends `Node3d`
+Types of other libraries it names: [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md).
+
+
+Represents a picture laid on the surfaces inside a box: blood on a floor, a crack in a wall, the marker of a spell.
+
+The box is centered on the node. The picture is laid down the node's y axis, its top toward -z and its right toward +x, so a decal placed on a floor lies on it. For a wall, the node is rotated until its y axis points out of the wall. The decal fades out on surfaces steep to it, so blood on a floor doesn't climb the wall beside it.
+
+Decals are laid on the opaque, lit surfaces of the layer's models that `decalMask` includes. Where decals overlap, the later in the layer's tree is on top. How they are drawn is `GraphicsSettings.decalQuality`.
+
+```haxe
+function new(textureHandle:ResourceHandle<ImageData>, ?width:Float = 1, ?height:Float = 1, ?depth:Float = 1)
+var textureHandle(default, set):ResourceHandle<ImageData>
+var width:Float
+var height:Float
+var depth:Float
+var tint:Int
+var normalTextureHandle(default, set):ResourceHandle<ImageData>
+var roughness(default, set):Null<Float>
+var emissive:Int
+var decalMask:Int
+```
+
+- `new`: Creates a decal.
+  - `textureHandle`: The picture's handle. Its alpha is how much of the surface it covers.
+  - `width`: Optional. The box's size along x, in world units. 1 by default.
+  - `height`: Optional. The box's size along z, in world units. 1 by default.
+  - `depth`: Optional. The box's size along y, in world units. 1 by default.
+- `textureHandle`: Gets or sets the picture. The decal retains it, and isn't drawn while it loads or after its load failed.
+- `width`: Gets or sets the picture's width, the box's size along x, in world units.
+- `height`: Gets or sets the picture's height, the box's size along z, in world units.
+- `depth`: Gets or sets how deep the box is along y, half above the node and half below, in world units.
+- `tint`: Gets or sets the tint, the color the picture is multiplied by, `0xAARRGGBB`. White by default. Its alpha fades the decal.
+- `normalTextureHandle`: Gets or sets the normal map, or `ResourceHandle.none`, which is the default. Its bumps are added to the surface's own. Drawn at `Full` alone. The decal retains it, and is drawn without it while it loads or after its load failed.
+- `roughness`: Gets or sets how rough the surface is where the decal covers it, from 0 (wet) to 1 (dry), clamped. Null, the default, retains the surface's own. Drawn at `Full` alone.
+- `emissive`: Gets or sets the color the picture emits regardless of the lights, `0xAARRGGBB`, multiplied by the picture. Black by default. Its alpha is ignored.
+- `decalMask`: Gets or sets the decal layers the decal is laid on, a bit for each of 32. Every one by default. It is laid on a model when one of the model's `Model3d.decalLayers` is among them. A decal leaves out the models of the second layer, 2, with a mask of `~2`.
+
+## DecalQuality
+
+*enum* in [`engines/gyre/src/helix/gyre/DecalQuality.hx`](src/helix/gyre/DecalQuality.hx), `import helix.gyre.DecalQuality;`
+
+Specifies how decals are drawn (`GraphicsSettings.decalQuality`).
+
+- `None`: Decals aren't drawn. The fastest.
+- `Simple`: A decal darkens the surface under it toward its own color. It can't lighten one, so a decal lighter than a middle gray is visible by its `emissive` alone. Decals that overlap darken the surface together. A decal isn't laid on an animated model, or on a model whose surface shader discards or moves a vertex.
+- `Full`: A decal is part of the surface under it before the lights reach it, with its own roughness and normal map. A mesh is drawn with 8 decals at most, the last in the layer's tree. A layer's decals have 64 different pictures at most, normal maps included, each drawn at 1024 by 1024 pixels at most. The slowest.
+
 ## DirectionalLight3d
 
 *class* in [`engines/gyre/src/helix/gyre/DirectionalLight3d.hx`](src/helix/gyre/DirectionalLight3d.hx), `import helix.gyre.DirectionalLight3d;`, extends `Light3d`
@@ -1261,6 +1312,7 @@ graphics.resolutionScale = .75;
 graphics.msaaSampleCount = 4;
 graphics.shadowMapSize = 1024;
 graphics.shadowFilter = Soft;
+graphics.decalQuality = Simple;
 ```
 
 ```haxe
@@ -1268,6 +1320,7 @@ var resolutionScale(default, set):Float
 var msaaSampleCount(default, set):Int
 var shadowMapSize(default, set):Int
 var shadowFilter:ShadowFilter
+var decalQuality:DecalQuality
 ```
 
 - `resolutionScale`: Gets or sets the size the 3D layers are drawn at, as a share of the window's width and height in pixels, from 0.25 to 2, clamped. 1 by default. Below 1, a frame is drawn faster and the 3D layers are blurred. Above 1, they are drawn slower and sharper.
@@ -1275,6 +1328,7 @@ var shadowFilter:ShadowFilter
 - `msaaSampleCount`: Gets or sets the number of samples a pixel of the layers is drawn with, by which the edges of their shapes are smoothed: 1, 2, 4 or 8. Another number is rounded down to one of them, and a number this GPU doesn't draw to the largest it does. 1 by default: the edges aren't smoothed. The UI is drawn with 1 sample.
 - `shadowMapSize`: Gets or sets the width and height of each shadow map, in texels, from 256 to 4096, clamped. 2048 by default. A larger map draws sharper shadows. Each light that casts shadows has a map of 4 bytes a texel on the GPU, 16 MB at 2048. A point light's shadows are a third as sharp as a spot light's, as the six ways it shines share its map.
 - `shadowFilter`: Gets or sets how soft the edges of the shadows are. `Soft` by default.
+- `decalQuality`: Gets or sets how decals (`Decal3d`) are drawn. `Full` by default.
 
 ## HemisphereLight
 
@@ -1405,7 +1459,7 @@ These are provided to read: `s.worldPosition`, `s.modelPosition` (in model space
 
 The file's own uniforms are declared loose, each a `float`, a `vec3` or a `vec4`. A `uniform` is the material's, set with `Material3d.setShaderValue` and `setShaderColor`. An `instance uniform` is each model's, set with `Model3d.setShaderValue` and `setShaderColor`, and models with different values are still drawn as one instanced draw. A shader's instance uniforms contain four floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An instance uniform a model doesn't set uses the material's value of that name.
 
-The material's textures are read into these fields already: the file doesn't declare a texture of its own. A `discard` in `surface` cuts the surface's shadow too, and one executed only where `gyre_in_shadow_pass()` is false leaves the shadow whole. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
+The material's own textures are read into these fields already. The file declares up to four more, each a `uniform sampler2D`, set with `Material3d.setShaderTexture` and read in `surface`. A `discard` in `surface` cuts the surface's shadow too, and one executed only where `gyre_in_shadow_pass()` is false leaves the shadow whole. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
 ```glsl
 instance uniform float flash;
@@ -1445,6 +1499,8 @@ function setShaderValue(name:String, x:Float, ?y:Float = 0, ?z:Float = 0, ?w:Flo
 function getShaderValue(name:String, ?out:Vector4):Vector4
 function setShaderColor(name:String, color:Int):Void
 function getShaderColor(name:String):Int
+function setShaderTexture(name:String, textureHandle:ResourceHandle<ImageData>):Void
+function getShaderTexture(name:String):ResourceHandle<ImageData>
 ```
 
 - `compileSurface`: Compiles a surface shader while the application builds. A shader that fails to compile fails the build, naming its file and line. In development, the shader is compiled again in place when its file changes.
@@ -1483,6 +1539,12 @@ function getShaderColor(name:String):Int
 - `getShaderColor`: Returns a color uniform of the material's shader, as it was last set (`setShaderColor`).
   - `name`: The uniform's name in the shader.
   - returns: The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set as a color.
+- `setShaderTexture`: Sets a texture of the material's shader, a `uniform sampler2D`. It is filtered linearly between its mipmaps and repeated past its edges, and its texels are read as stored, so a color picture's are sRGB. The material retains it. While it loads, the surfaces using the material aren't drawn. One that isn't set, or whose load failed, is white. A texture the shader doesn't declare is ignored.
+  - `name`: The uniform's name in the shader.
+  - `textureHandle`: The texture's handle, or `ResourceHandle.none` for a white one.
+- `getShaderTexture`: Returns a texture of the material's shader, as it was last set (`setShaderTexture`).
+  - `name`: The uniform's name in the shader.
+  - returns: The texture's handle, or `ResourceHandle.none` for one that wasn't set.
 
 ## Mesh3d
 
@@ -1588,6 +1650,7 @@ var meshes(get, never):Array<Mesh3d>
 var tint:Int
 var castShadowType:CastShadowType
 var lightLayers:Int
+var decalLayers:Int
 var materialHandle(default, set):ResourceHandle<Material3d>
 var skeleton(get, never):Null<Skeleton3d>
 var animations(get, never):AnimationLibrary
@@ -1634,6 +1697,7 @@ function getShaderColor(name:String):Int
 - `tint`: Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`, for this model alone, as `setShaderValue` sets a value. White by default. With white, the materials are drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`.
 - `castShadowType`: Gets or sets the shadow the model casts from the lights that cast shadows. `Mesh` by default. The shadows of others fall on the model whatever it casts.
 - `lightLayers`: Gets or sets the light layers the model is in, a bit for each of 32. 1 by default: the first layer alone. A light lights the model when one of them is in its `Light3d.lightMask`. A model that a light doesn't light still casts that light's shadows.
+- `decalLayers`: Gets or sets the decal layers the model is in, a bit for each of 32. 1 by default: the first layer alone. A decal is laid on the model when one of them is in its `Decal3d.decalMask`.
 - `materialHandle`: Gets or sets a material used for every mesh in place of the mesh's own, or `ResourceHandle.none` for each mesh's own, which is the default. The model retains it.
 - `skeleton`: Gets the skeleton of the model's data: its bones, located by name with `findBone`. Null when the data doesn't have a skeleton or isn't ready. Reading it installs the skinning, as reading `animator` does.
 - `animations`: Gets the animations the model may play: its data's, then those added (`AnimationLibrary.addAnimations`).

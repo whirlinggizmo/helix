@@ -42,7 +42,8 @@ import helix.services.shaders.Shader;
 	floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An
 	instance uniform a model doesn't set uses the material's value of that name.
 
-	The material's textures are read into these fields already: the file doesn't declare a texture of its own. A `discard` in `surface`
+	The material's own textures are read into these fields already. The file declares up to four more, each a `uniform sampler2D`, set with
+	`Material3d.setShaderTexture` and read in `surface`. A `discard` in `surface`
 	cuts the surface's shadow too, and one executed only where `gyre_in_shadow_pass()` is false leaves the shadow whole. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
 	```glsl
@@ -185,6 +186,34 @@ class Material3d {
 		return values == null ? 0 : values.getColor(name);
 	}
 
+	/** Sets a texture of the material's shader, a `uniform sampler2D`. It is filtered linearly between its mipmaps and repeated past its
+		edges, and its texels are read as stored, so a color picture's are sRGB. The material retains it. While it loads, the surfaces
+		using the material aren't drawn. One that isn't set, or whose load failed, is white. A texture the shader doesn't declare is
+		ignored.
+
+		@param name  The uniform's name in the shader.
+		@param textureHandle  The texture's handle, or `ResourceHandle.none` for a white one. */
+	public function setShaderTexture(name:String, textureHandle:ResourceHandle<ImageData>):Void {
+		if (released)
+			return;
+		if (shaderTextures == null)
+			shaderTextures = new SurfaceTextureValues();
+		shaderTextures.set(name, textureHandle);
+	}
+
+	/** Returns a texture of the material's shader, as it was last set (`setShaderTexture`).
+
+		@param name  The uniform's name in the shader.
+		@return  The texture's handle, or `ResourceHandle.none` for one that wasn't set. */
+	public function getShaderTexture(name:String):ResourceHandle<ImageData> {
+		return shaderTextures == null ? ResourceHandle.none : shaderTextures.get(name);
+	}
+
+	// The textures set on the material's shader, null until the first. It doesn't have an initial value, so an application that doesn't set
+	// one doesn't link them.
+	@:allow(helix.gyre)
+	var shaderTextures:Null<SurfaceTextureValues>;
+
 	// The values set on the material's shader, created by the first one set.
 	@:allow(helix.gyre)
 	var values:Null<SurfaceValues> = null;
@@ -256,6 +285,8 @@ class Material3d {
 			other.useShader(shaderHandle);
 		if (values != null)
 			other.values = values.copy();
+		if (shaderTextures != null)
+			other.shaderTextures = shaderTextures.copy();
 		return other;
 	}
 
@@ -275,6 +306,8 @@ class Material3d {
 		Resources.endObjectUse(occlusionTextureHandle);
 		Resources.endObjectUse(fileOcclusionHandle);
 		Resources.endObjectUse(shaderHandle);
+		if (shaderTextures != null)
+			shaderTextures.release();
 	}
 
 	// The material shaded by a surface shader, its use begun and the last one's ended.

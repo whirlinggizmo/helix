@@ -16,7 +16,7 @@ import helix.gyre.UiPanel;
 	"helix.gyre.ModelParts", "helix.gyre.Node3d", "helix.gyre.renderer.CameraView", "helix.gyre.renderer.DepthClear", "helix.gyre.renderer.GpuMeshes",
 	"helix.gyre.renderer.HandleRanks", "helix.gyre.renderer.KeySort", "helix.gyre.renderer.MeshCopy", "helix.gyre.renderer.ModelPass",
 	"helix.gyre.renderer.SceneWalk", "helix.gyre.renderer.SurfaceTextures", "helix.math.Matrix4", "helix.math.Matrix4Storage", "helix.math.Quaternion",
-	"helix.math.Transform3d", "helix.math.Trig", "helix.math.Vector3", "helix.services.models")
+	"helix.math.Transform3d", "helix.math.Trig", "helix.math.Vector3", "helix.services.models", "helix.gyre.SurfaceTextureValues")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new ModelScene());

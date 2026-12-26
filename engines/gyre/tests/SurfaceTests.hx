@@ -19,7 +19,7 @@ import helix.services.models.ModelData;
 import helix.services.shaders.Shader;
 
 /** Checks Gyre's surface shaders (RENDERER.md step 10) over the platform's fakes and a stand-in GPU that records its draws: a surface
-	compiled into its eight programs, its `vertex` function found or not; the surface shaders installed by the first `createShader`,
+	compiled into its ten programs, its `vertex` function found or not; the surface shaders installed by the first `createShader`,
 	and a shader that isn't a surface's refused; a material shaded by its surface shader drawn through the shader's lit or unlit
 	program, skinned, mirrored, blended by alpha or added, and through the shadowed lit program and the shader's casters once a light
 	casts shadows; the material's values written into a draw, 0 for one that isn't set, a color in linear light, the seconds played;
@@ -55,6 +55,7 @@ class SurfaceTests {
 	static var system:FakeSystem;
 	static var graphics:RecordingGraphics;
 	static var app:Application;
+	static var decoder:PaintedDecoder;
 
 	// The fakes an application is constructed over: a window 100 by 75, the skinning tests' model file and an image of 4 by 2.
 	static function fakes(?options:helix.gyre.ApplicationOptions):ApplicationPlatform {
@@ -63,6 +64,7 @@ class SurfaceTests {
 		var files = new FakeFileSystem();
 		files.files.set("warden.gltf", Bytes.ofString(SkinnedFiles.model(false)));
 		files.files.set("mapped.gltf", Bytes.ofString(mappedFile()));
+		files.files.set("late.png", Bytes.ofString("4x4 ffffffff"));
 		files.files.set("sheet.png", Bytes.ofString("4x2 ff0000ff"));
 		var window = new FakeWindow();
 		window.logicalWidth = 100;
@@ -78,7 +80,7 @@ class SurfaceTests {
 			mouse: devices,
 			gamepads: devices,
 			touch: devices,
-			imageDecoder: new PaintedDecoder(),
+			imageDecoder: decoder = new PaintedDecoder(),
 			saveFiles: saves,
 			sources: [new FileSystemSource(files)],
 			polled: [files, saves]
@@ -135,7 +137,7 @@ class SurfaceTests {
 		];
 	}
 
-	// The compiled shaders of a surface shader's eight programs.
+	// The compiled shaders of a surface shader's ten programs.
 	static function programsOf(shader:Shader):Array<Shader>
 		return SurfaceShaders.sets.get(shader);
 
@@ -181,8 +183,8 @@ class SurfaceTests {
 	static function compiled():Void {
 		var flash = Material3d.compileSurface("shaders/flash.glsl");
 		var sway = Material3d.compileSurface("shaders/sway.glsl");
-		check(SurfaceShaders.isSurface(flash) && programsOf(flash).length == 8 && programsOf(flash)[0] == flash,
-			"a surface compiles into eight programs, the first standing for them");
+		check(SurfaceShaders.isSurface(flash) && programsOf(flash).length == 10 && programsOf(flash)[0] == flash,
+			"a surface compiles into ten programs, the first standing for them");
 		check(Material3d.compileSurface("shaders/flash.glsl") == flash, "a surface compiled twice is the same shader");
 		check(sway.findAttribute("instanceValues") != null && !sway.hasUniform("lift"), "a vertex function is found and called");
 		check(flash.getUniform("shift").active && flash.getUniform("glow").type == Vec4, "the file's loose uniforms are the program's");
@@ -194,7 +196,7 @@ class SurfaceTests {
 			"the instance uniforms are registered in their order, with their sizes");
 		check(programsOf(flash)[SurfaceShaders.CASTER].getUniform("shift").active, "a caster runs the surface, for what it discards");
 		var read = InstanceReadings.read();
-		check(read == "flash,tone|1,3|#define GYRE_INSTANCE_VALUES(v) flash = v.x; tone = v.yzw; \n|true|crowded.glsl:6|together.glsl:2|matrix.glsl:2|named.glsl:3|true|/inside",
+		check(read == "flash,tone|1,3|#define GYRE_INSTANCE_VALUES(v) flash = v.x; tone = v.yzw; \n|true|crowded.glsl:6|together.glsl:2|matrix.glsl:2|named.glsl:3|true|/inside|true|fifth.glsl:5|pair.glsl:2",
 			'instance uniforms are read from the preprocessed tokens, through #ifdef and macros and across lines, with the defines stated, and a fifth float, a mat4 or another use of instance refused at its line ($read)');
 		// The file is read for each stage of each program, with that one's defines.
 		var staged = programsOf(Material3d.compileSurface("shaders/staged.glsl"));
@@ -604,11 +606,70 @@ class SurfaceTests {
 		check(ResourceTable.entryOf(shaded.toInt()).uses == 0, "a sprite's material's use ends with the sprite");
 	}
 
+	static function textures():Void {
+		var scene = started();
+		var resources = app.resources;
+		var shader = Material3d.compileSurface("shaders/textured.glsl");
+		check(programsOf(shader)[SurfaceShaders.CASTER] != null
+			&& programsOf(shader)[SurfaceShaders.CASTER].hasSampler("holes")
+			&& !shader.getUniform("gyreVertexTexture").active,
+			"a file's textures are read by its fragment stages, its caster's too");
+		var material = resources.createMaterial3d(resources.createShader(shader));
+		box(scene, material, 0, 0, -5);
+		drawn();
+		var d = graphics.draws[graphics.draws.length - 1];
+		var program = Lambda.find(programsOf(shader), s -> s != null && drawnBy(d, s));
+		var white = app.renderer.installedModelPass.whiteTexture;
+		var bound = (name:String) -> (d.textures : Array<Int>)[program.getSampler(name).slot];
+		check(bound("paint") == white && bound("holes") == white, "a texture that isn't set is white");
+		var paint = resources.createImageData(helix.services.images.ImageData.filled(4, 4, 0xffff0000));
+		material.resource.setShaderTexture("paint", paint);
+		material.resource.setShaderTexture("unknown", paint);
+		check(material.resource.getShaderTexture("paint") == paint && material.resource.getShaderTexture("holes") == ResourceHandle.none,
+			"a texture is read back as it was set");
+		drawn();
+		d = graphics.draws[graphics.draws.length - 1];
+		check(bound("paint") == app.renderer.installedModelPass.surfaceTextures.texture(paint) && bound("holes") == white,
+			"a texture is bound at its name's slot");
+		var sampling:helix.platform.Sampling = (d.samplings : Array<helix.platform.Sampling>)[program.getSampler("paint").slot];
+		check(sampling == ModelPass.SURFACE, "filtered and repeated as the material's own are");
+		var copy = resources.cloneMaterial3d(material);
+		check(copy.resource.getShaderTexture("paint") == paint, "a copy has the textures");
+		// Retained by both materials past the scene's own use, and released with the last.
+		resources.release(paint);
+		check(paint.ready, "the materials retain the texture");
+		material.resource.setShaderTexture("paint", ResourceHandle.none);
+		material.resource.setShaderTexture("unknown", ResourceHandle.none);
+		check(paint.ready, "the copy retains it alone");
+		resources.release(copy);
+		check(refused(() -> paint.ready), "it is released with its last use");
+		decoder.hold = true;
+		var late = resources.loadImageData("late.png");
+		material.resource.setShaderTexture("holes", late);
+		drawn();
+		check(graphics.draws.length == 0, "the surface isn't drawn while its texture loads");
+		decoder.hold = false;
+		for (_ in 0...6)
+			frame();
+		drawn();
+		d = graphics.draws[graphics.draws.length - 1];
+		check(graphics.draws.length == 1 && bound("holes") == app.renderer.installedModelPass.surfaceTextures.texture(late),
+			"and is drawn with it once it has loaded");
+		var missing = resources.loadImageData("missing.png");
+		material.resource.setShaderTexture("holes", missing);
+		for (_ in 0...6)
+			frame();
+		drawn();
+		d = graphics.draws[graphics.draws.length - 1];
+		check(missing.failed && graphics.draws.length == 1 && bound("holes") == white, "a texture whose load failed is white");
+	}
+
 	static function main():Void {
 		compiled();
 		installation();
 		drawing();
 		maps();
+		textures();
 		skinnedAndShadowed();
 		sprites();
 		var report = haxe.Json.stringify({passed: true, checks: checks});

@@ -26,6 +26,8 @@ class Program {
 	var metallicRoughnessSlot = -1;
 	var normalSlot = -1;
 	var occlusionSlot = -1;
+	// The slot of the decals' pictures (decals.glsl), -1 for a program without decals.
+	var decalSlot = -1;
 	// A lit, a skinned or a surface shader's program's textures and their samplings, by slot, which its draws bind (findSlots); null for the others, whose draws
 	// bind the models' pass's. Without initial values, as findSlots sets them.
 	var textures:Null<Array<Int>>;
@@ -41,6 +43,9 @@ class Program {
 	var valueNames:Null<Array<String>>;
 	var valuePlaces:Null<Array<UniformPlace>>;
 	var valueSizes:Null<Array<Int>>;
+	// A surface shader's program's textures of the file's own: their names, and their slots.
+	var textureNames:Null<Array<String>>;
+	var textureSlots:Null<Array<Int>>;
 
 	function new(graphics:IGraphics, shader:Shader) {
 		this.graphics = graphics;
@@ -66,8 +71,11 @@ class Program {
 		metallicRoughnessSlot = slotOf("surfaceMetallicRoughness");
 		normalSlot = slotOf("surfaceNormal");
 		occlusionSlot = slotOf("surfaceOcclusion");
+		decalSlot = slotOf("gyreDecalPictures");
 		textures = [for (_ in shader.samplers) 0];
 		samplings = [for (_ in shader.samplers) ModelPass.SURFACE];
+		if (decalSlot >= 0)
+			samplings[decalSlot] = new helix.platform.Sampling(Linear, Clamp, Clamp, Linear);
 		pipelines = [for (_ in 0...6) 0];
 	}
 

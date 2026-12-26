@@ -41,6 +41,15 @@ zone and bounds, fits a box and shakes.
 - Up to 16 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones. A directional light casts in a
   square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their `range`.
 
+## Decals
+
+- A `Decal3d` lays a picture on the surfaces inside its box, down its y axis: blood on a floor, a crack in a wall, the marker of a spell.
+- `GraphicsSettings.decalQuality` chooses how. At `Full`, the picture is part of the surface before the lights reach it, with a roughness and a
+  normal map of its own, on animated models too. At `Simple`, it darkens the color already drawn, which costs a GPU far less. At `None`,
+  decals aren't drawn.
+- `Decal3d.decalMask` and `Model3d.decalLayers` choose the models a decal is laid on, as `Light3d.lightMask` and `Model3d.lightLayers` do for lights.
+- A decal lies until the application fades it by its `tint`, hides it or disposes it.
+
 ## Animation
 
 - A skinned model is posed by its `AnimationLayer3d`s (`base`, `createAnimationLayer`). It plays its file's animations and those added from

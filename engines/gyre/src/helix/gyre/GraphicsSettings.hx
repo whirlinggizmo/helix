@@ -14,6 +14,7 @@ import helix.gyre.renderer.SceneImages;
 	graphics.msaaSampleCount = 4;
 	graphics.shadowMapSize = 1024;
 	graphics.shadowFilter = Soft;
+	graphics.decalQuality = Simple;
 	``` */
 class GraphicsSettings {
 	final renderer:Renderer;
@@ -42,6 +43,9 @@ class GraphicsSettings {
 
 	/** Gets or sets how soft the edges of the shadows are. `Soft` by default. */
 	public var shadowFilter:ShadowFilter = Soft;
+
+	/** Gets or sets how decals (`Decal3d`) are drawn. `Full` by default. */
+	public var decalQuality:DecalQuality = Full;
 
 	function set_resolutionScale(value:Float):Float {
 		resolutionScale = value > .25 ? value < 2 ? value : 2 : .25;

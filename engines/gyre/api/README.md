@@ -35,6 +35,8 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [ColliderHit3d](ColliderHit3d.md):  Represents where a ray meets a solid collider (`SceneLayer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
   - [ColliderShape2d](ColliderShape2d.md): Represents the geometry of a `Collider2d` or a `Body2d`, its middle at the collider's node: `CircleShape` or `RectangleShape`.
   - [ColliderShape3d](ColliderShape3d.md): Represents the geometry of a `Collider3d`, its middle at the collider's node: `SphereShape`, `BoxShape`, `CapsuleShape3d` or `MeshShape3d`.
+  - [Decal3d](Decal3d.md):  Represents a picture laid on the surfaces inside a box: blood on a floor, a crack in a wall, the marker of a spell.
+  - [DecalQuality](DecalQuality.md): Specifies how decals are drawn (`GraphicsSettings.decalQuality`).
   - [DirectionalLight3d](DirectionalLight3d.md): Represents a light from far away in one direction, such as the sun.
   - [GraphicsSettings](GraphicsSettings.md): Represents how an application's scenes are drawn, for a graphics menu or a machine's speed.
   - [HemisphereLight](HemisphereLight.md): Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.

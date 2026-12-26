@@ -65,6 +65,28 @@ place of `setShaderValue`.
 
 A shader's instance uniforms contain four floats in all, as a `float` and a `vec3`, or one `vec4`.
 
+## Textures
+
+A shader has up to four textures of its own, each a `uniform sampler2D`, set by `Material3d.setShaderTexture`:
+
+```glsl
+uniform sampler2D noise;
+
+void surface(inout Surface s) {
+    float n = texture(noise, s.modelPosition.xy * 2.0).r;
+    s.albedo *= mix(0.4, 1.0, n);
+}
+```
+
+```haxe
+material.resource.setShaderTexture("noise", resources.loadImageData("noise.png"));
+```
+
+- It is filtered linearly between its mipmaps, and repeated past its edges. `textureLod(noise, uv, 0.0)` reads it without its mipmaps.
+- Its texels are read as stored, so a color picture's are sRGB, and `s.albedo` is linear.
+- The surface isn't drawn while a texture loads. One that isn't set, or whose load failed, is white.
+- It is read in `surface`, and `vertex` can't read one.
+
 ## Selecting lines with #ifdef
 
 The file is compiled once for each kind of draw, and each defines the names that describe it:
@@ -84,6 +106,7 @@ A test of the stage is seldom necessary: `discard`, `gl_FragCoord` and the deriv
 
 The message names the file, and the line where one is known.
 
-- a texture or a uniform block of the file's own;
+- a uniform block of the file's own, a texture that isn't a `sampler2D`, or a fifth one;
+- a texture read in `vertex`;
 - more than four floats of instance uniforms;
 - instance uniforms that differ between two kinds of draw, as one declared inside an `#ifdef` does.

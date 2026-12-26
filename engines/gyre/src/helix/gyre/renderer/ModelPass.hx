@@ -71,8 +71,11 @@ class ModelPass {
 	// A part whose model isn't in the first light layer alone (Model3d.lightLayers) adds LAYERED, so it is drawn in runs apart from the others,
 	// each run of one set of layers.
 	static inline final LAYERED = 128;
+	// A part with decals laid on it at DecalQuality.Full adds DECALED, so it is drawn after the others, through the decaled program
+	// or its surface shader's, in runs of one set of decals.
+	static inline final DECALED = 256;
 	// The bits of a part's sort key its program's key occupies, above its material's and its mesh's ranks.
-	static inline final PROGRAM_BITS = 8;
+	static inline final PROGRAM_BITS = 9;
 	// How a posed model's part is placed (poseModel), its kind & PLACING: at the model's world matrix; at its bone's posed
 	// place; a rigid skinned part at its joint's skin matrix, drawn as a part that isn't skinned; a skinned part blending its joints, drawn through the bone palette. A part the model's box covers adds
 	// COVERED.
@@ -126,13 +129,22 @@ class ModelPass {
 	static var shadowedProgram:Null<(pass:ModelPass, program:Int) -> Program>;
 	static var casts:Null<(box:Aabb3d) -> Bool>;
 	static var receiveShadows:Null<(pass:ModelPass, p:Program) -> Void>;
+	// The decals' hooks, set by the first decal (Decals.install): the layer's collected decals computed before its parts are added; an
+	// opaque lit part of a model, at hookPart, whose decals are found, its set's index written into partDecals; the program a decaled part
+	// is drawn through, static or skinned; a set, at hookPart, written into such a program; and the decals drawn after the opaque
+	// parts. Without initial values, as writeLights.
+	static var beginDecals:Null<(pass:ModelPass, layer:SceneLayer3d) -> Void>;
+	static var layDecals:Null<(pass:ModelPass) -> Void>;
+	static var decaledProgram:Null<(pass:ModelPass, skinned:Bool) -> Program>;
+	static var writeDecals:Null<(pass:ModelPass, p:Program) -> Void>;
+	static var drawDecals:Null<(pass:ModelPass, layer:SceneLayer3d) -> Void>;
 	// The surface shaders' hooks, set by the first surface shader (SurfaceShaders.install): a material's surface shader's program of a
 	// kind (LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), created at its first draw with its own pipelines' table and textures;
 	// what a draw of it writes besides the material's colors: the seconds played and the material's values; and a part's instance
 	// values of the shader's instance uniforms, written into instanceFloats (a model's, its skeleton's owner's, the material's, or 0).
 	// Without initial values, as writeLights.
 	static var surfaceProgram:Null<(pass:ModelPass, material:Material3d, kind:Int) -> Program>;
-	static var writeSurface:Null<(p:Program, material:Material3d) -> Void>;
+	static var writeSurface:Null<(pass:ModelPass, p:Program, material:Material3d) -> Void>;
 	static var readInstance:Null<(material:Material3d, model:Null<Model3d>) -> Void>;
 	// The instance values readInstance wrote last, the four floats of a record.
 	static final instanceFloats:Array<Float> = [0, 0, 0, 0];
@@ -256,6 +268,8 @@ class ModelPass {
 	final partBones:Array<Int> = [];
 	final partTints:Array<Int> = [];
 	final partLayers:Array<Int> = [];
+	// Each part's set of decals (Decals), 0 without any.
+	final partDecals:Array<Int> = [];
 	final programKeys:Array<Int> = [];
 	final materialKeys:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
@@ -380,6 +394,8 @@ class ModelPass {
 		partCount = 0;
 		opaqueCount = 0;
 		leastMeshKey = 0;
+		if (beginDecals != null)
+			beginDecals(this, layer);
 		for (m in 0...modelCount) {
 			var model = models[m], world = worlds[m];
 			var shared = model.materialHandle;
@@ -440,6 +456,8 @@ class ModelPass {
 			uploadBones(this);
 		if (opaqueCount > 0)
 			drawParts(opaqueCount, application.window);
+		if (drawDecals != null)
+			drawDecals(this, layer);
 	}
 
 	// A part added to the frame's: its mesh copy, its material and the material's key, its texture, its model (null for a sprite), its
@@ -478,6 +496,17 @@ class ModelPass {
 		partBoxes[b + 5] = placed.maxZ;
 		partCount = count + 1;
 		var blend = material.blendState;
+		partDecals[count] = 0;
+		// The blend is read as more than OPAQUE or not, as it is undefined in a page for a material whose blend was never set.
+		var laid = layDecals != null && model != null && material.lit && texture != failedTexture;
+		if (blend > OPAQUE)
+			laid = false;
+		if (laid) {
+			hookPart = count;
+			layDecals(this);
+			if (partDecals[count] > 0)
+				programKeys[count] += DECALED;
+		}
 		if (blend > OPAQUE && blendPart != null) {
 			hookPart = count;
 			blendPart(this, blend == ADD);
@@ -600,7 +629,8 @@ class ModelPass {
 			var program = kind & PROGRAM;
 			var copy = copies[lead], material = materials[lead];
 			var q = kind & SURFACE_SHADER != 0 ? surfaceProgram(this, material,
-				kind & (PROGRAM | SKINNED)) : kind & MAPPED != 0 ? useMappedProgram(kind & SKINNED != 0) : null;
+				kind & (PROGRAM | SKINNED | DECALED)) : kind & DECALED != 0 ? decaledProgram(this,
+					kind & SKINNED != 0) : kind & MAPPED != 0 ? useMappedProgram(kind & SKINNED != 0) : null;
 			if (kind != current || q != null && q != p) {
 				current = kind;
 				var mirrored = kind & MIRRORED != 0;
@@ -628,7 +658,7 @@ class ModelPass {
 			if (program == LIT || kind & SURFACE_SHADER != 0)
 				writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
 			if (kind & SURFACE_SHADER != 0)
-				writeSurface(p, material);
+				writeSurface(this, p, material);
 			if (p.normalSlot >= 0)
 				writeMaps(p, material);
 			if (program == LIT) {
@@ -641,8 +671,13 @@ class ModelPass {
 					layersAt = p.offsetOf("lightLayers");
 				layersBlock.setFloat(layersAt + 8, layers & 0xffff);
 				layersBlock.setFloat(layersAt + 12, layers >>> 16);
-				if (p.shadowSlot >= 0)
+				// A decaled program reads the shadows whether or not they are installed.
+				if (p.shadowSlot >= 0 && receiveShadows != null)
 					receiveShadows(this, p);
+				if (kind & DECALED != 0) {
+					hookPart = partDecals[lead];
+					writeDecals(this, p);
+				}
 			}
 			if (skinned) {
 				skinBuffers[0] = copy.vertexBuffer;
@@ -666,7 +701,7 @@ class ModelPass {
 		}
 	}
 
-	// The end of the run of one program, one material and one mesh that starts at an index of order.
+	// The end of the run of one program, one material, one mesh and one set of decals that starts at an index of order.
 	function runEnd(first:Int, count:Int):Int {
 		var lead = order[first];
 		var last = first + 1;
@@ -674,7 +709,8 @@ class ModelPass {
 			&& programKeys[order[last]] == programKeys[lead]
 			&& materialKeys[order[last]] == materialKeys[lead]
 			&& meshKeys[order[last]] == meshKeys[lead]
-			&& (programKeys[lead] & LAYERED == 0 || partLayers[order[last]] == partLayers[lead]))
+			&& (programKeys[lead] & LAYERED == 0 || partLayers[order[last]] == partLayers[lead])
+			&& partDecals[order[last]] == partDecals[lead])
 			last++;
 		return last;
 	}
@@ -821,6 +857,8 @@ class ModelPass {
 		if (none && material.fileImageFailed || handle != ResourceHandle.none && handle.failed)
 			return failed();
 		if (material.mapped && material.lit && !mapsReady(material, application))
+			return 0;
+		if (material.shaderTextures != null && !material.shaderTextures.settled())
 			return 0;
 		if (none)
 			return white();

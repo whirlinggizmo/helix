@@ -13,7 +13,7 @@ import helix.platform.IGraphics;
 	first `Sprite3d` or the first material blended (`BlendedPass`), the sprites' draws by the first `Sprite3d` (`SpriteDraws`), the
 	particles' by the first `ParticleEmitter3d` (`Emitters`, `EmitterDraws`), the
 	shadows by the first light casting them (`ShadowPasses`), the surface shaders' programs by the first surface shader
-	(`SurfaceShaders`), the sprites drawn with a material by the first sprite's material (`SpriteMaterials`), the GPU copies of the images by the first image drawn, the fonts' atlases by the first glyph, the quad batch by the first quad, the UI's
+	(`SurfaceShaders`), the sprites drawn with a material by the first sprite's material (`SpriteMaterials`), the decals by the first `Decal3d` (`Decals`), the GPU copies of the images by the first image drawn, the fonts' atlases by the first glyph, the quad batch by the first quad, the UI's
 	pass by the first UI node that draws (`UiPass.install`), the Fade's overlay by the first Fade (`SceneFade`) and the failed loads' by
 	`Application.failedLoadsDisplayed` (`FailedLoads`), so an application without one doesn't link it. */
 @:noCompletion
@@ -66,6 +66,8 @@ class Renderer {
 	// The squares the sprites with a material are drawn as, installed by the first one drawn. It doesn't have an initial value, as
 	// installedSprites.
 	var installedSpriteMaterials:Null<SpriteMaterials>;
+	// The decals' draws, installed by the first decal drawn. It doesn't have an initial value, as installedSprites.
+	var installedDecals:Null<Decals>;
 	// The lost contexts counted, by the first image batch drawn from its copy, so a batch's copy created before one is created again
 	// and not disposed. It doesn't have an initial value, as installedSprites.
 	var staticBatchRestores:Null<Array<Int>>;

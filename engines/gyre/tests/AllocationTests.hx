@@ -13,6 +13,7 @@ import helix.gyre.ColliderShape2d;
 import helix.gyre.collision.Colliders2d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
+import helix.gyre.Decal3d;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.SceneLayer2d;
 import helix.gyre.SceneLayer3d;
@@ -396,6 +397,21 @@ class AllocationTests {
 			lamp.transform.position.set(2, 1, -6);
 			lamp.castsShadows = true;
 		});
+		for (simple in [false, true])
+			built.set(simple ? DECALS_SIMPLE : DECALS_FULL, scene -> {
+				app.graphicsSettings.decalQuality = simple ? Simple : Full;
+				var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1)),
+					stone = material(0xff808080);
+				for (i in 0...12)
+					box(scene, mesh, stone, i % 4 - 1.5, -2, -6 - Std.int(i / 4));
+				var picture = app.resources.loadImageData("sprite.png");
+				for (i in 0...20) {
+					var decal = scene.world.root.add(new Decal3d(picture, 1.5, 1.5));
+					decal.transform.position.set(i % 5 - 2, -1.5, -5 - Std.int(i / 5));
+					decal.emissive = 0xff102030;
+				}
+				scene.world.root.add(new DirectionalLight3d());
+			});
 		built.set("16 lights casting, over boxes, blobs and a skinned model, the maps of some retained", scene -> {
 			var warden = app.resources.loadModelData("warden.gltf");
 			for (_ in 0...4)
@@ -567,6 +583,9 @@ class AllocationTests {
 		}
 	}
 
+	static inline final DECALS_FULL = "20 decals over 12 boxes, laid on in their program";
+	static inline final DECALS_SIMPLE = "20 decals over 12 boxes, cut from them";
+
 	// The cases, in the order they run.
 	static final NAMES = [
 		"an empty scene",
@@ -587,6 +606,8 @@ class AllocationTests {
 		"a camera following a model",
 		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
 		"16 lights casting, over boxes, blobs and a skinned model, the maps of some retained",
+		DECALS_FULL,
+		DECALS_SIMPLE,
 		"a scaled 3D layer of several samples, a 2D layer over it and the UI, drawn through two images",
 		"two 3D layers, each with lit boxes, a sprite and an emitter under a sun casting shadows, the second's camera following a box",
 		"sprites",

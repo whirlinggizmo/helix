@@ -81,7 +81,9 @@ the uniform by which the platform orients it in an image (`ClipFlip`).
    sorted by a radix sort of the keys' bytes. A run of one mesh and one material is one instanced draw, a lone model a run of one. An
    instance record is 72 bytes: the world matrix's top three rows, the tint, the first bone, and one vec4 of the surface shader's
    instance uniforms (`Model3d.setShaderValue`), so models with different values stay in one run. A program without instance uniforms
-   ignores the last 16 bytes.
+   ignores the last 16 bytes. At `DecalQuality.Full`, a part under decals is drawn after the others, through a program that lays them on
+   the surface, in runs of one set of decals, 8 at most, whose values are a uniform array. At `Simple`, the decals are drawn after the
+   opaque parts: each one's triangles, cut from the parts under it on the CPU when either moves, multiply the color there.
 8. **Transparent.** `Alpha` parts and the sprites, back to front by their view depth, sorted by a radix sort of the depths' bits. Depth is
    tested and not written. Consecutive items of one mesh and one material still share a draw.
 9. **Additive.** `Add` parts, the emitters and the trails, last, sorted by state, as their order doesn't change the sum.
@@ -256,6 +258,10 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
   `SpriteBatch2d` (`batch.vert`), and one for `Sprite3d`,
   facing the camera (`sprite.vert`), over one fragment stage. A distance-field font's fragment stage is its own program, linked only when such a font is loaded.
 - **Particles:** one program, unlit, as the API's particles are.
+- **Decals:** `lit_decals.frag`, static and skinned, for a part under decals at `Full`: the lit stage with `decals.glsl`, always mapped and
+  shadowed, so decals don't double each of the lit programs. A part without a map or a layer without shadows reads a white texel or an empty
+  map. Their pictures are layers of one texture array, each level copied by a draw (`decal_picture`). `decal_cut` draws the cut triangles
+  at `Simple`.
 - **Trails:** one program, `trail.vert` and `trail.frag`: a ribbon's colors as they are.
 - **Includes:** `surface.glsl` (the `Surface` struct and the material's reading, from helix-render's `material.glsl`, for the surface
   shaders' templates `surface.vert` and `surface.frag`), `lit_main.glsl` (the engine's lit fragment stage), `pbr.glsl`,
@@ -265,7 +271,7 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
 - **`Material3d.compileSurface(path)`** is a macro that compiles the application's file into the templates, its `surface` called after
   the material is read and before the lights, its optional `vertex` after the skinning. Whether the file declares `vertex` is found by
   compiling it. `Resources.createShader` retains the result as a resource, shared by the materials that use it. One surface shader
-  produces the six programs and the lit programs' shadowed twins, eight, each created at its first draw and disposed with the
+  produces the six programs, the lit programs' shadowed twins and those with decals, ten, each created at its first draw and disposed with the
   shader's last use, each compiled with `ShaderOptions.file` so `Shaders.watch` replaces it in development. Its loose uniforms are
   gathered into `helix_uniforms` and written from the material's values, 0 for one that isn't set. Its instance uniforms (`instance
   uniform float flash;`, as Godot 4's) aren't GLSL: the file is preprocessed alone by glslang (`-E`, its `#if`s, macros and includes
@@ -277,7 +283,7 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
 - **A material's other textures** (metallic and rough values, normal map, occlusion: `maps.glsl`) are read by the lit programs' mapped
   twins, `lit_mapped.frag` and `lit_mapped_shadowed.frag`, so a material without any is drawn by the same program as before. One it
   doesn't have is a white texel, and the normal map's scale is then 0. A surface shader's lit programs read them all, each under a uniform that states
-  whether the material has it, so its count of programs stays eight. The normal map's directions on the surface are computed in the
+  whether the material has it, so its count of programs stays ten. The normal map's directions on the surface are computed in the
   fragment stage from how the position and the texture coordinate change between pixels, so a mesh doesn't need tangents, and a
   file's aren't read.
 

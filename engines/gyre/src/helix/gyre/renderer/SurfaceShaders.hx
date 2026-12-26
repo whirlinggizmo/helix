@@ -3,9 +3,9 @@ package helix.gyre.renderer;
 import helix.gyre.Performance;
 import helix.services.shaders.Shader;
 
-/** The surface shaders: each compiled by `Material3d.compileSurface` into eight programs (`SurfaceCompiler`), registered here by the
+/** The surface shaders: each compiled by `Material3d.compileSurface` into ten programs (`SurfaceCompiler`), registered here by the
 	first, which is the shader `compileSurface` returns: lit, unlit, lit skinned, unlit skinned, the shadows' caster, the skinned caster,
-	lit through the shadows, and lit skinned through the shadows. A file that leaves its vertices where they are and its pixels drawn doesn't have the two
+	lit through the shadows, lit skinned through the shadows, and those two with decals laid on them. A file that leaves its vertices where they are and its pixels drawn doesn't have the two
 	casters (null), and its surfaces cast through `ShadowPasses`' own.
 
 	A surface shader's GPU copy is its programs, by its resource's handle: each program created at its first draw with its own
@@ -20,7 +20,7 @@ import helix.services.shaders.Shader;
 @:noCompletion
 @:allow(helix.gyre)
 class SurfaceShaders {
-	// The programs, by their index in a surface shader's eight.
+	// The programs, by their index in a surface shader's ten.
 	static inline final LIT = 0;
 	static inline final UNLIT = 1;
 	static inline final LIT_SKINNED = 2;
@@ -29,15 +29,17 @@ class SurfaceShaders {
 	static inline final CASTER_SKINNED = 5;
 	static inline final SHADOWED = 6;
 	static inline final SHADOWED_SKINNED = 7;
-	static inline final PROGRAMS = 8;
+	static inline final DECALED = 8;
+	static inline final DECALED_SKINNED = 9;
+	static inline final PROGRAMS = 10;
 
-	// Each surface shader's eight, by its first; and its instance uniforms' names and sizes in floats, in their order in a record's
+	// Each surface shader's ten, by its first; and its instance uniforms' names and sizes in floats, in their order in a record's
 	// instance values.
 	static final sets = new haxe.ds.ObjectMap<Shader, Array<Null<Shader>>>();
 	static final instanceNames = new haxe.ds.ObjectMap<Shader, Array<String>>();
 	static final instanceSizes = new haxe.ds.ObjectMap<Shader, Array<Int>>();
 
-	// A surface shader's eight programs' shaders registered with its instance uniforms; returns the first, which stands for them.
+	// A surface shader's ten programs' shaders registered with its instance uniforms; returns the first, which stands for them.
 	// Inserted by compileSurface.
 	static function register(shaders:Array<Null<Shader>>, names:Array<String>, sizes:Array<Int>):Shader {
 		sets.set(shaders[0], shaders);
@@ -66,10 +68,10 @@ class SurfaceShaders {
 	}
 
 	// A material's surface shader's program of a kind (ModelPass's LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), the lit ones
-	// through the shadows once they are installed.
+	// through the shadows once they are installed, and with DECALED the ones with decals laid on them.
 	static function program(pass:ModelPass, material:Material3d, kind:Int):Program {
 		var skinned = kind & ModelPass.SKINNED != 0;
-		var index = kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (ModelPass.shadowedProgram != null ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
+		var index = kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (kind & ModelPass.DECALED != 0 ? (skinned ? DECALED_SKINNED : DECALED) : ModelPass.shadowedProgram != null ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
 		return pass.renderer.installedSurfaces.use(material.shaderHandle.toInt(), material.shaderHandle.resource, index);
 	}
 
@@ -79,10 +81,20 @@ class SurfaceShaders {
 		return set != null && set[CASTER] != null;
 	}
 
-	// The seconds played and the file's uniforms written into a surface's program: each the material's value of its name, or 0.
-	static function write(p:Program, material:Material3d):Void {
+	// The seconds played, the file's textures and its uniforms written into a surface's program: each the material's of its name, or a
+	// white texture and 0.
+	static function write(pass:ModelPass, p:Program, material:Material3d):Void {
 		var time = p.blockOf("gyreTime");
 		time.setFloat(p.offsetOf("gyreTime"), seconds);
+		var own = p.textureNames;
+		if (own.length > 0)
+			pass.useSurfaceTextures(pass.renderer.installedSurfaces.application);
+		for (t in 0...own.length) {
+			var handle:ResourceHandle<helix.services.images.ImageData> = ResourceHandle.none;
+			if (material.shaderTextures != null)
+				handle = material.shaderTextures.get(own[t]);
+			p.textures[p.textureSlots[t]] = pass.map(handle, ResourceHandle.none);
+		}
 		var names = p.valueNames;
 		if (names.length == 0)
 			return;
@@ -151,7 +163,7 @@ class SurfaceShaders {
 		ModelPass.writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
 		var camera = CameraView.world;
 		ModelPass.writeVector(p, "cameraPosition", camera.m12, camera.m13, camera.m14);
-		write(p, material);
+		write(pass, p, material);
 		var bound = p.textures;
 		if (p.surfaceSlot >= 0)
 			bound[p.surfaceSlot] = pass.resolve(material, passes.runApplication);
@@ -225,6 +237,8 @@ class SurfaceShaders {
 				var type:String = u.type;
 				sizes.push(type == "vec4" ? 4 : type == "vec3" ? 3 : 1);
 			}
+		p.textureNames = [for (t in s.samplers) if (TEXTURES.indexOf(t.name) < 0) t.name];
+		p.textureSlots = [for (t in s.samplers) if (TEXTURES.indexOf(t.name) < 0) t.slot];
 		p.valueNames = names;
 		p.valuePlaces = places;
 		p.valueSizes = sizes;
@@ -250,7 +264,22 @@ class SurfaceShaders {
 		"lightViewW",
 		"lightSlices",
 		"skyLight",
-		"groundLight"
+		"groundLight",
+		"gyreDecals",
+		"gyreDecalCount",
+		"gyreVertexTexture"
+	];
+
+	// Gyre's own textures. Every other is the file's.
+	static final TEXTURES = [
+		"surfaceTexture",
+		"surfaceMetallicRoughness",
+		"surfaceNormal",
+		"surfaceOcclusion",
+		"bonePalette",
+		"lightTable",
+		"shadowMap",
+		"gyreDecalPictures"
 	];
 
 	// A program's shader's replacement in place listened for, once: the program disposed in every copy, created again at its next draw.

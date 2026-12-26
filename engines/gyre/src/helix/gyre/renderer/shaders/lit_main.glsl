@@ -2,7 +2,7 @@
 // the tint and the material's color (surfaceColor, linear), shaded by pbr.glsl with the material's metallic and rough values
 // (surfaceMaterial's x and y) and its emission (surfaceEmissive, linear). Its alpha is the texel's times the vertex's, the tint's and
 // the material's, which an opaque pipeline ignores. A mesh without normals is lit by its triangles' flat normals. With GYRE_MAPPED the
-// material's other textures are read too (maps.glsl).
+// material's other textures are read too (maps.glsl). After decals.glsl, the draw's decals are laid on the surface before it is shaded.
 #include "pbr.glsl"
 #ifdef GYRE_MAPPED
 #include "maps.glsl"
@@ -31,5 +31,9 @@ void main() {
     n = gyreMapNormal(n, fragPosition, fragTexCoord, surfaceMaterial.z);
     occlusion = mix(1.0, texture(surfaceOcclusion, fragTexCoord).r, surfaceMaterial.w);
 #endif
-    finalColor = vec4(gyreShade(base, metallic, roughness, occlusion, surfaceEmissive.rgb, fragPosition, n), texel.a * fragColor.a * surfaceColor.a);
+    vec3 emissive = surfaceEmissive.rgb;
+#ifdef GYRE_DECALS_GLSL
+    gyreLayDecals(base, metallic, roughness, emissive, n, fragPosition, fragNormal);
+#endif
+    finalColor = vec4(gyreShade(base, metallic, roughness, occlusion, emissive, fragPosition, n), texel.a * fragColor.a * surfaceColor.a);
 }

@@ -17,7 +17,7 @@ Its doc comments are its spec, and the parts below are built. [examples/](exampl
 | 3D collision | `Collider3d`, `Body3d`, `ColliderShape3d` and `BodyShape3d` (`SphereShape`, `BoxShape`, `CapsuleShape3d`), `MeshShape3d`, `ColliderHit3d`, `SceneLayer3d.findColliders`, `SceneLayer3d.castRay`, `Model3d.createBoneColliders`, `Model3d.createMeshColliders`, `Animator3d.posesInSteps` |
 | Paths | `NavigationMesh3d`, `NavigationAgent3d`, with helix-recast's `NavigationMesh3dOptions` and `NavigationPath3d` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
-| Surfaces | `Material3d`, `BlendMode` |
+| Surfaces | `Material3d`, `BlendMode`, `Decal3d` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
 | Sound | `AudioPlayer` |
 | UI | `UiNode`, `UiAnchor`, `UiStretch`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiImageBatch`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
@@ -71,9 +71,10 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    culling its skinned parts at once, a model bound to another's skeleton, the nodes on
    bones), the shadows (up to 16 casting lights a layer, layers of one shadow map, the casters' depth passes and the lit programs' shadowed
    twins), and the particles (each emitter's births on the CPU, written once into a data texture of records, and one instanced draw an
-   emitter computing each particle from its age), and the surface shaders (an application's file compiled into eight programs while it
+   emitter computing each particle from its age), and the surface shaders (an application's file compiled into ten programs while it
    builds, the material's values written into each draw and the models' instance values into each record, a sprite with a material drawn as a square of the models'
-   pass, and the programs replaced in place in a development build), and the picking (`SceneLayer3d.pick` and `pickRay`, the parts the pass draws
+   pass, and the programs replaced in place in a development build), the decals (laid on a surface in its program, or cut from
+   its triangles and multiplied over it), and the picking (`SceneLayer3d.pick` and `pickRay`, the parts the pass draws
    tested on the CPU). For the fonts, the built-in font is
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain

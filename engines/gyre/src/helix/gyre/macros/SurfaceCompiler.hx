@@ -19,15 +19,18 @@ using StringTools;
 	through, and each program's shader inserted into the application with `Shader.makeExpr`, its file written for `Shaders.watch`.
 
 	The programs, in the order `SurfaceShaders` reads them: lit, unlit, lit skinned, unlit skinned, the shadows' caster, the skinned
-	caster, lit through the shadows, and lit skinned through the shadows. Whether the file declares the optional `vertex` function is
+	caster, lit through the shadows, lit skinned through the shadows, and those two with decals laid on them. Whether the file declares the optional `vertex` function is
 	found by compiling it, not by reading its text: the file compiled with a `vertex` of its own name defined compiles only when the
 	file doesn't declare one. A `vertex` declared with another signature stops the build, naming it. Whether its `surface` function
 	discards is found the same way: its caster compiled with `discard` a name that isn't declared compiles only when the file doesn't
 	discard. A file without a `vertex` and without a `discard` is compiled without the two casters, and its surfaces cast through Gyre's own (`ShadowPasses`), which
 	draw their positions alone.
 
-	A surface shader declares loose uniforms of type `float`, `vec3` or `vec4`, which a material's values set, and doesn't declare a
-	texture or a block of its own: either stops the build, naming it. It declares each model's values as `instance uniform float flash;`
+	A surface shader declares loose uniforms of type `float`, `vec3` or `vec4`, which a material's values set, and up to four textures, each
+	`uniform sampler2D name;`, which its textures set. A block of its own, or a texture of another kind, stops the build, naming it. A
+	texture is the fragment stage's alone, as an adapter binds a texture for one stage, so in the vertex stage each is written as a constant
+	of its name, over stand-ins for the functions that read one (`surface.vert`), and a file whose `vertex` function reads one stops the
+	build. The file declares each model's values as `instance uniform float flash;`
 	(a `float`, a `vec3` or a `vec4`), four floats in all, written into each instance's record. An instance uniform isn't GLSL, so the file
 	is preprocessed alone by glslang (`glslang -E`) and its instance uniforms read from the preprocessed tokens: each is written as a
 	variable of the file's own, and the stages assign the record's values to them before the file's functions are called
@@ -62,19 +65,14 @@ class SurfaceCompiler {
 		"lightViewW",
 		"lightSlices",
 		"skyLight",
-		"groundLight"
+		"groundLight",
+		"gyreDecals",
+		"gyreDecalCount",
+		"gyreVertexTexture"
 	];
 
-	/** Gyre's own textures. */
-	static final TEXTURES = [
-		"surfaceTexture",
-		"surfaceMetallicRoughness",
-		"surfaceNormal",
-		"surfaceOcclusion",
-		"bonePalette",
-		"lightTable",
-		"shadowMap"
-	];
+	/** The most textures a file declares: those the adapters bind, 12, less the 8 of Gyre's a program has at most. */
+	static inline final MOST_TEXTURES = 4;
 
 	/** The programs: each one's name in its file's path, and its defines. */
 	static final PROGRAMS:Array<{name:String, defines:Array<String>}> = [
@@ -85,10 +83,12 @@ class SurfaceCompiler {
 		{name: "caster", defines: ["GYRE_SHADOW_PASS"]},
 		{name: "caster_skinned", defines: ["GYRE_SHADOW_PASS", "GYRE_SKINNED"]},
 		{name: "lit_shadowed", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS"]},
-		{name: "lit_shadowed_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_SKINNED"]}
+		{name: "lit_shadowed_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_SKINNED"]},
+		{name: "lit_decals", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_DECALS"]},
+		{name: "lit_decals_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_DECALS", "GYRE_SKINNED"]}
 	];
 
-	/** The expression of `Material3d.compileSurface(path)`: the eight programs' shaders registered as one surface shader, the first
+	/** The expression of `Material3d.compileSurface(path)`: the programs' shaders registered as one surface shader, the first
 		returned. */
 	public static function compile(path:String, pos:Position):Expr {
 		var file = ShaderMacros.file(path, pos);
@@ -201,6 +201,8 @@ class SurfaceCompiler {
 			at += row.length + 1;
 			line++;
 		}
+		var vertexStage = defines != null && defines.indexOf("HELIX_VERTEX") >= 0;
+		var textures = 0;
 		var names:Array<String> = [], sizes:Array<Int> = [];
 		var assigned = new StringBuf();
 		var written = new StringBuf();
@@ -208,6 +210,24 @@ class SurfaceCompiler {
 		var k = 0;
 		while (k < tokens.length) {
 			var t = tokens[k];
+			if (~/^[iu]?sampler/.match(t.word) && k > 0 && tokens[k - 1].word == "uniform") {
+				if (t.word != "sampler2D")
+					return refusal(text, 'gyre: ${t.file}:${t.line}: it declares a ${t.word}. A surface shader\'s textures are each a uniform sampler2D');
+				var words = [for (j in k + 1...k + 3) j < tokens.length ? tokens[j].word : ""];
+				if (!~/^[A-Za-z_][A-Za-z0-9_]*$/.match(words[0]) || words[1] != ";")
+					return refusal(text, 'gyre: ${t.file}:${t.line}: a texture is declared alone (uniform sampler2D noise;)');
+				if (++textures > MOST_TEXTURES)
+					return refusal(text,
+						'gyre: ${t.file}:${t.line}: it declares more than $MOST_TEXTURES textures. A surface shader has $MOST_TEXTURES of its own at most');
+				if (vertexStage) {
+					// A constant in the texture's place, on its lines.
+					written.add(out.substring(copied, tokens[k - 1].at));
+					written.add('const   int       ${out.substring(t.at + t.word.length, tokens[k + 2].at)} = 0');
+					copied = tokens[k + 2].at;
+				}
+				k += 3;
+				continue;
+			}
 			if (t.word != "instance") {
 				k++;
 				continue;
@@ -368,9 +388,9 @@ class SurfaceCompiler {
 	// Why a compiled program breaks a surface shader's rules, or null: a texture or a block of its own, or a uniform of another type
 	// than float, vec3 or vec4, or an array.
 	static function check(path:String, shader:Shader):Null<String> {
-		for (s in shader.samplers)
-			if (TEXTURES.indexOf(s.name) < 0)
-				return 'gyre: $path declares the texture ${s.name}. A surface shader reads the material\'s textures through s (s.albedo, s.alpha, s.normal)';
+		var read = shader.findUniform("gyreVertexTexture");
+		if (read != null && read.active)
+			return 'gyre: $path reads a texture in its vertex function. A surface shader reads its textures in its surface function';
 		for (u in shader.uniforms) {
 			if (OWN.indexOf(u.name) >= 0 || u.name.startsWith("helix_"))
 				continue;
