@@ -392,6 +392,10 @@ declarations of one name that differ are refused. Textures are numbered across t
 declared. Attributes take the lowest free locations in the order declared, a matrix a location a column; the values passed between the
 stages are matched by name. Placement is never the application's to maintain: the reflection states where everything is.
 
+**Names** are the source's in every dialect an adapter looks them up in. SPIRV-Cross renames a texture, block or member named as one of
+GLSL's functions (`noise`, `distance`), so the compiler restores it: such a texture is found by its name as any other. A texture or block
+is refused when its stage also calls the function it's named as.
+
 **Loose uniforms** (`looseUniforms`): uniforms outside a block, in either form, both stages' gathered into one block, `helix_uniforms`,
 read by both, the vertex stage's in declared order then the fragment stage's not already there, at the lowest slot free in both; named
 ones go into `gatheredBlocks` of their own after it. A struct a gathered uniform names is copied into a stage that lacks it. One name of

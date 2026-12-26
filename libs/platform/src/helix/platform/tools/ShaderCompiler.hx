@@ -331,6 +331,10 @@ class ShaderCompiler {
 			"fragment" => haxe.Json.parse(outputs[per])
 		];
 		var described = describe(reflected, listings, arranged, vertex.name, fragment.name);
+		for (k => stage in ["vertex", "fragment"])
+			for (dialect in 1...per)
+				outputs[k * per + dialect] = originalNames(cross, scratch, stage, k == 0 ? vertex.name : fragment.name,
+					crossCalls[k * per + dialect].args.slice(1), outputs[k * per + dialect], described, dialect == 2);
 		var source:Dynamic = {
 			attributes: described.attributes,
 			attributeTypes: described.attributeTypes,
@@ -422,11 +426,51 @@ class ShaderCompiler {
 		return digits + StringTools.lpad("", "0", point - digits.length) + ".0";
 	}
 
+	// A stage's translation with the names its source declares. SPIRV-Cross renames a texture, block or member named as one of GLSL's
+	// functions (`noise` to `_noise`), but the adapters look a program's textures and blocks up by the source's names, and in GL 410 (plain)
+	// a block's members too. Where a name was changed, the module is translated again with a stand-in for it, which SPIRV-Cross retains,
+	// and the stand-in is replaced by the source's name. A GL 410 block's struct type isn't looked up and hides a function of its name, so
+	// it's `helix_type_Name` there.
+	static function originalNames(cross:String, scratch:String, stage:String, name:String, args:Array<String>, text:String, described:Dynamic,
+			plain:Bool):String {
+		var names:Array<{kind:Int, name:String, to:String}> = [];
+		function expect(kind:Int, declared:String, original:String, to:String):Void
+			if (!new EReg(declared, "m").match(text) && !Lambda.exists(names, n -> n.kind == kind && n.name == original))
+				names.push({kind: kind, name: original, to: to});
+		for (t in (described.textures : Array<Dynamic>))
+			if (t.stage == stage)
+				expect(Spirv.TEXTURES, '^uniform [\\w ]*\\b${t.glslName};', t.glslName, t.glslName);
+		for (b in (described.blocks : Array<Dynamic>)) {
+			if (b.stage != stage && b.stage != "both")
+				continue;
+			expect(Spirv.BLOCKS, 'uniform ${b.glslName}\\b', b.glslName, plain ? 'helix_type_${b.glslName}' : b.glslName);
+			if (plain)
+				for (m in (b.members : Array<Dynamic>))
+					for (part in (m.glslName : String).split("."))
+						expect(Spirv.MEMBERS, '^\\s+[\\w ]+ $part(\\[\\w+\\])?;', part, part);
+		}
+		if (names.length == 0)
+			return text;
+		var module = Path.join([scratch, '$stage.names.spv']);
+		File.saveBytes(module, Spirv.rename(File.getBytes(Path.join([scratch, '$stage.spv'])), (kind, original) -> {
+			var k = Lambda.findIndex(names, n -> n.kind == kind && n.name == original);
+			k < 0 ? null : 'helix_name$k';
+		}));
+		var call = [module].concat(args);
+		text = crossOutput(Scratch.run(cross, call), call);
+		for (k => n in names)
+			text = new EReg('\\bhelix_name$k\\b', "g").replace(text, n.to);
+		for (n in names)
+			if (n.kind != Spirv.MEMBERS && n.to == n.name && new EReg('\\b${n.name}\\s*\\(', "").match(text))
+				throw new CommandException('shader: $name: the ${n.kind == Spirv.TEXTURES ? "texture" : "uniform block"} ${n.name} has the name of a GLSL function the stage calls; name it another');
+		return text;
+	}
+
 	// GL 410 stores each block as a uniform of its struct type, a block without an instance name under a name SPIRV-Cross numbers by the
 	// stage's ids, so two stages' blocks could share one name: each such uniform named for its block (`helix_block_Name`), alike in every
 	// stage, so a block both stages read is one uniform and two blocks are never one name.
 	static function namedBlocks(text:String, blocks:Array<Dynamic>):String {
-		var declared = ~/^uniform (\w+) (_\d+);$/m;
+		var declared = ~/^uniform (?:helix_type_)?(\w+) (_\d+);$/m;
 		var names = [for (b in blocks) (b.glslName : String)];
 		var scan = text, renames = [];
 		while (declared.match(scan)) {

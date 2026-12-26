@@ -46,7 +46,7 @@ typedef Case = {
 	down to the most and a negative one refused) on a window requesting 4 samples, a target's depth texture sampled after its pass
 	(refused in it, with more than one sample, disposed alone and read back), textures read
 	back, instances placed by a mat4 vertex input, mipmaps under each mipmap filter, a render target drawn to the screen, `gl_FragCoord.y` and `dFdy` counted from the image's bottom in a target stored either way and on the screen, viewport and scissor in a target and on the screen, a data texture's floats read
-	texel by texel, a cubemap's six faces, a texture array drawn into and sampled by layer and level (and what its calls refuse), declared textures left unbound reading clear, the GPU bytes counted (`textureBytes` and
+	texel by texel, a cubemap's six faces, a texture array drawn into and sampled by layer and level (and what its calls refuse), textures, a block and its members named as GLSL's functions, declared textures left unbound reading clear, the GPU bytes counted (`textureBytes` and
 	`bufferBytes`: a texture's mipmaps, a cubemap, a data texture, a render target's samples and depth (a depth texture too), a shadow map, a texture array, a static and a
 	stream buffer, each added as created and removed as freed), and, in a page, the context lost and restored: frames executed while it
 	is lost, the bytes of what it discarded removed from the count, then a texture and a buffer created again drawn into a render target
@@ -269,6 +269,7 @@ class GraphicsTests {
 		var data = shader(ShaderCompiler.compile("shaders/texture.vert", "shaders/data.frag"));
 		var cube = shader(ShaderCompiler.compile("shaders/texture.vert", "shaders/cube.frag"));
 		var layers = shader(ShaderCompiler.compile("shaders/texture.vert", "shaders/layers.frag"));
+		var names = shader(ShaderCompiler.compile("shaders/names.vert", "shaders/names.frag"));
 		var tint = shader(ShaderCompiler.compile("shaders/offset.vert", "shaders/tint.frag"));
 		var eight = shader(ShaderCompiler.compile("shaders/eight.vert", "shaders/color.frag"));
 		var matrices = shader(ShaderCompiler.compile("shaders/instanced.vert", "shaders/color.frag"));
@@ -316,7 +317,10 @@ class GraphicsTests {
 		var sampled = pipeline(texture, textured, Blend.OPAQUE),
 			fetched = pipeline(data, textured, Blend.OPAQUE),
 			layered = pipeline(layers, textured, Blend.OPAQUE),
-			looked = pipeline(cube, textured, Blend.OPAQUE);
+			looked = pipeline(cube, textured, Blend.OPAQUE),
+			named = pipeline(names, textured, Blend.OPAQUE);
+		var redTexel = texture2d(1, 1, [0xff0000ff]),
+			greenTexel = texture2d(1, 1, [0x00ff00ff]);
 		var tinted = pipeline(tint, plain, Blend.OPAQUE);
 		var rowed = pipeline(rowProgram, colored, Blend.OPAQUE);
 		// The shared block's program, flipped through block 0's second vec4 (its first is another value, left as it is).
@@ -1870,6 +1874,18 @@ class GraphicsTests {
 				// Each sixth's middle column.
 				check: p -> for (face => rgb in [[1., 0, 0], [0., 1, 0], [0., 0, 1], [1., 1, 0], [1., 0, 1], [0., 1, 1]])
 					p.expect(Std.int((face + .5) * SIZE / 6), 8, rgb.concat([1]), 1)
+			},
+			{
+				name: "textures, a block and members named as GLSL's functions",
+				before: into(0, 0, 0, 0, () -> draw(named, uvQuad, 6, [redTexel, greenTexel], [Sampling.NEAREST, Sampling.NEAREST], [
+					clip,
+					null,
+					null,
+					null,
+					floatBytes([.5, 0, 0, 0, 0, .25, 0, 0, 0, 0, 1, 0, 0, 0, 0, .75])
+				])),
+				target: target,
+				check: p -> p.expect(8, 8, [.5, .25, .75, 1], 1)
 			},
 			{
 				name: "a texture array drawn into and sampled by layer and level",

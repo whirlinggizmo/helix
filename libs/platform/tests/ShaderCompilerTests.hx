@@ -149,6 +149,7 @@ void main() { color = scene.ambient + scene.lights[1].color * scene.surface.roug
 			+ instanced.attributeTypes);
 		glForm();
 		bothStages();
+		functionNames();
 		gathered();
 		clipScale();
 		fragmentRows();
@@ -278,6 +279,45 @@ void main() { finalColor = texture(texture0, fragTexCoord) * colDiffuse * fragCo
 		var message = refusal('#version 450\nlayout(location = 0) in vec3 p;\n$frame' + "void main() { gl_Position = viewProjection * vec4(p, 1.0); }\n",
 			"#version 450\nlayout(location = 0) out vec4 color;\nlayout(std140) uniform Frame { mat4 viewProjection; };\nvoid main() { color = vec4(1.0); }\n");
 		check(message.indexOf("differently") >= 0, "One block declared two ways refused: " + message);
+	}
+
+	// Textures, blocks and members named as GLSL's functions, which SPIRV-Cross renames, have the source's names in the text and the
+	// reflection; a stage that calls the function too is refused.
+	static function functionNames():Void {
+		var vertex = "#version 450\nlayout(location = 0) in vec2 step;\nlayout(location = 0) out vec2 dot;\n"
+			+ "uniform distance { float length; vec4 mix[2]; };\nvoid main() { dot = step; gl_Position = vec4(step * length, 0.0, 1.0) + mix[1]; }\n";
+		var source = compile(vertex,
+			"#version 450\nlayout(location = 0) in vec2 dot;\nlayout(location = 0) out vec4 color;\n"
+			+ "struct Part { float sign; };\nuniform distance { float length; vec4 mix[2]; };\nuniform sign { Part floor[2]; float plain; };\n"
+			+ "uniform sampler2D noise;\nuniform sampler2D image;\n"
+			+
+			"void main() { float noise_ = 1.0; vec4 _noise = texture(image, dot); color = texture(noise, dot) * length * mix[0] * floor[1].sign * plain + _noise * noise_; }\n");
+		var es = source.glsl300es, gl = source.glsl410;
+		check(es.fragment.indexOf("sampler2D noise;") >= 0
+			&& es.fragment.indexOf("sampler2D image;") >= 0
+			&& es.fragment.indexOf("uniform distance\n") >= 0
+			&& es.vertex.indexOf("uniform distance\n") >= 0
+			&& es.fragment.indexOf("uniform sign\n") >= 0,
+			"GLSL ES has the source's names: "
+			+ es.fragment);
+		check(gl.fragment.indexOf("uniform sampler2D noise;") >= 0
+			&& gl.vertex.indexOf("uniform helix_type_distance helix_block_distance;") >= 0
+			&& gl.fragment.indexOf("uniform helix_type_distance helix_block_distance;") >= 0
+			&& gl.fragment.indexOf("uniform helix_type_sign helix_block_sign;") >= 0
+			&& gl.vertex.indexOf("float length;") >= 0
+			&& gl.vertex.indexOf("vec4 mix[2];") >= 0
+			&& gl.fragment.indexOf("Part floor[2];") >= 0
+			&& gl.fragment.indexOf("float sign;") >= 0,
+			"GL 410 has the source's textures and members, a struct type of its own for each block: "
+			+ gl.vertex
+			+ gl.fragment);
+		check((es.vertex + es.fragment + gl.vertex + gl.fragment).indexOf("helix_name") < 0, "A stand-in for a name isn't left in the text");
+		check([for (t in source.textures) t.glslName].join(",") == "noise,image", "The reflection has the source's names");
+		var message = refusal(VERTEX,
+			"#version 450\nlayout(location = 0) in vec2 v_uv;\nlayout(location = 0) out vec4 color;\n" +
+			"float far() { return distance(v_uv, vec2(0.0)); }\nuniform sampler2D distance;\nvoid main() { color = textureLod(distance, v_uv, 0.0) * far(); }\n");
+		check(message.indexOf("test.frag") >= 0 && message.indexOf("texture distance") >= 0,
+			"A texture named as a function the stage calls refused: " + message);
 	}
 
 	// Loose uniforms gathered by name into blocks of their own, after helix_uniforms.

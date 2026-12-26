@@ -25,7 +25,7 @@ class SokolGraphicsAdapter extends NativeGraphics implements IGraphics {
 		for (b in source.uniformBlocks) {
 			var names = [
 				for (text in [vertex, fragment]) {
-					var declared = new EReg('^uniform ${b.glslName} (\\w+);', "m");
+					var declared = new EReg('^uniform (?:helix_type_)?${b.glslName} (\\w+);', "m");
 					declared.match(text) ? declared.matched(1) : "-";
 				}
 			];
