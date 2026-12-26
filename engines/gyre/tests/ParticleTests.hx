@@ -510,6 +510,11 @@ class ParticleTests {
 		e.imageHandle = ResourceHandle.none;
 		drawn();
 		check(value(own.kind, 0) == 0 && particleDraws[0].textures[own.textureSlot] == 0, "without a texture, dots are drawn");
+		e.imageHandle = sheet;
+		var entry = helix.gyre.ResourceTable.entryOf(sheet.toInt());
+		var uses = entry.uses;
+		e.dispose();
+		check(entry.uses == uses - 1 && e.imageHandle == ResourceHandle.none, "a disposed emitter ends its image's use");
 	}
 
 	static function light():Void {

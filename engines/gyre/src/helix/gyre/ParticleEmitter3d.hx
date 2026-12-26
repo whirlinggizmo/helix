@@ -331,10 +331,12 @@ class ParticleEmitter3d extends Node3d {
 	@:allow(helix.gyre)
 	var recordsGraphics:Null<helix.platform.IGraphics> = null;
 
-	// The records' data texture disposed with the emitter.
+	// The image's use ended and the records' data texture disposed with the emitter. The image isn't set through its setter, which would
+	// link EmitterPictures into an application whose particles are dots.
 	override function disposeTree():Void {
 		super.disposeTree();
-		imageHandle = ResourceHandle.none;
+		Resources.endObjectUse(imageHandle);
+		@:bypassAccessor imageHandle = ResourceHandle.none;
 		if (records != 0 && recordsGraphics != null)
 			recordsGraphics.disposeTexture(records);
 		records = 0;

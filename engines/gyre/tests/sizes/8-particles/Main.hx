@@ -15,8 +15,8 @@ import helix.gyre.UiPanel;
 /** An application on Gyre: one scene with a panel, an image and a label in its UI, and a model in front of its camera lit by four
 	lights casting shadows, playing one of its animations, under an emitter of sparks. Its image is docs/trials/templates/assets/player.png, its model
 	engines/raylib/parity/assets/robot.glb. */
-@:adds("helix.gyre.BlendMode", "helix.gyre.ParticleEmitter3d", "helix.gyre.renderer.BlendedPass", "helix.gyre.renderer.EmitterDraws",
-	"helix.gyre.renderer.Emitters", "helix.gyre.renderer.StateOrder", "helix.math.Random")
+@:adds("helix.gyre.BlendMode", "helix.gyre.ParticleEmitter3d", "helix.gyre.ParticleFrameOrder", "helix.gyre.renderer.BlendedPass",
+	"helix.gyre.renderer.EmitterDraws", "helix.gyre.renderer.Emitters", "helix.gyre.renderer.StateOrder", "helix.math.Random")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new ParticlesScene());
