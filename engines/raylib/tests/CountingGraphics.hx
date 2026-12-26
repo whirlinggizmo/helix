@@ -155,6 +155,9 @@ class CountingGraphics implements IGraphics {
 		return h;
 	}
 
+	public function createTexture2dArray(width:Int, height:Int, layerCount:Int, levelCount:Int = 1):Int
+		return handle();
+
 	public function disposeTexture(handle:Int):Void
 		gone(dataTextures.exists(handle) ? dataTextures : textures, handle);
 
@@ -203,6 +206,8 @@ class CountingGraphics implements IGraphics {
 	public final shadowPasses:Array<Array<Int>> = [];
 
 	public function beginTargetPass(target:Int, red:Float, green:Float, blue:Float, alpha:Float):Void {}
+
+	public function beginTexture2dArrayPass(handle:Int, layerIndex:Int, levelIndex:Int, red:Float, green:Float, blue:Float, alpha:Float):Void {}
 
 	public function resumeTargetPass(target:Int):Void {}
 

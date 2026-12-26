@@ -94,6 +94,9 @@ class FakeGraphics implements IGraphics {
 	public function createShadowMap(size:Int, layerCount:Int):Int
 		return next++;
 
+	public function createTexture2dArray(width:Int, height:Int, layerCount:Int, levelCount:Int = 1):Int
+		return next++;
+
 	public function disposeTexture(handle:Int):Void {}
 
 	public function createBuffer(capacityBytes:Int):Int
@@ -139,6 +142,8 @@ class FakeGraphics implements IGraphics {
 		pipelines.remove(handle);
 
 	public function beginShadowPass(map:Int, layerIndex:Int):Void {}
+
+	public function beginTexture2dArrayPass(handle:Int, layerIndex:Int, levelIndex:Int, red:Float, green:Float, blue:Float, alpha:Float):Void {}
 
 	public function beginTargetPass(target:Int, red:Float, green:Float, blue:Float, alpha:Float):Void {}
 

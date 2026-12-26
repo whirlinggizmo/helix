@@ -6,7 +6,7 @@
 
 Represents a texture that a program samples, and its kind.
 
-A texture is a plain 2D texture unless one of shadow, cube or data is true.
+A texture is a plain 2D texture unless one of shadow, cube, array or data is true.
 
 - `stage:String`: The stage that samples it: "vertex" or "fragment".
 - `slot:Int`: The binding slot of the texture and its sampler.
@@ -14,4 +14,5 @@ A texture is a plain 2D texture unless one of shadow, cube or data is true.
 - `glslName:String`: The GLSL name of the texture and sampler pair.
 - `data:Bool`: Whether the program never filters it.
 - `cube:Bool`: Whether it is a cubemap.
+- `array:Bool`: Whether it is an array of textures (`IGraphics.createTexture2dArray`). A shadow map isn't.
 - `active:Bool`: Whether the program's code samples it, as glslang determines; one unsampled is still declared and bound.

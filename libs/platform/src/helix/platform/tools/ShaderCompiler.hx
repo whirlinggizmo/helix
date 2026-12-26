@@ -989,6 +989,7 @@ class ShaderCompiler {
 					glslName: textureName,
 					shadow: type == "sampler2DArrayShadow",
 					cube: type == "samplerCube",
+					array: type == "sampler2DArray",
 					data: fetchedOnly(listings.get(stage)).indexOf(textureName) >= 0,
 					active: activeSamplers.indexOf(textureName) >= 0
 				});

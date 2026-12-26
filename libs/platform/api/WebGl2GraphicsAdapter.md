@@ -6,7 +6,7 @@
 
 Provides `IGraphics` on a canvas's WebGL2 context.
 
-It builds programs from a `ShaderSource`'s GLSL ES 300 and pipelines from a `PipelineDesc`. A lost context (`Event.GraphicsLost`) is handled as `IGraphics` specifies: every call is ignored until the browser restores the context, when the adapter recreates programs, stream buffers, data textures, render targets and shadow maps under their handles from the descriptions it received, and discards textures and static buffers.
+It builds programs from a `ShaderSource`'s GLSL ES 300 and pipelines from a `PipelineDesc`. A lost context (`Event.GraphicsLost`) is handled as `IGraphics` specifies: every call is ignored until the browser restores the context, when the adapter recreates programs, stream buffers, data textures, render targets, shadow maps and texture arrays under their handles from the descriptions it received, and discards textures and static buffers.
 
 A draw sets only the GL state that differs from the last draw's. A layout with a static buffer is stored as a vertex array object, bound again when the same mesh is drawn, and a uniform block that differs from the last draw's is written to a buffer of its own, used in turn over three frames, so a write never waits on a draw still reading.
 
@@ -37,6 +37,8 @@ function createRenderTarget(width:Int, height:Int, ?format:TextureFormat = Rgba8
 function getRenderTargetDepth(target:Int):Int
 function createShadowMap(size:Int, layerCount:Int):Int
 function beginShadowPass(map:Int, layerIndex:Int):Void
+function createTexture2dArray(width:Int, height:Int, layerCount:Int, ?levelCount:Int = 1):Int
+function beginTexture2dArrayPass(handle:Int, layerIndex:Int, levelIndex:Int, red:Float, green:Float, blue:Float, alpha:Float):Void
 function beginTargetPass(target:Int, red:Float, green:Float, blue:Float, alpha:Float):Void
 function resumeTargetPass(target:Int):Void
 function endTargetPass():Void

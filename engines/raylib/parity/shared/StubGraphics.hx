@@ -74,6 +74,9 @@ class StubGraphics implements IGraphics {
 	public function createShadowMap(size:Int, layerCount:Int):Int
 		return handle();
 
+	public function createTexture2dArray(width:Int, height:Int, layerCount:Int, levelCount:Int = 1):Int
+		return handle();
+
 	public function disposeTexture(handle:Int):Void {}
 
 	public function createBuffer(capacityBytes:Int):Int
@@ -100,6 +103,8 @@ class StubGraphics implements IGraphics {
 	public function disposePipeline(handle:Int):Void {}
 
 	public function beginShadowPass(map:Int, layerIndex:Int):Void {}
+
+	public function beginTexture2dArrayPass(handle:Int, layerIndex:Int, levelIndex:Int, red:Float, green:Float, blue:Float, alpha:Float):Void {}
 
 	public function beginTargetPass(target:Int, red:Float, green:Float, blue:Float, alpha:Float):Void {}
 

@@ -46,11 +46,11 @@ typedef Case = {
 	down to the most and a negative one refused) on a window requesting 4 samples, a target's depth texture sampled after its pass
 	(refused in it, with more than one sample, disposed alone and read back), textures read
 	back, instances placed by a mat4 vertex input, mipmaps under each mipmap filter, a render target drawn to the screen, `gl_FragCoord.y` and `dFdy` counted from the image's bottom in a target stored either way and on the screen, viewport and scissor in a target and on the screen, a data texture's floats read
-	texel by texel, a cubemap's six faces, declared textures left unbound reading clear, the GPU bytes counted (`textureBytes` and
-	`bufferBytes`: a texture's mipmaps, a cubemap, a data texture, a render target's samples and depth (a depth texture too), a shadow map, a static and a
+	texel by texel, a cubemap's six faces, a texture array drawn into and sampled by layer and level (and what its calls refuse), declared textures left unbound reading clear, the GPU bytes counted (`textureBytes` and
+	`bufferBytes`: a texture's mipmaps, a cubemap, a data texture, a render target's samples and depth (a depth texture too), a shadow map, a texture array, a static and a
 	stream buffer, each added as created and removed as freed), and, in a page, the context lost and restored: frames executed while it
 	is lost, the bytes of what it discarded removed from the count, then a texture and a buffer created again drawn into a render target
-	the adapter recreated, and that to the screen. The shaders are `shaders/*.vert` and `*.frag`,
+	the adapter recreated, that to the screen, and a texture array the adapter recreated, cleared, drawn into. The shaders are `shaders/*.vert` and `*.frag`,
 	compiled by the build, so it checks the shader compiler's dialects too. One case executes per frame; on a GPU that reads back later,
 	the next waits for it.
 
@@ -238,10 +238,12 @@ class GraphicsTests {
 		var sampledDepth = added("a render target with a depth texture", true, area * 4 + area * 4, graphics.createRenderTarget(8, 4, Rgba8, Texture, 1));
 		added("its depth texture", true, 0, graphics.getRenderTargetDepth(sampledDepth));
 		var shadow = added("a shadow map of 2 layers", true, 4 * 4 * 4 * 2, graphics.createShadowMap(4, 2));
+		// 4 x 2 with its three levels, 32, 8 and 4 bytes, in 3 layers.
+		var array = added("a texture array of 3 layers with mipmaps", true, 44 * 3, graphics.createTexture2dArray(4, 2, 3, 3));
 		var fixed = added("a static buffer", false, 64, graphics.createStaticBuffer(Bytes.alloc(64), 64, false));
 		// With SDL_GPU, the stream buffers are written in one buffer for them all, counted as it grows.
 		var stream = added("a stream buffer", false, #if sdl_gpu 0 #else 256 #end, graphics.createBuffer(256));
-		for (t in [mipmapped, cube, data, target, plain, sampledDepth, shadow])
+		for (t in [mipmapped, cube, data, target, plain, sampledDepth, shadow, array])
 			graphics.disposeTexture(t);
 		graphics.disposeBuffer(fixed);
 		graphics.disposeBuffer(stream);
@@ -252,7 +254,8 @@ class GraphicsTests {
 			- (area * 4 + (samples > 1 ? area * 4 * samples : 0) + area * 4 * samples)
 			- area * 4
 			- area * 8
-			- 128,
+			- 128
+			- 132,
 			'freed, the textures count ${graphics.textureBytes}');
 		check(graphics.bufferBytes == buffers - 64 - #if sdl_gpu 0 #else 256 #end, 'freed, the buffers count ${graphics.bufferBytes}');
 	}
@@ -265,6 +268,7 @@ class GraphicsTests {
 		var texture = shader(ShaderCompiler.compile("shaders/texture.vert", "shaders/texture.frag"));
 		var data = shader(ShaderCompiler.compile("shaders/texture.vert", "shaders/data.frag"));
 		var cube = shader(ShaderCompiler.compile("shaders/texture.vert", "shaders/cube.frag"));
+		var layers = shader(ShaderCompiler.compile("shaders/texture.vert", "shaders/layers.frag"));
 		var tint = shader(ShaderCompiler.compile("shaders/offset.vert", "shaders/tint.frag"));
 		var eight = shader(ShaderCompiler.compile("shaders/eight.vert", "shaders/color.frag"));
 		var matrices = shader(ShaderCompiler.compile("shaders/instanced.vert", "shaders/color.frag"));
@@ -311,6 +315,7 @@ class GraphicsTests {
 			additive = pipeline(color, colored, Blend.ADDITIVE);
 		var sampled = pipeline(texture, textured, Blend.OPAQUE),
 			fetched = pipeline(data, textured, Blend.OPAQUE),
+			layered = pipeline(layers, textured, Blend.OPAQUE),
 			looked = pipeline(cube, textured, Blend.OPAQUE);
 		var tinted = pipeline(tint, plain, Blend.OPAQUE);
 		var rowed = pipeline(rowProgram, colored, Blend.OPAQUE);
@@ -736,6 +741,10 @@ class GraphicsTests {
 			faces.setInt32(i * 4, rgbaBytes(rgba));
 		var sky = graphics.createCubeTexture(1, [faces], Rgba8);
 		textures.push(sky);
+		// 8 x 8, four layers, each with its four levels.
+		var array = graphics.createTexture2dArray(8, 8, 4, 4);
+		textures.push(array);
+		surviving.push(array);
 		// Floats beyond 0 to 1, which only a float texture retains.
 		var table = graphics.createDataTexture(4, 1);
 		textures.push(table);
@@ -1863,21 +1872,83 @@ class GraphicsTests {
 					p.expect(Std.int((face + .5) * SIZE / 6), 8, rgb.concat([1]), 1)
 			},
 			{
+				name: "a texture array drawn into and sampled by layer and level",
+				before: () -> {
+					// Layer 1: red and green over blue and white, then its second level magenta; layer 3: its last level, a texel, yellow.
+					graphics.beginTexture2dArrayPass(array, 1, 0, 0, 0, 0, 0);
+					draw(sampled, uvQuad, 6, [checker], [Sampling.NEAREST]);
+					var refused = try {
+						draw(layered, uvQuad, 6, [array], [Sampling.NEAREST]);
+						false;
+					} catch (_:Dynamic)
+						true;
+					GraphicsTests.check(refused, "a draw sampling the array its pass draws into was accepted");
+					graphics.endTargetPass();
+					graphics.beginTexture2dArrayPass(array, 1, 1, 1, 0, 1, 1);
+					graphics.endTargetPass();
+					graphics.beginTexture2dArrayPass(array, 3, 3, 1, 1, 0, 1);
+					graphics.endTargetPass();
+					graphics.beginTargetPass(target, 1, 1, 1, 1);
+					draw(layered, uvQuad, 6, [array], [new Sampling(Nearest, Clamp, Clamp, Nearest)]);
+					graphics.endTargetPass();
+				},
+				target: target,
+				check: p -> {
+					// The level and layers not drawn into: transparent black.
+					for (at in [[2, 2], [2, 9], [2, 14], [10, 2], [10, 9], [10, 14], [6, 14], [14, 2], [14, 9]])
+						p.expect(at[0], at[1], [0, 0, 0, 0], 0);
+					p.expect(4, 1, [1, 0, 0, 1], 0);
+					p.expect(7, 1, [0, 1, 0, 1], 0);
+					p.expect(4, 6, [0, 0, 1, 1], 0);
+					p.expect(7, 6, [1, 1, 1, 1], 0);
+					p.expect(6, 9, [1, 0, 1, 1], 0);
+					p.expect(14, 14, [1, 1, 0, 1], 0);
+				}
+			},
+			{
+				name: "texture arrays, layers and levels refused",
+				before: into(0, 1, 0, 1, () -> {
+					function refused(what:String, call:() -> Void):Void
+						GraphicsTests.check(try {
+							call();
+							false;
+						} catch (_:Dynamic) true, '$what was accepted');
+					refused("a pass into an array inside a pass", () -> graphics.beginTexture2dArrayPass(array, 0, 0, 0, 0, 0, 0));
+					graphics.endTargetPass();
+					refused("layer 4 of 4", () -> graphics.beginTexture2dArrayPass(array, 4, 0, 0, 0, 0, 0));
+					refused("layer -1", () -> graphics.beginTexture2dArrayPass(array, -1, 0, 0, 0, 0, 0));
+					refused("level 4 of 4", () -> graphics.beginTexture2dArrayPass(array, 0, 4, 0, 0, 0, 0));
+					refused("an array pass into a render target", () -> graphics.beginTexture2dArrayPass(second, 0, 0, 0, 0, 0, 0));
+					refused("a target pass into an array", () -> graphics.beginTargetPass(array, 0, 0, 0, 0));
+					refused("an update of an array", () -> graphics.updateTexture(array, 0, 0, 1, 1, Bytes.alloc(4)));
+					refused("an array without layers", () -> graphics.createTexture2dArray(8, 8, 0));
+					refused("an array without levels", () -> graphics.createTexture2dArray(8, 8, 1, 0));
+					refused("an array of 0 width", () -> graphics.createTexture2dArray(0, 8, 1));
+					refused("5 levels of 8 x 8", () -> graphics.createTexture2dArray(8, 8, 1, 5));
+					graphics.beginTargetPass(target, 0, 1, 0, 1);
+				}),
+				target: target,
+				check: p -> p.expect(8, 8, [0, 1, 0, 1], 0)
+			},
+			{
 				name: "declared textures left unbound read clear",
-				// A plain texture, a cubemap and a data texture, each in a third, over white.
+				// A plain texture, a cubemap, a data texture and a texture array, each in a quarter, over white.
 				before: into(1, 1, 1, 1, () -> {
-					graphics.applyViewport(0, 0, 5, SIZE);
+					graphics.applyViewport(0, 0, 4, SIZE);
 					draw(sampled, uvQuad, 6);
-					graphics.applyViewport(5, 0, 5, SIZE);
+					graphics.applyViewport(4, 0, 4, SIZE);
 					draw(looked, uvQuad, 6);
-					graphics.applyViewport(10, 0, 6, SIZE);
+					graphics.applyViewport(8, 0, 4, SIZE);
 					draw(fetched, uvQuad, 6);
+					graphics.applyViewport(12, 0, 4, SIZE);
+					draw(layered, uvQuad, 6);
 				}),
 				target: target,
 				check: p -> {
 					p.expect(2, 8, [0, 0, 0, 0], 0);
-					p.expect(7, 8, [0, 0, 0, 0], 0);
-					p.expect(13, 8, [0, 0, 0, 1], 0);
+					p.expect(6, 8, [0, 0, 0, 0], 0);
+					p.expect(10, 8, [0, 0, 0, 1], 0);
+					p.expect(14, 8, [0, 0, 0, 0], 0);
 				}
 			}
 		];
@@ -1924,6 +1995,22 @@ class GraphicsTests {
 				p.expect(w * 3 >> 2, h >> 2, [0, 1, 0], 0);
 				p.expect(w >> 2, h * 3 >> 2, [0, 0, 1], 0);
 				p.expect(w * 3 >> 2, h * 3 >> 2, [1, 1, 1], 0);
+			}
+		});
+		cases.push({
+			name: "a texture array recreated, its texels cleared, drawn into again",
+			before: () -> {
+				graphics.beginTexture2dArrayPass(array, 2, 0, 0, 1, 0, 1);
+				graphics.endTargetPass();
+				graphics.beginTargetPass(target, 1, 1, 1, 1);
+				draw(layered, buffer(uvSquare), 6, [array], [new Sampling(Nearest, Clamp, Clamp, Nearest)]);
+				graphics.endTargetPass();
+			},
+			target: target,
+			check: p -> {
+				p.expect(4, 1, [0, 0, 0, 0], 0);
+				p.expect(6, 9, [0, 0, 0, 0], 0);
+				p.expect(10, 2, [0, 1, 0, 1], 0);
 			}
 		});
 		#end

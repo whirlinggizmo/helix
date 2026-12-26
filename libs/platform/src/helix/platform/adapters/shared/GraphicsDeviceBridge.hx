@@ -28,6 +28,8 @@ extern class GraphicsDeviceBridge {
 	@:native("helix_end_target") static function endTarget():Int;
 	@:native("helix_shadow_map") static function shadowMap(size:Int, layers:Int):Int;
 	@:native("helix_begin_shadow") static function beginShadow(map:Int, layer:Int):Int;
+	@:native("helix_texture_array") static function textureArray(w:Int, h:Int, layers:Int, levels:Int):Int;
+	@:native("helix_begin_array") static function beginArray(array:Int, layer:Int, level:Int, red:Float, green:Float, blue:Float, alpha:Float):Int;
 	@:native("helix_begin") static function begin(width:Int, height:Int, color:Int):Int;
 	@:native("helix_viewport") static function viewport(x:Int, y:Int, w:Int, h:Int):Int;
 	@:native("helix_draw") static function draw(pipeline:Int, buffers:cpp.RawPointer<cpp.UInt32>, offsets:cpp.RawPointer<Int>, bufferCount:Int, indices:Int,

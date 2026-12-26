@@ -315,12 +315,12 @@ class ShaderValueClasses {
 				}
 				out.push({
 					path: t.glslName,
-					type: t.shadow ? "sampler2DArrayShadow" : t.cube ? "samplerCube" : "sampler2D",
+					type: t.shadow ? "sampler2DArrayShadow" : t.cube ? "samplerCube" : t.array ? "sampler2DArray" : "sampler2D",
 					array: false,
 					blockName: "",
 					texture: true,
 					variants: [k],
-					text: '`${t.shadow ? "sampler2DArrayShadow" : t.cube ? "samplerCube" : "sampler2D"} ${t.glslName}`'
+					text: '`${t.shadow ? "sampler2DArrayShadow" : t.cube ? "samplerCube" : t.array ? "sampler2DArray" : "sampler2D"} ${t.glslName}`'
 				});
 			}
 		}

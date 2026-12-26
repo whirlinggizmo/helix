@@ -130,6 +130,12 @@ class RecordingGraphics implements IGraphics {
 		return next++;
 	}
 
+	public function createTexture2dArray(width:Int, height:Int, layerCount:Int, levelCount:Int = 1):Int {
+		textures.set(next, {width: width, height: height, target: true});
+		log.push('texture array $next $width x $height $layerCount $levelCount');
+		return next++;
+	}
+
 	public function disposeTexture(handle:Int):Void {
 		if (!textures.exists(handle))
 			throw 'unknown texture $handle';
@@ -189,6 +195,11 @@ class RecordingGraphics implements IGraphics {
 	public function beginShadowPass(map:Int, layerIndex:Int):Void {
 		active = true;
 		log.push('shadow $map $layerIndex');
+	}
+
+	public function beginTexture2dArrayPass(handle:Int, layerIndex:Int, levelIndex:Int, red:Float, green:Float, blue:Float, alpha:Float):Void {
+		active = true;
+		log.push('array $handle $layerIndex $levelIndex');
 	}
 
 	public function beginTargetPass(target:Int, red:Float, green:Float, blue:Float, alpha:Float):Void {

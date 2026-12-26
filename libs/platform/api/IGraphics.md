@@ -12,7 +12,7 @@ An adapter doesn't have information about its caller's programs, layouts or pipe
 
 A call that cannot be performed throws before it has any effect.
 
-**A lost context** (a page's `GraphicsLost`). While the context is lost, every call is accepted and doesn't have any effect: a creation returns a handle, a draw doesn't draw anything, `readPixels` fails. At `GraphicsRestored` the adapter has recreated, under the old handles, its programs, pipelines, render targets and shadow maps (their texels cleared), data textures and stream buffers (rewritten each frame anyway). Textures (`createTexture`, `createTextureFromImage`, `createCubeTexture`) and static buffers are lost, those created during the loss too, and their handles disposed: their owner creates them again from what it retains. Natively, a lost context (rare) is currently unrecoverable.
+**A lost context** (a page's `GraphicsLost`). While the context is lost, every call is accepted and doesn't have any effect: a creation returns a handle, a draw doesn't draw anything, `readPixels` fails. At `GraphicsRestored` the adapter has recreated, under the old handles, its programs, pipelines, render targets, shadow maps and texture arrays (their texels cleared), data textures and stream buffers (rewritten each frame anyway). Textures (`createTexture`, `createTextureFromImage`, `createCubeTexture`) and static buffers are lost, those created during the loss too, and their handles disposed: their owner creates them again from what it retains. Natively, a lost context (rare) is currently unrecoverable.
 
 ```haxe
 function createTexture(width:Int, height:Int, levels:Array<haxe.io.Bytes>, ?format:TextureFormat = Rgba8):Int
@@ -31,6 +31,7 @@ function createRenderTarget(width:Int, height:Int, ?format:TextureFormat = Rgba8
 function getRenderTargetDepth(target:Int):Int
 function canRender(format:TextureFormat):Bool
 function createShadowMap(size:Int, layerCount:Int):Int
+function createTexture2dArray(width:Int, height:Int, layerCount:Int, ?levelCount:Int = 1):Int
 function disposeTexture(handle:Int):Void
 function createBuffer(capacityBytes:Int):Int
 function createStaticBuffer(data:haxe.io.Bytes, bytes:Int, index:Bool):Int
@@ -44,6 +45,7 @@ function disposePipeline(handle:Int):Void
 function beginShadowPass(map:Int, layerIndex:Int):Void
 function beginTargetPass(target:Int, red:Float, green:Float, blue:Float, alpha:Float):Void
 function resumeTargetPass(target:Int):Void
+function beginTexture2dArrayPass(handle:Int, layerIndex:Int, levelIndex:Int, red:Float, green:Float, blue:Float, alpha:Float):Void
 function endTargetPass():Void
 function beginFrame(width:Int, height:Int, clearColor:Int):Void
 function applyViewport(x:Int, y:Int, w:Int, h:Int):Void
@@ -107,7 +109,7 @@ function dispose():Void
   A browser only enables or disables antialiasing, and chooses its own count. In a browser this is therefore the count the canvas has when antialiasing is on, which is 4 where the GPU supports 4, and 1 otherwise. A render target's limit is `getMaxRenderTargetMsaaSampleCount`.
 - `device`: Gets the GPU and driver drawing, as the graphics API reports them, for an application to log or display.
   A browser may mask them: the adapter requests the unmasked names (`WEBGL_debug_renderer_info`) where the browser reports them, and otherwise has the browser's own, such as "WebKit WebGL".
-- `textureBytes`: Gets the bytes the textures alive occupy on the GPU, for an application to display: each texture's levels (a cube's six faces), a data texture's texels at 16 bytes, a render target's texels, its samples when multisampled and its depth at 4 bytes a sample, and a shadow map's layers at 4 bytes a texel. The screen's own and what the GPU pads aren't counted.
+- `textureBytes`: Gets the bytes the textures alive occupy on the GPU, for an application to display: each texture's levels (a cube's six faces), a data texture's texels at 16 bytes, a render target's texels, its samples when multisampled and its depth at 4 bytes a sample, a shadow map's layers at 4 bytes a texel, and a texture array's layers with their levels. The screen's own and what the GPU pads aren't counted.
   Natively a data texture written more than once a frame counts each copy it retains. In a page, a lost context's textures count until `GraphicsRestored`, and then only those recreated.
 - `bufferBytes`: Gets the bytes the buffers alive occupy on the GPU, for an application to display: each static buffer's bytes and each stream buffer's capacity, or natively the space the adapter writes stream buffers in (with SDL_GPU, one buffer for them all; with GL, each one's and the copies a buffer written more than once a frame retains). What the GPU pads isn't counted. In a page, a lost context's buffers count until `GraphicsRestored`, and then only those recreated.
 - `getMaxRenderTargetMsaaSampleCount`: Returns the largest number of multisampling samples a render target of a format can be drawn with here, at most 8.
@@ -146,6 +148,15 @@ function dispose():Void
   - throws `String`: A size or layer count of 0 or less, or larger than this GPU allows.
 
   A program that declares a shadow texture samples it through a comparison sampler that is linear, less or equal, and clamped to its edge. The slot's sampling is ignored. The map's rows are stored bottom first, as GL's are, so clip space's -1 to 1 is its 0 to 1.
+- `createTexture2dArray`: Creates an array of textures of one size, format Rgba8, which passes draw into (`beginTexture2dArrayPass`).
+  - `width`: Each layer's width, in texels.
+  - `height`: Each layer's height, in texels.
+  - `layerCount`: The number of layers.
+  - `levelCount`: Optional. The number of levels each layer has: 1, the default, for the full size alone, and one more for each mipmap, half the size of the last.
+  - returns: The array's handle.
+  - throws `String`: A size, layer count or level count of 0 or less, a size or layer count larger than this GPU allows, or more levels than the size has.
+
+  A program samples it through a `sampler2DArray`, a layer at a time, by the slot's sampling. Each layer is stored top row first, and a new one contains transparent black at every level. Every GPU has at least 256 layers.
 - `disposeTexture`: Frees a texture of any kind.
   - `handle`: The texture.
   - throws `String`: An unknown handle, or a render target's depth texture.
@@ -213,7 +224,18 @@ function dispose():Void
   - throws `String`: A call inside a pass, or a handle that is not a render target.
 
   It is `beginTargetPass` without the clear: the viewport is set to all of the target, and the pass precedes the screen's and is outside any other. `endTargetPass` ends it.
-- `endTargetPass`: Ends the pass that `beginTargetPass`, `resumeTargetPass` or `beginShadowPass` started.
+- `beginTexture2dArrayPass`: Starts a pass into one level of one layer of a texture array.
+  - `handle`: The array, as a `createTexture2dArray` handle.
+  - `layerIndex`: The index of the layer to draw into.
+  - `levelIndex`: The index of the level to draw into, 0 for the full size.
+  - `red`: The clear color's red.
+  - `green`: The clear color's green.
+  - `blue`: The clear color's blue.
+  - `alpha`: The clear color's alpha.
+  - throws `String`: A call inside a pass, a handle that is not a texture array, or a layer or level it does not have.
+
+  That level is cleared to the color, and the viewport is set to all of it. The other layers and levels are retained. The pass doesn't have depth or multisampling. It precedes the screen's and is outside any other. `endTargetPass` ends it.
+- `endTargetPass`: Ends the pass that `beginTargetPass`, `resumeTargetPass`, `beginShadowPass` or `beginTexture2dArrayPass` started.
   - throws `String`: Such a pass isn't open.
 
   Its target can be sampled from then on.

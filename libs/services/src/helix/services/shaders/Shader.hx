@@ -557,7 +557,7 @@ class Shader implements IShaderHandles {
 		textures.sort((a, b) -> a.slot - b.slot);
 		for (t in textures) {
 			var name = nameOf(t.glslName);
-			var kind:ShaderSamplerKind = t.shadow ? Shadow : t.cube ? Cube : t.data ? Data : Texture2d;
+			var kind:ShaderSamplerKind = t.shadow ? Shadow : t.cube ? Cube : t.array ? Texture2dArray : t.data ? Data : Texture2d;
 			var s = samplerHandles.get(name);
 			if (s == null) {
 				s = new ShaderSampler(name, kind, t.slot);

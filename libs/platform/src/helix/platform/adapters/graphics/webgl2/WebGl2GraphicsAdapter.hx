@@ -45,6 +45,15 @@ private typedef Target = {
 	bottom:Bool
 }
 
+/** A texture array: the framebuffer its passes attach a level of a layer to, its layers' size, and its counts. */
+private typedef TextureArray = {
+	framebuffer:Dynamic,
+	width:Int,
+	height:Int,
+	layers:Int,
+	levels:Int
+}
+
 /** A program's uniform block: its binding point, which is its index in a draw's uniforms, its size, and whether the linked program
 	retained it. */
 private typedef ProgramBlock = {
@@ -73,7 +82,7 @@ private typedef Program = {
 
 	It builds programs from a `ShaderSource`'s GLSL ES 300 and pipelines from a `PipelineDesc`. A lost context (`Event.GraphicsLost`) is
 	handled as `IGraphics` specifies: every call is ignored until the browser restores the context, when the adapter recreates programs,
-	stream buffers, data textures, render targets and shadow maps under their handles from the descriptions it received, and discards
+	stream buffers, data textures, render targets, shadow maps and texture arrays under their handles from the descriptions it received, and discards
 	textures and static buffers.
 
 	A draw sets only the GL state that differs from the last draw's. A layout with a static buffer is stored as a vertex array object,
@@ -94,11 +103,12 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	var renderable:Array<Null<Bool>> = [];
 	// Programs, by handle: the linked program, its uniform blocks' locations and sizes by slot, its textures' sampler locations by slot.
 	// The placeholders for unbound slots, by kind (placeholder): 0 until created.
-	var placeholders = [0, 0, 0];
+	var placeholders = [0, 0, 0, 0];
 
 	static inline final TEXTURE_PLACEHOLDER = 0;
 	static inline final CUBE_PLACEHOLDER = 1;
 	static inline final SHADOW_PLACEHOLDER = 2;
+	static inline final ARRAY_PLACEHOLDER = 3;
 
 	// Each VertexFormat's component type, by its number.
 	static final TYPES = [
@@ -147,6 +157,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	// Multisampling samples a pixel of the canvas, as the browser chose them.
 	// Shadow maps, by texture handle: a framebuffer a layer, and their size.
 	var shadowMaps:Map<Int, {framebuffers:Array<Dynamic>, size:Int}> = [];
+	// Texture arrays, by texture handle: the framebuffer their passes attach a level of a layer to, their size and their counts.
+	var textureArrays:Map<Int, TextureArray> = [];
 	// The sampler shadow maps are read through: comparing, linear, clamped.
 	var comparison:Dynamic = null;
 	// A block's bytes with its flip uniform and the fragment rows' uniform written, the caller's unchanged; grown as required.
@@ -285,7 +297,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	}
 
 	// The context restored: the old one's objects don't exist any longer. What was described is created again under its handle
-	// (programs, stream buffers, data textures, render targets, shadow maps); textures and static buffers, whose contents were uploaded
+	// (programs, stream buffers, data textures, render targets, shadow maps, texture arrays); textures and static buffers, whose contents were uploaded
 	// once, are discarded.
 	function restore():Void {
 		msaaSampleCount = Std.int(Math.max(1, gl.getParameter(WebGL2RenderingContext.SAMPLES)));
@@ -302,7 +314,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		dropVaos(false);
 		forgetState();
 		activeUnit = 0;
-		placeholders = [0, 0, 0];
+		placeholders = [0, 0, 0, 0];
 		active = inTarget = flipped = frameEnded = false;
 		drawing = null;
 		passTexture = passDepth = 0;
@@ -336,6 +348,10 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			var made = shadowMap(m.size, m.framebuffers.length);
 			textures[id] = made.texture;
 			shadowMaps[id] = made.map;
+		}
+		for (id => a in textureArrays) {
+			textures[id] = textureArray(a.width, a.height, a.layers, a.levels);
+			a.framebuffer = gl.createFramebuffer();
 		}
 	}
 
@@ -725,7 +741,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		for (t in source.textures) {
 			samplerLocations[t.slot] = gl.getUniformLocation(p, t.glslName);
 			unfiltered[t.slot] = t.data;
-			kinds[t.slot] = t.shadow ? SHADOW_PLACEHOLDER : t.cube ? CUBE_PLACEHOLDER : TEXTURE_PLACEHOLDER;
+			kinds[t.slot] = t.shadow ? SHADOW_PLACEHOLDER : t.cube ? CUBE_PLACEHOLDER : t.array ? ARRAY_PLACEHOLDER : TEXTURE_PLACEHOLDER;
 			// Texture slot i samples unit i.
 			gl.uniform1i(samplerLocations[t.slot], t.slot);
 		}
@@ -823,6 +839,9 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		}
 		for (m in shadowMaps)
 			total += m.size * m.size * 4. * m.framebuffers.length;
+		for (a in textureArrays)
+			for (level in 0...a.levels)
+				total += Math.max(1, a.width >> level) * Math.max(1, a.height >> level) * 4. * a.layers;
 		return total;
 	}
 
@@ -1032,6 +1051,54 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		passTexture = map;
 		passDepth = 0;
 		open(m.size, m.size, true, 0, 0, 0, 0);
+	}
+
+	public function createTexture2dArray(width:Int, height:Int, layerCount:Int, levelCount:Int = 1):Int {
+		var largest:Int = gone() ? 1 << 30 : gl.getParameter(WebGL2RenderingContext.MAX_TEXTURE_SIZE),
+			most:Int = gone() ? 1 << 30 : gl.getParameter(WebGL2RenderingContext.MAX_ARRAY_TEXTURE_LAYERS);
+		if (width <= 0
+			|| height <= 0
+			|| layerCount <= 0
+			|| levelCount <= 0
+			|| width > largest
+			|| height > largest
+			|| layerCount > most
+			|| levelCount > 31
+			|| (width > height ? width : height) >> (levelCount - 1) == 0)
+			throw "Invalid texture array";
+		var id = GraphicsHandle.make(GraphicsHandle.TEXTURE, next++);
+		textures[id] = textureArray(width, height, layerCount, levelCount);
+		textureArrays[id] = {
+			framebuffer: gl.createFramebuffer(),
+			width: width,
+			height: height,
+			layers: layerCount,
+			levels: levelCount
+		};
+		return id;
+	}
+
+	// A texture array's texture, whose texels WebGL creates as transparent black.
+	function textureArray(width:Int, height:Int, layerCount:Int, levelCount:Int):Dynamic {
+		var tex = gl.createTexture();
+		bindToChange(WebGL2RenderingContext.TEXTURE_2D_ARRAY, tex);
+		gl.texStorage3D(WebGL2RenderingContext.TEXTURE_2D_ARRAY, levelCount, WebGL2RenderingContext.RGBA8, width, height, layerCount);
+		return tex;
+	}
+
+	public function beginTexture2dArrayPass(handle:Int, layerIndex:Int, levelIndex:Int, red:Float, green:Float, blue:Float, alpha:Float):Void {
+		GraphicsHandle.expect(handle, GraphicsHandle.TEXTURE, "Invalid texture array pass");
+		var a = textureArrays[handle];
+		if (active || a == null || layerIndex < 0 || layerIndex >= a.layers || levelIndex < 0 || levelIndex >= a.levels)
+			throw "Invalid texture array pass";
+		gl.bindFramebuffer(WebGL2RenderingContext.FRAMEBUFFER, a.framebuffer);
+		gl.framebufferTextureLayer(WebGL2RenderingContext.FRAMEBUFFER, WebGL2RenderingContext.COLOR_ATTACHMENT0, textures[handle], levelIndex, layerIndex);
+		// Flipped, as a target stored top row first is.
+		inTarget = flipped = true;
+		passTexture = handle;
+		passDepth = 0;
+		var width = a.width >> levelIndex, height = a.height >> levelIndex;
+		open(width > 0 ? width : 1, height > 0 ? height : 1, true, red, green, blue, alpha);
 	}
 
 	public function beginTargetPass(target:Int, red:Float, green:Float, blue:Float, alpha:Float):Void
@@ -1465,7 +1532,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	function placeholder(kind:Int):Int {
 		if (placeholders[kind] == 0)
 			placeholders[kind] = kind == CUBE_PLACEHOLDER ? createCubeTexture(1, [Bytes.alloc(24)],
-				Rgba8) : kind == SHADOW_PLACEHOLDER ? createShadowMap(1, 1) : createTexture(1, 1, [Bytes.alloc(4)]);
+				Rgba8) : kind == SHADOW_PLACEHOLDER ? createShadowMap(1,
+					1) : kind == ARRAY_PLACEHOLDER ? createTexture2dArray(1, 1, 1) : createTexture(1, 1, [Bytes.alloc(4)]);
 		return placeholders[kind];
 	}
 
@@ -1497,7 +1565,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 					gl.activeTexture(WebGL2RenderingContext.TEXTURE0 + slot);
 					activeUnit = slot;
 				}
-				gl.bindTexture(shadow ? WebGL2RenderingContext.TEXTURE_2D_ARRAY : cube ? WebGL2RenderingContext.TEXTURE_CUBE_MAP : WebGL2RenderingContext.TEXTURE_2D,
+				gl.bindTexture(shadow
+					|| textureArrays.exists(handle) ? WebGL2RenderingContext.TEXTURE_2D_ARRAY : cube ? WebGL2RenderingContext.TEXTURE_CUBE_MAP : WebGL2RenderingContext.TEXTURE_2D,
 					t);
 				unitTextures[slot] = handle;
 			}
@@ -1699,6 +1768,11 @@ class WebGl2GraphicsAdapter implements IGraphics {
 				gl.deleteFramebuffer(framebuffer);
 			shadowMaps.remove(handle);
 		}
+		var array = textureArrays[handle];
+		if (array != null) {
+			gl.deleteFramebuffer(array.framebuffer);
+			textureArrays.remove(handle);
+		}
 		var target = targets[handle];
 		if (target != null) {
 			gl.deleteFramebuffer(target.framebuffer);
@@ -1723,7 +1797,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		for (made in placeholders)
 			if (made != 0)
 				disposeTexture(made);
-		placeholders = [0, 0, 0];
+		placeholders = [0, 0, 0, 0];
 		for (s in shaders)
 			gl.deleteProgram(s.program);
 		shaders.clear();

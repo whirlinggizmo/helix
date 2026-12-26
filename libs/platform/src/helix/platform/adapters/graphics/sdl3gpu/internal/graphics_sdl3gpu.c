@@ -75,9 +75,9 @@ static struct{uint32_t generation;int live;SDL_GPUGraphicsPipeline *pipeline,*fl
 /* Textures by kind: sampled (a 2D image or a cube), a data texture (RGBA32F, its versions for writes after a read in a frame), a render
    target (a color texture sampled, drawn through a multisampled one when it has more than one sample, its depth if it has one, the
    pipelines' variant drawing into it, and the handle its depth is sampled through, RenderTargetDepth.Texture's, else 0), a shadow map (a
-   depth array), or a target's depth (its texture the target's depth, which belongs to the target). */
-enum{PLAIN,DATA,TARGET,SHADOW,DEPTH};
-static struct{uint32_t generation,sampled;int live,kind,width,height,layers,variant,format,cleared,sample_count;SDL_GPUTexture *texture,*samples,*depth;
+   depth array), a target's depth (its texture the target's depth, which belongs to the target), or a texture array. */
+enum{PLAIN,DATA,TARGET,SHADOW,DEPTH,ARRAY};
+static struct{uint32_t generation,sampled;int live,kind,width,height,layers,levels,variant,format,cleared,sample_count;SDL_GPUTexture *texture,*samples,*depth;
  SDL_GPUTexture **versions;int *bound;int version_count,current;double bytes;}textures[SLOTS];
 static int more_versions(int slot);
 
@@ -460,7 +460,7 @@ uint32_t helix_sdl3gpu_shader(const void *vs,int vs_bytes,const void *fs,int fs_
   }else if(sscanf(line," m %127s %d%n",name,&s,&used)==2){
    /* A member: the rest of its line. */
    while(line[used]&&line[used]!='\n')used++;
-  }else if(sscanf(line," %c %d %c %127s%n",&kind,&s,&stage,name,&used)==4&&(kind=='t'||kind=='s'||kind=='c'||kind=='d')){
+  }else if(sscanf(line," %c %d %c %127s%n",&kind,&s,&stage,name,&used)==4&&(kind=='t'||kind=='s'||kind=='c'||kind=='d'||kind=='l')){
    if(s<0||s>=MAX_TEXTURES)return 0;
    mask|=1<<s;texture_stages[s]=stage=='v'?0:1;kinds[s]=kind;if(kind=='d')unfiltered|=1<<s;
   }else return 0;
@@ -695,6 +695,30 @@ static int frame_command(int samples){
  if(samples>command_samples)command_samples=samples;
  return 1;
 }
+/* A texture array: RGBA8, of layers layers and levels levels, each w x h at its top, sampled through the handle. Always an array, so its
+   programs read it as one. A new texture's texels are undefined, so a pass clears each level of each layer to transparent black, in a
+   command buffer of their own submitted at once, before the frame's. */
+uint32_t helix_texture_array(int w,int h,int layers,int levels){
+ const int slot=free_texture_slot();
+ /* SDL doesn't report a device's limits: 256 layers are Vulkan's least. */
+ if(slot<0||w<=0||h<=0||w>16384||h>16384||layers<=0||layers>256||levels<=0||levels>15||(w>h?w:h)>>(levels-1)==0)return 0;
+ SDL_GPUTexture *texture=SDL_CreateGPUTexture(device,&(SDL_GPUTextureCreateInfo){.type=SDL_GPU_TEXTURETYPE_2D_ARRAY,.format=SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+  .usage=SDL_GPU_TEXTUREUSAGE_COLOR_TARGET|SDL_GPU_TEXTUREUSAGE_SAMPLER,.width=(Uint32)w,.height=(Uint32)h,.layer_count_or_depth=(Uint32)layers,.num_levels=(Uint32)levels});
+ SDL_GPUCommandBuffer *cmd=texture?SDL_AcquireGPUCommandBuffer(device):NULL;
+ if(!cmd){if(texture)SDL_ReleaseGPUTexture(device,texture);return 0;}
+ double bytes=0;int ok=1;
+ for(int level=0;level<levels;level++){
+  const int lw=w>>level,lh=h>>level;bytes+=(double)(lw?lw:1)*(lh?lh:1)*4*layers;
+  for(int layer=0;layer<layers&&ok;layer++){
+   SDL_GPURenderPass *pass=SDL_BeginGPURenderPass(cmd,&(SDL_GPUColorTargetInfo){.texture=texture,.mip_level=(Uint32)level,.layer_or_depth_plane=(Uint32)layer,
+    .load_op=SDL_GPU_LOADOP_CLEAR,.store_op=SDL_GPU_STOREOP_STORE},1,NULL);
+   if(pass)SDL_EndGPURenderPass(pass);else ok=0;
+  }
+ }
+ if(!SDL_SubmitGPUCommandBuffer(cmd)||!ok){SDL_ReleaseGPUTexture(device,texture);return 0;}
+ textures[slot].texture=texture;textures[slot].layers=layers;textures[slot].levels=levels;textures[slot].bytes=bytes;
+ return take_texture(slot,ARRAY,w,h);
+}
 static void begin_recording(int kind,int flip,int w,int h){
  active=kind;flipped=flip;pass_width=w;pass_height=h;staging_used=0;upload_count=0;command_count=0;uniform_used=0;
 }
@@ -710,6 +734,18 @@ int helix_begin_shadow(uint32_t map,int layer){
  pass_depth=(SDL_GPUDepthStencilTargetInfo){.texture=textures[slot].texture,.clear_depth=1,.load_op=SDL_GPU_LOADOP_CLEAR,.store_op=SDL_GPU_STOREOP_STORE,
   .stencil_load_op=SDL_GPU_LOADOP_DONT_CARE,.stencil_store_op=SDL_GPU_STOREOP_DONT_CARE,.layer=(Uint8)layer};
  begin_recording(2,1,textures[slot].width,textures[slot].height);pass_texture=map;
+ return 1;
+}
+/* A pass into a level of a layer of array, cleared to red, green, blue, alpha, one sample without depth. */
+int helix_begin_array(uint32_t array,int layer,int level,float red,float green,float blue,float alpha){
+ if(active||!texture_live(array))return 0;
+ const int slot=slot_of(array);
+ if(textures[slot].kind!=ARRAY||layer<0||layer>=textures[slot].layers||level<0||level>=textures[slot].levels||!frame_command(1))return 0;
+ pass_has_color=1;pass_has_depth=0;pass_variant=2|(power_of(window_samples)<<2);
+ pass_color=(SDL_GPUColorTargetInfo){.texture=textures[slot].texture,.mip_level=(Uint32)level,.layer_or_depth_plane=(Uint32)layer,.clear_color={red,green,blue,alpha},
+  .load_op=SDL_GPU_LOADOP_CLEAR,.store_op=SDL_GPU_STOREOP_STORE};
+ const int w=textures[slot].width>>level,h=textures[slot].height>>level;
+ begin_recording(2,0,w?w:1,h?h:1);pass_texture=array;pass_depth_texture=0;
  return 1;
 }
 /* Color and depth targets for a pass cleared to color, or (keep) loading what they contain: drawn into color, or into samples resolved
@@ -840,11 +876,11 @@ static SDL_GPUGraphicsPipeline *variant_of(int slot){
 }
 /* What an unbound slot reads (a draw's texture 0 where the program declares one): a 1x1 texture of the slot's kind, clear, created when
    first required. */
-static uint32_t placeholders[3];
+static uint32_t placeholders[4];
 static uint32_t placeholder(char kind){
  static const unsigned char clear[24]={0};
- const int which=kind=='c'?1:kind=='s'?2:0;
- if(!placeholders[which])placeholders[which]=which==1?helix_cube_texture(1,clear,24,1,0):which==2?helix_shadow_map(1,1):helix_texture(1,1,clear,4,1,0);
+ const int which=kind=='c'?1:kind=='s'?2:kind=='l'?3:0;
+ if(!placeholders[which])placeholders[which]=which==1?helix_cube_texture(1,clear,24,1,0):which==2?helix_shadow_map(1,1):which==3?helix_texture_array(1,1,1,1):helix_texture(1,1,clear,4,1,0);
  return placeholders[which];
 }
 /* The pipeline's constants' buffer, containing its record for at least instances instances, created again larger when it contains too few

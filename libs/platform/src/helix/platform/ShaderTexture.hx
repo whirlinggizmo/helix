@@ -2,7 +2,7 @@ package helix.platform;
 
 /** Represents a texture that a program samples, and its kind.
 
-	A texture is a plain 2D texture unless one of shadow, cube or data is true. */
+	A texture is a plain 2D texture unless one of shadow, cube, array or data is true. */
 typedef ShaderTexture = {
 	/** The binding slot of the texture and its sampler. */
 	final slot:Int;
@@ -18,6 +18,9 @@ typedef ShaderTexture = {
 
 	/** Whether it is a cubemap. */
 	final cube:Bool;
+
+	/** Whether it is an array of textures (`IGraphics.createTexture2dArray`). A shadow map isn't. */
+	final array:Bool;
 
 	/** Whether the program never filters it.
 

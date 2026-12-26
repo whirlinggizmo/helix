@@ -93,7 +93,7 @@ typedef struct{int block,offset,stride,count,loc;char base,comps,cols,rows;}sett
 static struct{int texture_mask,unfiltered_mask,block_size[MAX_BLOCKS];char kind[MAX_TEXTURES];setter *setters;int setter_count;}programs[SLOTS];
 /* What an unbound slot reads (a draw's texture 0 where the program declares one): a 1x1 texture of the slot's kind, clear, created when
    first required. */
-static uint32_t placeholders[3];
+static uint32_t placeholders[4];
 static sg_sampler sampler_of(int sampling);
 /* One sampler for each Sampling value used (helix.platform.Sampling: bit 0 linear, bits 1-2 wrap u, bits 3-4 wrap v, bits 5-6 the mipmap
    filter, bits 7-9 the anisotropy's power of two), created when first used. */
@@ -144,6 +144,8 @@ static char depth_views[SLOTS];
    (comparing, linear, clamped), created with the first. */
 #define MAX_SHADOW_LAYERS 24
 static struct{sg_image image;sg_view layers[MAX_SHADOW_LAYERS];int size,count;}shadow_maps[SLOTS];static sg_sampler comparison;
+/* Texture arrays, by texture view slot: their size and counts; and the attachment view of the open pass into one, created for the pass. */
+static struct{int width,height,layers,levels;}texture_arrays[SLOTS];static sg_view array_view;
 /* Data textures, by texture view slot: RGBA32F, rewritten whole by helix_update_texture. sokol's write-transient images retain what's written
    for the frame alone, and take writes only until they're bound, so the adapter retains the contents (copy) and writes them at the first
    bind of a frame without a write of its own; and a spare of the same size (created the first time it's required) receives a write after a
@@ -541,7 +543,7 @@ static int add_setters(setter **list,int *count,int *cap,GLuint prog,const char 
    <path>", at their std140 places; "n <block> <vertex> <fragment>" the block's uniform's name in each stage (- when the stage doesn't
    have one); "t <slot> <v|f> <name>" a texture and its sampler, sharing the slot, "s <slot> <v|f> <name>" a shadow map (a depth array)
    and its comparison sampler, "c <slot> <v|f> <name>" a cube and its sampler, "d <slot> <v|f> <name>" a data texture (RGBA32F,
-   unfiltered) and its nonfiltering sampler; "y <index> <offset>" the fragment rows' uniform, in the block at index. */
+   unfiltered) and its nonfiltering sampler, "l <slot> <v|f> <name>" a texture array and its sampler; "y <index> <offset>" the fragment rows' uniform, in the block at index. */
 uint32_t helix_shader(const char *vs,const char *fs,const char *layout){
  load_gl();
  sg_shader_desc desc={.vertex_func={.source=vs,.entry="main"},.fragment_func={.source=fs,.entry="main"},.label="app_shader"};
@@ -572,10 +574,10 @@ uint32_t helix_shader(const char *vs,const char *fs,const char *layout){
    for(int b=0;b<block_count;b++)if(!strcmp(blocks[b].name,other)){
     snprintf(blocks[b].vertex,128,"%s",strcmp(word,"-")?word:"");snprintf(blocks[b].fragment,128,"%s",strcmp(third,"-")?third:"");
    }
-  }else if(sscanf(line," %c %d %c %127s%n",&kind,&slot,&stage,names[name],&used)==4&&(kind=='t'||kind=='s'||kind=='c'||kind=='d')){
+  }else if(sscanf(line," %c %d %c %127s%n",&kind,&slot,&stage,names[name],&used)==4&&(kind=='t'||kind=='s'||kind=='c'||kind=='d'||kind=='l')){
    if(slot<0||slot>=MAX_TEXTURES)return 0;
    const sg_shader_stage st=stage=='v'?SG_SHADERSTAGE_VERTEX:SG_SHADERSTAGE_FRAGMENT;const int shadow=kind=='s';
-   desc.views[slot].texture=(sg_shader_texture_view){.stage=st,.image_type=shadow?SG_IMAGETYPE_ARRAY:kind=='c'?SG_IMAGETYPE_CUBE:SG_IMAGETYPE_2D,
+   desc.views[slot].texture=(sg_shader_texture_view){.stage=st,.image_type=shadow||kind=='l'?SG_IMAGETYPE_ARRAY:kind=='c'?SG_IMAGETYPE_CUBE:SG_IMAGETYPE_2D,
     .sample_type=shadow?SG_IMAGESAMPLETYPE_DEPTH:kind=='d'?SG_IMAGESAMPLETYPE_UNFILTERABLE_FLOAT:SG_IMAGESAMPLETYPE_FLOAT};
    desc.samplers[slot]=(sg_shader_sampler){.stage=st,.sampler_type=shadow?SG_SAMPLERTYPE_COMPARISON:kind=='d'?SG_SAMPLERTYPE_NONFILTERING:SG_SAMPLERTYPE_FILTERING};
    desc.texture_sampler_pairs[slot]=(sg_shader_texture_sampler_pair){.stage=st,.view_slot=(uint8_t)slot,.sampler_slot=(uint8_t)slot,.glsl_name=names[name++]};
@@ -684,6 +686,46 @@ int helix_begin_shadow(uint32_t handle,int layer){
   .stencil={.load_action=SG_LOADACTION_DONTCARE}},.attachments={.depth_stencil=shadow_maps[slot].layers[layer]},.label="helix-shadow-map"});
  return 1;
 }
+/* A texture array: RGBA8 images of layers layers and levels levels, each w x h at its top, sampled through the returned texture view. GL
+   leaves a new image's texels undefined, so each level of each layer is cleared to transparent black, through a framebuffer of the moment,
+   the state sokol caches as it was after (an unbound slot's placeholder is created inside a pass). */
+#ifndef GL_COLOR_WRITEMASK
+#define GL_COLOR_WRITEMASK 0x0C23
+#endif
+#ifndef GL_SCISSOR_TEST
+#define GL_SCISSOR_TEST 0x0C11
+#endif
+#ifndef GL_DRAW_FRAMEBUFFER_BINDING
+#define GL_DRAW_FRAMEBUFFER_BINDING 0x8CA6
+#endif
+uint32_t helix_texture_array(int w,int h,int layers,int levels){
+ const sg_limits limits=sg_query_limits();
+ if(w<=0||h<=0||layers<=0||levels<=0||levels>16||w>limits.max_image_size_array||h>limits.max_image_size_array||
+  layers>limits.max_image_array_layers||(w>h?w:h)>>(levels-1)==0)return 0;
+ sg_image image=sg_make_image(&(sg_image_desc){.type=SG_IMAGETYPE_ARRAY,.usage.color_attachment=true,.width=w,.height=h,.num_slices=layers,
+  .num_mipmaps=levels,.pixel_format=SG_PIXELFORMAT_RGBA8,.sample_count=1,.label="helix-texture-array"});
+ if(sg_query_image_state(image)!=SG_RESOURCESTATE_VALID){sg_destroy_image(image);return 0;}
+ sg_view texture=sg_make_view(&(sg_view_desc){.texture.image=image});
+ const int slot=texture.id&0xffff;
+ if(slot>=SLOTS){sg_destroy_view(texture);sg_destroy_image(image);return 0;}
+ const sg_gl_image_info info=sg_gl_query_image_info(image);
+ GLint bound=0,scissor=0,mask[4]={1,1,1,1};GLuint framebuffer=0;const GLfloat clear[4]={0,0,0,0};
+ glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&bound);glGetIntegerv(GL_SCISSOR_TEST,&scissor);glGetIntegerv(GL_COLOR_WRITEMASK,mask);
+ glDisable(GL_SCISSOR_TEST);glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
+ glGenFramebuffers(1,&framebuffer);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,framebuffer);
+ double bytes=0;
+ for(int level=0;level<levels;level++){
+  const int lw=w>>level,lh=h>>level;bytes+=(double)(lw?lw:1)*(lh?lh:1)*4*layers;
+  for(int layer=0;layer<layers;layer++){
+   glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,info.tex[info.active_slot],level,layer);
+   glClearBufferfv(GL_COLOR,0,clear);
+  }
+ }
+ glBindFramebuffer(GL_DRAW_FRAMEBUFFER,(GLuint)bound);glDeleteFramebuffers(1,&framebuffer);
+ glColorMask((GLboolean)(mask[0]!=0),(GLboolean)(mask[1]!=0),(GLboolean)(mask[2]!=0),(GLboolean)(mask[3]!=0));if(scissor)glEnable(GL_SCISSOR_TEST);
+ texture_arrays[slot].width=w;texture_arrays[slot].height=h;texture_arrays[slot].layers=layers;texture_arrays[slot].levels=levels;
+ return held_handle(TEXTURE_IDS,texture.id,bytes);
+}
 static sg_color color_of(uint32_t color){return (sg_color){((color>>16)&255)/255.f,((color>>8)&255)/255.f,(color&255)/255.f,(color>>24)/255.f};}
 /* A pass into target, before the screen's: cleared to red, green, blue, alpha as its texels store them and its depth, if it has one, to the
    farthest, or (clear 0) loading what it contains, cleared to transparent black the first time. Its samples and depth are stored either way
@@ -705,7 +747,22 @@ static int begin_target(uint32_t target,int clear,sg_color color){
 }
 int helix_begin_target(uint32_t target,float red,float green,float blue,float alpha){return begin_target(id_of(TEXTURE_IDS,target),1,(sg_color){red,green,blue,alpha});}
 int helix_resume_target(uint32_t target){return begin_target(id_of(TEXTURE_IDS,target),0,(sg_color){0,0,0,0});}
-int helix_end_target(void){if(active!=2)return 0;sg_end_pass();active=0;flipped=0;pass_texture=pass_depth=0;return 1;}
+/* A pass into a level of a layer of array, cleared to red, green, blue, alpha, one sample without depth, drawn as a target stored top row
+   first is. */
+int helix_begin_array(uint32_t handle,int layer,int level,float red,float green,float blue,float alpha){
+ const uint32_t array=id_of(TEXTURE_IDS,handle);const int slot=array&0xffff;
+ if(active||slot>=SLOTS||!texture_arrays[slot].layers||layer<0||layer>=texture_arrays[slot].layers||level<0||level>=texture_arrays[slot].levels||
+  sg_query_view_state((sg_view){array})!=SG_RESOURCESTATE_VALID)return 0;
+ array_view=sg_make_view(&(sg_view_desc){.color_attachment={.image=sg_query_view_image((sg_view){array}),.mip_level=level,.slice=layer}});
+ if(sg_query_view_state(array_view)!=SG_RESOURCESTATE_VALID){sg_destroy_view(array_view);array_view.id=0;return 0;}
+ const int w=texture_arrays[slot].width>>level,h=texture_arrays[slot].height>>level;
+ active=2;flipped=!sg_query_features().origin_top_left;frame_width=w?w:1;frame_height=h?h:1;pass_texture=array;pass_depth=0;
+ pass_variant=2|(power_of(screen_samples())<<2)|(flipped?16:0);
+ sg_begin_pass(&(sg_pass){.action={.colors[0]={.load_action=SG_LOADACTION_CLEAR,.store_action=SG_STOREACTION_STORE,.clear_value={red,green,blue,alpha}}},
+  .attachments.colors[0]=array_view,.label="helix-texture-array"});
+ return 1;
+}
+int helix_end_target(void){if(active!=2)return 0;sg_end_pass();if(array_view.id){sg_destroy_view(array_view);array_view.id=0;}active=0;flipped=0;pass_texture=pass_depth=0;return 1;}
 int helix_begin(int width,int height,uint32_t color){
  if(active||width<=0||height<=0)return 0;
  active=1;flipped=0;pass_variant=0;frame_width=screen_width=width;frame_height=screen_height=height;frame_ended=0;
@@ -790,9 +847,9 @@ static sg_sampler sampler_of(int sampling){
    mismatch. */
 static uint32_t placeholder(char kind){
  static const unsigned char clear[24]={0};
- const int which=kind=='c'?1:kind=='s'?2:0;
+ const int which=kind=='c'?1:kind=='s'?2:kind=='l'?3:0;
  if(!placeholders[which])
-  placeholders[which]=id_of(TEXTURE_IDS,which==1?helix_cube_texture(1,clear,24,1,0):which==2?helix_shadow_map(1,1):helix_texture(1,1,clear,4,1,0));
+  placeholders[which]=id_of(TEXTURE_IDS,which==1?helix_cube_texture(1,clear,24,1,0):which==2?helix_shadow_map(1,1):which==3?helix_texture_array(1,1,1,1):helix_texture(1,1,clear,4,1,0));
  return placeholders[which];
 }
 static int bind_program(int shader,sg_bindings *bindings,const uint32_t *textures,const int *samplings,int texture_count,int uniform_bytes){
@@ -940,7 +997,7 @@ int helix_dispose_resource(int kind,uint32_t handle){
   /* A target's depth texture belongs to its target. */
   if(slot<SLOTS&&depth_views[slot])return 0;
   sg_image image=sg_query_view_image((sg_view){id});sg_destroy_view((sg_view){id});sg_destroy_image(image);
-  if(slot<SLOTS)held[TEXTURE_IDS][slot]=0;
+  if(slot<SLOTS){held[TEXTURE_IDS][slot]=0;memset(&texture_arrays[slot],0,sizeof texture_arrays[slot]);}
   if(slot<SLOTS&&shadow_maps[slot].image.id){
    for(int i=0;i<shadow_maps[slot].count;i++)sg_destroy_view(shadow_maps[slot].layers[i]);
    memset(&shadow_maps[slot],0,sizeof shadow_maps[slot]);

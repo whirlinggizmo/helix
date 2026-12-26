@@ -17,7 +17,7 @@ import helix.platform.Sampling;
 
 	**A lost context** (a page's `GraphicsLost`). While the context is lost, every call is accepted and doesn't have any effect: a
 	creation returns a handle, a draw doesn't draw anything, `readPixels` fails. At `GraphicsRestored` the adapter has recreated, under
-	the old handles, its programs, pipelines, render targets and shadow maps (their texels cleared), data textures and stream buffers
+	the old handles, its programs, pipelines, render targets, shadow maps and texture arrays (their texels cleared), data textures and stream buffers
 	(rewritten each frame anyway). Textures (`createTexture`, `createTextureFromImage`, `createCubeTexture`) and static buffers are lost,
 	those created during the loss too, and their handles disposed: their owner creates them again from what it retains. Natively, a lost
 	context (rare) is currently unrecoverable. */
@@ -109,8 +109,8 @@ interface IGraphics {
 	var device(get, never):GraphicsDevice;
 
 	/** Gets the bytes the textures alive occupy on the GPU, for an application to display: each texture's levels (a cube's six faces), a
-		data texture's texels at 16 bytes, a render target's texels, its samples when multisampled and its depth at 4 bytes a sample, and
-		a shadow map's layers at 4 bytes a texel. The screen's own and what the GPU pads aren't counted.
+		data texture's texels at 16 bytes, a render target's texels, its samples when multisampled and its depth at 4 bytes a sample, a
+		shadow map's layers at 4 bytes a texel, and a texture array's layers with their levels. The screen's own and what the GPU pads aren't counted.
 
 		Natively a data texture written more than once a frame counts each copy it retains. In a page, a lost context's textures count
 		until `GraphicsRestored`, and then only those recreated. */
@@ -186,6 +186,20 @@ interface IGraphics {
 		@return  The shadow map's handle.
 		@throws String  A size or layer count of 0 or less, or larger than this GPU allows. */
 	public function createShadowMap(size:Int, layerCount:Int):Int;
+
+	/** Creates an array of textures of one size, format Rgba8, which passes draw into (`beginTexture2dArrayPass`).
+
+		A program samples it through a `sampler2DArray`, a layer at a time, by the slot's sampling. Each layer is stored top row first,
+		and a new one contains transparent black at every level. Every GPU has at least 256 layers.
+		@param width  Each layer's width, in texels.
+		@param height  Each layer's height, in texels.
+		@param layerCount  The number of layers.
+		@param levelCount  Optional. The number of levels each layer has: 1, the default, for the full size alone, and one more for each
+			mipmap, half the size of the last.
+		@return  The array's handle.
+		@throws String  A size, layer count or level count of 0 or less, a size or layer count larger than this GPU allows, or more
+			levels than the size has. */
+	public function createTexture2dArray(width:Int, height:Int, layerCount:Int, levelCount:Int = 1):Int;
 
 	/** Frees a texture of any kind.
 
@@ -299,7 +313,21 @@ interface IGraphics {
 		@throws String  A call inside a pass, or a handle that is not a render target. */
 	public function resumeTargetPass(target:Int):Void;
 
-	/** Ends the pass that `beginTargetPass`, `resumeTargetPass` or `beginShadowPass` started.
+	/** Starts a pass into one level of one layer of a texture array.
+
+		That level is cleared to the color, and the viewport is set to all of it. The other layers and levels are retained. The pass
+		doesn't have depth or multisampling. It precedes the screen's and is outside any other. `endTargetPass` ends it.
+		@param handle  The array, as a `createTexture2dArray` handle.
+		@param layerIndex  The index of the layer to draw into.
+		@param levelIndex  The index of the level to draw into, 0 for the full size.
+		@param red  The clear color's red.
+		@param green  The clear color's green.
+		@param blue  The clear color's blue.
+		@param alpha  The clear color's alpha.
+		@throws String  A call inside a pass, a handle that is not a texture array, or a layer or level it does not have. */
+	public function beginTexture2dArrayPass(handle:Int, layerIndex:Int, levelIndex:Int, red:Float, green:Float, blue:Float, alpha:Float):Void;
+
+	/** Ends the pass that `beginTargetPass`, `resumeTargetPass`, `beginShadowPass` or `beginTexture2dArrayPass` started.
 
 		Its target can be sampled from then on.
 		@throws String  Such a pass isn't open. */

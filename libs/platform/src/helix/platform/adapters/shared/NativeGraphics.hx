@@ -29,7 +29,7 @@ abstract class NativeGraphics implements IGraphics {
 				lines.push('m ${m.type} ${m.offset} ${m.elementCount} ${m.stride} ${m.glslName}');
 		}
 		for (t in source.textures)
-			lines.push('${t.shadow ? "s" : t.cube ? "c" : t.data ? "d" : "t"} ${t.slot} ${t.stage.charAt(0)} ${t.glslName}');
+			lines.push('${t.shadow ? "s" : t.cube ? "c" : t.array ? "l" : t.data ? "d" : "t"} ${t.slot} ${t.stage.charAt(0)} ${t.glslName}');
 		var rows = FragCoordUniform.index(source);
 		if (rows >= 0)
 			lines.push('y $rows ${FragCoordUniform.offset(source)}');
@@ -293,6 +293,14 @@ abstract class NativeGraphics implements IGraphics {
 	public function beginShadowPass(map:Int, layerIndex:Int):Void
 		if (GraphicsDeviceBridge.beginShadow(GraphicsHandle.numberOf(map, GraphicsHandle.TEXTURE, "Invalid native shadow pass"), layerIndex) != 1)
 			throw "Invalid native shadow pass";
+
+	public function createTexture2dArray(width:Int, height:Int, layerCount:Int, levelCount:Int = 1):Int
+		return valid(GraphicsHandle.TEXTURE, GraphicsDeviceBridge.textureArray(width, height, layerCount, levelCount));
+
+	public function beginTexture2dArrayPass(handle:Int, layerIndex:Int, levelIndex:Int, red:Float, green:Float, blue:Float, alpha:Float):Void
+		if (GraphicsDeviceBridge.beginArray(GraphicsHandle.numberOf(handle, GraphicsHandle.TEXTURE, "Invalid native texture array pass"), layerIndex,
+			levelIndex, red, green, blue, alpha) != 1)
+			throw "Invalid native texture array pass";
 
 	public function beginTargetPass(target:Int, red:Float, green:Float, blue:Float, alpha:Float):Void
 		if (GraphicsDeviceBridge.beginTarget(GraphicsHandle.numberOf(target, GraphicsHandle.TEXTURE, "Invalid native target pass"), red, green, blue,

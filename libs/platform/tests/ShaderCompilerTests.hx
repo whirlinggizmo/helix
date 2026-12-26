@@ -62,11 +62,12 @@ layout(binding = 1) uniform samplerCube sky;
 layout(binding = 2) uniform sampler2DArrayShadow shadows;
 layout(binding = 3) uniform sampler2D table;
 layout(binding = 4) uniform sampler2D unread;
+layout(binding = 5) uniform sampler2DArray layers;
 void main() {
     vec4 c = texture(image, v_uv) * tint * brightness * float(mode);
     c += texture(sky, vec3(v_uv, 1.0)) * texture(shadows, vec4(v_uv, 0.0, 0.5));
     c += texelFetch(table, ivec2(v_uv * 4.0), 0) + turns[1][0];
-    color = c;
+    color = c + texture(layers, vec3(v_uv, 1.0));
 }
 ";
 
@@ -96,13 +97,15 @@ void main() { color = scene.ambient + scene.lights[1].color * scene.surface.roug
 			+ [for (m in params.members) describe(m)].join("; "));
 		// Textures: their kinds from their types; one only fetched is never filtered; one never read is still there, unread.
 		var byName = [for (t in source.textures) t.glslName => t];
-		check(source.textures.length == 5, "Every declared texture, read or not");
+		check(source.textures.length == 6, "Every declared texture, read or not");
 		check(!byName["image"].shadow && !byName["image"].cube && !byName["image"].data && byName["image"].active, "A sampled 2D texture");
 		check(byName["sky"].cube, "A cube's kind from samplerCube");
+		check(byName["layers"].array && !byName["layers"].shadow, "A texture array's kind from sampler2DArray");
+		check(!byName["shadows"].array && !byName["image"].array, "A shadow map and a plain texture aren't arrays");
 		check(byName["shadows"].shadow, "A shadow map's from sampler2DArrayShadow");
 		check(byName["table"].data, "A texture only read by texelFetch is never filtered");
 		check(!byName["unread"].data && byName["unread"].slot == 4 && !byName["unread"].active, "A texture declared and not read retains its binding");
-		check([for (t in source.textures) t.slot].join(",") == "0,1,2,3,4", "Textures by slot");
+		check([for (t in source.textures) t.slot].join(",") == "0,1,2,3,4,5", "Textures by slot");
 		// The dialects: WebGL2 a std140 block, GL its members as uniforms of a struct.
 		check(source.glsl300es.fragment.indexOf("layout(std140) uniform params") >= 0, "GLSL ES retains the block: " + source.glsl300es.fragment);
 		check(~/uniform params \w+;/.match(source.glsl410.fragment), "GL 410 represents it as a struct's uniforms: " + source.glsl410.fragment);
@@ -113,8 +116,10 @@ void main() { color = scene.ambient + scene.lights[1].color * scene.surface.roug
 			textures:Array<Dynamic> = reflected.textures;
 		check(ubos[0].set == 3 && ubos[0].binding == 2, "SDL_GPU: the fragment block in set 3 at its slot");
 		var bound = [for (t in textures) t.name => '${t.set}/${t.binding}'];
-		check(bound["image"] == "2/0" && bound["sky"] == "2/1" && bound["shadows"] == "2/2" && bound["table"] == "2/3" && bound["unread"] == "2/4",
-			"SDL_GPU: the fragment textures in set 2, by slot: " + bound);
+		check(bound["image"] == "2/0" && bound["sky"] == "2/1" && bound["shadows"] == "2/2" && bound["table"] == "2/3" && bound["unread"] == "2/4"
+			&& bound["layers"] == "2/5",
+			"SDL_GPU: the fragment textures in set 2, by slot: "
+			+ bound);
 		// Structs, arrays of structs, mat3, uint, bool and float arrays, under an instance name.
 		var scene = block(compile(VERTEX, STRUCTS, {glsl410: true, sdlGpu: false}), "Scene");
 		check([for (m in scene.members) describe(m)].join("; ") == "scene.ambient vec4 @0 x1 /16 read; scene.lights.enabled int @16 x4 /48; "

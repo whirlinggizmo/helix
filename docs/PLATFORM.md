@@ -249,7 +249,9 @@ enum Event {
   refused by `disposeTexture` alone. Such a target has one sample: `createRenderTarget` refuses `RenderTargetDepth.Texture` with any
   other `msaaSampleCount`, 0 too, as SDL_GPU doesn't resolve depth; sokol and SDL_GPU sample the depth texture their passes draw into,
   and WebGL2 attaches a `DEPTH_COMPONENT24` texture in place of its renderbuffer), `createShadowMap(size, layerCount)` (a depth array
-  read through a comparison sampler, at least 24 layers on every adapter), `disposeTexture`; `canSample(format)` and `canRender(format)`
+  read through a comparison sampler, at least 24 layers on every adapter), `createTexture2dArray(width, height, layerCount, levelCount)`
+  (RGBA8 textures of one size read through a `sampler2DArray`, at least 256 layers on every adapter, each level of each layer drawn into by
+  a pass of its own and stored top row first, a new one transparent black; the mipmaps are the caller's to draw), `disposeTexture`; `canSample(format)` and `canRender(format)`
   indicate what the GPU can.
 - Buffers: `createBuffer(capacityBytes)`, `updateBuffer` (replaces a stream buffer's contents for the draws after it) and `appendBuffer`
   (adds bytes after the frame's earlier ones and returns their byte offset, the earlier bytes staying readable, so many draws' vertex data
@@ -279,7 +281,8 @@ enum Event {
   position falls in, culling ignored, as a point doesn't have a face. Its program must be compiled with `ShaderCompileOptions.points`,
   which writes the size Vulkan and Metal require and GL treats as undefined when unwritten (`ShaderSource.points`); a `Points` pipeline
   over any other program is refused. Larger points, sprites and attenuation are a layer's above, drawn as quads.
-- Passes: `beginShadowPass(map, layerIndex)`; `beginTargetPass(target, r, g, b, a)`, `resumeTargetPass(target)` (without a clear: a
+- Passes: `beginShadowPass(map, layerIndex)`; `beginTexture2dArrayPass(array, layerIndex, levelIndex, r, g, b, a)` (one level of one layer,
+  cleared, without depth or multisampling); `beginTargetPass(target, r, g, b, a)`, `resumeTargetPass(target)` (without a clear: a
   target retains what passes write into it, its samples and depth too, from pass to pass and frame to frame; a new one contains
   transparent black and the farthest depth) and `endTargetPass`; the screen's, `beginFrame(width, height, clearColor)` and `endFrame`;
   within a pass `applyViewport`, `applyScissor`, `resetScissor`.
