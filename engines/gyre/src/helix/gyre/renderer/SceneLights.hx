@@ -156,7 +156,7 @@ class SceneLights {
 			values[at + 12] = Math.cos(spot.innerAngle);
 			values[at + 13] = Math.cos(spot.outerAngle);
 		}
-		values[at + 14] = light.castsShadows && collectCaster != null ? collectCaster(light) : 0;
+		values[at + 14] = light.castsShadows && light.shadowStrength > 0 && collectCaster != null ? collectCaster(light) : 0;
 		values[at + 15] = light.specularIntensity;
 		lightCount++;
 	}

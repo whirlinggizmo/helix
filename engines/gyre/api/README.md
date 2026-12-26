@@ -26,6 +26,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Camera2d](Camera2d.md):  Represents the view a 2D layer's nodes are drawn through.
   - [Camera3d](Camera3d.md):  Represents the point of view a 3D layer's nodes are drawn from.
   - [CapsuleShape3d](CapsuleShape3d.md): Represents a capsule, the shape of a `Collider3d` or a `Body3d`: a cylinder with a half sphere at each end, upright along the node's y.
+  - [CastShadowType](CastShadowType.md): Specifies the shadow a model casts from the lights that cast shadows (`Model3d.castShadowType`).
   - [Circle2d](Circle2d.md): Represents a circle of a color in a 2D layer, filled or outlined: a ball, a coin, a range shown around a tower.
   - [CircleShape](CircleShape.md): Represents a circle, the shape of a `Collider2d` or a `Body2d`.
   - [Collider2d](Collider2d.md): Represents a shape in a 2D layer that stops bodies (`Body2d`), or a trigger that they pass through.

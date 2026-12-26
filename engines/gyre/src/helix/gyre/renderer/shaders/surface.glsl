@@ -1,4 +1,4 @@
-// Gyre's surface shaders' include, for both stages: the Surface an application's surface function changes, gyre_time(), and in the
+// Gyre's surface shaders' include, for both stages: the Surface an application's surface function changes, gyre_time(), gyre_in_shadow_pass(), and in the
 // fragment stage the material's reading (gyreReadSurface, from helix-render's material.glsl): the texel decoded from sRGB, times the
 // vertex's color with the tint and the material's color (surfaceColor, linear), the normal in the world (a mesh without normals lit
 // by its triangles' flat normals), the material's metallic and rough values (surfaceMaterial's x and y), its emission when lit
@@ -26,6 +26,15 @@ uniform float gyreTime;
 
 float gyre_time() {
     return gyreTime;
+}
+
+// Whether the surface is drawn into a shadow map rather than onto the screen, so a surface cut on the screen may cast its whole shadow.
+bool gyre_in_shadow_pass() {
+#ifdef GYRE_CASTER
+    return true;
+#else
+    return false;
+#endif
 }
 
 #ifdef HELIX_FRAGMENT

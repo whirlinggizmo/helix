@@ -396,6 +396,24 @@ class AllocationTests {
 			lamp.transform.position.set(2, 1, -6);
 			lamp.castsShadows = true;
 		});
+		built.set("16 lights casting, over boxes, blobs and a skinned model, the maps of some retained", scene -> {
+			var warden = app.resources.loadModelData("warden.gltf");
+			for (_ in 0...4)
+				frame();
+			var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1));
+			var stone = material(0xff808080);
+			for (i in 0...12)
+				box(scene, mesh, stone, i - 6, -1, -8).castShadowType = i % 2 == 0 ? Blob : Mesh;
+			var model = scene.world.root.add(new Model3d(warden));
+			model.transform.position.set(-5, -1.5, -8);
+			model.animator.base.play("Wave");
+			for (i in 0...16) {
+				var lamp = scene.world.root.add(new PointLight3d());
+				lamp.transform.position.set(i - 8, 1, -8);
+				lamp.range = 3;
+				lamp.castsShadows = true;
+			}
+		});
 		built.set("a scaled 3D layer of several samples, a 2D layer over it and the UI, drawn through two images", scene -> {
 			app.graphicsSettings.resolutionScale = .5;
 			app.graphicsSettings.msaaSampleCount = 4;
@@ -568,6 +586,7 @@ class AllocationTests {
 		"300 emitters, added",
 		"a camera following a model",
 		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
+		"16 lights casting, over boxes, blobs and a skinned model, the maps of some retained",
 		"a scaled 3D layer of several samples, a 2D layer over it and the UI, drawn through two images",
 		"two 3D layers, each with lit boxes, a sprite and an emitter under a sun casting shadows, the second's camera following a box",
 		"sprites",

@@ -5,7 +5,7 @@ package helix.gyre;
 	Its position is the node's. Its rotation is ignored. The light dims with the square of the distance and fades to zero at its `range`.
 	Many lamps are drawn faster with a short `range` on each, as a surface is lit by the lamps it is within range of.
 
-	With `castsShadows`, shadows are cast every way out to `range`, rendered as six faces, at about six times a directional light's
+	With `castsShadows`, shadows are cast every way out to `range`, drawn six ways, at up to six times a directional light's
 	cost. */
 class PointLight3d extends Light3d {
 	/** Creates a white light at an intensity of 1, reaching 10 world units. */

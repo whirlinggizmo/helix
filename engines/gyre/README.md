@@ -23,7 +23,7 @@ from another (`addAnimations`), follows another model's skeleton (`bindSkeleton`
 `computeBoneWorld`). An animation's track is still when each value of its keys is within a ten-thousandth of the track's largest value from its first
 key's: the model retains its first key's value, and evaluates only the tracks that move. The models of one file share that preparation of its
 animations. While one layer plays alone at full weight, without a mask or a blend, its animation's pose is the model's, and only the
-bones that animation moves are placed again each frame. Up to 4 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones: a directional light
+bones that animation moves are placed again each frame. Up to 16 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones: a directional light
 in a square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their
 `range`. A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`, moved by their velocity and
 `gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A
@@ -165,7 +165,8 @@ builds, so the surface is still skinned, instanced, lit and shadowed. It changes
 (linear, added after the lights). The material's textures are read into them already. It reads `s.worldPosition`,
 `s.modelPosition` (model space before the skinning and `vertex`, so a pattern stays on a moving surface), `s.uv`, `s.cameraPosition` and
 `gyre_time()` (the seconds played). An optional `void vertex(inout vec3 position, inout vec3 normal)` moves each vertex in model
-space after the skinning, and the shadow follows. A `discard` in `surface` cuts the shadow too. Its own uniforms are loose `float`,
+space after the skinning, and the shadow follows. A `discard` in `surface` cuts the shadow too, unless it is executed
+only where `gyre_in_shadow_pass()` is false, so a wall opened on the screen casts its whole shadow. Its own uniforms are loose `float`,
 `vec3` or `vec4`. A `uniform` is the material's, set on the material for every model using it. An `instance uniform` is each model's,
 set on a model for that model alone (`Model3d.setShaderValue`), and models with different values are still one instanced draw. A model bound
 to another's skeleton uses the other's value, and a model that doesn't set it uses the material's. A shader's instance uniforms contain

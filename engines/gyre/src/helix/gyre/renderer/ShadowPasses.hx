@@ -12,17 +12,20 @@ import helix.platform.Sampling;
 import helix.services.shaders.Shader;
 
 /** The shadows of each 3D layer's lights: at most `MOST_CASTERS` lights casting in a layer, the first in the tree's order whose
-	`castsShadows` is set, each drawn into maps that are layers of one shadow map before the frame's screen pass, and read by every lit
-	draw of the layer through the lit programs' shadowed twins (`shadows.glsl`). The frame's layers share the shadow map's
-	`MOST_LAYERS` layers, so a light whose maps don't fit after the earlier layers' is drawn without shadows, which is logged once.
-	Each layer's casters' first map layers and kinds are retained on the layer (`SceneLayer3d.shadowCasters`) and read back before its draws
-	(`restore`). A shadow map that grows in a frame is disposed at the next frame's start, as an earlier layer's draws read it.
+	`castsShadows` is set. Each has a layer of one shadow map, drawn before the frame's screen pass and read by every lit draw through
+	the lit programs' shadowed twins (`shadows.glsl`), its place in the light table (`SceneLights`). A light retains its layer from frame to
+	frame while it casts, and the layer isn't drawn again while the light and the casters it reaches are where they were (`unchanged`): a
+	skinned caster, and one drawn by a surface shader's caster, count as moved each frame. The frame's layers share the shadow map's `MOST_MAPS` layers, so a light
+	without one left is drawn without shadows, which is logged once. Each layer's casters' map layers, kinds and first views are retained on the layer
+	(`SceneLayer3d.shadowCasters`) and read back before its draws (`restore`). A shadow map that grows in a frame is disposed at the next
+	frame's start, as an earlier layer's draws read it, and each light's layer is drawn again.
 
 	A directional light's map is one square around the camera's target (the followed node, or the point half the distance ahead of an
 	unfollowing camera), `shadowDistance` wide, snapped to the map's texels so shadows don't crawl as the camera moves, reaching back
-	toward the light past the square. A spot light's is one perspective view of its cone out to its range, and a point light's six,
-	one for each axis. The casters are the opaque parts of the models the walk placed, culled by each map's view, sorted by mesh and drawn
-	instanced through depth-only programs (`caster.vert`, `caster_skinned.vert`). A part blended by alpha or added doesn't cast. In a
+	toward the light past the square. A spot light's is one perspective view of its cone out to its range, and a point light's six views,
+	one for each axis, each a third of the map wide and high. The casters are the opaque parts of the models the walk placed, culled by each map's view, sorted by mesh and drawn
+	instanced through depth-only programs (`caster.vert`, `caster_skinned.vert`). A part blended by alpha or added doesn't cast. A model whose
+	`castShadowType` is `Blob` casts one ball stretched to the box around its parts. In a
 	frame without an opaque caster, the lights are written without shadows, and the map isn't read. After
 	a lost context, the platform creates the map again under its handle, and the next frame's passes draw it.
 
@@ -32,9 +35,11 @@ import helix.services.shaders.Shader;
 @:noCompletion
 @:allow(helix.gyre)
 class ShadowPasses {
-	// The most lights casting, and the most layers their maps occupy: four point lights' faces.
-	static inline final MOST_CASTERS = 4;
-	static inline final MOST_LAYERS = 24;
+	// The most lights casting in a layer, and in the frame's layers together: the map's layers.
+	static inline final MOST_CASTERS = 16;
+	static inline final MOST_MAPS = 32;
+	// A point light's views.
+	static inline final FACE_VIEWS = 6;
 	// Each layer's width and height, in texels: the graphics settings'.
 	static var mapSize = 2048;
 	// A spot or point light's near plane, as a share of its range, as shadows.glsl's GYRE_SHADOW_NEAR.
@@ -47,35 +52,44 @@ class ShadowPasses {
 	static var margin = 1 + 6 / 2048;
 	// How many texels each side of a point its shadow is blended over, as the graphics settings' filter: 0, 1 or 2.
 	static var filter = 1;
+	// The same for a point light's face, a third of the map wide.
+	static var faceMargin = 1 + 6 / 682;
 	// The kinds of a caster, as shadows.glsl reads a caster's.
 	static inline final SQUARE = 0;
 	static inline final CONE = 1;
 	static inline final FACES = 2;
 	// A caster record's bytes, as the models' pass's records.
 	static inline final RECORD_BYTES = ModelPass.RECORD_BYTES;
+	// The blobs' ball's mesh key, which isn't a mesh's handle.
+	static inline final BALL_KEY = 0;
 
 	// The casting lights collected this frame, in the tree's order: each one's kind (SQUARE, CONE or FACES), place (3), direction (3),
-	// range, outer angle and shadow distance; and how many.
-	static inline final CASTER_VALUES = 10;
+	// range, outer angle, shadow distance and shadows' strength; the lights themselves, as nodes, since hxcpp retains a type an
+	// array names in an application without a light; and how many.
+	static inline final CASTER_VALUES = 11;
 	static final casters:Array<Float> = [for (_ in 0...MOST_CASTERS * CASTER_VALUES) 0.];
+	static final casterLights:Array<Null<helix.gyre.Node3d>> = [for (_ in 0...MOST_CASTERS) null];
 	static var casterCount = 0;
-	// Whether a fifth light with castsShadows set was logged, and whether a light past the frame's map layers was.
+	// Whether a light past MOST_CASTERS was logged, and whether one past the map's layers was.
 	static var logged = false;
 	static var loggedLayers = false;
 
-	// The frame's layers: each one's view and projection, both composed, and the volume it covers; and how many. Each caster's first
-	// layer and kind, as shadows.glsl reads them; and how many casters have layers.
-	static final views = [for (_ in 0...MOST_LAYERS) new Matrix4()];
-	static final projections = [for (_ in 0...MOST_LAYERS) new Matrix4()];
-	static final matrices = [for (_ in 0...MOST_LAYERS) new Matrix4()];
-	static final volumes = [for (_ in 0...MOST_LAYERS) new Frustum()];
-	static var layerCount = 0;
-	static final casterLayers:Array<Float> = [for (_ in 0...MOST_CASTERS * 2) 0.];
+	// The frame's views: each one's view and projection, both composed, and the volume it covers, created as they are first used; and how many. Each
+	// caster's map layer, its kind and its first view, CASTER_PLACES of them; and how many casters have a map.
+	static final views:Array<Matrix4> = [];
+	static final projections:Array<Matrix4> = [];
+	static final matrices:Array<Matrix4> = [];
+	static final volumes:Array<Frustum> = [];
+	static var viewCount = 0;
+	static inline final CASTER_PLACES = 3;
+	static final casterPlaces:Array<Int> = [for (_ in 0...MOST_CASTERS * CASTER_PLACES) 0];
 	static var castCount = 0;
 	// The shadow map the draws of the layer drawn now bind.
 	static var drawnMap = 0;
-	// The first map layer of the layer's passes, the frame's layers before it drawn by the earlier layers' passes.
-	static var firstLayer = 0;
+	// The first view of the layer's passes, after the frame's earlier layers'.
+	static var firstView = 0;
+	// The frame's number, from 1, by which a map layer's last use is known.
+	static var frame = 1;
 	// The renderer whose starts the frame's start (startFrame) is added to, once.
 	static var startedRenderer:Null<Renderer> = null;
 	// The application of the frame's passes, whose images a surface shader's caster reads.
@@ -105,7 +119,8 @@ class ShadowPasses {
 		if (casterCount >= MOST_CASTERS) {
 			if (!logged) {
 				logged = true;
-				helix.log.Log.warn('a light\'s castsShadows is set, and it is drawn without shadows: $MOST_CASTERS lights cast shadows at most', "gyre");
+				helix.log.Log.warn('a light\'s castsShadows is set, and it is drawn without shadows: $MOST_CASTERS lights of a layer cast shadows at most',
+					"gyre");
 			}
 			return 0;
 		}
@@ -119,6 +134,8 @@ class ShadowPasses {
 		casters[c + 7] = values[at + 11];
 		casters[c + 8] = kind == SceneLights.SPOT ? (cast light : helix.gyre.SpotLight3d).outerAngle : 0;
 		casters[c + 9] = kind == SceneLights.DIRECTIONAL ? (cast light : helix.gyre.DirectionalLight3d).shadowDistance : 0;
+		casters[c + 10] = light.shadowStrength;
+		casterLights[casterCount] = light;
 		return ++casterCount;
 	}
 
@@ -156,9 +173,10 @@ class ShadowPasses {
 		pass.skinnedPrograms[ModelPass.LIT] = null;
 	}
 
-	// A frame started: the map layers counted from the first again, and a map replaced in the last frame disposed.
+	// A frame started: the views counted from the first again, and a map replaced in the last frame disposed.
 	static function startFrame(renderer:Renderer):Void {
-		layerCount = 0;
+		viewCount = 0;
+		frame++;
 		var passes = renderer.installedShadows;
 		if (passes != null && passes.retired.length > 0) {
 			for (map in passes.retired)
@@ -173,7 +191,7 @@ class ShadowPasses {
 	static function drawPasses(renderer:Renderer, layer:SceneLayer3d):Void {
 		if (startedRenderer != renderer) {
 			startedRenderer = renderer;
-			layerCount = 0;
+			viewCount = 0;
 			renderer.starts.push(() -> startFrame(renderer));
 		}
 		if (renderer.installedModelPass != null)
@@ -189,34 +207,38 @@ class ShadowPasses {
 		drawnMap = renderer.installedShadows != null ? renderer.installedShadows.map : 0;
 		var kept = layer.shadowCasters;
 		if (kept == null)
-			kept = layer.shadowCasters = [for (_ in 0...MOST_CASTERS * 2) 0.];
-		for (i in 0...castCount * 2)
-			kept[i] = casterLayers[i];
+			kept = layer.shadowCasters = [for (_ in 0...MOST_CASTERS * CASTER_PLACES) 0];
+		for (i in 0...castCount * CASTER_PLACES)
+			kept[i] = casterPlaces[i];
 		layer.shadowCastCount = castCount;
 		layer.shadowMap = drawnMap;
 	}
 
-	// A layer's casting lights' map layers fitted, as many as fit in the frame's map layers left, and the casters drawn into each.
+	// A layer's casting lights assigned a layer of the map each, as many as there are, their views fitted, and the casters drawn into the
+	// layers of those that changed.
 	static function castLayer(renderer:Renderer, layer:SceneLayer3d, count:Int):Void {
 		application = layer.scene.owner;
 		readSettings();
 		var camera = layer.camera;
 		var cameraWorld = CameraView.world;
-		firstLayer = layerCount;
+		var passes = renderer.useShadows();
+		firstView = viewCount;
 		for (c in 0...count) {
 			var at = c * CASTER_VALUES;
 			var kind = Std.int(casters[at]);
-			if (layerCount + (kind == FACES ? 6 : 1) > MOST_LAYERS) {
+			var slot = passes.place(casterLights[c]);
+			if (slot < 0) {
 				if (!loggedLayers) {
 					loggedLayers = true;
-					helix.log.Log.warn('a light\'s castsShadows is set, and it is drawn without shadows: the layers\' lights cast into $MOST_LAYERS maps at most',
+					helix.log.Log.warn('a light\'s castsShadows is set, and it is drawn without shadows: $MOST_MAPS lights of a scene\'s layers cast shadows at most',
 						"gyre");
 				}
 				count = c;
 				break;
 			}
-			casterLayers[c * 2] = layerCount;
-			casterLayers[c * 2 + 1] = casters[at];
+			casterPlaces[c * CASTER_PLACES] = slot;
+			casterPlaces[c * CASTER_PLACES + 1] = kind;
+			casterPlaces[c * CASTER_PLACES + 2] = viewCount;
 			switch kind {
 				case SQUARE:
 					fitSquare(at, camera, cameraWorld);
@@ -227,7 +249,7 @@ class ShadowPasses {
 			}
 		}
 		castCount = count;
-		if (count == 0 || !renderer.useShadows().draw())
+		if (count == 0 || !passes.draw())
 			forgetCasters(0);
 		else
 			forgetCasters(count);
@@ -238,17 +260,18 @@ class ShadowPasses {
 		var settings = application.installedGraphicsSettings;
 		mapSize = settings != null ? settings.shadowMapSize : 2048;
 		margin = 1 + 6 / mapSize;
+		faceMargin = 1 + 6 / Std.int(mapSize / 3);
 		filter = settings == null ? 1 : settings.shadowFilter == Hard ? 0 : settings.shadowFilter == Soft ? 1 : 2;
 	}
 
-	// A layer's shadows read back before its draws in the screen's pass: its casters' map layers and kinds, its passes' number and its
+	// A layer's shadows read back before its draws in the screen's pass: its casters' places and its
 	// map. Its walk collected its casting lights again, so the lights past those drawn are written without shadows.
 	static function restore(layer:SceneLayer3d):Void {
 		casterCount = 0;
 		castCount = layer.shadowCastCount;
 		var kept = layer.shadowCasters;
-		for (i in 0...castCount * 2)
-			casterLayers[i] = kept[i];
+		for (i in 0...castCount * CASTER_PLACES)
+			casterPlaces[i] = kept[i];
 		drawnMap = layer.shadowMap;
 		forgetCasters(castCount);
 	}
@@ -292,7 +315,7 @@ class ShadowPasses {
 		var cx = Math.floor(moved.x / texel) * texel,
 			cy = Math.floor(moved.y / texel) * texel;
 		Matrix4.fromOrthographic(cx - half, cx + half, cy - half, cy + half, -moved.z - width * BACK, -moved.z + width * AHEAD, projection);
-		addSceneLayer();
+		addView();
 	}
 
 	// A spot light's cone, out to its range.
@@ -304,33 +327,39 @@ class ShadowPasses {
 		var up = Math.abs(dy) > .99;
 		Matrix4.fromLookAt(x, y, z, x + dx, y + dy, z + dz, 0, up ? 0 : 1, up ? 1 : 0, view);
 		Matrix4.fromPerspective(half * 2, 1, range * NEAR, range, projection);
-		addSceneLayer();
+		addView();
 	}
 
 	// A point light's six faces, out to its range: +x, -x, +y, -y, +z and -z, as shadows.glsl selects them.
 	static function fitFaces(at:Int):Void {
 		var x = casters[at + 1], y = casters[at + 2], z = casters[at + 3];
 		var range = casters[at + 7];
-		Matrix4.fromPerspective(2 * Math.atan(margin), 1, range * NEAR, range, projection);
+		Matrix4.fromPerspective(2 * Math.atan(faceMargin), 1, range * NEAR, range, projection);
 		for (face in 0...6) {
 			var axis = face >> 1, sign = face & 1 == 0 ? 1 : -1;
 			Matrix4.fromLookAt(x, y, z, x + (axis == 0 ? sign : 0), y + (axis == 1 ? sign : 0), z + (axis == 2 ? sign : 0), 0, axis == 1 ? 0 : -1,
 				axis == 1 ? sign : 0, view);
-			addSceneLayer();
+			addView();
 		}
 	}
 
-	// Whether a box is in the volume of one of the layer's maps, so it may cast a shadow there.
+	// Whether a box is in the volume of one of the layer's views, so it may cast a shadow there.
 	static function casts(box:Aabb3d):Bool {
-		for (k in firstLayer...layerCount)
+		for (k in firstView...viewCount)
 			if (volumes[k].intersectsBounds(box))
 				return true;
 		return false;
 	}
 
-	// A layer of the view and the projection fitted.
-	static function addSceneLayer():Void {
-		var k = layerCount++;
+	// A view of the view and the projection fitted.
+	static function addView():Void {
+		var k = viewCount++;
+		if (views.length <= k) {
+			views.push(new Matrix4());
+			projections.push(new Matrix4());
+			matrices.push(new Matrix4());
+			volumes.push(new Frustum());
+		}
 		views[k].copyFrom(view);
 		projections[k].copyFrom(projection);
 		Matrix4.compose(view, projection, matrices[k]);
@@ -342,18 +371,20 @@ class ShadowPasses {
 		p.textures[p.shadowSlot] = castCount > 0 ? drawnMap : 0;
 
 	// The layer's casters written into the light table, as shadows.glsl states them: the rows of a square's or a cone's view and
-	// projection, its first map layer, its kind, how much of the map a unit of the world is, and the filter. Its light's place is
-	// written with the light (SceneLights.writeLight).
+	// projection, its map layer, its kind and the filter, how much of the map a unit of the world is, and its shadows' strength. Its light's
+	// place is written with the light (SceneLights.writeLight).
 	static function writeCasters():Void {
 		for (c in 0...castCount) {
 			var at = (SceneLights.firstCaster + c * SceneLights.CASTER_TEXELS) * 4;
-			var layer = casterLayers[c * 2], kind = casterLayers[c * 2 + 1];
-			var m = matrices[Std.int(layer)];
+			var slot = casterPlaces[c * CASTER_PLACES],
+				kind = casterPlaces[c * CASTER_PLACES + 1];
+			var m = matrices[casterPlaces[c * CASTER_PLACES + 2]];
 			writeRow(at, m.m0, m.m4, m.m8, m.m12);
 			writeRow(at + 4, m.m1, m.m5, m.m9, m.m13);
 			writeRow(at + 8, m.m2, m.m6, m.m10, m.m14);
 			writeRow(at + 12, m.m3, m.m7, m.m11, m.m15);
-			writeRow(at + 16, layer, kind, kind == FACES ? 1 / margin : Math.sqrt(m.m0 * m.m0 + m.m4 * m.m4 + m.m8 * m.m8), filter);
+			var scale = kind == FACES ? Std.int(mapSize / 3) / (mapSize * faceMargin) : Math.sqrt(m.m0 * m.m0 + m.m4 * m.m4 + m.m8 * m.m8);
+			writeRow(at + 16, slot, kind * 4 + filter, scale, casters[c * CASTER_VALUES + 10]);
 		}
 	}
 
@@ -393,6 +424,24 @@ class ShadowPasses {
 	var mapLayers = 0;
 	var drawnSize = 0;
 	final retired:Array<Int> = [];
+	// The map's layers: the light each belongs to, the frame it was last used in, and what was drawn into it, its casters' mesh copies
+	// and its values (see record), null once it has to be drawn again.
+	final slotLights:Array<Null<helix.gyre.Node3d>> = [];
+	final slotFrames:Array<Int> = [];
+	final slotCopies:Array<Null<Array<MeshCopy>>> = [];
+	final slotValues:Array<Null<Array<Float>>> = [];
+	// The layer being drawn's: its casters' mesh copies and values, swapped with the map layer's as it is drawn, and whether each
+	// caster stays as it is until it is moved.
+	var drawnCopies:Array<MeshCopy> = [];
+	var drawnValues:Array<Float> = [];
+	var still = true;
+	// The first of reached in each of a light's views, with the end of the last.
+	final viewStarts:Array<Int> = [for (_ in 0...FACE_VIEWS + 1) 0];
+	// The ball the blobs are drawn as, created at the first one, and the matrices that stretch it, by blob.
+	var ball:Null<MeshCopy> = null;
+	final ballWorlds:Array<Matrix4> = [];
+	var ballCount = 0;
+	final ballBox = new Aabb3d();
 	// The casters' programs, static and skinned, created at their first draws, and each one's pipeline.
 	var program:Null<Program> = null;
 	var pipeline = 0;
@@ -401,7 +450,7 @@ class ShadowPasses {
 	// The frame's casters: each one's mesh copy, world matrix, first bone (-1 for one that isn't skinned), mesh's handle and box in the
 	// world (6 values), by its index; and how many. A caster whose material has a surface shader has its material, its material's
 	// handle (surfaceKeys, 0 for the others) and its instance values (4 floats), so the shader's caster draws it, cut and moved as the
-	// surface is. Only a surface shader that cuts or moves has a caster: another's surfaces count among the others. order is their indices sorted by skinned, then surface, then mesh; reached those a layer's volume reaches.
+	// surface is. Only a surface shader that cuts or moves has a caster: another's surfaces count among the others. order is their indices sorted by skinned, then surface, then mesh; reached those a light's views reach, view by view.
 	final copies:Array<MeshCopy> = [];
 	final worlds:Array<Matrix4> = [];
 	final bones:Array<Int> = [];
@@ -439,10 +488,39 @@ class ShadowPasses {
 		this.renderer = renderer;
 		graphics = renderer.graphics;
 		sorting = new CasterOrder(this);
+		renderer.restores.push(forgetDrawn);
 	}
 
-	// The layer's casters gathered from the models the walk placed, then each of its map layers drawn, from firstLayer; returns false
-	// when there isn't a caster, and the map layers aren't drawn.
+	// Each map layer drawn again at its next use: after a lost context, or in a new map.
+	function forgetDrawn():Void
+		for (slot in 0...slotLights.length)
+			slotValues[slot] = null;
+
+	// The map's layer a light casts into this frame: the one it has, one whose light didn't cast in this frame or the last, or a new one;
+	// -1 when there are MOST_MAPS already.
+	function place(light:helix.gyre.Node3d):Int {
+		var slot = slotLights.indexOf(light);
+		if (slot < 0) {
+			for (k in 0...slotLights.length)
+				if (slotFrames[k] < frame - 1) {
+					slot = k;
+					break;
+				}
+			if (slot < 0) {
+				if (slotLights.length >= MOST_MAPS)
+					return -1;
+				slot = slotLights.length;
+				slotCopies.push([]);
+			}
+			slotLights[slot] = light;
+			slotValues[slot] = null;
+		}
+		slotFrames[slot] = frame;
+		return slot;
+	}
+
+	// The layer's casters gathered from the models the walk placed, then each casting light's map layer drawn, unless what it contains is
+	// unchanged; returns false when there isn't a caster, and the map isn't drawn.
 	function draw():Bool {
 		var pass = renderer.useModelPass();
 		gather(pass);
@@ -450,19 +528,20 @@ class ShadowPasses {
 			return false;
 		if (ModelPass.uploadBones != null)
 			ModelPass.uploadBones(pass);
-		if (map == 0 || mapLayers < layerCount || drawnSize != mapSize) {
+		if (map == 0 || mapLayers < slotLights.length || drawnSize != mapSize) {
 			if (map != 0)
 				retired.push(map);
-			mapLayers = layerCount;
+			mapLayers = slotLights.length;
 			drawnSize = mapSize;
 			map = graphics.createShadowMap(mapSize, mapLayers);
+			forgetDrawn();
 		}
 		order.resize(count);
 		for (i in 0...count)
 			order[i] = i;
 		sortCasters(pass);
-		for (k in firstLayer...layerCount)
-			drawLayer(pass, k);
+		for (c in 0...castCount)
+			drawLight(pass, c);
 		return true;
 	}
 
@@ -480,7 +559,7 @@ class ShadowPasses {
 		// A rank added while the keys are packed changes the ranks packed before it, so the keys are packed again.
 		for (_ in 0...4) {
 			var materialBits = KeySort.bitsFor(materials.count + 1),
-				meshBits = KeySort.bitsFor(meshes.count);
+				meshBits = KeySort.bitsFor(meshes.count + 1);
 			var bits = 1 + materialBits + meshBits;
 			materials.changed = meshes.changed = false;
 			for (k in 0...count) {
@@ -488,7 +567,7 @@ class ShadowPasses {
 				var surfaceKey = surfaceKeys[caster];
 				var surface = surfaceKey == 0 ? 0 : 1 + materials.rankOf(surfaceKey);
 				var skinned = bones[caster] >= 0 ? 1 : 0;
-				keys[k] = ((skinned << materialBits | surface) << meshBits) | meshes.rankOf(meshKeys[caster]);
+				keys[k] = ((skinned << materialBits | surface) << meshBits) | (meshKeys[caster] == BALL_KEY ? 0 : 1 + meshes.rankOf(meshKeys[caster]));
 			}
 			if (materials.changed || meshes.changed)
 				continue;
@@ -510,10 +589,15 @@ class ShadowPasses {
 	// casts in its bind pose, as it is drawn.
 	function gather(pass:ModelPass):Void {
 		var meshes = renderer.useMeshes();
-		count = 0;
+		count = ballCount = 0;
 		pass.casting = true;
 		for (m in 0...ModelPass.modelCount) {
 			var model = ModelPass.models[m], world = ModelPass.worlds[m];
+			if (model.castShadowType == None)
+				continue;
+			var blob = model.castShadowType == Blob;
+			if (blob)
+				ballBox.makeEmpty();
 			var shared = model.materialHandle;
 			var parts = model.meshes;
 			var posed = model.posing != null && ModelPass.poseModel != null;
@@ -553,6 +637,10 @@ class ShadowPasses {
 							&& pass.coarse == ModelPass.COARSE_INSIDE ? pass.coarseBox : pass.placePosed(model, copy, placing, partWorld, world, index);
 				} else
 					placed = pass.placeBox(copy.bounds, world);
+				if (blob) {
+					ballBox.union(placed, ballBox);
+					continue;
+				}
 				copies[count] = copy;
 				worlds[count] = partWorld;
 				bones[count] = bone;
@@ -574,33 +662,103 @@ class ShadowPasses {
 				} else
 					for (k in 0...4)
 						values[v + k] = 0;
-				var b = count * 6;
-				if (boxes.length < b + 6)
-					boxes.resize(b + 6);
-				boxes[b] = placed.minX;
-				boxes[b + 1] = placed.minY;
-				boxes[b + 2] = placed.minZ;
-				boxes[b + 3] = placed.maxX;
-				boxes[b + 4] = placed.maxY;
-				boxes[b + 5] = placed.maxZ;
-				count++;
+				addBox(placed);
 			}
+			if (blob && ballBox.minX <= ballBox.maxX)
+				addBall();
 		}
 		pass.casting = false;
 	}
 
-	// A layer drawn: the casters its volume reaches, in order, their records appended, and each run of one mesh, skinned or not, one
-	// instanced draw.
-	function drawLayer(pass:ModelPass, k:Int):Void {
-		var volume = volumes[k];
-		var n = 0;
-		for (i in 0...count) {
-			var c = order[i], b = c * 6;
-			box.set(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3], boxes[b + 4], boxes[b + 5]);
-			if (volume.intersectsBounds(box))
-				reached[n++] = c;
+	// A caster's box recorded, and the caster counted.
+	function addBox(placed:Aabb3d):Void {
+		var b = count * 6;
+		if (boxes.length < b + 6)
+			boxes.resize(b + 6);
+		boxes[b] = placed.minX;
+		boxes[b + 1] = placed.minY;
+		boxes[b + 2] = placed.minZ;
+		boxes[b + 3] = placed.maxX;
+		boxes[b + 4] = placed.maxY;
+		boxes[b + 5] = placed.maxZ;
+		count++;
+	}
+
+	// A model's blob added as a caster: a ball stretched to the box around its parts, ballBox, as wide one way as the other, so it doesn't change as the
+	// model turns.
+	function addBall():Void {
+		if (ball == null) {
+			var mesh = helix.geometry.MeshData.fromSphere(.5, 12, 8);
+			ball = new MeshCopy(mesh, new Aabb3d().set(-.5, -.5, -.5, .5, .5, .5));
+			renderer.restores.push(() -> ball = null);
 		}
-		graphics.beginShadowPass(map, k);
+		if (ballWorlds.length <= ballCount)
+			ballWorlds.push(new Matrix4());
+		var box = ballBox, world = ballWorlds[ballCount++];
+		var width = (box.maxX - box.minX + box.maxZ - box.minZ) / 2;
+		world.m0 = world.m10 = width;
+		world.m5 = box.maxY - box.minY;
+		world.m12 = (box.minX + box.maxX) / 2;
+		world.m13 = (box.minY + box.maxY) / 2;
+		world.m14 = (box.minZ + box.maxZ) / 2;
+		copies[count] = ball;
+		worlds[count] = world;
+		bones[count] = -1;
+		meshKeys[count] = BALL_KEY;
+		surfaces[count] = null;
+		surfaceKeys[count] = 0;
+		var v = count * 4;
+		if (values.length < v + 4)
+			values.resize(v + 4);
+		for (k in 0...4)
+			values[v + k] = 0;
+		box.minX = world.m12 - width / 2;
+		box.maxX = world.m12 + width / 2;
+		box.minZ = world.m14 - width / 2;
+		box.maxZ = world.m14 + width / 2;
+		addBox(box);
+	}
+
+	// A casting light's map layer drawn, by the light's index: the casters each of its views reaches, in order, their records appended, and
+	// each run of one mesh, skinned or not, one instanced draw. What the layer contains is left as it is when the light and the casters are where
+	// they were.
+	function drawLight(pass:ModelPass, light:Int):Void {
+		var slot = casterPlaces[light * CASTER_PLACES],
+			kind = casterPlaces[light * CASTER_PLACES + 1],
+			first = casterPlaces[light * CASTER_PLACES + 2];
+		var viewed = kind == FACES ? FACE_VIEWS : 1;
+		var at = light * CASTER_VALUES;
+		var x = casters[at + 1],
+			y = casters[at + 2],
+			z = casters[at + 3],
+			range = casters[at + 7];
+		var n = 0;
+		for (v in 0...viewed) {
+			viewStarts[v] = n;
+			var volume = volumes[first + v];
+			for (i in 0...count) {
+				var c = order[i], b = c * 6;
+				// A placed light's range first, as most casters are out of it.
+				if (kind != SQUARE
+					&& (boxes[b] > x + range || boxes[b + 3] < x - range || boxes[b + 1] > y + range || boxes[b + 4] < y - range
+						|| boxes[b + 2] > z + range || boxes[b + 5] < z - range))
+					continue;
+				box.set(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3], boxes[b + 4], boxes[b + 5]);
+				if (volume.intersectsBounds(box))
+					reached[n++] = c;
+			}
+		}
+		viewStarts[viewed] = n;
+		record(first, viewed);
+		if (still && unchanged(slot))
+			return;
+		var copiesBefore = slotCopies[slot], valuesBefore = slotValues[slot];
+		slotCopies[slot] = drawnCopies;
+		slotValues[slot] = still ? drawnValues : null;
+		drawnCopies = copiesBefore;
+		if (still)
+			drawnValues = valuesBefore != null ? valuesBefore : [];
+		graphics.beginShadowPass(map, slot);
 		if (n > 0) {
 			var bytes = n * RECORD_BYTES;
 			if (bytes > records.length) {
@@ -612,22 +770,91 @@ class ShadowPasses {
 			for (i in 0...n)
 				writeRecord(i * RECORD_BYTES, reached[i]);
 			var offset = pass.appendBytes(records, bytes);
-			var first = 0;
-			while (first < n) {
-				var lead = reached[first];
-				var last = first + 1;
-				while (last < n
-					&& copies[reached[last]] == copies[lead]
-					&& (bones[reached[last]] >= 0) == (bones[lead] >= 0) && surfaceKeys[reached[last]] == surfaceKeys[lead])
-					last++;
-				drawRun(pass, k, lead, first, last - first, offset);
-				first = last;
+			var tile = Std.int(mapSize / 3);
+			for (v in 0...viewed) {
+				var from = viewStarts[v], to = viewStarts[v + 1];
+				if (from == to)
+					continue;
+				if (kind == FACES)
+					graphics.applyViewport(v % 3 * tile, Std.int(v / 3) * tile, tile, tile);
+				while (from < to) {
+					var lead = reached[from];
+					var last = from + 1;
+					while (last < to
+						&& copies[reached[last]] == copies[lead]
+						&& (bones[reached[last]] >= 0) == (bones[lead] >= 0) && surfaceKeys[reached[last]] == surfaceKeys[lead])
+						last++;
+					drawRun(pass, first + v, lead, from, last - from, offset);
+					from = last;
+				}
 			}
 		}
 		graphics.endTargetPass();
 	}
 
-	// A run of one mesh drawn into a layer as instances, their records at an offset in the models' pass's stream buffer.
+	// What a light's map layer is about to contain recorded in drawnCopies and drawnValues: its first view and projection, where each view's
+	// casters start, and each caster's mesh and world matrix; and whether each caster is still (still): a skinned one, or one a surface shader
+	// draws, isn't.
+	function record(first:Int, viewed:Int):Void {
+		var into = drawnValues, m = matrices[first], n = viewStarts[viewed];
+		still = true;
+		into.resize(16 + FACE_VIEWS + 1 + n * 12);
+		into[0] = m.m0;
+		into[1] = m.m1;
+		into[2] = m.m2;
+		into[3] = m.m3;
+		into[4] = m.m4;
+		into[5] = m.m5;
+		into[6] = m.m6;
+		into[7] = m.m7;
+		into[8] = m.m8;
+		into[9] = m.m9;
+		into[10] = m.m10;
+		into[11] = m.m11;
+		into[12] = m.m12;
+		into[13] = m.m13;
+		into[14] = m.m14;
+		into[15] = m.m15;
+		for (v in 0...FACE_VIEWS + 1)
+			into[16 + v] = v <= viewed ? viewStarts[v] : 0;
+		drawnCopies.resize(n);
+		for (i in 0...n) {
+			var c = reached[i];
+			if (bones[c] >= 0 || surfaces[c] != null)
+				still = false;
+			drawnCopies[i] = copies[c];
+			var w = worlds[c], at = 16 + FACE_VIEWS + 1 + i * 12;
+			into[at] = w.m0;
+			into[at + 1] = w.m1;
+			into[at + 2] = w.m2;
+			into[at + 3] = w.m4;
+			into[at + 4] = w.m5;
+			into[at + 5] = w.m6;
+			into[at + 6] = w.m8;
+			into[at + 7] = w.m9;
+			into[at + 8] = w.m10;
+			into[at + 9] = w.m12;
+			into[at + 10] = w.m13;
+			into[at + 11] = w.m14;
+		}
+	}
+
+	// Whether a map layer contains what record recorded.
+	function unchanged(slot:Int):Bool {
+		var before = slotValues[slot];
+		if (before == null || before.length != drawnValues.length)
+			return false;
+		for (i in 0...drawnValues.length)
+			if (before[i] != drawnValues[i])
+				return false;
+		var copies = slotCopies[slot];
+		for (i in 0...drawnCopies.length)
+			if (copies[i] != drawnCopies[i])
+				return false;
+		return true;
+	}
+
+	// A run of one mesh drawn through a view as instances, their records at an offset in the models' pass's stream buffer.
 	function drawRun(pass:ModelPass, k:Int, lead:Int, first:Int, instances:Int, offset:Int):Void {
 		var copy = copies[lead];
 		if (copy.vertexBuffer == 0)

@@ -212,7 +212,7 @@ class ShadowTests {
 		target.transform.position.x += .001;
 		drawn();
 		check(projection.m12 == before, "a move shorter than a texel doesn't move the square");
-		check(ShadowPasses.casterLayers[1] == ShadowPasses.SQUARE, "the sun's kind is the square");
+		check(ShadowPasses.casterPlaces[1] == ShadowPasses.SQUARE, "the sun's kind is the square");
 		check(casterDraws.length == 2, "the two boxes, each of its own mesh, are drawn into the layer");
 	}
 
@@ -234,37 +234,130 @@ class ShadowTests {
 		lamp.transform.position.set(0, 1.5, -6);
 		lamp.castsShadows = true;
 		drawn();
-		check(passes().join(",") == "0,1,2,3,4,5,6,7", 'a sun, a spot light and a point light add 1, 1 and 6 passes (${passes()})');
-		check(ShadowPasses.casterLayers.slice(0, 6).join(",") == "0,0,1,1,2,2", "each caster's first layer and kind");
+		check(passes().join(",") == "0,1,2", 'a sun, a spot light and a point light add a pass each (${passes()})');
+		check(ShadowPasses.casterPlaces.slice(0, 9).join(",") == "0,0,0,1,1,1,2,2,2", "each caster's layer, kind and first view");
 		var byLayer = drawsByLayer();
 		check(byLayer[0] == 1 && byLayer[1] == 1, "the sun's and the spot light's layers each draw the three boxes as one draw");
 		var sunDraw = casterDraws[0];
 		check(sunDraw.instanceCount == 3, "three boxes of one mesh and material are one instanced draw; the glass doesn't cast");
 		// The point light's faces: +x reaches the box at x 2, -x the one at -2 and -y the three below the light; +y doesn't reach a box.
-		check(byLayer[2] == 1 && byLayer[3] == 1 && byLayer[4] == 0 && byLayer[5] == 1, 'the point light\'s faces draw the casters each reaches ($byLayer)');
+		check(byLayer[2] == 3, 'the point light\'s faces draw the casters each reaches, in one layer ($byLayer)');
+		var tiles = [
+			for (i in 0...log.length)
+				if (log[i] == "shadow " + app.renderer.installedShadows.map + " 2") for (k in i...log.length)
+					if (StringTools.startsWith(log[k], "viewport") && k < log.indexOf("end target", i))
+						log[k].substr(9)
+		];
+		check(tiles.join(",") == "0 0 682 682,682 0 682 682,0 682 682 682", 'each into its ninth of the layer: +x, -x and -y ($tiles)');
 		check(near(ShadowPasses.projections[1].m11, -1, 1e-9), "the spot light's layer is a perspective view");
 		var map = [for (line in log) if (StringTools.startsWith(line, "shadow map")) line];
-		check(map.length == 1 && map[0].split(" ")[4] == "8", 'the map is created again with 8 layers ($map)');
-		var fifth = [for (i in 0...2) scene.world.root.add(new SpotLight3d())];
-		for (light in fifth)
-			light.castsShadows = true;
+		check(map.length == 1 && map[0].split(" ")[4] == "3", 'the map has a layer a light ($map)');
+		// A caster's record is written at its own index: the fourth caster's first view is the ninth, after the six faces.
+		var fourth = scene.world.root.add(new SpotLight3d());
+		fourth.castsShadows = true;
+		fourth.shadowStrength = .25;
 		drawn();
-		check(passes().length == 9, "a fourth casting light adds its layer, a fifth doesn't");
-		var values = SceneLights.values,
-			last = (SceneLights.lightCount - 1) * SceneLights.LIGHT_VALUES;
-		check(values[last + 14] == 0
-			&& values[last - SceneLights.LIGHT_VALUES + 14] == 4, "the fifth casting light is drawn without shadows");
-		// A caster's matrix is written at its own index, not at its layer's: the fourth caster's layer is the ninth, after the six faces.
 		var program = app.renderer.installedModelPass.litProgram;
 		var value = (caster:Int, at:Int) -> LightReadings.caster(screenDraws[0], program, caster, at);
-		var fourth = ShadowPasses.matrices[8],
-			second = ShadowPasses.matrices[1];
-		check([for (c in 0...4) '${value(c, 16)} ${value(c, 17)}'].join(",") == "0 0,1 1,2 2,8 1", "each caster's first layer and kind are in the table");
-		check(near(value(3, 0), fourth.m0, 1e-6)
-			&& near(value(3, 11), fourth.m14, 1e-5)
-			&& near(value(1, 5), second.m5, 1e-6)
+		var view = ShadowPasses.matrices[8], second = ShadowPasses.matrices[1];
+		check([for (c in 0...4) '${value(c, 16)} ${value(c, 17)} ${value(c, 19)}'].join(",") == "0 1 1,1 5 1,2 9 1,3 5 0.25",
+			"each caster's layer, its kind times 4 plus the filter, and its shadows' strength are in the table");
+		check(near(value(3, 0), view.m0, 1e-6) && near(value(3, 11), view.m14, 1e-5) && near(value(1, 5), second.m5, 1e-6)
 			&& near(value(1, 11), second.m14, 1e-5),
-			"each caster's matrix is its first layer's, at the caster's index");
+			"each caster's matrix is its first view's, at the caster's index");
+		fourth.shadowStrength = 0;
+		drawn();
+		var values = SceneLights.values,
+			last = (SceneLights.lightCount - 1) * SceneLights.LIGHT_VALUES;
+		check(ShadowPasses.castCount == 3 && values[last + 14] == 0, "at a strength of 0 a light doesn't cast");
+		// 16 lights at most.
+		for (i in 0...16) {
+			var light = scene.world.root.add(new SpotLight3d());
+			light.transform.position.set(i - 8, 5, -6);
+			light.castsShadows = true;
+		}
+		drawn();
+		last = (SceneLights.lightCount - 1) * SceneLights.LIGHT_VALUES;
+		check(ShadowPasses.castCount == 16 && values[last + 14] == 0 && values[last - 3 * SceneLights.LIGHT_VALUES + 14] == 16,
+			'the first 16 lights cast (${ShadowPasses.castCount})');
+	}
+
+	// A light's map layer is retained while the light and what it reaches stay where they are, and drawn again once either moves.
+	static function retained():Void {
+		var scene = started();
+		var near = box(scene, 1, 0, 0, -6), far = box(scene, 1, 9, 0, -6);
+		var lamps = [
+			for (x in [0., 9]) {
+				var lamp = scene.world.root.add(new PointLight3d());
+				lamp.transform.position.set(x, 2, -5);
+				lamp.range = 4;
+				lamp.castsShadows = true;
+				lamp;
+			}
+		];
+		drawn();
+		check(passes().join(",") == "0,1", 'both lamps\' layers are drawn at first (${passes()})');
+		drawn();
+		check(passes().length == 0 && ShadowPasses.castCount == 2 && readCaster(screenDraws[0], 1) == 2, "and retained while the lamps and the boxes stay");
+		near.transform.position.x += .1;
+		drawn();
+		check(passes().join(",") == "0", 'a box moved is drawn again into the layer of the lamp it is near (${passes()})');
+		lamps[1].transform.position.y += .1;
+		drawn();
+		check(passes().join(",") == "1", 'a lamp moved draws its own layer again (${passes()})');
+		lamps[0].shadowStrength = .5;
+		lamps[0].intensity = 2;
+		drawn();
+		check(passes().length == 0, "a light's strength and its shadows' don't");
+		far.visible = false;
+		drawn();
+		check(passes().join(",") == "1", 'a box hidden is left out of its lamp\'s layer (${passes()})');
+		far.visible = true;
+		far.castShadowType = Blob;
+		drawn();
+		drawn();
+		check(passes().length == 0, "a blob is retained too");
+		// A lamp that stops casting frees its layer for another light two frames later.
+		lamps[0].castsShadows = false;
+		drawn();
+		drawn();
+		var third = scene.world.root.add(new PointLight3d());
+		third.transform.position.set(0, 3, -6);
+		third.castsShadows = true;
+		drawn();
+		check(app.renderer.installedShadows.slotLights.length == 2
+			&& passes().join(",") == "0", 'a layer left is used again (${passes()})');
+		graphics.loseContext();
+		events.next.push(GraphicsRestored);
+		var again = 0;
+		for (_ in 0...3) {
+			drawn();
+			again += passes().length;
+		}
+		check(again == 2 && passes().length == 0, 'after a lost context each layer is drawn once more ($again)');
+	}
+
+	// The shadow a model casts: not any, a ball stretched to its size, or its meshes'.
+	static function types():Void {
+		var scene = started();
+		var boxes = [for (i in 0...3) box(scene, 1, i * 2 - 2, 0, -6)];
+		boxes[0].castShadowType = None;
+		boxes[1].castShadowType = Blob;
+		boxes[2].castShadowType = Blob;
+		boxes[2].transform.scale.set(1, 3, 1);
+		var sun = scene.world.root.add(new DirectionalLight3d());
+		sun.castsShadows = true;
+		drawn();
+		check(casterDraws.length == 1 && casterDraws[0].instanceCount == 2,
+			'the two blobs are one draw, and the first box doesn\'t cast (${casterDraws.length})');
+		var passes = app.renderer.installedShadows;
+		var world = passes.worlds[1];
+		check(near(world.m0, 1) && near(world.m5, 3) && near(world.m10, 1) && near(world.m12, 2) && near(world.m14, -6),
+			"a ball is as large as its model, and in its place");
+		check(casterDraws[0].count == passes.ball.indexCount, "it is drawn as the ball");
+		boxes[1].castShadowType = Mesh;
+		drawn();
+		check(casterDraws.length == 2, "a mesh is drawn beside it");
 	}
 
 	static function skinned():Void {
@@ -410,9 +503,8 @@ class ShadowTests {
 		crate.visible = true;
 		drawn();
 		waterDraw = screenDraws[screenDraws.length - 1];
-		check(casterDraws.length == 1
-			&& waterDraw.textures[shadowSlot] == map
-			&& readCaster(waterDraw, 0) == 1, "the crate shown again casts again");
+		check(casterDraws.length == 0 && waterDraw.textures[shadowSlot] == map && readCaster(waterDraw, 0) == 1,
+			"the crate shown again where it was casts again, from the map it is still in");
 	}
 
 	// The default sun after a casting light was drawn: the light hidden, the default sun is written without the light's caster.
@@ -450,6 +542,8 @@ class ShadowTests {
 		spriteWithoutModels();
 		square();
 		kinds();
+		retained();
+		types();
 		skinned();
 		failedSkinned();
 		lostContext();

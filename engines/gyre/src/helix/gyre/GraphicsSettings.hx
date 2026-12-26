@@ -36,8 +36,8 @@ class GraphicsSettings {
 	public var msaaSampleCount(default, set):Int = 1;
 
 	/** Gets or sets the width and height of each shadow map, in texels, from 256 to 4096, clamped. 2048 by default. A larger map draws
-		sharper shadows. A map occupies 4 bytes a texel on the GPU, 16 MB at 2048: one for each directional or spot light that casts
-		shadows, and six for each point light. */
+		sharper shadows. Each light that casts shadows has a map of 4 bytes a texel on the GPU, 16 MB at 2048. A point light's
+		shadows are a third as sharp as a spot light's, as the six ways it shines share its map. */
 	public var shadowMapSize(default, set):Int = 2048;
 
 	/** Gets or sets how soft the edges of the shadows are. `Soft` by default. */

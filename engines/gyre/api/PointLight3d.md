@@ -8,7 +8,7 @@ Represents a light shining every way from one place, such as a lamp or a torch.
 
 Its position is the node's. Its rotation is ignored. The light dims with the square of the distance and fades to zero at its `range`. Many lamps are drawn faster with a short `range` on each, as a surface is lit by the lamps it is within range of.
 
-With `castsShadows`, shadows are cast every way out to `range`, rendered as six faces, at about six times a directional light's cost.
+With `castsShadows`, shadows are cast every way out to `range`, drawn six ways, at up to six times a directional light's cost.
 
 ```haxe
 function new()

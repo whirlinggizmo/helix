@@ -31,7 +31,7 @@ vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
     ivec2 list = gyreLightList(position);
 #ifdef GYRE_LIGHT_SHADOWS
     // How much of each casting light reaches the point past the shadows' casters, when shadows.glsl is included before.
-    uint shadows = GYRE_LIGHT_SHADOWS(list, position, n);
+    uvec2 shadows = GYRE_LIGHT_SHADOWS(list, position, n);
 #endif
     vec3 v = normalize(cameraPosition.xyz - position);
     roughness = clamp(roughness, 0.03, 1.0);
@@ -43,8 +43,8 @@ vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
         vec3 irradiance = sunColor.rgb * clamp(dot(n, sunDirection.xyz), 0.0, 1.0);
 #ifdef GYRE_LIGHT_SHADOWS
         if (sunDirection.w > 0.0) {
-            irradiance *= float(shadows & 255u) / 255.0;
-            shadows >>= 8;
+            irradiance *= gyreFirstShadow(shadows);
+            shadows = gyreNextShadows(shadows);
         }
 #endif
         color += irradiance * (diffuseColor + GYRE_PI * sunColor.w * gyreGgx(sunDirection.xyz, v, n, f0, roughness));
@@ -60,8 +60,8 @@ vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
         vec3 irradiance = light.color * clamp(dot(n, light.toward), 0.0, 1.0);
 #ifdef GYRE_LIGHT_SHADOWS
         if (light.casts) {
-            irradiance *= float(shadows & 255u) / 255.0;
-            shadows >>= 8;
+            irradiance *= gyreFirstShadow(shadows);
+            shadows = gyreNextShadows(shadows);
         }
 #endif
         color += irradiance * (diffuseColor + GYRE_PI * light.specular * gyreGgx(light.toward, v, n, f0, roughness));

@@ -43,7 +43,7 @@ import helix.services.shaders.Shader;
 	instance uniform a model doesn't set uses the material's value of that name.
 
 	The material's textures are read into these fields already: the file doesn't declare a texture of its own. A `discard` in `surface`
-	cuts the surface's shadow too. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
+	cuts the surface's shadow too, and one executed only where `gyre_in_shadow_pass()` is false leaves the shadow whole. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
 	```glsl
 	instance uniform float flash;

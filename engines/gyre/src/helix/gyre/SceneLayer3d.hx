@@ -116,10 +116,10 @@ class SceneLayer3d extends SceneLayer {
 	// The layer's colliders, created by the first.
 	var colliders:Null<Colliders3d>;
 
-	// The layer's shadows of the frame, retained by the shadows' passes (ShadowPasses) for the layer's draws: each casting light's first
-	// layer of the shadow map and kind, how many lights cast, and the shadow map. They don't have
+	// The layer's shadows of the frame, retained by the shadows' passes (ShadowPasses) for the layer's draws: each casting light's
+	// layer of the shadow map, kind and first view, how many lights cast, and the shadow map. They don't have
 	// initial values, so an application without shadows doesn't set them.
-	var shadowCasters:Null<Array<Float>>;
+	var shadowCasters:Null<Array<Int>>;
 	var shadowCastCount:Int;
 	var shadowMap:Int;
 

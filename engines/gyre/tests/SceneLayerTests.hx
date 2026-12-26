@@ -262,7 +262,7 @@ class SceneLayerTests {
 		front.root.children[1].visible = false;
 		drawn();
 		models = modelDraws();
-		check(casterDraws.length == 1 && models.length == 1, "a hidden box doesn't cast or draw");
+		check(casterDraws.length == 0 && models.length == 1, "a hidden box doesn't draw, and the other layer's map is retained");
 		check(lightsOf(models[0])[0].caster == 1
 			&& models[0].textures[slot] == app.renderer.installedShadows.map, "the back layer still reads its shadows");
 	}

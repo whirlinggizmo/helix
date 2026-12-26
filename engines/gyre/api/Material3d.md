@@ -24,7 +24,7 @@ These are provided to read: `s.worldPosition`, `s.modelPosition` (in model space
 
 The file's own uniforms are declared loose, each a `float`, a `vec3` or a `vec4`. A `uniform` is the material's, set with `Material3d.setShaderValue` and `setShaderColor`. An `instance uniform` is each model's, set with `Model3d.setShaderValue` and `setShaderColor`, and models with different values are still drawn as one instanced draw. A shader's instance uniforms contain four floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An instance uniform a model doesn't set uses the material's value of that name.
 
-The material's textures are read into these fields already: the file doesn't declare a texture of its own. A `discard` in `surface` cuts the surface's shadow too. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
+The material's textures are read into these fields already: the file doesn't declare a texture of its own. A `discard` in `surface` cuts the surface's shadow too, and one executed only where `gyre_in_shadow_pass()` is false leaves the shadow whole. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
 ```glsl
 instance uniform float flash;

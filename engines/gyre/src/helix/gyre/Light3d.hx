@@ -8,9 +8,9 @@ import helix.gyre.renderer.SceneLights;
 	A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its
 	place drawn between its last two steps.
 
-	4 lights of any kind cast shadows in a layer at most, the first 4 in the layer's tree order with `castsShadows` set. A fifth light
-	with `castsShadows` set is logged once and drawn without shadows. The layers of a scene share 24 shadow maps, a point light's six
-	and another light's one, and a light whose maps don't fit after the earlier layers' is logged once and drawn without shadows. */
+	16 lights of any kind cast shadows in a layer at most, the first 16 in the layer's tree order with `castsShadows` set, and the layers of
+	a scene share 32. A light past them is logged once and drawn without shadows. A place in the shadows of more than 8 of them is
+	darkened by 8. */
 class Light3d extends Node3d {
 	// Created as one of its kinds, which installs the lights' collection.
 	@:allow(helix.gyre)
@@ -37,6 +37,13 @@ class Light3d extends Node3d {
 		The shadows are cast by the models' opaque surfaces and fall on the lit surfaces, blended ones included. A surface blended by
 		`Alpha` or `Add`, and a `Sprite3d`, doesn't cast. */
 	public var castsShadows(default, set):Bool = false;
+
+	/** Gets or sets how dark the light's shadows are, from 0 to 1, clamped. 1 by default: the light doesn't reach what it is hidden from.
+		At 0, its shadows aren't drawn. Moved over a fraction of a second, it fades the shadows of a light in or out. */
+	public var shadowStrength(default, set):Float = 1;
+
+	function set_shadowStrength(value:Float):Float
+		return shadowStrength = value > 0 ? value < 1 ? value : 1 : 0;
 
 	function set_intensity(value:Float):Float
 		return intensity = value > 0 ? value : 0;

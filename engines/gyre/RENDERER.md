@@ -129,14 +129,22 @@ the vertex's linear color, and encoded back, so a white texel draws the color as
 linear factors are encoded to it as the file is read. A light that isn't visible isn't collected, so the default sun and its ambient
 light a layer without a visible light, and a light at intensity 0 darkens it.
 
-**Shadows.** At most 4 lights of a layer cast shadows, of any kind (decided): the first 4 in the layer's tree order with
-`castsShadows` set. A fifth is logged once and drawn without shadows, as `Light3d`'s doc states. The casting lights' maps, every
-layer's, are layers of one shared shadow map, `GraphicsSettings.shadowMapSize` texels wide, 24 at most a frame, and each map is its own depth pass, which the platform's `beginShadowPass` clears whole. A light's passes are added only while its `castsShadows` is set:
+**Shadows.** At most 16 lights of a layer cast shadows, of any kind: the first 16 in the layer's tree order with
+`castsShadows` set. One past them is logged once and drawn without shadows, as `Light3d`'s doc states. Each casting light has a layer of one
+shared shadow map, `GraphicsSettings.shadowMapSize` texels wide and 32 layers at most, every scene layer's together, and each is its own depth pass, which the
+platform's `beginShadowPass` clears whole. A light's pass is added only while its `castsShadows` is set and its `shadowStrength` is above 0:
 
 - a directional light's map covers the square around the camera's target that the API states, `shadowDistance` wide, snapped to the
   map's texels, so shadows don't crawl as the camera moves;
 - a spot light's map is one perspective view of its cone, out to its `range`;
-- a point light's shadow renders six faces, one for each axis, out to its `range`, at about six times a directional light's cost.
+- a point light's is six views, one for each axis, out to its `range`, each in a ninth of the map, so its shadows are a third as sharp.
+
+A light retains its layer while it casts, and the layer is drawn again only when the light, or a caster it reaches, isn't where it was: the
+casters' meshes and world matrices are compared with those drawn last. A skinned caster, and one drawn by its surface shader, count as
+moved each frame. A model casts what its `castShadowType` states: its meshes, one ball stretched to the box around its parts (`Blob`),
+every blob in a view one instanced draw, or none.
+
+A pixel looks up the shadows of 8 lights at most, the first its list contains.
 
 The lessons of the earlier C frameworks (AGENTS.md names them) are applied as helix-raylib's `shadows.glsl` already applies them:
 
@@ -359,7 +367,7 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
 6. **Transparency and `Sprite3d`.** The back-to-front pass and the additive pass.
 7. **Skinning and animation.** `AnimationLayer3d`, the bone palette, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`. The robots
    contender is added here.
-8. **Shadows,** the three kinds and 4 casters, with the pillar test.
+8. **Shadows,** the three kinds, with the pillar test.
 9. **Particles.**
 10. **Surface shaders:** `compileSurface` and `Resources.createShader`, the models' instance values, replacement in development.
 
@@ -381,8 +389,8 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
 5. **The gates:** decided. Each matching rung within 2 KB gzip of helix-raylib's, the model and skinned rungs with the lit path's 3.1 KB besides, the bunnymark at 200k not slower than raylib C, and
    the robots within 10% of helix-raylib.
 6. **Light limits:** decided. Directional, point and spot lights, each a `Light3d`, as helix-raylib's Lighting extra has them. A
-   surface is lit by every light that reaches it, listed by the cells of the camera's view. The hemisphere lights are summed. At most 4 lights of any kind cast shadows, a fifth with `castsShadows` logged
-   once and drawn without shadows.
+   surface is lit by every light that reaches it, listed by the cells of the camera's view. The hemisphere lights are summed. At most 16 lights of any kind cast shadows, one past them
+   logged once and drawn without shadows.
 7. **Drawn straight to the screen,** tone mapped in the fragment stage, without a render target until a setting of
    `GraphicsSettings` or a post effect requires one: decided.
 8. **The failed-load screen** drawn over the current scene until the next `changeScene`, when the application sets

@@ -144,6 +144,10 @@ class Model3d extends Node3d {
 		value. White by default. With white, the materials are drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`. */
 	public var tint:Int = 0xffffffff;
 
+	/** Gets or sets the shadow the model casts from the lights that cast shadows. `Mesh` by default. The shadows of others fall on the model
+		whatever it casts. */
+	public var castShadowType:CastShadowType = Mesh;
+
 	/** Gets or sets a material used for every mesh in place of the mesh's own, or `ResourceHandle.none` for each mesh's own, which is
 		the default. The model retains it. */
 	public var materialHandle(default, set):ResourceHandle<Material3d> = ResourceHandle.none;
