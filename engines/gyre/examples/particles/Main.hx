@@ -109,7 +109,7 @@ class ParticlesScene extends Scene {
 		for (i in 0...3) {
 			var picture = marker(Alpha, .7, 0xffffffff);
 			picture.imageHandle = sheet;
-			picture.columns = 4;
+			picture.columnCount = 4;
 			picture.firstFrame = i == 0 ? 2 : 3;
 			picture.frameCount = 1;
 			picture.lit = i == 1;

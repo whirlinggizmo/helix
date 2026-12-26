@@ -119,10 +119,10 @@ class ParticleEmitter3d extends Node3d {
 	public var imageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets how many pictures of one size the image has across, 1 or more, clamped. 1 by default. */
-	public var columns(default, set):Int = 1;
+	public var columnCount(default, set):Int = 1;
 
 	/** Gets or sets how many pictures of one size the image has down, 1 or more, clamped. 1 by default. */
-	public var rows(default, set):Int = 1;
+	public var rowCount(default, set):Int = 1;
 
 	/** Gets or sets the first of the pictures the particles have, counted from 0 at the top left along each row. 0 by default. Clamped to
 		the image's pictures. An image that packs several effects is used by an emitter for each, with a range of its own. */
@@ -236,11 +236,11 @@ class ParticleEmitter3d extends Node3d {
 	function set_fadeIn(value:Float):Float
 		return fadeIn = value > 0 ? value < 1 ? value : 1 : 0;
 
-	function set_columns(value:Int):Int
-		return columns = value > 1 ? value : 1;
+	function set_columnCount(value:Int):Int
+		return columnCount = value > 1 ? value : 1;
 
-	function set_rows(value:Int):Int
-		return rows = value > 1 ? value : 1;
+	function set_rowCount(value:Int):Int
+		return rowCount = value > 1 ? value : 1;
 
 	function set_firstFrame(value:Int):Int
 		return firstFrame = value > 0 ? value : 0;
@@ -269,13 +269,13 @@ class ParticleEmitter3d extends Node3d {
 
 	@:allow(helix.gyre)
 	function firstOfRange():Int {
-		var last = columns * rows - 1;
+		var last = columnCount * rowCount - 1;
 		return firstFrame < last ? firstFrame : last;
 	}
 
 	@:allow(helix.gyre)
 	function countOfRange():Int {
-		var rest = columns * rows - firstOfRange(), count = frameCount;
+		var rest = columnCount * rowCount - firstOfRange(), count = frameCount;
 		return count == null || count > rest ? rest : count;
 	}
 

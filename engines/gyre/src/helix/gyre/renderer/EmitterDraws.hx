@@ -33,7 +33,7 @@ class EmitterDraws {
 	static inline final COVER:Blend = new Blend(BlendFactor.One, BlendFactor.Zero, BlendOperation.Add, BlendFactor.Zero, BlendFactor.One);
 
 	// The hooks of an emitter with a texture (EmitterPictures) and of a lit one (EmitterLight). Without initial values, as SceneWalk's hooks.
-	static var pictureOf:Null<(draws:EmitterDraws, e:ParticleEmitter3d) -> Int>;
+	static var findPicture:Null<(draws:EmitterDraws, e:ParticleEmitter3d) -> Void>;
 	static var createLit:Null<Void->Shader>;
 	static var lightProgram:Null<(draws:EmitterDraws, p:Program) -> Void>;
 
@@ -79,7 +79,7 @@ class EmitterDraws {
 	// A picture's height over its width: 1 for a dot, and while the texture isn't ready.
 	static function aspectOf(e:ParticleEmitter3d):Float {
 		var image = e.imageHandle.resource;
-		return image == null || image.width == 0 || image.height == 0 ? 1 : image.height * e.columns / (image.width * e.rows);
+		return image == null || image.width == 0 || image.height == 0 ? 1 : image.height * e.columnCount / (image.width * e.rowCount);
 	}
 
 	// How far a particle's corner reaches from its middle, in any facing, for a size of 1.
@@ -140,6 +140,8 @@ class EmitterDraws {
 	final retired:Array<Int> = [];
 	// A draw's buffers.
 	final buffers = [0, 0];
+	// The GPU texture of the emitter's image, set by findPicture, as hxcpp boxes an integer past 255 returned through a function value.
+	var picture = 0;
 
 	function new(renderer:Renderer) {
 		this.renderer = renderer;
@@ -193,15 +195,16 @@ class EmitterDraws {
 		var c = e.endColor;
 		writeVector(own.endColor, ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, ((c >> 24) & 255) / 255);
 		writeVector(own.change, e.endScale, e.drag, e.stretchSeconds, e.fadeIn);
-		writeVector(own.sheet, e.columns, e.rows, e.firstOfRange(), e.frameOrder == Random ? 0 : e.countOfRange());
+		writeVector(own.sheet, e.columnCount, e.rowCount, e.firstOfRange(), e.frameOrder == Random ? 0 : e.countOfRange());
 		p.textures[own.recordSlot] = e.records;
 		var image = e.imageHandle.resource;
 		if (image != null) {
 			// A lone picture's edges are clamped by its sampler, and one of several is read half a texel inside its own.
-			var several = e.columns * e.rows > 1;
-			writeVector(own.pictured, several ? .5 * e.columns / image.width : 0, several ? .5 * e.rows / image.height : 0, aspectOf(e), 0);
+			var several = e.columnCount * e.rowCount > 1;
+			writeVector(own.pictured, several ? .5 * e.columnCount / image.width : 0, several ? .5 * e.rowCount / image.height : 0, aspectOf(e), 0);
 			writeVector(own.kind, 1, 0, 0, 0);
-			p.textures[own.textureSlot] = pictureOf(this, e);
+			findPicture(this, e);
+			p.textures[own.textureSlot] = picture;
 		} else {
 			writeVector(own.pictured, 0, 0, 1, 0);
 			writeVector(own.kind, e.imageHandle.failed ? 2 : 0, 0, 0, 0);

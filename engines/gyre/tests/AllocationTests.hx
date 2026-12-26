@@ -379,7 +379,7 @@ class AllocationTests {
 				emitter.transform.position.set(i * .2 - 2, 0, -8);
 				emitter.rate = 60;
 				emitter.imageHandle = image;
-				emitter.columns = emitter.rows = 2;
+				emitter.columnCount = emitter.rowCount = 2;
 				emitter.frameCount = 3;
 				emitter.frameOrder = i % 2 == 0 ? Random : OverLifetime;
 				emitter.lit = true;

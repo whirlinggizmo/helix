@@ -8,12 +8,12 @@ import helix.gyre.ParticleEmitter3d;
 @:allow(helix.gyre)
 class EmitterPictures {
 	static function install():Void
-		EmitterDraws.pictureOf = texture;
+		EmitterDraws.findPicture = find;
 
-	// The GPU texture of an emitter's image, which is ready.
-	static function texture(draws:EmitterDraws, e:ParticleEmitter3d):Int {
+	// The GPU texture of an emitter's image, which is ready, set as the draws' picture.
+	static function find(draws:EmitterDraws, e:ParticleEmitter3d):Void {
 		var pass = draws.renderer.useModelPass();
 		pass.useSurfaceTextures(EmitterDraws.layer.scene.owner);
-		return pass.surfaceTextures.texture(e.imageHandle);
+		draws.picture = pass.surfaceTextures.texture(e.imageHandle);
 	}
 }

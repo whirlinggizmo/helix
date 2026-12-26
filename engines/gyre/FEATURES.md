@@ -65,7 +65,7 @@ zone and bounds, fits a box and shakes.
 
 - A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`. The GPU moves them by their velocity,
   `gravity` and `drag`, and fades them in and to `endColor`. An emitter is one draw, blended by alpha, added or opaque.
-- With an `imageHandle`, each particle is a picture of a sheet of `columns` and `rows`: it plays the emitter's range of them over its life, or
+- With an `imageHandle`, each particle is a picture of a sheet of `columnCount` and `rowCount`: it plays the emitter's range of them over its life, or
   has one at random. Emitters of different effects may share a texture, each with its own range. Particles may differ in size and angle, or be
   stretched along their motion.
 - A `lit` emitter's particles have the scene's light, computed once for each particle rather than each pixel. Shadows don't fall on them.

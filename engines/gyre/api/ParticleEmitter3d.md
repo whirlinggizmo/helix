@@ -34,8 +34,8 @@ var color:Int
 var endColor:Int
 var fadeIn(default, set):Float
 var imageHandle(default, set):ResourceHandle<ImageData>
-var columns(default, set):Int
-var rows(default, set):Int
+var columnCount(default, set):Int
+var rowCount(default, set):Int
 var firstFrame(default, set):Int
 var frameCount(default, set):Null<Int>
 var frameOrder:ParticleFrameOrder
@@ -74,8 +74,8 @@ function stop():Void
 - `endColor`: Gets or sets a particle's color at the end of its life, `0xAARRGGBB`. A particle's color is blended toward it over the particle's lifetime. A transparent white by default, so particles fade out.
 - `fadeIn`: Gets or sets the share of its life a particle fades in over, from 0 to 1, clamped. 0 by default, so it starts at its whole color. Its color is blended toward `endColor` over the rest of its life.
 - `imageHandle`: Gets or sets the image the particles' pictures are in, or `ResourceHandle.none` for a soft round dot, which is the default. The emitter retains it. The particles aren't drawn while it loads, and are magenta squares after its load failed.
-- `columns`: Gets or sets how many pictures of one size the image has across, 1 or more, clamped. 1 by default.
-- `rows`: Gets or sets how many pictures of one size the image has down, 1 or more, clamped. 1 by default.
+- `columnCount`: Gets or sets how many pictures of one size the image has across, 1 or more, clamped. 1 by default.
+- `rowCount`: Gets or sets how many pictures of one size the image has down, 1 or more, clamped. 1 by default.
 - `firstFrame`: Gets or sets the first of the pictures the particles have, counted from 0 at the top left along each row. 0 by default. Clamped to the image's pictures. An image that packs several effects is used by an emitter for each, with a range of its own.
 - `frameCount`: Gets or sets how many pictures the particles have, from `firstFrame` on, 1 or more, clamped to the rest of the image's. Null, the default, is all the rest.
 - `frameOrder`: Gets or sets which of the range's pictures a particle has. `OverLifetime` by default.

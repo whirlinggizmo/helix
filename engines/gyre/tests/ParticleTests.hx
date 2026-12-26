@@ -388,16 +388,16 @@ class ParticleTests {
 		var e = emitter(scene, 100, 0, 0, -5);
 		e.rate = 0;
 		e.minSpeed = e.maxSpeed = 0;
-		check(e.sizeVariation == 0 && e.angleVariation == 0 && e.drag == 0 && e.fadeIn == 0 && e.stretchSeconds == 0 && !e.lit && e.columns == 1
-			&& e.rows == 1 && e.firstFrame == 0 && e.frameCount == null && e.frameOrder == OverLifetime && e.imageHandle == ResourceHandle.none,
+		check(e.sizeVariation == 0 && e.angleVariation == 0 && e.drag == 0 && e.fadeIn == 0 && e.stretchSeconds == 0 && !e.lit && e.columnCount == 1
+			&& e.rowCount == 1 && e.firstFrame == 0 && e.frameCount == null && e.frameOrder == OverLifetime && e.imageHandle == ResourceHandle.none,
 			"the defaults don't vary, slow, fade in, stretch, light or picture a particle");
 		e.sizeVariation = e.fadeIn = 2;
 		e.angleVariation = 4;
 		e.drag = e.stretchSeconds = -1;
-		e.columns = e.rows = e.firstFrame = -3;
+		e.columnCount = e.rowCount = e.firstFrame = -3;
 		e.frameCount = 0;
-		check(e.sizeVariation == 1 && e.fadeIn == 1 && near(e.angleVariation, Math.PI) && e.drag == 0 && e.stretchSeconds == 0 && e.columns == 1
-			&& e.rows == 1 && e.firstFrame == 0 && e.frameCount == 1,
+		check(e.sizeVariation == 1 && e.fadeIn == 1 && near(e.angleVariation, Math.PI) && e.drag == 0 && e.stretchSeconds == 0 && e.columnCount == 1
+			&& e.rowCount == 1 && e.firstFrame == 0 && e.frameCount == 1,
 			"each is clamped");
 		// The same numbers are drawn with and without what varies after them.
 		var plain = emitter(scene, 1, 0, 0, -5),
@@ -413,7 +413,7 @@ class ParticleTests {
 			"a particle whose size varies starts as one that doesn't");
 		e.sizeVariation = .5;
 		e.angleVariation = 1;
-		e.columns = e.rows = 4;
+		e.columnCount = e.rowCount = 4;
 		e.firstFrame = 8;
 		e.frameCount = 4;
 		e.frameOrder = Random;
@@ -480,8 +480,8 @@ class ParticleTests {
 		e.rate = 0;
 		var sheet = app.resources.createImageData(helix.services.images.ImageData.filled(64, 32, 0xffffffff));
 		e.imageHandle = sheet;
-		e.columns = 4;
-		e.rows = 4;
+		e.columnCount = 4;
+		e.rowCount = 4;
 		e.firstFrame = 4;
 		e.burst(1, 0, 0, -5);
 		drawn();
