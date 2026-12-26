@@ -256,7 +256,7 @@ class ShaderMacros {
 			shared: shared
 		});
 		define(name, macro {
-			var shader = new helix.services.shaders.Shader(${Context.makeExpr(source, pos)}, $v{options.file});
+			var shader = new helix.services.shaders.Shader(${sourceExpr(source, pos)}, $v{options.file});
 			@:privateAccess shader.markShared($v{sharedNames});
 			shader;
 		}, macro :helix.services.shaders.Shader, "SHADER", pos);
@@ -339,7 +339,7 @@ class ShaderMacros {
 		var made = [
 			for (source in sources)
 				macro {
-					var shader = new helix.services.shaders.Shader(${Context.makeExpr(source, pos)}, $v{options.file});
+					var shader = new helix.services.shaders.Shader(${sourceExpr(source, pos)}, $v{options.file});
 					@:privateAccess shader.markShared($v{sharedNames});
 					shader;
 				}
@@ -348,6 +348,28 @@ class ShaderMacros {
 			macro :helix.services.shaders.ShaderVariants, "VARIANTS", pos);
 		return macro @:pos(pos) helix.services.shaders.compiled.$name.VARIANTS;
 	}
+
+	// A compiled program as a value in the application, each stage's text a call to the holder of it, so programs with a stage alike contain it
+	// once. A holder has a function and not a static, as a shader's own static may be initialized before another class's.
+	static function sourceExpr(source:ShaderSource, pos:Position):Expr {
+		function share(e:Expr):Expr
+			return switch e.expr {
+				case EConst(CString(text, _)) if (text.length >= SHARED_LENGTH):
+					var name = holderName("Text", [text]);
+					defineField(name, {
+						name: "read",
+						access: [APublic, AStatic],
+						kind: FFun({args: [], ret: macro :String, expr: macro return $v{text}}),
+						pos: pos
+					}, pos);
+					macro @:pos(pos) helix.services.shaders.compiled.$name.read();
+				case _: haxe.macro.ExprTools.map(e, share);
+			}
+		return share(Context.makeExpr(source, pos));
+	}
+
+	// The length from which a text is shared: a stage's, and not a name's.
+	static inline final SHARED_LENGTH = 64;
 
 	// The options as a key: without the check (a function), and without the include directories, which are paths and reach the key
 	// through what the compile produced.
@@ -367,21 +389,23 @@ class ShaderMacros {
 		return kind + haxe.crypto.Sha1.encode(parts.join("\u0000")).substr(0, 16);
 
 	// Adds the class containing a compile's one static, unless this build has it already.
-	static function define(name:String, init:Expr, type:ComplexType, field:String, pos:Position):Void {
+	static function define(name:String, init:Expr, type:ComplexType, field:String, pos:Position):Void
+		defineField(name, {
+			name: field,
+			access: [APublic, AStatic, AFinal],
+			kind: FVar(type, init),
+			pos: pos
+		}, pos);
+
+	// Adds a class of one field, unless this build has it already.
+	static function defineField(name:String, field:Field, pos:Position):Void {
 		var exists = try Context.getType('helix.services.shaders.compiled.$name') != null catch (_:Dynamic) false;
 		if (exists)
 			return;
 		var holder = macro class $name {};
 		holder.pack = ["helix", "services", "shaders", "compiled"];
 		holder.meta = [{name: ":noCompletion", pos: pos}];
-		holder.fields = [
-			{
-				name: field,
-				access: [APublic, AStatic, AFinal],
-				kind: FVar(type, init),
-				pos: pos
-			}
-		];
+		holder.fields = [field];
 		Context.defineType(holder);
 	}
 
