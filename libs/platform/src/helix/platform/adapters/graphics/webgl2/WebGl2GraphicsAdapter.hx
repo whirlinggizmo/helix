@@ -199,6 +199,39 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	var boundIndex:Dynamic = null;
 	var statePipeline:Null<PipelineDesc> = null;
 	var stateFlipped = false;
+	// Each part of the fixed state as GL has it, so another pipeline's sets only what differs: whether each capability (DEPTH_TEST and on)
+	// is enabled, the depth function, the depth and color masks, the face culled, the winding, the blend last enabled and the depth bias;
+	// -1 (NaN for the bias) where it isn't known.
+	var capabilities = [-1, -1, -1, -1, -1];
+	var depthFunction = -1;
+	var depthMask = -1;
+	var colorMask = -1;
+	var culledFace = -1;
+	var winding = -1;
+	var blending = -1;
+	var slopeBias = Math.NaN;
+	var constantBias = Math.NaN;
+	// The buffer bound to ARRAY_BUFFER, null when it isn't known.
+	var boundArray:Dynamic = null;
+	// Whether the context was lost as the pass opened. A draw after a loss within a pass doesn't draw anything, and what it caches is
+	// released at the restore.
+	var lost = false;
+
+	static inline final DEPTH_TEST = 0;
+	static inline final POLYGON_OFFSET = 1;
+	static inline final CULL_FACE = 2;
+	static inline final BLEND = 3;
+	static inline final SCISSOR_TEST = 4;
+
+	// GL's capability of each number above.
+	static final CAPABILITIES = [
+		WebGL2RenderingContext.DEPTH_TEST,
+		WebGL2RenderingContext.POLYGON_OFFSET_FILL,
+		WebGL2RenderingContext.CULL_FACE,
+		WebGL2RenderingContext.BLEND,
+		WebGL2RenderingContext.SCISSOR_TEST
+	];
+
 	var layoutPipeline:Null<PipelineDesc> = null;
 	var layoutBuffers:Array<Int> = [];
 	var layoutOffsets:Null<Array<Int>> = null;
@@ -263,10 +296,51 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		unitSamplers = [];
 		boundIndex = null;
 		statePipeline = null;
+		capabilities = [-1, -1, -1, -1, -1];
+		depthFunction = depthMask = colorMask = culledFace = winding = blending = -1;
+		slopeBias = constantBias = Math.NaN;
+		boundArray = null;
 		layoutPipeline = null;
 		constantsPipeline = null;
 		currentVao = null;
 		defaultIndex = null;
+	}
+
+	// Enables or disables a capability, by its number, unless it is so already.
+	function enable(capability:Int, on:Bool):Void {
+		var value = on ? 1 : 0;
+		if (capabilities[capability] == value)
+			return;
+		capabilities[capability] = value;
+		if (on)
+			gl.enable(CAPABILITIES[capability]);
+		else
+			gl.disable(CAPABILITIES[capability]);
+	}
+
+	// Sets whether depth is written, unless it is so already.
+	function maskDepth(write:Bool):Void {
+		var value = write ? 1 : 0;
+		if (depthMask == value)
+			return;
+		depthMask = value;
+		gl.depthMask(write);
+	}
+
+	// Sets the color channels written, unless they are so already.
+	function maskColor(write:ColorChannels):Void {
+		if (colorMask == (write : Int))
+			return;
+		colorMask = write;
+		gl.colorMask(write.hasChannels(Red), write.hasChannels(Green), write.hasChannels(Blue), write.hasChannels(Alpha));
+	}
+
+	// Binds a buffer to ARRAY_BUFFER, unless it is bound already.
+	function bindArray(buffer:Dynamic):Void {
+		if (boundArray == buffer)
+			return;
+		boundArray = buffer;
+		gl.bindBuffer(WebGL2RenderingContext.ARRAY_BUFFER, buffer);
 	}
 
 	// Releases every vertex array (deleted, or lost with the context).
@@ -616,7 +690,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 
 	function streamBuffer(capacityBytes:Int):Dynamic {
 		var buffer = gl.createBuffer();
-		gl.bindBuffer(WebGL2RenderingContext.ARRAY_BUFFER, buffer);
+		bindArray(buffer);
 		gl.bufferData(WebGL2RenderingContext.ARRAY_BUFFER, capacityBytes, WebGL2RenderingContext.DYNAMIC_DRAW);
 		return buffer;
 	}
@@ -627,9 +701,11 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		var target = index ? WebGL2RenderingContext.ELEMENT_ARRAY_BUFFER : WebGL2RenderingContext.ARRAY_BUFFER;
 		var buffer = gl.createBuffer();
 		// An element buffer binds into the vertex array current: the default's, not a cached layout's.
-		if (index)
+		if (index) {
 			defaultVao();
-		gl.bindBuffer(target, buffer);
+			gl.bindBuffer(target, buffer);
+		} else
+			bindArray(buffer);
 		gl.bufferData(target, new js.lib.Uint8Array(data.getData(), 0, bytes), WebGL2RenderingContext.STATIC_DRAW);
 		if (index)
 			boundIndex = defaultIndex = buffer;
@@ -649,7 +725,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		var b = buffers[handle];
 		if (!active || b == null || b.isStatic || b.appended || usedBytes < 0 || usedBytes % 4 != 0 || usedBytes > b.capacity || usedBytes > data.length)
 			throw "Invalid upload";
-		gl.bindBuffer(WebGL2RenderingContext.ARRAY_BUFFER, b.buffer);
+		bindArray(b.buffer);
 		gl.bufferSubData(WebGL2RenderingContext.ARRAY_BUFFER, 0, new js.lib.Uint8Array(data.getData(), 0, usedBytes));
 		b.used = usedBytes;
 		if (!b.updated) {
@@ -671,7 +747,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			|| (b.appended ? b.used : 0) + usedBytes > b.capacity)
 			throw "Invalid append";
 		var at:Int = b.appended ? b.used : 0;
-		gl.bindBuffer(WebGL2RenderingContext.ARRAY_BUFFER, b.buffer);
+		bindArray(b.buffer);
 		gl.bufferSubData(WebGL2RenderingContext.ARRAY_BUFFER, at, new js.lib.Uint8Array(data.getData(), 0, usedBytes));
 		if (!b.appended) {
 			b.appended = true;
@@ -1130,7 +1206,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		// Multisampled: its samples resolved into the texture (a blit, which the scissor would cut).
 		var t = drawing;
 		if (t != null && t.drawn != null) {
-			gl.disable(WebGL2RenderingContext.SCISSOR_TEST);
+			enable(SCISSOR_TEST, false);
 			gl.bindFramebuffer(WebGL2RenderingContext.READ_FRAMEBUFFER, t.drawn);
 			gl.bindFramebuffer(WebGL2RenderingContext.DRAW_FRAMEBUFFER, t.framebuffer);
 			gl.blitFramebuffer(0, 0, t.width, t.height, 0, 0, t.width, t.height, WebGL2RenderingContext.COLOR_BUFFER_BIT, WebGL2RenderingContext.NEAREST);
@@ -1159,14 +1235,14 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	function open(width:Int, height:Int, clear:Bool, red:Float, green:Float, blue:Float, alpha:Float):Void {
 		active = true;
 		passHeight = height;
-		// Culling and the masks change here: the first draw sets its pipeline's fixed state whole.
+		lost = gone();
+		// The masks may change here: the first draw compares its pipeline's fixed state with what is set.
 		statePipeline = null;
-		gl.disable(WebGL2RenderingContext.SCISSOR_TEST);
-		gl.disable(WebGL2RenderingContext.CULL_FACE);
+		enable(SCISSOR_TEST, false);
 		if (clear) {
-			gl.depthMask(true);
+			maskDepth(true);
 			// A depth-only draw or a color write mask before may have masked the colors off: a clear writes them all.
-			gl.colorMask(true, true, true, true);
+			maskColor(All);
 			gl.clearColor(red, green, blue, alpha);
 			gl.clearDepth(1);
 			gl.clear(WebGL2RenderingContext.COLOR_BUFFER_BIT | WebGL2RenderingContext.DEPTH_BUFFER_BIT);
@@ -1177,7 +1253,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	public function applyScissor(x:Int, y:Int, w:Int, h:Int):Void {
 		if (!active || w < 0 || h < 0)
 			throw "Invalid scissor";
-		gl.enable(WebGL2RenderingContext.SCISSOR_TEST);
+		enable(SCISSOR_TEST, true);
 		// From the bottom left, as requested; a flipped pass's rows are upside down.
 		gl.scissor(x, flipped ? passHeight - y - h : y, w, h);
 	}
@@ -1185,7 +1261,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	public function resetScissor():Void {
 		if (!active)
 			throw "A pass isn't open";
-		gl.disable(WebGL2RenderingContext.SCISSOR_TEST);
+		enable(SCISSOR_TEST, false);
 	}
 
 	public function applyViewport(x:Int, y:Int, w:Int, h:Int):Void {
@@ -1226,14 +1302,14 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		return blend >>> 22 == 0;
 	}
 
-	function blend(mode:Blend):Void
-		if (mode == Blend.OPAQUE)
-			gl.disable(WebGL2RenderingContext.BLEND);
-		else {
-			gl.enable(WebGL2RenderingContext.BLEND);
+	function blend(mode:Blend):Void {
+		enable(BLEND, mode != Blend.OPAQUE);
+		if (mode != Blend.OPAQUE && blending != (mode : Int)) {
+			blending = mode;
 			gl.blendFuncSeparate(FACTORS[mode.colorSource], FACTORS[mode.colorDestination], FACTORS[mode.alphaSource], FACTORS[mode.alphaDestination]);
 			gl.blendEquationSeparate(OPERATIONS[mode.colorOperation], OPERATIONS[mode.alphaOperation]);
 		}
+	}
 
 	public function draw(pipeline:Int, buffers:Array<Int>, bufferOffsets:Null<Array<Int>>, indexBuffer:Int, firstElementIndex:Int, elementCount:Int,
 			firstInstanceIndex:Int, instanceCount:Int, textures:Array<Int>, samplings:Array<Sampling>, uniforms:Array<Null<Bytes>>):Void {
@@ -1277,7 +1353,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 					&& offset + (firstElementIndex + elementCount) * layout.stride > b.used)
 				throw "Invalid draw";
 		}
-		if (gone())
+		if (lost)
 			return;
 		if (boundProgram != shader.program) {
 			gl.useProgram(shader.program);
@@ -1474,7 +1550,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 
 	// Sets the pointers of one buffer's attributes, in the vertex array bound, from a start in bytes.
 	function point(layout:VertexBuffer, buffer:Int, start:Int):Void {
-		gl.bindBuffer(WebGL2RenderingContext.ARRAY_BUFFER, this.buffers[buffer].buffer);
+		bindArray(this.buffers[buffer].buffer);
 		for (a in layout.attributes)
 			gl.vertexAttribPointer(a.slot, a.format.componentCount, TYPES[a.format],
 				(a.format : Int) >= (UByte4Norm : Int) && (a.format : Int) <= (Short4Norm : Int), layout.stride, start + a.offset);
@@ -1497,31 +1573,42 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		constantsPipeline = p;
 	}
 
-	// Sets the pipeline's fixed state: depth test and write, culling, winding (flipped, the front faces wind the other way, gl_FrontFacing
-	// too), color mask and blend.
+	// Sets what of the pipeline's fixed state isn't set already: depth test and write, culling, winding (flipped, the front faces wind the
+	// other way, gl_FrontFacing too), color mask and blend.
 	function fixedState(p:PipelineDesc):Void {
+		enable(DEPTH_TEST, p.depthTest != DepthTest.Off);
 		if (p.depthTest != DepthTest.Off) {
-			gl.enable(WebGL2RenderingContext.DEPTH_TEST);
-			gl.depthFunc(p.depthTest == DepthTest.Greater ? WebGL2RenderingContext.GREATER : p.depthTest == DepthTest.Always ? WebGL2RenderingContext.ALWAYS : p.depthTest == DepthTest.Less ? WebGL2RenderingContext.LESS : WebGL2RenderingContext.LEQUAL);
-		} else
-			gl.disable(WebGL2RenderingContext.DEPTH_TEST);
-		gl.depthMask(p.depthWrite);
+			var test = p.depthTest == DepthTest.Greater ? WebGL2RenderingContext.GREATER : p.depthTest == DepthTest.Always ? WebGL2RenderingContext.ALWAYS : p.depthTest == DepthTest.Less ? WebGL2RenderingContext.LESS : WebGL2RenderingContext.LEQUAL;
+			if (depthFunction != test) {
+				depthFunction = test;
+				gl.depthFunc(test);
+			}
+		}
+		maskDepth(p.depthWrite);
 		// GL's polygon offset: the slope's factor, then the constant in resolvable units.
 		var bias = p.depthBias == null ? 0. : p.depthBias,
-			slope = p.depthSlopeBias == null ? 0. : p.depthSlopeBias;
-		if (bias != 0 || slope != 0) {
-			gl.enable(WebGL2RenderingContext.POLYGON_OFFSET_FILL);
+			slope = p.depthSlopeBias == null ? 0. : p.depthSlopeBias,
+			biased = bias != 0 || slope != 0;
+		enable(POLYGON_OFFSET, biased);
+		if (biased && (constantBias != bias || slopeBias != slope)) {
+			constantBias = bias;
+			slopeBias = slope;
 			gl.polygonOffset(slope, bias);
-		} else
-			gl.disable(WebGL2RenderingContext.POLYGON_OFFSET_FILL);
+		}
+		enable(CULL_FACE, p.cull != CullFace.None);
 		if (p.cull != CullFace.None) {
-			gl.enable(WebGL2RenderingContext.CULL_FACE);
-			gl.cullFace(p.cull == CullFace.Front ? WebGL2RenderingContext.FRONT : WebGL2RenderingContext.BACK);
-		} else
-			gl.disable(WebGL2RenderingContext.CULL_FACE);
-		gl.frontFace(flipped != p.clockwise ? WebGL2RenderingContext.CW : WebGL2RenderingContext.CCW);
-		var write:ColorChannels = p.depthOnly ? None : p.colorWrite == null ? All : p.colorWrite;
-		gl.colorMask(write.hasChannels(Red), write.hasChannels(Green), write.hasChannels(Blue), write.hasChannels(Alpha));
+			var face = p.cull == CullFace.Front ? WebGL2RenderingContext.FRONT : WebGL2RenderingContext.BACK;
+			if (culledFace != face) {
+				culledFace = face;
+				gl.cullFace(face);
+			}
+		}
+		var front = flipped != p.clockwise ? WebGL2RenderingContext.CW : WebGL2RenderingContext.CCW;
+		if (winding != front) {
+			winding = front;
+			gl.frontFace(front);
+		}
+		maskColor(p.depthOnly ? None : p.colorWrite == null ? All : p.colorWrite);
 		blend(p.blend);
 		statePipeline = p;
 		stateFlipped = flipped;
@@ -1738,6 +1825,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		if (b == null)
 			throw "Invalid buffer";
 		gl.deleteBuffer(b.buffer);
+		if (boundArray == b.buffer)
+			boundArray = null;
 		buffers.remove(handle);
 		// Deleted, it is unbound wherever it was bound; the layout fed may have read it, and a vertex array over it is deleted.
 		dropVaosOver(handle, 0);
