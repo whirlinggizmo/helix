@@ -10,7 +10,7 @@ import helix.gyre.renderer.SceneLights;
 
 	16 lights of any kind cast shadows in a layer at most, the first 16 in the layer's tree order with `castsShadows` set, and the layers of
 	a scene share 32. A light past them is logged once and drawn without shadows. A place in the shadows of more than 8 of them is
-	darkened by 8. */
+	darkened by the 8 that light it most. */
 class Light3d extends Node3d {
 	// Created as one of its kinds, which installs the lights' collection.
 	@:allow(helix.gyre)

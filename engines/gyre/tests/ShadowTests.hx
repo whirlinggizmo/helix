@@ -260,8 +260,11 @@ class ShadowTests {
 		var program = app.renderer.installedModelPass.litProgram;
 		var value = (caster:Int, at:Int) -> LightReadings.caster(screenDraws[0], program, caster, at);
 		var view = ShadowPasses.matrices[8], second = ShadowPasses.matrices[1];
-		check([for (c in 0...4) '${value(c, 16)} ${value(c, 17)} ${value(c, 19)}'].join(",") == "0 1 1,1 5 1,2 9 1,3 5 0.25",
+		check([for (c in 0...4) '${value(c, 16)} ${Math.floor(value(c, 17))} ${value(c, 19)}'].join(",") == "0 1 1,1 5 1,2 9 1,3 5 0.25",
 			"each caster's layer, its kind times 4 plus the filter, and its shadows' strength are in the table");
+		var cosine = Math.cos(fourth.outerAngle);
+		check(near(value(3, 17) - 5, cosine * cosine, 1e-3)
+			&& value(2, 17) == 9, "a spot light's cone is its code's fraction, its cosine squared");
 		check(near(value(3, 0), view.m0, 1e-6) && near(value(3, 11), view.m14, 1e-5) && near(value(1, 5), second.m5, 1e-6)
 			&& near(value(1, 11), second.m14, 1e-5),
 			"each caster's matrix is its first view's, at the caster's index");
@@ -270,6 +273,24 @@ class ShadowTests {
 		var values = SceneLights.values,
 			last = (SceneLights.lightCount - 1) * SceneLights.LIGHT_VALUES;
 		check(ShadowPasses.castCount == 3 && values[last + 14] == 0, "at a strength of 0 a light doesn't cast");
+		// While 8 cast or fewer, the uniforms count them and each is looked up; past 8, a pixel looks up the strongest.
+		var state = () -> LightReadings.uniform(screenDraws[0], program, "lightSlices", 2);
+		check(state() == 1 + 3 / 16, 'three casting lights are counted (${state()})');
+		var more = [
+			for (i in 0...6) {
+				var light = scene.world.root.add(new SpotLight3d());
+				light.transform.position.set(i - 3, 5, -6);
+				light.castsShadows = i < 5;
+				light;
+			}
+		];
+		drawn();
+		check(state() == 1 + 8 / 16, 'eight casting lights are counted (${state()})');
+		more[5].castsShadows = true;
+		drawn();
+		check(state() == 2, 'past eight, the strongest are looked up (${state()})');
+		for (light in more)
+			light.dispose();
 		// 16 lights at most.
 		for (i in 0...16) {
 			var light = scene.world.root.add(new SpotLight3d());

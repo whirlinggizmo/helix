@@ -43,5 +43,5 @@ engines/gyre/examples/*/web/app.js
 engines/gyre/examples/*/native/
 engines/gyre/examples/*/native-gpu/
 engines/gyre/examples/shadows/web/robot.glb
-engines/gyre/examples/surfaces/web/robot.glb
+engines/gyre/examples/shaders/web/robot.glb
 engines/gyre/examples/collision3d/web/robot.glb

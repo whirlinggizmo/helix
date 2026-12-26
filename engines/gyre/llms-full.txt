@@ -151,7 +151,10 @@ Collision against a level's triangles, rigid bodies, a modal UI node, several fi
 
 ## Optional
 
-- [README](README.md): the engine's choices and its open points.
+- [README](README.md): what the engine is and its open points.
+- [FEATURES.md](FEATURES.md): what each part does.
+- [DESIGN.md](DESIGN.md): the choices the engine makes, and why.
+- [SHADERS.md](SHADERS.md): writing a surface shader: what it changes, its uniforms, and the names an `#ifdef` may test.
 - [RENDERER.md](RENDERER.md): how a frame is drawn, step by step.
 - [SCENE2D.md](SCENE2D.md): the design of the 2D layers.
 - [llms-full.txt](llms-full.txt): this file and every type's page, in one file.
@@ -1327,7 +1330,7 @@ Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` o
 
 A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its place drawn between its last two steps.
 
-16 lights of any kind cast shadows in a layer at most, the first 16 in the layer's tree order with `castsShadows` set, and the layers of a scene share 32. A light past them is logged once and drawn without shadows. A place in the shadows of more than 8 of them is darkened by 8.
+16 lights of any kind cast shadows in a layer at most, the first 16 in the layer's tree order with `castsShadows` set, and the layers of a scene share 32. A light past them is logged once and drawn without shadows. A place in the shadows of more than 8 of them is darkened by the 8 that light it most.
 
 ```haxe
 var color:Int

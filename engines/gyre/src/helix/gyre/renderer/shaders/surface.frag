@@ -1,20 +1,20 @@
 #version 330
 // Gyre's surface shaders' fragment stage, compiled by Material3d.compileSurface for each of a surface shader's programs around the
 // application's file, placed at the marker line below. The material's surface is read (surface.glsl), changed by the file's surface
-// function, then drawn: with GYRE_LIT shaded by pbr.glsl under the lights reaching the pixel (with GYRE_SHADOWED through their shadows,
-// shadows.glsl), tone mapped and encoded to sRGB; without it at its color plus its emission, encoded to sRGB; with GYRE_CASTER into a
+// function, then drawn: with GYRE_LIT shaded by pbr.glsl under the lights reaching the pixel (with GYRE_RECEIVES_SHADOWS through their shadows,
+// shadows.glsl), tone mapped and encoded to sRGB; without it at its color plus its emission, encoded to sRGB; with GYRE_SHADOW_PASS into a
 // shadow map, its depth alone, so a discard in the surface function cuts its shadow too (a file that discards or moves a
 // vertex alone is compiled so: the others' surfaces cast through Gyre's own casters). The file's vertex function is compiled here
 // too and never called: the vertex stage's names are made harmless around the file. A file with instance uniforms defines
 // GYRE_INSTANCE_VALUES, which assigns them from the values the vertex stage passes on before its surface function.
-#ifdef GYRE_SHADOWED
+#ifdef GYRE_RECEIVES_SHADOWS
 #include <helix/gyre/renderer/shaders/shadows.glsl>
 #endif
 #ifdef GYRE_LIT
 #include <helix/gyre/renderer/shaders/pbr.glsl>
 #endif
 #include <helix/gyre/renderer/shaders/surface.glsl>
-#ifndef GYRE_CASTER
+#ifndef GYRE_SHADOW_PASS
 out vec4 finalColor;
 #endif
 #define gl_VertexID 0
@@ -33,7 +33,7 @@ void main() {
     surface(s);
 #if defined(GYRE_LIT)
     finalColor = vec4(gyreShade(s.albedo, s.metallic, s.roughness, s.occlusion, s.emissive, s.worldPosition, normalize(s.normal)), s.alpha);
-#elif !defined(GYRE_CASTER)
+#elif !defined(GYRE_SHADOW_PASS)
     finalColor = vec4(gyreEncodeSrgb(clamp(s.albedo + s.emissive, 0.0, 1.0)), s.alpha);
 #endif
 }

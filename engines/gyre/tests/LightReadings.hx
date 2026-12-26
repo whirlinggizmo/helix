@@ -101,7 +101,7 @@ class LightReadings {
 		// The sun, 0, and the table's directional lights after it.
 		var first = uniform(draw, program, "sunColor") + uniform(draw, program, "sunColor", 1) + uniform(draw, program, "sunColor", 2) > 0 ? 1 : 0;
 		var found = [for (i in 0...first + Std.int(uniform(draw, program, "lightCounts"))) i];
-		if (uniform(draw, program, "lightSlices", 2) < .5)
+		if (uniform(draw, program, "lightSlices", 2) < 1)
 			return found;
 		var row = (name:String) -> uniform(draw, program, name) * x + uniform(draw, program, name, 1) * y + uniform(draw, program, name, 2) * z
 			+ uniform(draw, program, name, 3);
@@ -145,7 +145,7 @@ class LightReadings {
 			x: f[0],
 			y: f[1],
 			z: f[2],
-			range: f[3],
+			range: f[3] > 0 ? 1 / Math.sqrt(f[3]) : 0.,
 			red: f[4],
 			green: f[5],
 			blue: f[6],

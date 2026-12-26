@@ -194,8 +194,24 @@ class SurfaceTests {
 			"the instance uniforms are registered in their order, with their sizes");
 		check(programsOf(flash)[SurfaceShaders.CASTER].getUniform("shift").active, "a caster runs the surface, for what it discards");
 		var read = InstanceReadings.read();
-		check(read == "flash,tone|1,3|#define GYRE_INSTANCE_VALUES(v) flash = v.x; tone = v.yzw; \n|true|crowded.glsl:6|together.glsl:2|matrix.glsl:2|named.glsl:3|true",
-			'instance uniforms are read from the preprocessed tokens, through #ifdef and macros and across lines, and a fifth float, a mat4 or another use of instance refused at its line ($read)');
+		check(read == "flash,tone|1,3|#define GYRE_INSTANCE_VALUES(v) flash = v.x; tone = v.yzw; \n|true|crowded.glsl:6|together.glsl:2|matrix.glsl:2|named.glsl:3|true|/inside",
+			'instance uniforms are read from the preprocessed tokens, through #ifdef and macros and across lines, with the defines stated, and a fifth float, a mat4 or another use of instance refused at its line ($read)');
+		// The file is read for each stage of each program, with that one's defines.
+		var staged = programsOf(Material3d.compileSurface("shaders/staged.glsl"));
+		var has = (program:Int, name:String) -> staged[program].hasUniform(name) && staged[program].getUniform(name).active;
+		check(has(SurfaceShaders.LIT, "inFragment") && has(SurfaceShaders.LIT, "inVertex") && has(SurfaceShaders.UNLIT, "inFragment"),
+			"a line under a stage's define is compiled in that stage");
+		check(has(SurfaceShaders.LIT, "whenLit")
+			&& !staged[SurfaceShaders.UNLIT].hasUniform("whenLit")
+			&& has(SurfaceShaders.LIT_SKINNED, "whenSkinned")
+			&& !staged[SurfaceShaders.LIT].hasUniform("whenSkinned")
+			&& has(SurfaceShaders.CASTER, "whenCast")
+			&& !staged[SurfaceShaders.LIT].hasUniform("whenCast")
+			&& has(SurfaceShaders.SHADOWED_SKINNED, "whenLit")
+			&& has(SurfaceShaders.SHADOWED_SKINNED, "whenSkinned")
+			&& has(SurfaceShaders.SHADOWED, "whenReceiving")
+			&& !staged[SurfaceShaders.LIT].hasUniform("whenReceiving"),
+			"a line under a program's define is compiled in the programs that define it");
 		check(programsOf(sway)[SurfaceShaders.CASTER_SKINNED].hasSampler("bonePalette")
 			&& programsOf(sway)[SurfaceShaders.SHADOWED].hasSampler("shadowMap")
 			&& !programsOf(sway)[SurfaceShaders.LIT].hasSampler("shadowMap"),

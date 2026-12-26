@@ -8,7 +8,7 @@ Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` o
 
 A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its place drawn between its last two steps.
 
-16 lights of any kind cast shadows in a layer at most, the first 16 in the layer's tree order with `castsShadows` set, and the layers of a scene share 32. A light past them is logged once and drawn without shadows. A place in the shadows of more than 8 of them is darkened by 8.
+16 lights of any kind cast shadows in a layer at most, the first 16 in the layer's tree order with `castsShadows` set, and the layers of a scene share 32. A light past them is logged once and drawn without shadows. A place in the shadows of more than 8 of them is darkened by the 8 that light it most.
 
 ```haxe
 var color:Int

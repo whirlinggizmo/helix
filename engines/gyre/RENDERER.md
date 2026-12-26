@@ -104,9 +104,9 @@ walk collects the lights, and a surface is lit by every light that reaches it (c
 directional light, the sun, is written in uniforms, as most scenes have one and it lights every pixel. The layer's first lit draw writes the
 other lights in a light table, one data texture uploaded once a layer, which isn't read while there aren't any:
 
-- the lights, 4 texels each: place and range, color and specular intensity, direction and kind with the shadows' caster, and a spot
+- the lights, 4 texels each: place and 1 over the range squared, color and specular intensity, direction and kind with the shadows' caster, and a spot
   light's cone. The directional lights after the sun are first and light every pixel;
-- the cells of the camera's view, 16 across by 9 up by 24 deep, each with where its list starts and how long it is. The slices of the
+- the cells of the camera's view, 24 across by 14 up by 24 deep, each with where its list starts and how long it is. The slices of the
   depth cover the depths the lights reach, each deeper than the one before by one ratio;
 - the lists: a light is in each cell its sphere touches, a spot light's sphere the least one around its cone.
 
@@ -120,8 +120,8 @@ A light's `lightMask` is in the table, and a model's `lightLayers` in its draw's
 drawn in runs apart from the others, and a light whose mask has none of its layers is skipped by its pixels. The shadows' maps contain every caster,
 whichever lights light it.
 
-The shadows' casters are in the table too, 6 texels each. A pixel's casting lights are found in a loop, and their maps are looked up after
-it: a shadow map looked up in a loop slowed every lit pixel of an Intel UHD 630 by half, whether or not a light cast there. A pixel's
+The shadows' casters are in the table too, 6 texels each. A pixel's casting lights are found first, and their maps are looked up after
+that, outside a loop: a shadow map looked up in a loop slowed every lit pixel of an Intel UHD 630 by half, whether or not a light cast there. A pixel's
 lights aren't its neighbours', so a lookup states its gradients.
 
 The hemisphere lights are summed into one sky and one ground color, written once for the layer. A scene without any light is lit by a default sun
@@ -148,7 +148,9 @@ casters' meshes and world matrices are compared with those drawn last. A skinned
 moved each frame. A model casts what its `castShadowType` states: its meshes, one ball stretched to the box around its parts (`Blob`),
 every blob in a view one instanced draw, or none.
 
-A pixel looks up the shadows of 8 lights at most, the first its list contains.
+A pixel looks up the shadows of 8 lights at most. While the layer has 8 casting lights or fewer, each one's shadow is looked up directly, as
+finding those that reach the pixel costs an integrated GPU more than a lookup that ends early. With more, the pixel finds the 8 that light it
+most, by their strength at its distance, so the shadows don't change at a cell's edge.
 
 The lessons of the earlier C frameworks (AGENTS.md names them) are applied as helix-raylib's `shadows.glsl` already applies them:
 
@@ -267,11 +269,11 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
   shader's last use, each compiled with `ShaderOptions.file` so `Shaders.watch` replaces it in development. Its loose uniforms are
   gathered into `helix_uniforms` and written from the material's values, 0 for one that isn't set. Its instance uniforms (`instance
   uniform float flash;`, as Godot 4's) aren't GLSL: the file is preprocessed alone by glslang (`-E`, its `#if`s, macros and includes
-  resolved), the declarations read from its tokens, each written as a variable of the file's own, and the preprocessed text compiled
+  resolved), once for each stage of each program with that one's defines, the declarations read from its tokens, each written as a variable of the file's own, and the preprocessed text compiled
   in the templates, its `#line` markers naming the file's lines. The stages assign them from the record's vec4 of instance values
   before the file's functions. Each record contains the model's value of each, its skeleton's owner's, the material's, or 0. More
-  than four floats, another use of `instance`, a texture or a block of its own stops the build. The file is preprocessed without the
-  stages' and programs' defines.
+  than four floats, another use of `instance`, a texture or a block of its own stops the build. The instance uniforms are one record,
+  so a file whose instance uniforms differ between its programs or stages stops the build too.
 - **A material's other textures** (metallic and rough values, normal map, occlusion: `maps.glsl`) are read by the lit programs' mapped
   twins, `lit_mapped.frag` and `lit_mapped_shadowed.frag`, so a material without any is drawn by the same program as before. One it
   doesn't have is a white texel, and the normal map's scale is then 0. A surface shader's lit programs read them all, each under a uniform that states

@@ -31,7 +31,7 @@ vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
     ivec2 list = gyreLightList(position);
 #ifdef GYRE_LIGHT_SHADOWS
     // How much of each casting light reaches the point past the shadows' casters, when shadows.glsl is included before.
-    uvec2 shadows = GYRE_LIGHT_SHADOWS(list, position, n);
+    GyreShadows shadows = GYRE_LIGHT_SHADOWS(list, position, n);
 #endif
     vec3 v = normalize(cameraPosition.xyz - position);
     roughness = clamp(roughness, 0.03, 1.0);
@@ -42,10 +42,8 @@ vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
     if (sunColor.r + sunColor.g + sunColor.b > 0.0 && gyreLightsLayers(lightLayers.xy)) {
         vec3 irradiance = sunColor.rgb * clamp(dot(n, sunDirection.xyz), 0.0, 1.0);
 #ifdef GYRE_LIGHT_SHADOWS
-        if (sunDirection.w > 0.0) {
-            irradiance *= gyreFirstShadow(shadows);
-            shadows = gyreNextShadows(shadows);
-        }
+        if (sunDirection.w > 0.0)
+            irradiance *= gyreShadowOf(shadows, int(sunDirection.w + 0.5) - 1);
 #endif
         color += irradiance * (diffuseColor + GYRE_PI * sunColor.w * gyreGgx(sunDirection.xyz, v, n, f0, roughness));
     }
@@ -59,24 +57,26 @@ vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
         GyreLight light = gyreReadLight(index, position);
         vec3 irradiance = light.color * clamp(dot(n, light.toward), 0.0, 1.0);
 #ifdef GYRE_LIGHT_SHADOWS
-        if (light.casts) {
-            irradiance *= gyreFirstShadow(shadows);
-            shadows = gyreNextShadows(shadows);
-        }
+        if (light.caster >= 0)
+            irradiance *= gyreShadowOf(shadows, light.caster);
 #endif
         color += irradiance * (diffuseColor + GYRE_PI * light.specular * gyreGgx(light.toward, v, n, f0, roughness));
     }
+    vec4 entries = gyreLightEntries(list.x + i);
     for (; i < list.y; i++) {
-        int at = gyreLightEntry(list.x + i) * GYRE_LIGHT_TEXELS;
+        int entry = list.x + i;
+        if ((entry & 3) == 0)
+            entries = gyreLightEntries(entry);
+        int at = gyreLightEntryIn(entries, entry) * GYRE_LIGHT_TEXELS;
         vec4 place = gyreLightTexel(at);
         vec3 to = place.xyz - position;
-        float d2 = dot(to, to), facing = dot(n, to);
+        float d2 = dot(to, to), share = d2 * place.w, facing = dot(n, to);
         // Past its range, or behind the surface.
-        if (d2 >= place.w * place.w || facing <= 0.0)
+        if (share >= 1.0 || facing <= 0.0)
             continue;
         vec4 light = gyreLightTexel(at + 1);
-        float nearness = inversesqrt(max(d2, 1e-12));
-        vec3 irradiance = light.rgb * (facing * nearness * gyreFalloff(d2, place.w));
+        float nearness = inversesqrt(max(d2, 0.0001));
+        vec3 irradiance = light.rgb * (facing * nearness * gyreFalloff(nearness * nearness, share));
         color += irradiance * diffuseColor;
         if (light.w <= 0.0)
             continue;

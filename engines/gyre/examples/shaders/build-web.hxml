@@ -2,7 +2,7 @@
 # quits after frame 60). The robot is the skinning example's, copied into web/ as it builds.
 -lib helix-gyre
 -D helix-company=helix
--D helix-product=gyre-surfaces
+-D helix-product=gyre-shaders
 -cp .
 -main Main
 -dce full

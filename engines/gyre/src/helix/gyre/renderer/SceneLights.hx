@@ -25,8 +25,8 @@ class SceneLights {
 	static inline final HEMISPHERE = 4;
 
 	// The cells of the view, as lights.glsl's GYRE_GRID, and their count.
-	static inline final ACROSS = 16;
-	static inline final UP = 9;
+	static inline final ACROSS = 24;
+	static inline final UP = 14;
 	static inline final DEEP = 24;
 	static inline final CELLS = ACROSS * UP * DEEP;
 	// The table's texels a row, and a light's, as lights.glsl's GYRE_LIGHT_ROW and GYRE_LIGHT_TEXELS.
@@ -36,7 +36,7 @@ class SceneLights {
 	static inline final CASTER_TEXELS = 6;
 	// The first slice reaches from the camera to at least this share of the farthest depth a light reaches: a nearer slice covers few
 	// surfaces.
-	static inline final FIRST_SLICE = 1 / 16;
+	static inline final FIRST_SLICE = 1 / 8;
 
 	// The values collected for each light of the frame, LIGHT_VALUES of them by its index in the tree's order: its kind, its
 	// place (3), the direction it shines (3), its color in linear light times its intensity (3), its brightness, its range (0 for a
@@ -84,6 +84,10 @@ class SceneLights {
 	#if js
 	static var floats = new js.lib.Float32Array(table.getData());
 	#end
+
+	// The most lights whose shadows a pixel looks up, as shadows.glsl's GYRE_SHADOW_CASTERS, and how many of the walk's cast.
+	static inline final MOST_LOOKED_UP = 8;
+	static var casterCount = 0;
 
 	// The shadows' hook, set by the first light whose castsShadows is set (ShadowPasses.install): a casting light collected, its values
 	// the last written (at lightCount); returns its caster's index plus 1, or 0 when it is drawn without shadows. Without an initial
@@ -200,6 +204,10 @@ class SceneLights {
 	static function order():Void {
 		var n = 0;
 		sun = -1;
+		casterCount = 0;
+		for (light in 0...lightCount)
+			if (values[light * LIGHT_VALUES + 14] > 0)
+				casterCount++;
 		for (pass in 0...4) {
 			for (light in 0...lightCount) {
 				var at = light * LIGHT_VALUES;
@@ -349,7 +357,8 @@ class SceneLights {
 			put(at + 4 + k, values[from + 7 + k]);
 			put(at + 8 + k, values[from + 4 + k]);
 		}
-		put(at + 3, values[from + 11]);
+		var range = values[from + 11];
+		put(at + 3, range > 0 ? 1 / (range * range) : 0);
 		put(at + 7, values[from + 15]);
 		var mask = Std.int(values[from + 16]);
 		put(at + 11, values[from] - 1 + (mask != -1 ? 4 : 0) + 8 * values[from + 14]);
@@ -428,7 +437,8 @@ class SceneLights {
 		ModelPass.writeFour(p, "lightViewX", m.m0, m.m4, m.m8, m.m12);
 		ModelPass.writeFour(p, "lightViewY", m.m1, m.m5, m.m9, m.m13);
 		ModelPass.writeFour(p, "lightViewW", m.m3, m.m7, m.m11, m.m15);
-		ModelPass.writeFour(p, "lightSlices", sliceScale, sliceOffset, entryCount > 0 ? 1 : 0, firstCaster);
+		ModelPass.writeFour(p, "lightSlices", sliceScale, sliceOffset, casterCount > MOST_LOOKED_UP ? 2 : (entryCount > 0 ? 1 : 0) + casterCount / 16,
+			firstCaster);
 		ModelPass.writeVector(p, "skyLight", sky[0], sky[1], sky[2]);
 		ModelPass.writeVector(p, "groundLight", ground[0], ground[1], ground[2]);
 		return true;

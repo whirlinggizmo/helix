@@ -6,7 +6,7 @@
 // black without one). The other lights are in the table, which isn't read while there aren't any.
 //
 // lightTable is a data texture, its texels numbered along rows of GYRE_LIGHT_ROW. The lights are first, GYRE_LIGHT_TEXELS each: a
-// light's place in the world and its range (0 for a directional light); its color in linear light times its intensity, and its specular
+// light's place in the world and 1 over its range squared (0 for a directional light); its color in linear light times its intensity, and its specular
 // intensity; the direction it shines, and its kind (0 directional, 1 point, 2 spot), plus 4 when it leaves out some light
 // layers, plus 8 times its shadows' caster's index plus 1; and a spot light's inner and outer cosines, and the light layers it lights, 16
 // bits in each of two values. The other directional lights are the first of them (lightCounts.x) and light every pixel. The spot
@@ -16,7 +16,8 @@
 // The point and spot lights are listed by cell: the camera's view is divided into GYRE_GRID cells, across, up and in depth, the depth's
 // slices growing with the distance. The cells follow the lights (from texel lightCounts.z), two a texel: each the index of its list's
 // first entry and its count of entries. The entries follow the cells (from texel lightCounts.w), four a texel: each a light's index,
-// in order. lightSlices.z is 0 without a point or spot light in view. The shadows' casters are between the lights and the cells, from
+// in order. lightSlices.z is 0 without a point or spot light in view, 1 with one, or 2
+// when more lights cast shadows than a pixel looks up, plus how many cast otherwise over 16. The shadows' casters are between the lights and the cells, from
 // texel lightSlices.w on (shadows.glsl).
 //
 // A pixel's cell is found from its place in the world through the rows of the camera's view and projection (lightViewX, lightViewY and
@@ -28,7 +29,7 @@
 #define GYRE_LIGHT_ROW_BITS 10
 #define GYRE_LIGHT_TEXELS 4
 // The grid of cells, as SceneLights.ACROSS, UP and DEEP.
-const ivec3 GYRE_GRID = ivec3(16, 9, 24);
+const ivec3 GYRE_GRID = ivec3(24, 14, 24);
 
 uniform highp sampler2D lightTable;
 uniform vec4 sunDirection;
@@ -45,13 +46,13 @@ uniform vec4 skyLight;
 uniform vec4 groundLight;
 uniform vec4 cameraPosition;
 
-// A light as it reaches a point: the direction toward it, its color times its strength there, its specular intensity, and whether it casts
-// shadows.
+// A light as it reaches a point: the direction toward it, its color times its strength there, its specular intensity, and its shadows'
+// caster's index, -1 without shadows.
 struct GyreLight {
     vec3 toward;
     vec3 color;
     float specular;
-    bool casts;
+    int caster;
 };
 
 vec4 gyreLightTexel(int at) {
@@ -60,7 +61,7 @@ vec4 gyreLightTexel(int at) {
 
 // The list of the point and spot lights that may reach a point: its first entry and its count of entries.
 ivec2 gyreLightList(vec3 position) {
-    if (lightSlices.z < 0.5)
+    if (lightSlices.z < 1.0)
         return ivec2(0);
     vec4 p = vec4(position, 1.0);
     float depth = max(dot(lightViewW, p), 1e-6);
@@ -71,19 +72,27 @@ ivec2 gyreLightList(vec3 position) {
     return ivec2((index & 1) == 0 ? two.xy : two.zw);
 }
 
-// The light's index an entry of the lists contains.
-int gyreLightEntry(int entry) {
-    vec4 four = gyreLightTexel(int(lightCounts.w) + (entry >> 2));
+// The texel of the lists that contains an entry, and the light's index the entry is. Entries beside each other share a texel, so a loop over
+// a list reads one at its first entry and at each fourth: the table's texels are 16 bytes, which an integrated GPU reads slowly.
+vec4 gyreLightEntries(int entry) {
+    return gyreLightTexel(int(lightCounts.w) + (entry >> 2));
+}
+
+int gyreLightEntryIn(vec4 four, int entry) {
     // Selected in two steps: a component read at a computed index is a switch in Direct3D, in every light's loop.
     vec2 two = (entry & 2) == 0 ? four.xy : four.zw;
     return int((entry & 1) == 0 ? two.x : two.y);
 }
 
-// How a point or spot light dims at a distance squared, within its range: by its inverse, faded to zero at the range, as glTF's
-// KHR_lights_punctual has it.
-float gyreFalloff(float d2, float range) {
-    float q = d2 / (range * range), w = 1.0 - q * q;
-    return w * w / max(d2, 0.0001);
+int gyreLightEntry(int entry) {
+    return gyreLightEntryIn(gyreLightEntries(entry), entry);
+}
+
+// How a point or spot light dims by its distance: by the inverse of the distance squared (nearness2), faded to zero at the range, as glTF's
+// KHR_lights_punctual has it, by share, the distance squared over the range squared.
+float gyreFalloff(float nearness2, float share) {
+    float w = 1.0 - share * share;
+    return w * w * nearness2;
 }
 
 // Whether the light layers a light lights, 16 bits in each of two values, have one the surface is in.
@@ -96,6 +105,19 @@ bool gyreLeavesOut(int index, int code) {
     return (code & 4) != 0 && !gyreLightsLayers(gyreLightTexel(index * GYRE_LIGHT_TEXELS + 3).zw);
 }
 
+// How strong a casting light of an index in the table is at a point, by which those whose shadows are looked up are chosen; 0 past its range.
+float gyreCasterWeight(int index, int code, vec3 position) {
+    vec3 color = gyreLightTexel(index * GYRE_LIGHT_TEXELS + 1).rgb;
+    float strength = color.r + color.g + color.b;
+    if ((code & 3) == 0)
+        return strength;
+    vec4 place = gyreLightTexel(index * GYRE_LIGHT_TEXELS);
+    vec3 to = place.xyz - position;
+    float d2 = dot(to, to);
+    float share = d2 * place.w;
+    return share < 1.0 ? strength * gyreFalloff(1.0 / max(d2, 0.0001), share) : 0.0;
+}
+
 // A light of any kind as it reaches a point, by its index: its color 0 past its range, for a surface it leaves out, and past a spot light's cone, smooth between its
 // angles.
 GyreLight gyreReadLight(int index, vec3 position) {
@@ -103,15 +125,15 @@ GyreLight gyreReadLight(int index, vec3 position) {
     vec4 place = gyreLightTexel(at), color = gyreLightTexel(at + 1), shines = gyreLightTexel(at + 2);
     int code = int(shines.w + 0.5), kind = code & 3;
     vec3 to = place.xyz - position;
-    float d2 = dot(to, to);
+    float d2 = dot(to, to), share = d2 * place.w;
     GyreLight light;
-    light.casts = code > 7;
+    light.caster = (code >> 3) - 1;
     light.specular = color.w;
     light.color = color.rgb;
     light.toward = -shines.xyz;
     if (kind > 0) {
         light.toward = to * inversesqrt(max(d2, 1e-12));
-        light.color *= d2 < place.w * place.w ? gyreFalloff(d2, place.w) : 0.0;
+        light.color *= share < 1.0 ? gyreFalloff(1.0 / max(d2, 0.0001), share) : 0.0;
     }
     if (kind > 1) {
         vec4 cone = gyreLightTexel(at + 3);
@@ -120,7 +142,7 @@ GyreLight gyreReadLight(int index, vec3 position) {
     }
     if (gyreLeavesOut(index, code)) {
         light.color = vec3(0.0);
-        light.casts = false;
+        light.caster = -1;
     }
     return light;
 }

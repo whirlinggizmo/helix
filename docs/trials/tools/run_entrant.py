@@ -19,7 +19,7 @@ The entrant directory is made, and must not be there yet unless --command is giv
 - gyre (Gyre, helix's retained engine, in Haxe, built natively against the checkout and run on the private display): gyre/brief.md as
   brief.md, gyre/build.hxml, its product define made the directory's name, gyre/run.py (it runs native/Main, presses keys, clicks and
   saves screenshots at given times, then stops it), native/assets a link to assets/ (the native program reads its files from its own
-  directory), the checkout's engines/gyre/README.md, llms.txt, llms-full.txt, RENDERER.md, SCENE2D.md and api/ in docs/gyre/ (llms.txt
+  directory), the checkout's engines/gyre/README.md, FEATURES.md, DESIGN.md, SHADERS.md, llms.txt, llms-full.txt, RENDERER.md, SCENE2D.md and api/ in docs/gyre/ (llms.txt
   links each type's page, api/<Type>.md, and the rest), and the API references of helix-services,
   helix-tweens, helix-math, helix-geometry and helix-platform in docs/<library>/, with each library's llms.txt, its links to the
   pages made to name them beside it. The display is 1280 x 720, as take_screenshots.py's. No raylib files.
@@ -125,7 +125,7 @@ def make(entrant, engine, trial=None, extras=None, game=WARDENS, page=False, hel
         # A page's links to another library's pages name them where the entrant has them, docs/<library>/.
         for page in (entrant / 'docs/gyre/api').glob('*.md'):
             page.write_text(re.sub(r'\]\(\.\./\.\./\.\./libs/(\w+)/api/', r'](../../\1/', page.read_text(encoding='utf-8')), encoding='utf-8')
-        for name in ('README.md', 'llms.txt', 'llms-full.txt', 'RENDERER.md', 'SCENE2D.md'):
+        for name in ('README.md', 'FEATURES.md', 'DESIGN.md', 'SHADERS.md', 'llms.txt', 'llms-full.txt', 'RENDERER.md', 'SCENE2D.md'):
             shutil.copy(helix / 'engines/gyre' / name, entrant / 'docs/gyre' / name)
         for library in GYRE_LIBRARIES:
             shutil.copytree(helix / 'libs' / library / 'api', entrant / 'docs' / library)

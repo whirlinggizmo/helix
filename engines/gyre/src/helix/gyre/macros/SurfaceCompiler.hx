@@ -31,9 +31,12 @@ using StringTools;
 	(a `float`, a `vec3` or a `vec4`), four floats in all, written into each instance's record. An instance uniform isn't GLSL, so the file
 	is preprocessed alone by glslang (`glslang -E`) and its instance uniforms read from the preprocessed tokens: each is written as a
 	variable of the file's own, and the stages assign the record's values to them before the file's functions are called
-	(`GYRE_INSTANCE_VALUES`). The preprocessed text is placed at the templates' marker line, its lines named as the file's (`#line`), so
-	the compiler's errors name the file's lines. More than four floats, or another use of `instance`, stops the build, naming the file and
-	the line. */
+	(`GYRE_INSTANCE_VALUES`). The file is preprocessed once for each stage of each program, with that program's defines and the stage's
+	(`HELIX_VERTEX` or `HELIX_FRAGMENT`), so an `#ifdef` of one of them selects the same lines there as it does in any other shader. The
+	preprocessed text is placed at the templates' marker line, its lines named as the file's (`#line`), so the compiler's errors name the
+	file's lines. More than four floats, or another use of `instance`, stops the build, naming the file and the line. The instance
+	uniforms are one record for each instance, so a file whose instance uniforms differ between its programs or stages stops the build
+	too, naming both. */
 @:noCompletion
 class SurfaceCompiler {
 	#if macro
@@ -79,63 +82,88 @@ class SurfaceCompiler {
 		{name: "unlit", defines: []},
 		{name: "lit_skinned", defines: ["GYRE_LIT", "GYRE_SKINNED"]},
 		{name: "unlit_skinned", defines: ["GYRE_SKINNED"]},
-		{name: "caster", defines: ["GYRE_CASTER"]},
-		{name: "caster_skinned", defines: ["GYRE_CASTER", "GYRE_SKINNED"]},
-		{name: "lit_shadowed", defines: ["GYRE_LIT", "GYRE_SHADOWED"]},
-		{name: "lit_shadowed_skinned", defines: ["GYRE_LIT", "GYRE_SHADOWED", "GYRE_SKINNED"]}
+		{name: "caster", defines: ["GYRE_SHADOW_PASS"]},
+		{name: "caster_skinned", defines: ["GYRE_SHADOW_PASS", "GYRE_SKINNED"]},
+		{name: "lit_shadowed", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS"]},
+		{name: "lit_shadowed_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_SKINNED"]}
 	];
 
 	/** The expression of `Material3d.compileSurface(path)`: the eight programs' shaders registered as one surface shader, the first
 		returned. */
 	public static function compile(path:String, pos:Position):Expr {
 		var file = ShaderMacros.file(path, pos);
-		var read = readInstances(path, file.name, file.text);
-		if (read.error != null)
-			Context.error(read.error, pos);
+		// The file as each stage of each program reads it. Readings of one preprocessed text are shared.
+		var readings = new Map<String, InstanceReading>();
+		var reading = (program:Int, stage:String) -> {
+			var defines = PROGRAMS[program].defines.concat([stage]);
+			var key = defines.join(" ");
+			var found = readings.get(key);
+			if (found == null) {
+				found = readInstances(path, file.name, file.text, defines);
+				if (found.error != null)
+					Context.error(found.error, pos);
+				readings.set(key, found);
+			}
+			return found;
+		};
+		var first = reading(0, "HELIX_VERTEX");
+		for (program in 0...PROGRAMS.length)
+			for (stage in ["HELIX_VERTEX", "HELIX_FRAGMENT"]) {
+				var other = reading(program, stage);
+				if (other.assignment != first.assignment)
+					Context.error('gyre: $path: its instance uniforms differ between its programs: ${declared(first)} in the ${PROGRAMS[0].name} program\'s vertex stage, ${declared(other)} in the ${PROGRAMS[program].name} program\'s ${stage == "HELIX_VERTEX" ? "vertex" : "fragment"} stage. A shader\'s instance uniforms are one record for each instance, declared outside #if',
+						pos);
+			}
 		var vertexTemplate = template("surface.vert"),
 			fragmentTemplate = template("surface.frag");
-		var vertexText = place(vertexTemplate, "surface.vert", file.name, read.text, read.assignment),
-			fragmentText = place(fragmentTemplate, "surface.frag", file.name, read.text, read.assignment);
-		var hook = declaresVertex(file.name, vertexTemplate, read.text, read.assignment, pos);
+		var vertexText = (program:Int) -> place(vertexTemplate, "surface.vert", file.name, reading(program, "HELIX_VERTEX").text, first.assignment);
+		var fragmentText = (program:Int) -> place(fragmentTemplate, "surface.frag", file.name, reading(program, "HELIX_FRAGMENT").text, first.assignment);
+		var hook = declaresVertex(file.name, vertexTemplate, first.text, first.assignment, pos);
 		// A file that leaves its vertices where they are and its pixels drawn casts the shadow its mesh does.
-		var plain = !hook && !discards(file.name, vertexText, fragmentTemplate, read.text, read.assignment);
+		var plain = !hook
+			&& !discards(file.name, vertexText(CASTER), fragmentTemplate, reading(CASTER, "HELIX_FRAGMENT").text, first.assignment);
 		var asset = Path.withoutExtension(path);
 		var shaders = [
-			for (program in PROGRAMS)
-				plain && program.defines.indexOf("GYRE_CASTER") >= 0 ? macro null : Shader.makeExpr({name: file.name, text: vertexText},
-				{name: file.name, text: fragmentText}, {
+			for (i => program in PROGRAMS)
+				plain && program.defines.indexOf("GYRE_SHADOW_PASS") >= 0 ? macro null : Shader.makeExpr({name: file.name, text: vertexText(i)},
+				{name: file.name, text: fragmentText(i)}, {
 					defines: hook ? program.defines.concat(["GYRE_VERTEX_HOOK"]) : program.defines,
 					check: check.bind(path),
 					file: '$asset.${program.name}.shader'
 				}, pos)
 		];
-		var names = read.names, sizes = read.sizes;
+		var names = first.names, sizes = first.sizes;
 		return macro @:pos(pos) @:privateAccess helix.gyre.renderer.SurfaceShaders.register([$a{shaders}], $v{names}, $v{sizes});
 	}
+
+	// The caster's place in PROGRAMS.
+	static inline final CASTER = 4;
+
+	// A reading's instance uniforms as a file declares them, for a message.
+	static function declared(reading:InstanceReading):String
+		return reading.names.length == 0 ? "not any" : [
+			for (i => name in reading.names)
+				'${reading.sizes[i] == 1 ? "float" : reading.sizes[i] == 3 ? "vec3" : "vec4"} $name'
+		].join(", ");
 
 	/** The most floats a shader's instance uniforms contain: one vec4 of each instance's record. */
 	static inline final INSTANCE_FLOATS = 4;
 
 	/** Reads a surface file's instance uniforms from glslang's preprocessed text of it (`glslang -E`): its comments removed, its `#if`s
-		resolved, its macros expanded and its includes inserted. The file is preprocessed alone, before it is placed in the templates, so
-		the stages' and the programs' defines aren't defined in it. Each declaration is the tokens `instance uniform <float|vec3|vec4>
+		resolved, its macros expanded and its includes inserted. The file is preprocessed alone, before it is placed in the templates, with
+		the defines of the program and the stage it is read for. Each declaration is the tokens `instance uniform <float|vec3|vec4>
 		<name> ;`, and any other use of `instance` is refused. A refusal names the file and the line, read from the text's `#line`
 		markers.
 
 		@param path  The file's path as the application names it, for messages.
 		@param name  The file's full path, beside which its quoted includes resolve, or a name without a directory.
 		@param text  The file's text.
+		@param defines  Optional. The names defined as 1 while it is preprocessed: a program's, and its stage's. Empty by default.
 		@return  The preprocessed text with each instance uniform written as a variable of the file's own (`float flash;`), its lines
 			marked as the file's; the instance uniforms' names and sizes in floats, in their order in the record's vec4; the define that
 			assigns a vec4 of the record's values to them (`GYRE_INSTANCE_VALUES`), empty without any; and why the file is refused, or null. */
-	public static function readInstances(path:String, name:String, text:String):{
-		text:String,
-		names:Array<String>,
-		sizes:Array<Int>,
-		assignment:String,
-		error:Null<String>
-	} {
-		var preprocessed = preprocess(path, name, text);
+	public static function readInstances(path:String, name:String, text:String, ?defines:Array<String>):InstanceReading {
+		var preprocessed = preprocess(path, name, text, defines == null ? [] : defines);
 		if (preprocessed.error != null)
 			return refusal(text, preprocessed.error);
 		var out = preprocessed.text;
@@ -221,12 +249,14 @@ class SurfaceCompiler {
 	// The file's text preprocessed by glslang alone, its quoted includes resolved beside it and then on the class paths: the text after
 	// glslang's #version line, starting with a #line marker, its markers naming the file by its full path (source); or why it doesn't
 	// preprocess, its errors naming the file.
-	static function preprocess(path:String, name:String, text:String):{text:String, source:String, error:Null<String>} {
+	static function preprocess(path:String, name:String, text:String, defines:Array<String>):{text:String, source:String, error:Null<String>} {
 		var scratch = helix.platform.tools.Scratch.make("gyre-surface-");
 		var source = Path.join([scratch, "surface.frag"]);
 		File.saveContent(source, '#version 330\n#line 1\n${text.replace("\r\n", "\n")}');
 		var directory = Path.directory(name);
 		var args = ["-E", "-P#extension GL_GOOGLE_include_directive : enable"];
+		for (define in defines)
+			args.push('-D$define=1');
 		if (directory != "" && FileSystem.exists(directory) && FileSystem.isDirectory(directory))
 			args.push('-I$directory');
 		for (c in Context.getClassPath())
@@ -251,13 +281,7 @@ class SurfaceCompiler {
 	}
 
 	// A refused file's reading: its text, without instance uniforms, and why.
-	static function refusal(text:String, error:String):{
-		text:String,
-		names:Array<String>,
-		sizes:Array<Int>,
-		assignment:String,
-		error:Null<String>
-	}
+	static function refusal(text:String, error:String):InstanceReading
 		return {
 			text: text,
 			names: [],
@@ -309,7 +333,7 @@ class SurfaceCompiler {
 				glsl410: false,
 				sdlGpu: false,
 				includeDirectories: [for (c in Context.getClassPath()) c == "" ? "." : c],
-				defines: ["GYRE_CASTER"],
+				defines: ["GYRE_SHADOW_PASS"],
 				looseUniforms: true
 			});
 			return false;
@@ -360,4 +384,24 @@ class SurfaceCompiler {
 		return null;
 	}
 	#end
+}
+
+/** A surface file as one stage of one program reads it (`SurfaceCompiler.readInstances`). */
+@:noCompletion
+typedef InstanceReading = {
+	/** The preprocessed text, each instance uniform a variable of the file's own, its lines marked as the file's. A refused file's own
+		text. */
+	text:String,
+
+	/** The instance uniforms' names, in their order in the record's vec4. */
+	names:Array<String>,
+
+	/** Each one's size in floats. */
+	sizes:Array<Int>,
+
+	/** The define that assigns a vec4 of the record's values to them (`GYRE_INSTANCE_VALUES`), empty without any. */
+	assignment:String,
+
+	/** Why the file is refused, or null. */
+	error:Null<String>
 }

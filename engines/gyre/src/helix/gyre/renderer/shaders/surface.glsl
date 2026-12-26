@@ -30,7 +30,7 @@ float gyre_time() {
 
 // Whether the surface is drawn into a shadow map rather than onto the screen, so a surface cut on the screen may cast its whole shadow.
 bool gyre_in_shadow_pass() {
-#ifdef GYRE_CASTER
+#ifdef GYRE_SHADOW_PASS
     return true;
 #else
     return false;

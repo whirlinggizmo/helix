@@ -9,9 +9,9 @@
 //
 // - four rows, the view and projection of a square's or a cone's layer. A point light's faces don't have rows: each is worked out from
 //   the light's place and range, as ShadowPasses fits them;
-// - its layer of the map (x), its kind times 4 plus its filter (y: the kind 0 a directional light's square around the camera's target, 1 a
+// - its layer of the map (x), its kind times 4 plus its filter (y, whole: the kind 0 a directional light's square around the camera's target, 1 a
 //   spot light's cone, 2 a point light's six faces; the filter how many texels each side of a point its shadow is blended over, 0, 1 or
-//   2), how much of the map a unit of the world is, a unit from the light (z), and its shadows' strength (w);
+//   2; its fraction a spot light's cone's cosine squared), how much of the map a unit of the world is, a unit from the light (z), and its shadows' strength (w);
 // - its light's place and range, or the direction toward a directional light and 0.
 //
 // The bias is in the map's texels at the point, not in depth units: 1 texel toward the light, and 4 more scaled by the slope. Acne is
@@ -67,44 +67,61 @@ float gyreShadowGrid(vec3 at, float layer, float width, float side) {
 }
 
 // How much of a caster's light reaches a point in the world with a normal, normalized: 0 in full shadow, 1 in full light, and 1 for a
-// surface turned away from the light, which isn't lit by it.
+// surface the light doesn't light: one turned away from it, past its range or outside its cone.
 float gyreShadow(int index, vec3 position, vec3 n) {
     int rows = int(lightSlices.w) + index * GYRE_CASTER_TEXELS;
     vec4 place = gyreLightTexel(rows + 5);
-    vec3 toLight = place.w > 0.0 ? normalize(place.xyz - position) : place.xyz;
-    if (dot(n, toLight) <= 0.0)
+    bool directional = place.w <= 0.0;
+    vec3 d = position - place.xyz;
+    float d2 = dot(d, d);
+    if (!directional && d2 >= place.w * place.w)
+        return 1.0;
+    vec3 toLight = directional ? place.xyz : -d * inversesqrt(max(d2, 1e-12));
+    float cosine = dot(n, toLight);
+    if (cosine <= 0.0)
         return 1.0;
     vec4 caster = gyreLightTexel(rows + 4);
-    int code = int(caster.y + 0.5), kind = code >> 2;
+    int code = int(caster.y), kind = code >> 2;
     float side = float(code & 3);
-    bool faces = kind == 2;
-    vec3 d = position - place.xyz, a = abs(d);
-    // The point's depth from the light, 1 for a square, and how near it is to the edge of what the map covers.
-    float w = max(a.x, max(a.y, a.z)), edge = w / place.w;
-    if (!faces) {
-        vec4 p = vec4(position, 1.0);
-        w = dot(gyreLightTexel(rows + 3), p);
-        vec2 across = abs(vec2(dot(gyreLightTexel(rows), p), dot(gyreLightTexel(rows + 1), p))) / max(w, 1e-6);
-        edge = max(kind == 1 ? w / place.w : 0.0, max(across.x, across.y));
+    // The point's depth from the light, 1 for a square, how near it is to the edge of what the map covers, and the point in the map's clip
+    // space across and up. The rows are read once, as a moved point's place is the point's plus the move's.
+    float w = 1.0, edge;
+    vec4 row0 = vec4(0.0), row1 = vec4(0.0), row3 = vec4(0.0);
+    vec4 p = vec4(position, 1.0);
+    if (kind == 2) {
+        vec3 a = abs(d);
+        w = max(a.x, max(a.y, a.z));
+        edge = w / place.w;
+    } else if (kind == 1) {
+        row3 = gyreLightTexel(rows + 3);
+        w = dot(row3, p);
+        // Outside the cone, by its cosine squared.
+        if (w <= 0.0 || w * w < fract(caster.y) * d2)
+            return 1.0;
+        edge = w / place.w;
+    } else {
+        row0 = gyreLightTexel(rows);
+        row1 = gyreLightTexel(rows + 1);
+        edge = max(abs(dot(row0, p)), abs(dot(row1, p)));
     }
-    if (w <= 0.0 || edge >= 1.0)
+    if (edge >= 1.0)
         return 1.0;
     float width = float(textureSize(shadowMap, 0).x);
     // A texel's width in the world at the point.
     float texel = 2.0 * max(w, 1e-6) / (width * caster.z);
-    float cosine = clamp(dot(n, toLight), -1.0, 1.0);
     float sine = sqrt(max(1.0 - cosine * cosine, 0.0));
-    float slope = min(sine / max(abs(cosine), 1e-3), 3.0);
+    float slope = min(sine / max(cosine, 1e-3), 3.0);
     // The lookup moved off the surface, further for a wider filter.
     texel *= max(side, 1.0);
-    vec3 moved = position + n * (GYRE_SHADOW_NORMAL_OFFSET * texel * (1.0 + sine))
+    vec3 offset = n * (GYRE_SHADOW_NORMAL_OFFSET * texel * (1.0 + sine))
         + toLight * (texel * (GYRE_SHADOW_BIAS + GYRE_SHADOW_SLOPE_BIAS * slope));
     // The moved point in the map, 0 to 1.
     vec3 at;
-    if (faces) {
+    float ahead;
+    if (kind == 2) {
         // The face the moved point is seen through, and the point in its view: the views ShadowPasses.fitFaces looks along each axis with (up is
-        // -y, and for the y faces z, signed as the axis), a quarter turn wide, from GYRE_SHADOW_NEAR of the range out to the range.
-        vec3 m = moved - place.xyz, b = abs(m), v;
+        // -y, and for the y faces z, signed as the axis), a quarter turn wide.
+        vec3 m = d + offset, b = abs(m), v;
         float face;
         if (b.x >= b.y && b.x >= b.z) {
             float s = m.x >= 0.0 ? 1.0 : -1.0;
@@ -119,70 +136,142 @@ float gyreShadow(int index, vec3 position, vec3 n) {
             v = vec3(s * m.x, -m.y, s * m.z);
             face = 4.5 - 0.5 * s;
         }
-        float ahead = max(v.z, 1e-6), row = face > 2.5 ? 1.0 : 0.0;
+        ahead = max(v.z, 1e-6);
+        float row = face > 2.5 ? 1.0 : 0.0;
         // The faces are whole texels wide.
         vec2 middle = (vec2(face - 3.0 * row, row) + 0.5) * floor(width / 3.0) / width;
-        at = vec3(middle + 0.5 * v.xy * caster.z / ahead,
-            0.5 + 0.5 * (1.0 + GYRE_SHADOW_NEAR - 2.0 * GYRE_SHADOW_NEAR * place.w / ahead) / (1.0 - GYRE_SHADOW_NEAR));
+        at.xy = middle + 0.5 * v.xy * caster.z / ahead;
     } else {
-        vec4 p = vec4(moved, 1.0);
-        at = 0.5 + 0.5 * vec3(dot(gyreLightTexel(rows), p), dot(gyreLightTexel(rows + 1), p), dot(gyreLightTexel(rows + 2), p))
-            / max(dot(gyreLightTexel(rows + 3), p), 1e-6);
+        if (kind == 1) {
+            row0 = gyreLightTexel(rows);
+            row1 = gyreLightTexel(rows + 1);
+        }
+        p.xyz += offset;
+        ahead = kind == 1 ? max(dot(row3, p), 1e-6) : 1.0;
+        at.xy = 0.5 + 0.5 * vec2(dot(row0, p), dot(row1, p)) / ahead;
     }
+    // A spot light's and a point light's views are from GYRE_SHADOW_NEAR of the range out to the range.
+    at.z = kind == 0 ? 0.5 + 0.5 * dot(gyreLightTexel(rows + 2), p)
+        : 0.5 + 0.5 * (1.0 + GYRE_SHADOW_NEAR - 2.0 * GYRE_SHADOW_NEAR * place.w / ahead) / (1.0 - GYRE_SHADOW_NEAR);
     if (at.z >= 1.0)
         return 1.0;
     float lit = mix(gyreShadowGrid(at, caster.x, width, side), 1.0, smoothstep(0.9, 1.0, edge));
     return mix(1.0, lit, caster.w);
 }
 
-// How much of the light of a caster in a uint's 8 bits reaches a point, in the same bits, its index plus 1; all of it without one.
-uint gyreShadowIn(uint casters, int bits, vec3 position, vec3 n) {
-    int caster = int(casters >> bits & 255u);
-    return (caster == 0 ? 255u : uint(gyreShadow(caster - 1, position, n) * 255.0 + 0.5)) << bits;
+// How much of the lights of a point's casters reaches it: each caster's place among those looked up, 4 bits, 15 for one that isn't, and
+// those shadows, 8 bits each, 0 in full shadow to 255 in full light.
+struct GyreShadows {
+    uvec2 places;
+    uvec2 lit;
+};
+
+// How much of a caster's light reaches the point, 0 to 1, by the caster's index.
+float gyreShadowOf(GyreShadows shadows, int caster) {
+    int place = int((caster < 8 ? shadows.places.x : shadows.places.y) >> ((caster & 7) * 4) & 15u);
+    if (place == 15)
+        return 1.0;
+    return float((place < 4 ? shadows.lit.x : shadows.lit.y) >> ((place & 3) * 8) & 255u) / 255.0;
 }
 
-// The first of the shadows gyreShadows returned, 0 in full shadow to 1 in full light, and those after it. Past the last one, 1.
-float gyreFirstShadow(uvec2 shadows) {
-    return float(shadows.x & 255u) / 255.0;
+// How much of a caster's light reaches a point, in 8 bits from a bit on, by the caster's index.
+uint gyreShadowAt(int caster, int bits, vec3 position, vec3 n) {
+    return uint(gyreShadow(caster, position, n) * 255.0 + 0.5) << bits;
 }
 
-uvec2 gyreNextShadows(uvec2 shadows) {
-    return uvec2(shadows.x >> 8 | shadows.y << 24, shadows.y >> 8 | 0xff000000u);
-}
-
-// How much of each casting light a pixel's list contains reaches its point, the sun first, then the other
-// directional ones, then in the list's order: 8 bits each, the first the lowest, as many as GYRE_SHADOW_CASTERS.
-//
-// The loop finds the casters alone, and their maps are looked up after it, one by one: a shadow map looked up in a loop slows every lit
-// pixel of an Intel UHD 630 by half, those without a casting light too. The count ends the loop by a break: a condition of two
-// tests here crashes that GPU's Direct3D driver.
-uvec2 gyreShadows(ivec2 list, vec3 position, vec3 n) {
-    uvec2 casters = uvec2(gyreLightsLayers(lightLayers.xy) ? uint(sunDirection.w + 0.5) : 0u, 0u);
-    int directional = int(lightCounts.x), points = int(lightCounts.y), count = casters.x == 0u ? 0 : 1;
+// The weight a casting light must be above for its shadow to be looked up at a point: 0 where as many reach it as are looked up, or fewer,
+// and otherwise the strongest's that is left out, so those looked up are the strongest there.
+float gyreLeastWeight(ivec2 list, vec3 position, int most) {
+    int directional = int(lightCounts.x), points = int(lightCounts.y), reaching = 0;
     for (int i = -directional; i < list.y; i++) {
         int index = i < 0 ? i + directional : gyreLightEntry(list.x + i);
         if (index >= points)
             break;
         int code = int(gyreLightTexel(index * GYRE_LIGHT_TEXELS + 2).w + 0.5);
-        if (code < 8 || gyreLeavesOut(index, code))
-            continue;
-        uint caster = uint(code >> 3);
-        uint placed = caster << ((count & 3) * 8);
-        casters |= count < 4 ? uvec2(placed, 0u) : uvec2(0u, placed);
-        count++;
-        if (count == GYRE_SHADOW_CASTERS)
-            break;
+        if (code > 7 && !gyreLeavesOut(index, code) && gyreCasterWeight(index, code, position) > 0.0)
+            reaching++;
     }
-    uvec2 shadows = uvec2(0xffffffffu);
-    if (casters.x == 0u)
+    float least = 0.0;
+    // The weakest left out one at a time.
+    for (int k = most; k < reaching; k++) {
+        float next = 1e30;
+        for (int i = -directional; i < list.y; i++) {
+            int index = i < 0 ? i + directional : gyreLightEntry(list.x + i);
+            if (index >= points)
+                break;
+            int code = int(gyreLightTexel(index * GYRE_LIGHT_TEXELS + 2).w + 0.5);
+            if (code < 8 || gyreLeavesOut(index, code))
+                continue;
+            float weight = gyreCasterWeight(index, code, position);
+            if (weight > least)
+                next = min(next, weight);
+        }
+        least = next;
+    }
+    return least;
+}
+
+// The shadows of a point's casters. While 8 lights or fewer cast (lightSlices.z under 2), each one's is looked up, whether or not its light
+// reaches the point, as finding those that do costs more than a lookup that ends early. Otherwise the strongest 8 the point's list
+// contains are found first, the sun among them.
+//
+// The loop finds the casters alone, and their maps are looked up after it, one by one: a shadow map looked up in a loop slows every lit
+// pixel of an Intel UHD 630 by half, those without a casting light too. The count ends the loop by a break: a condition of two
+// tests here crashes that GPU's Direct3D driver.
+GyreShadows gyreShadows(ivec2 list, vec3 position, vec3 n) {
+    GyreShadows shadows;
+    // The casters looked up, their indices 4 bits each, and how many.
+    uint looked = 0x76543210u;
+    int count = int(lightSlices.z * 16.0) & 15;
+    shadows.places = uvec2(0x76543210u, 0xffffffffu);
+    shadows.lit = uvec2(0xffffffffu);
+    if (lightSlices.z > 1.5) {
+        shadows.places = uvec2(0xffffffffu);
+        looked = 0u;
+        count = 0;
+        int sun = int(sunDirection.w + 0.5) - 1;
+        if (sun >= 0) {
+            looked = uint(sun);
+            shadows.places = sun < 8 ? uvec2(~(15u << (sun * 4)), 0xffffffffu) : uvec2(0xffffffffu, ~(15u << ((sun - 8) * 4)));
+            count = 1;
+        }
+        int directional = int(lightCounts.x), points = int(lightCounts.y);
+        float least = gyreLeastWeight(list, position, GYRE_SHADOW_CASTERS - count);
+        for (int i = -directional; i < list.y; i++) {
+            int index = i < 0 ? i + directional : gyreLightEntry(list.x + i);
+            if (index >= points)
+                break;
+            int code = int(gyreLightTexel(index * GYRE_LIGHT_TEXELS + 2).w + 0.5);
+            if (code < 8 || gyreLeavesOut(index, code) || gyreCasterWeight(index, code, position) <= least)
+                continue;
+            int caster = (code >> 3) - 1;
+            looked |= uint(caster) << (count * 4);
+            // The caster's 4 bits, all set, set to its place.
+            uint cleared = ~(uint(15 - count) << ((caster & 7) * 4));
+            shadows.places &= caster < 8 ? uvec2(cleared, 0xffffffffu) : uvec2(0xffffffffu, cleared);
+            count++;
+            if (count == GYRE_SHADOW_CASTERS)
+                break;
+        }
+    }
+    if (count == 0)
         return shadows;
-    shadows.x = 0xffffff00u | gyreShadowIn(casters.x, 0, position, n);
-    if (casters.x > 255u)
-        shadows.x = (shadows.x & 255u) | gyreShadowIn(casters.x, 8, position, n) | gyreShadowIn(casters.x, 16, position, n)
-            | gyreShadowIn(casters.x, 24, position, n);
-    if (casters.y != 0u)
-        shadows.y = gyreShadowIn(casters.y, 0, position, n) | gyreShadowIn(casters.y, 8, position, n) | gyreShadowIn(casters.y, 16, position, n)
-            | gyreShadowIn(casters.y, 24, position, n);
+    shadows.lit.x = 0xffffff00u | gyreShadowAt(int(looked & 15u), 0, position, n);
+    if (count > 1)
+        shadows.lit.x &= 0xffff00ffu | gyreShadowAt(int(looked >> 4 & 15u), 8, position, n);
+    if (count > 2)
+        shadows.lit.x &= 0xff00ffffu | gyreShadowAt(int(looked >> 8 & 15u), 16, position, n);
+    if (count > 3)
+        shadows.lit.x &= 0x00ffffffu | gyreShadowAt(int(looked >> 12 & 15u), 24, position, n);
+    if (count > 4) {
+        shadows.lit.y = 0xffffff00u | gyreShadowAt(int(looked >> 16 & 15u), 0, position, n);
+        if (count > 5)
+            shadows.lit.y &= 0xffff00ffu | gyreShadowAt(int(looked >> 20 & 15u), 8, position, n);
+        if (count > 6)
+            shadows.lit.y &= 0xff00ffffu | gyreShadowAt(int(looked >> 24 & 15u), 16, position, n);
+        if (count > 7)
+            shadows.lit.y &= 0x00ffffffu | gyreShadowAt(int(looked >> 28 & 15u), 24, position, n);
+    }
     return shadows;
 }
 

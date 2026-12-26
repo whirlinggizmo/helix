@@ -1,0 +1,100 @@
+# What each part of Gyre does
+
+The parts that are built, and how each behaves. Each type's page in [api/](api/README.md) is its spec, and [DESIGN.md](DESIGN.md) states
+why the parts are shaped as they are.
+
+## Drawing a frame
+
+- The view is cleared to the scene's background. The scene's layers are drawn first to last, the depth cleared before each, and the UI is
+  drawn over them. The `Fade` transition is drawn next, then the failed-load screen, when the application sets `failedLoadsDisplayed`.
+- A node is drawn between its last two fixed steps. `computeWorldPosition` returns where the simulation set it, and
+  `computeDrawnPosition` where it is drawn.
+
+## The UI
+
+- `UiPanel` is filled with a color or drawn with a nine-slice `UiSkin`. `UiImage` draws an image, `UiImageBatch` many quads of one image,
+  and `UiBar` a bar.
+- `UiLabel` draws text in the built-in font or in a baked, TrueType or distance-field font.
+- `UiButton`, `UiSlider` and `UiStick` are the controls, with the focus and their actions.
+- `UiNode.computeRectangle` returns where a node is, and `hovered` whether the pointer is over it.
+
+## Cameras
+
+`Camera3d` has `follow`, `project`, `computeRay` and `isInView`. `Camera2d` is at a zoom of 1 in design pixels: it follows a node through a dead
+zone and bounds, fits a box and shakes.
+
+## Models and materials
+
+- A `Model3d` is created from a file's data or with `fromMesh`. Models outside the camera's view aren't drawn, and each mesh and material
+  is one instanced draw.
+- A lit material is shaded by the metallic-roughness BRDF, with a metallic-roughness texture, a normal map and an occlusion texture, from
+  the file or the application, and tone mapped. An unlit one is drawn at its color.
+- A material whose `blend` is `Alpha` is drawn after the opaque ones, back to front with the `Sprite3d` nodes, and one whose `blend` is `Add`
+  last.
+- A `Sprite3d` is drawn with a material by its `materialHandle`.
+- A material is shaded by the application's own GLSL through a surface shader ([SHADERS.md](SHADERS.md)).
+
+## Lights and shadows
+
+- `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` light their layer. A surface is lit by every light that
+  reaches it. A layer without a light has a default sun and a dim ambient light.
+- Up to 16 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones. A directional light casts in a
+  square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their `range`.
+
+## Animation
+
+- A skinned model is posed by its `AnimationLayer3d`s (`base`, `createAnimationLayer`). It plays its file's animations and those added from
+  another (`addAnimations`).
+- It follows another model's skeleton with `bindSkeleton`, and is merged from a character's pieces with `Model3d.fromModels`.
+- It has nodes on its bones (`createBoneNode`, `computeBoneWorld`).
+- An animation's track is still when each value of its keys is within a ten-thousandth of the track's largest value from its first key's. The
+  model retains a still track's first value, and evaluates only the tracks that move. The models of one file share that preparation.
+- While one layer plays alone at full weight, without a mask or a blend, its animation's pose is the model's, and only the bones that
+  animation moves are placed again each frame.
+
+## Particles and trails
+
+- A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`. The GPU moves them by their velocity and
+  `gravity` and fades them to `endColor`. An emitter is one draw, blended by alpha, added or opaque.
+- A `Trail3d` leaves a ribbon behind a moving edge, a blade's, for its `lifetime`.
+- A `ParticleEmitter2d` has `ParticleEmitter3d`'s members in its layer's units. Each particle is a soft round dot or the emitter's image,
+  moved on the CPU and drawn at the emitter's place in the layer's order.
+
+## 2D layers
+
+- A `SceneLayer2d`'s nodes are drawn through its `Camera2d` in the tree's order, by `y` under a node that sorts its children, and by `zIndex`.
+  Sprites of one image and blend are one draw.
+- A `SpriteBatch2d` draws many quads of one image as one node. Moving the node or the camera doesn't write its quads again.
+- An `AnimatedSprite2d` plays the clips of a `SpriteSheet`, of equal cells cut from an image (`Resources.createSpriteSheet`) or read from
+  Aseprite's JSON (`Resources.loadSpriteSheet`), each frame for its own time.
+- A `Text2d` draws text laid out as a `UiLabel`'s. `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d` draw shapes of a color, filled or
+  outlined, so a 2D game can be drawn without an image.
+- A `TileMap2d` draws a map created in Tiled (`Resources.loadTileMapData`), with a node for each of its layers. The cells in the camera's view
+  are written each frame, flipped and animated. Cells are read and set, and objects are read.
+
+## Picking
+
+- `SceneLayer2d.pick` returns the topmost node drawn at a place in design pixels, each kind hit where it is drawn. `Node2d.pickable` set
+  false excludes a node and the nodes under it.
+- `SceneLayer3d.pick` returns the nearest model or sprite drawn at a place, and `SceneLayer3d.pickRay` the nearest a ray hits. A model is hit on
+  its triangles where they are drawn, in its pose.
+
+## 2D collision
+
+- A `Body2d` moves by its velocity in the fixed steps, with gravity when it is set, and slides along solid `Collider2d` nodes and a tile
+  layer's solid tiles (`TileLayer2d.solid`).
+- It walks on slopes up to its `maxSlope`, rides on the solids and the tile layers the application moves or is pushed by them, and lands on a
+  one-way one. It calls back as it touches a trigger, a solid or another body.
+- `SceneLayer2d.findColliders` and `castRay` find what is at a place and along a line.
+
+## 3D collision
+
+- A `Body3d` does the same in a 3D layer, and climbs steps up to its `stepHeight`. Its `Collider3d` nodes are spheres, boxes, capsules and a
+  mesh's triangles, such as a level's. A box turns and a capsule tilts with its node.
+- A shape is the geometry alone (`BoxShape`, `MeshShape3d`). A collider places it in the layer, with the rules of what it stops, so one shape may
+  be shared by many colliders, as a mesh is by many models.
+- A model's meshes become colliders of their triangles with `Model3d.createMeshColliders`: all of them, or those a glTF file names `-col`
+  or `-colonly`, as Godot's import does.
+- A skinned model's bones carry colliders with `Model3d.createBoneColliders`. A model posed in the fixed steps (`Animator3d.posesInSteps`)
+  has them where its pose is as the bodies move, whatever the frame rate.
+- `SceneLayer3d.findColliders` and `castRay` find the colliders at a place and along a ray.

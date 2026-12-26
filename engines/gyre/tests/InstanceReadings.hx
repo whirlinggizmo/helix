@@ -3,7 +3,7 @@ class InstanceReadings {
 	/** Returns the readings of five files, joined by `|`: the names and sizes of a file with a commented declaration, one under an
 		`#ifdef` that is off and one under an `#ifdef` that is on, a macro as a name and as a type, and a declaration split across lines;
 		its assignment; whether its text is the preprocessed one without the word `instance`; and the places of the refusals of a file with
-		five floats, of one with two declarations on one line, of one with a mat4, and of one using `instance` as a name.
+		five floats, of one with two declarations on one line, of one with a mat4, and of one using `instance` as a name; and the names of a file that declares one under a stage's define, read without the define and with it.
 
 		@return  The readings, as a string constant. */
 	public static macro function read():haxe.macro.Expr {
@@ -30,6 +30,9 @@ class InstanceReadings {
 		var together = read("together.glsl", "together.glsl", "\ninstance uniform float a; instance uniform vec4 b;\n");
 		var matrix = read("matrix.glsl", "matrix.glsl", "uniform float a;\ninstance uniform mat4 m;\n");
 		var named = read("named.glsl", "named.glsl", "\n\nfloat instance = 1.0;\n");
+		var staged = "#ifdef HELIX_FRAGMENT\ninstance uniform float inside;\n#endif\n";
+		var without = read("staged.glsl", "staged.glsl", staged),
+			with = read("staged.glsl", "staged.glsl", staged, ["HELIX_FRAGMENT"]);
 		var place = (error:Null<String>) -> error == null ? "accepted" : error.split(": ")[1];
 		var result = [
 			good.names.join(","),
@@ -44,7 +47,8 @@ class InstanceReadings {
 			place(together.error),
 			place(matrix.error),
 			place(named.error),
-			Std.string(crowded.error != null && crowded.error.indexOf("contain 5 floats") >= 0)
+			Std.string(crowded.error != null && crowded.error.indexOf("contain 5 floats") >= 0),
+			'${without.names.join(",")}/${with.names.join(",")}'
 		].join("|");
 		return macro $v{result};
 		#else

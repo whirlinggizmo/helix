@@ -384,7 +384,9 @@ class ShadowPasses {
 			writeRow(at + 8, m.m2, m.m6, m.m10, m.m14);
 			writeRow(at + 12, m.m3, m.m7, m.m11, m.m15);
 			var scale = kind == FACES ? Std.int(mapSize / 3) / (mapSize * faceMargin) : Math.sqrt(m.m0 * m.m0 + m.m4 * m.m4 + m.m8 * m.m8);
-			writeRow(at + 16, slot, kind * 4 + filter, scale, casters[c * CASTER_VALUES + 10]);
+			// A cone's cosine squared, under 1, as the fraction.
+			var cosine = kind == CONE ? Math.cos(casters[c * CASTER_VALUES + 8]) * .9999 : 0;
+			writeRow(at + 16, slot, kind * 4 + filter + cosine * cosine, scale, casters[c * CASTER_VALUES + 10]);
 		}
 	}
 

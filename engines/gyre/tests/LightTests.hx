@@ -444,7 +444,7 @@ class LightTests {
 		described.sort((a, b) -> a < b ? -1 : 1);
 		check(described.join(",") == "1 in -2147483647,2 in 2,3 in 1", 'the boxes of each set of layers are a draw ($described)');
 		var all = lights(draws[0]);
-		check(all[0].kind == 0 && all[0].mask == 2 && all[1].kind == 1 && all[1].mask == ~2 && all[1].range == 10, "each light's mask is written");
+		check(all[0].kind == 0 && all[0].mask == 2 && all[1].kind == 1 && all[1].mask == ~2 && near(all[1].range, 10, 1e-4), "each light's mask is written");
 		check(listed(draws[0], 0, 0, -6).length == 2, "a light with a mask is listed where it reaches");
 	}
 

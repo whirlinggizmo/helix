@@ -258,7 +258,9 @@ Code is written to be read, by people and agents, not packed.
       pronoun ("Refused in a page.", "Written through `SaveFileTextAsync`."), as .NET's are; "it" names something else in the sentence,
       never the member. What a member reads from the application's data is listed, not described around.
     - What is true of the application's own files (an asset's bone names, where a model is authored) is the application's spec's, not the
-      API's. A comment that requires a second screen is two members' or a README's.
+      API's. A comment that requires a second screen is two members' or a guide's.
+    - **A long explanation is a guide's, not the README's.** A guide is a file of the library's for one subject, beside its README and named for
+      it (`SHADERS.md`), in short parts under headings. The README states what the library is and what exists, and lists the guides.
     - **Every thing is named.** In a sentence with two or more things, each is named, never "it": "A physical gamepad plugged into
       the virtual gamepad's slot replaces the virtual gamepad." A part of the member is "the knob", not "its knob".
     - **What happens, not what doesn't.** A sentence states what happens to what's there: "A touch within a blocked bound is

@@ -1,5 +1,5 @@
 {
- "commit": "ef223400 2026-12-25",
+ "commit": "a751f174 2026-12-25",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1341,11 +1341,11 @@
    },
    "4-model": {
     "adds": "a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun, and its sort by key), the meshes' GPU copies and the glTF reader",
-    "raw": 484944,
-    "gzip": 99923,
-    "brotli": 81197,
+    "raw": 486170,
+    "gzip": 100047,
+    "brotli": 81284,
     "packages": {
-     "gyre/renderer": 128133,
+     "gyre/renderer": 129359,
      "gyre": 63644,
      "formats": 48090,
      "platform/graphics": 45568,
@@ -1377,11 +1377,11 @@
    },
    "5-skinned": {
     "adds": "skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs, under the default sun",
-    "raw": 602296,
-    "gzip": 119584,
-    "brotli": 93384,
+    "raw": 604748,
+    "gzip": 117604,
+    "brotli": 93566,
     "packages": {
-     "gyre/renderer": 190141,
+     "gyre/renderer": 192593,
      "gyre": 107764,
      "formats": 48090,
      "platform/graphics": 47486,
@@ -1413,11 +1413,11 @@
    },
    "6-lit": {
     "adds": "light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection and their table, listed by the cells of the view",
-    "raw": 627841,
-    "gzip": 123802,
-    "brotli": 96827,
+    "raw": 630754,
+    "gzip": 121909,
+    "brotli": 96965,
     "packages": {
-     "gyre/renderer": 211844,
+     "gyre/renderer": 214757,
      "gyre": 108768,
      "formats": 48090,
      "platform/graphics": 47486,
@@ -1449,11 +1449,11 @@
    },
    "7-shadows": {
     "adds": "shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it",
-    "raw": 806095,
-    "gzip": 147534,
-    "brotli": 105926,
+    "raw": 839453,
+    "gzip": 158934,
+    "brotli": 107206,
     "packages": {
-     "gyre/renderer": 378454,
+     "gyre/renderer": 411812,
      "gyre": 109243,
      "platform/graphics": 49399,
      "formats": 48090,
@@ -1485,11 +1485,11 @@
    },
    "8-particles": {
     "adds": "particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces",
-    "raw": 841680,
-    "gzip": 154667,
-    "brotli": 111234,
+    "raw": 875038,
+    "gzip": 165941,
+    "brotli": 112484,
     "packages": {
-     "gyre/renderer": 405362,
+     "gyre/renderer": 438720,
      "gyre": 110703,
      "platform/graphics": 49399,
      "formats": 48090,
@@ -1921,11 +1921,11 @@
    },
    "21-3d-pick": {
     "adds": "picking each frame at the window's middle in 5-skinned's 3D layer: the model's triangles in its pose",
-    "raw": 623007,
-    "gzip": 124106,
-    "brotli": 96830,
+    "raw": 625459,
+    "gzip": 122131,
+    "brotli": 96845,
     "packages": {
-     "gyre/renderer": 204827,
+     "gyre/renderer": 207279,
      "gyre": 108320,
      "formats": 48090,
      "platform/graphics": 47486,
@@ -2031,11 +2031,11 @@
    },
    "24-3d-collision": {
     "adds": "adds to 4-model: 3D bodies and colliders, moved in the fixed steps",
-    "raw": 617509,
-    "gzip": 121244,
-    "brotli": 98251,
+    "raw": 618735,
+    "gzip": 121366,
+    "brotli": 98369,
     "packages": {
-     "gyre/renderer": 128133,
+     "gyre/renderer": 129359,
      "gyre/collision": 118234,
      "gyre": 70467,
      "formats": 48090,
@@ -2068,11 +2068,11 @@
    },
    "25-3d-bone-colliders": {
     "adds": "a model posed in the fixed steps, its bones followed by colliders, which push a body",
-    "raw": 743711,
-    "gzip": 142431,
-    "brotli": 111587,
+    "raw": 746163,
+    "gzip": 140514,
+    "brotli": 111789,
     "packages": {
-     "gyre/renderer": 190141,
+     "gyre/renderer": 192593,
      "gyre/collision": 124339,
      "gyre": 119721,
      "formats": 48090,
@@ -2105,11 +2105,11 @@
    },
    "26-3d-mesh-colliders": {
     "adds": "a model whose parts are colliders of their triangles",
-    "raw": 778043,
-    "gzip": 148479,
-    "brotli": 116025,
+    "raw": 780495,
+    "gzip": 146543,
+    "brotli": 116033,
     "packages": {
-     "gyre/renderer": 190141,
+     "gyre/renderer": 192593,
      "gyre/collision": 150512,
      "gyre": 127076,
      "formats": 48090,
