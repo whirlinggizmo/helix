@@ -14,6 +14,7 @@ A light that isn't visible, or is under a node that isn't, doesn't light anythin
 var color:Int
 var intensity(default, set):Float
 var specularIntensity(default, set):Float
+var lightMask:Int
 var castsShadows(default, set):Bool
 var shadowStrength(default, set):Float
 ```
@@ -21,6 +22,7 @@ var shadowStrength(default, set):Float
 - `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default. Its alpha is ignored.
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone.
 - `specularIntensity`: Gets or sets the intensity of the light's reflections on shiny surfaces, 0 or more, clamped. 1 by default. At 0, the light is drawn faster, and a metal isn't lit by it, as a metal only reflects.
+- `lightMask`: Gets or sets the light layers the light lights, a bit for each of 32. Every one by default. A model is lit when one of its `Model3d.lightLayers` is among them. A light leaves out the models of the second layer, 2, with a mask of `~2`.
 - `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are cast and what they cost.
   The shadows are cast by the models' opaque surfaces and fall on the lit surfaces, blended ones included. A surface blended by `Alpha` or `Add`, and a `Sprite3d`, doesn't cast.
 - `shadowStrength`: Gets or sets how dark the light's shadows are, from 0 to 1, clamped. 1 by default: the light doesn't reach what it is hidden from. At 0, its shadows aren't drawn. Moved over a fraction of a second, it fades the shadows of a light in or out.

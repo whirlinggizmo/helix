@@ -112,9 +112,13 @@ other lights in a light table, one data texture uploaded once a layer, which isn
 
 A pixel finds its cell from its place in the world through the camera's view and projection, skips a light past its range, and sums the
 others: the shaders' inverse square, faded to zero at the light's `range`. A light's highlight is multiplied by its `specularIntensity`,
-and at 0 it isn't computed. A list's spot lights and point lights with shadows are first and have a loop of their own, as a compiler may
+and at 0 it isn't computed. A list's spot lights, its point lights with shadows and those that leave out some light layers are first and have a loop of their own, as a compiler may
 fold their branches into the work of every light in a loop. The other point lights follow, those with a specular intensity first, so
 neighbouring pixels compute their highlights together.
+
+A light's `lightMask` is in the table, and a model's `lightLayers` in its draw's uniforms: a model in other layers than the first alone is
+drawn in runs apart from the others, and a light whose mask has none of its layers is skipped by its pixels. The shadows' maps contain every caster,
+whichever lights light it.
 
 The shadows' casters are in the table too, 6 texels each. A pixel's casting lights are found in a loop, and their maps are looked up after
 it: a shadow map looked up in a loop slowed every lit pixel of an Intel UHD 630 by half, whether or not a light cast there. A pixel's

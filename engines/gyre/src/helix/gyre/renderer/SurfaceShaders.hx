@@ -243,6 +243,7 @@ class SurfaceShaders {
 		"cameraPosition",
 		"sunDirection",
 		"sunColor",
+		"lightLayers",
 		"lightCounts",
 		"lightViewX",
 		"lightViewY",

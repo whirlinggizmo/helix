@@ -31,6 +31,10 @@ class Light3d extends Node3d {
 		drawn faster, and a metal isn't lit by it, as a metal only reflects. */
 	public var specularIntensity(default, set):Float = 1;
 
+	/** Gets or sets the light layers the light lights, a bit for each of 32. Every one by default. A model is lit when one of its
+		`Model3d.lightLayers` is among them. A light leaves out the models of the second layer, 2, with a mask of `~2`. */
+	public var lightMask:Int = -1;
+
 	/** Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are
 		cast and what they cost.
 

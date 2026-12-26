@@ -40,9 +40,9 @@ class SceneLights {
 
 	// The values collected for each light of the frame, LIGHT_VALUES of them by its index in the tree's order: its kind, its
 	// place (3), the direction it shines (3), its color in linear light times its intensity (3), its brightness, its range (0 for a
-	// directional light), a spot light's inner and outer cosines, its shadows' caster's index plus 1 (0 without shadows), and its
-	// specular intensity.
-	static inline final LIGHT_VALUES = 16;
+	// directional light), a spot light's inner and outer cosines, its shadows' caster's index plus 1 (0 without shadows), its
+	// specular intensity, and its light mask.
+	static inline final LIGHT_VALUES = 17;
 	static final values:Array<Float> = [];
 	static var lightCount = 0;
 	// The hemisphere lights summed: the sky's and the ground's colors in linear light, and how many were summed.
@@ -158,6 +158,7 @@ class SceneLights {
 		}
 		values[at + 14] = light.castsShadows && light.shadowStrength > 0 && collectCaster != null ? collectCaster(light) : 0;
 		values[at + 15] = light.specularIntensity;
+		values[at + 16] = light.lightMask;
 		lightCount++;
 	}
 
@@ -204,7 +205,9 @@ class SceneLights {
 				var at = light * LIGHT_VALUES;
 				if (values[at + 10] <= 0)
 					continue;
-				var group = values[at] == DIRECTIONAL ? 0 : values[at] == SPOT || values[at + 14] > 0 ? 1 : values[at + 15] > 0 ? 2 : 3;
+				var group = values[at] == DIRECTIONAL ? 0 : values[at] == SPOT
+					|| values[at + 14] > 0
+					|| values[at + 16] != -1 ? 1 : values[at + 15] > 0 ? 2 : 3;
 				if (group != pass)
 					continue;
 				if (group == 0 && sun < 0)
@@ -348,9 +351,12 @@ class SceneLights {
 		}
 		put(at + 3, values[from + 11]);
 		put(at + 7, values[from + 15]);
-		put(at + 11, values[from] - 1 + 4 * values[from + 14]);
+		var mask = Std.int(values[from + 16]);
+		put(at + 11, values[from] - 1 + (mask != -1 ? 4 : 0) + 8 * values[from + 14]);
 		put(at + 12, values[from + 12]);
 		put(at + 13, values[from + 13]);
+		put(at + 14, mask & 0xffff);
+		put(at + 15, mask >>> 16);
 		writeCasterLight(from);
 	}
 
@@ -386,6 +392,13 @@ class SceneLights {
 	static inline function clamp(value:Float, least:Float, most:Float):Float
 		return value < least ? least : value > most ? most : value;
 
+	// The light layers the sun lights written into a lit program, beside those its draws' surfaces are in.
+	static function writeSunMask(p:Program, mask:Int):Void {
+		var block = p.blockOf("lightLayers"), at = p.offsetOf("lightLayers");
+		block.setFloat(at, mask & 0xffff);
+		block.setFloat(at + 4, mask >>> 16);
+	}
+
 	// The layer's lights written into a lit program, once a walk: the table built and uploaded by the walk's first draw, then where its
 	// parts are, the camera's rows and the hemisphere lights' sum; and the table bound. False when the layer doesn't have any visible
 	// light, so the default sun and its ambient light the draw.
@@ -405,6 +418,7 @@ class SceneLights {
 			var at = sun * LIGHT_VALUES;
 			ModelPass.writeFour(p, "sunDirection", -values[at + 4], -values[at + 5], -values[at + 6], values[at + 14]);
 			ModelPass.writeFour(p, "sunColor", values[at + 7], values[at + 8], values[at + 9], values[at + 15]);
+			writeSunMask(p, Std.int(values[at + 16]));
 		} else {
 			ModelPass.writeFour(p, "sunDirection", 0, 1, 0, 0);
 			ModelPass.writeFour(p, "sunColor", 0, 0, 0, 0);

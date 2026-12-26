@@ -148,6 +148,10 @@ class Model3d extends Node3d {
 		whatever it casts. */
 	public var castShadowType:CastShadowType = Mesh;
 
+	/** Gets or sets the light layers the model is in, a bit for each of 32. 1 by default: the first layer alone. A light lights the model when
+		one of them is in its `Light3d.lightMask`. A model that a light doesn't light still casts that light's shadows. */
+	public var lightLayers:Int = 1;
+
 	/** Gets or sets a material used for every mesh in place of the mesh's own, or `ResourceHandle.none` for each mesh's own, which is
 		the default. The model retains it. */
 	public var materialHandle(default, set):ResourceHandle<Material3d> = ResourceHandle.none;

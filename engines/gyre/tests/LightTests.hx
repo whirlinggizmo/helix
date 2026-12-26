@@ -413,6 +413,41 @@ class LightTests {
 		check(uploads.length == 1, 'the table is uploaded once a frame ($uploads)');
 	}
 
+	static function layers():Void {
+		var scene = new LightScene();
+		started(scene);
+		var resources = app.resources;
+		var mesh = resources.createMeshData(MeshData.fromBox(1, 1, 1));
+		var material = resources.createMaterial3d();
+		var models = [
+			for (i in 0...6) {
+				var model = scene.world.root.add(Model3d.fromMesh(mesh, material));
+				model.transform.position.set(i - 3, 0, -6);
+				model;
+			}
+		];
+		var lamp = scene.world.root.add(new PointLight3d());
+		lamp.transform.position.set(0, 1, -5);
+		check(models[0].lightLayers == 1 && lamp.lightMask == -1, "a model is in the first light layer, and a light lights every one");
+		check(drawn().length == 1, "six boxes of one mesh and material are one draw");
+		models[1].lightLayers = 2;
+		models[4].lightLayers = 2;
+		models[5].lightLayers = 0x80000001;
+		lamp.lightMask = ~2;
+		var sun = scene.world.root.add(new DirectionalLight3d());
+		sun.lightMask = 2;
+		var draws = drawn();
+		var described = [
+			for (d in draws)
+				'${d.instanceCount} in ${Std.int(uniform(d, "lightLayers", 2)) | Std.int(uniform(d, "lightLayers", 3)) << 16}'
+		];
+		described.sort((a, b) -> a < b ? -1 : 1);
+		check(described.join(",") == "1 in -2147483647,2 in 2,3 in 1", 'the boxes of each set of layers are a draw ($described)');
+		var all = lights(draws[0]);
+		check(all[0].kind == 0 && all[0].mask == 2 && all[1].kind == 1 && all[1].mask == ~2 && all[1].range == 10, "each light's mask is written");
+		check(listed(draws[0], 0, 0, -6).length == 2, "a light with a mask is listed where it reaches");
+	}
+
 	static function steps():Void {
 		var scene = new LightScene();
 		var lamp:PointLight3d = null;
@@ -446,6 +481,7 @@ class LightTests {
 		table();
 		cells();
 		runs();
+		layers();
 		steps();
 		fileColors();
 		var report = haxe.Json.stringify({passed: true, checks: checks});

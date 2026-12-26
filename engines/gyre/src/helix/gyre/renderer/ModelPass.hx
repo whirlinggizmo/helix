@@ -68,8 +68,11 @@ class ModelPass {
 	static inline final CASTER = 64;
 	// A lit part whose material has textures besides the base color's (Material3d.mapped) adds MAPPED, drawn through the mapped program.
 	static inline final MAPPED = 32;
+	// A part whose model isn't in the first light layer alone (Model3d.lightLayers) adds LAYERED, so it is drawn in runs apart from the others,
+	// each run of one set of layers.
+	static inline final LAYERED = 128;
 	// The bits of a part's sort key its program's key occupies, above its material's and its mesh's ranks.
-	static inline final PROGRAM_BITS = 6;
+	static inline final PROGRAM_BITS = 8;
 	// How a posed model's part is placed (poseModel), its kind & PLACING: at the model's world matrix; at its bone's posed
 	// place; a rigid skinned part at its joint's skin matrix, drawn as a part that isn't skinned; a skinned part blending its joints, drawn through the bone palette. A part the model's box covers adds
 	// COVERED.
@@ -242,8 +245,8 @@ class ModelPass {
 	var capacity = 0;
 	var appended = 0;
 	final retired:Array<Int> = [];
-	// The frame's drawn parts: each one's mesh copy, material, texture, model (null for a sprite), world matrix, first bone and tint,
-	// and its sort keys (its program's, the material's handle, and the mesh's handle, or a sprite's run below 0), by its index; order is
+	// The frame's drawn parts: each one's mesh copy, material, texture, model (null for a sprite), world matrix, first bone, tint and
+	// light layers, and its sort keys (its program's, the material's handle, and the mesh's handle, or a sprite's run below 0), by its index; order is
 	// the indices sorted.
 	final copies:Array<MeshCopy> = [];
 	final materials:Array<Material3d> = [];
@@ -252,6 +255,7 @@ class ModelPass {
 	final meshWorlds:Array<Matrix4> = [];
 	final partBones:Array<Int> = [];
 	final partTints:Array<Int> = [];
+	final partLayers:Array<Int> = [];
 	final programKeys:Array<Int> = [];
 	final materialKeys:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
@@ -451,10 +455,13 @@ class ModelPass {
 		meshWorlds[count] = world;
 		partBones[count] = bone;
 		partTints[count] = tint;
+		var layers = model != null ? model.lightLayers : 1;
+		partLayers[count] = layers;
 		var surface = surfaceProgram != null && material.shaderHandle != ResourceHandle.none && texture != failedTexture;
 		programKeys[count] = (texture == failedTexture ? FAILED_PROGRAM : material.lit ? LIT : UNLIT)
 			+ (bone >= 0 ? SKINNED : 0)
 			+ (mirrors(world) ? MIRRORED : 0)
+			+ (layers != 1 && material.lit ? LAYERED : 0)
 			+ (surface ? SURFACE_SHADER : material.mapped && material.lit && texture != failedTexture ? MAPPED : 0);
 		materialKeys[count] = materialKey;
 		meshKeys[count] = meshKey;
@@ -540,7 +547,12 @@ class ModelPass {
 		for (k in 0...count)
 			order[base + k] = parts[k];
 		drawCount = 0;
-		addDraw(base, count);
+		var first = base, end = base + count;
+		while (first < end) {
+			var last = runEnd(first, end);
+			addDraw(first, last - first);
+			first = last;
+		}
 		drawRuns(base, appendRecords(base, count), state);
 	}
 
@@ -624,6 +636,11 @@ class ModelPass {
 				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff), linear((e >> 8) & 0xff), linear(e & 0xff));
 				if (writeLights == null || !writeLights(this, p))
 					writeSun(p, cameraWorld);
+				var layers = partLayers[lead],
+					layersBlock = p.blockOf("lightLayers"),
+					layersAt = p.offsetOf("lightLayers");
+				layersBlock.setFloat(layersAt + 8, layers & 0xffff);
+				layersBlock.setFloat(layersAt + 12, layers >>> 16);
 				if (p.shadowSlot >= 0)
 					receiveShadows(this, p);
 			}
@@ -656,7 +673,8 @@ class ModelPass {
 		while (last < count
 			&& programKeys[order[last]] == programKeys[lead]
 			&& materialKeys[order[last]] == materialKeys[lead]
-			&& meshKeys[order[last]] == meshKeys[lead])
+			&& meshKeys[order[last]] == meshKeys[lead]
+			&& (programKeys[lead] & LAYERED == 0 || partLayers[order[last]] == partLayers[lead]))
 			last++;
 		return last;
 	}
@@ -686,6 +704,7 @@ class ModelPass {
 		p.lightFrame = 0;
 		writeFour(p, "sunDirection", x, y, z, 0);
 		writeFour(p, "sunColor", 1, 1, 1, 1);
+		writeFour(p, "lightLayers", 0xffff, 0xffff, 1, 0);
 		writeFour(p, "lightCounts", 0, 0, 0, 0);
 		writeFour(p, "lightSlices", 0, 0, 0, 0);
 		writeVector(p, "skyLight", AMBIENT_SKY, AMBIENT_SKY, AMBIENT_SKY);

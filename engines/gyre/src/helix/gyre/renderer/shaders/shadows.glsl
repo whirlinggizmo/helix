@@ -157,15 +157,16 @@ uvec2 gyreNextShadows(uvec2 shadows) {
 // pixel of an Intel UHD 630 by half, those without a casting light too. The count ends the loop by a break: a condition of two
 // tests here crashes that GPU's Direct3D driver.
 uvec2 gyreShadows(ivec2 list, vec3 position, vec3 n) {
-    uvec2 casters = uvec2(uint(sunDirection.w + 0.5), 0u);
+    uvec2 casters = uvec2(gyreLightsLayers(lightLayers.xy) ? uint(sunDirection.w + 0.5) : 0u, 0u);
     int directional = int(lightCounts.x), points = int(lightCounts.y), count = casters.x == 0u ? 0 : 1;
     for (int i = -directional; i < list.y; i++) {
         int index = i < 0 ? i + directional : gyreLightEntry(list.x + i);
         if (index >= points)
             break;
-        uint caster = uint(gyreLightTexel(index * GYRE_LIGHT_TEXELS + 2).w + 0.5) >> 2;
-        if (caster == 0u)
+        int code = int(gyreLightTexel(index * GYRE_LIGHT_TEXELS + 2).w + 0.5);
+        if (code < 8 || gyreLeavesOut(index, code))
             continue;
+        uint caster = uint(code >> 3);
         uint placed = caster << ((count & 3) * 8);
         casters |= count < 4 ? uvec2(placed, 0u) : uvec2(0u, placed);
         count++;

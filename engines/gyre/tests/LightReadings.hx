@@ -37,7 +37,10 @@ typedef TableLight = {
 	/** A spot light's inner and outer cosines. */
 	inner:Float,
 
-	outer:Float
+	outer:Float,
+
+	/** The light layers it lights. */
+	mask:Int
 }
 
 /** Reads the lights of a lit draw `RecordingGraphics` recorded, from the light table bound to it, as `lights.glsl` does. */
@@ -78,7 +81,8 @@ class LightReadings {
 				kind: 0,
 				caster: Std.int(sun("sunDirection", 3)),
 				inner: 1.,
-				outer: 1.
+				outer: 1.,
+				mask: Std.int(uniform(draw, program, "lightLayers")) | Std.int(uniform(draw, program, "lightLayers", 1)) << 16
 			});
 		// The shadows' casters' place follows the table's lights.
 		for (i in 0...Std.int(uniform(draw, program, "lightSlices", 3) / SceneLights.LIGHT_TEXELS))
@@ -150,9 +154,10 @@ class LightReadings {
 			dy: f[9],
 			dz: f[10],
 			kind: code % 4,
-			caster: code >> 2,
+			caster: code >> 3,
 			inner: f[12],
-			outer: f[13]
+			outer: f[13],
+			mask: Std.int(f[14]) | Std.int(f[15]) << 16
 		};
 	}
 }

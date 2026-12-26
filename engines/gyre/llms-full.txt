@@ -81,7 +81,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Material3d](api/Material3d.md): `color`, `textureHandle`, `metallic`, `roughness`, `metallicRoughnessTextureHandle`, `normalTextureHandle`, `occlusionTextureHandle`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`.
 - [BlendMode](api/BlendMode.md): `Opaque`, `Alpha`, `Add`.
 - [Sprite3d](api/Sprite3d.md): an image facing the camera.
-- [Light3d](api/Light3d.md): `color`, `intensity`, `specularIntensity`, `castsShadows`, `shadowStrength`, shared by [DirectionalLight3d](api/DirectionalLight3d.md), [PointLight3d](api/PointLight3d.md) and [SpotLight3d](api/SpotLight3d.md). [HemisphereLight](api/HemisphereLight.md): sky and ground colors.
+- [Light3d](api/Light3d.md): `color`, `intensity`, `specularIntensity`, `castsShadows`, `shadowStrength`, `lightMask`, shared by [DirectionalLight3d](api/DirectionalLight3d.md), [PointLight3d](api/PointLight3d.md) and [SpotLight3d](api/SpotLight3d.md). [HemisphereLight](api/HemisphereLight.md): sky and ground colors.
 - [ParticleEmitter3d](api/ParticleEmitter3d.md): `rate`, `burst`, `minLifetime` and `maxLifetime`, `minSpeed` and `maxSpeed`, `size` and `endScale`, `color` and `endColor`, one draw an emitter.
 - [Trail3d](api/Trail3d.md): the ribbon a moving edge leaves, such as a sword's: `emitting`, `lifetime`, `color`, `endColor`, `clear`.
 
@@ -1333,6 +1333,7 @@ A light that isn't visible, or is under a node that isn't, doesn't light anythin
 var color:Int
 var intensity(default, set):Float
 var specularIntensity(default, set):Float
+var lightMask:Int
 var castsShadows(default, set):Bool
 var shadowStrength(default, set):Float
 ```
@@ -1340,6 +1341,7 @@ var shadowStrength(default, set):Float
 - `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default. Its alpha is ignored.
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone.
 - `specularIntensity`: Gets or sets the intensity of the light's reflections on shiny surfaces, 0 or more, clamped. 1 by default. At 0, the light is drawn faster, and a metal isn't lit by it, as a metal only reflects.
+- `lightMask`: Gets or sets the light layers the light lights, a bit for each of 32. Every one by default. A model is lit when one of its `Model3d.lightLayers` is among them. A light leaves out the models of the second layer, 2, with a mask of `~2`.
 - `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are cast and what they cost.
   The shadows are cast by the models' opaque surfaces and fall on the lit surfaces, blended ones included. A surface blended by `Alpha` or `Add`, and a `Sprite3d`, doesn't cast.
 - `shadowStrength`: Gets or sets how dark the light's shadows are, from 0 to 1, clamped. 1 by default: the light doesn't reach what it is hidden from. At 0, its shadows aren't drawn. Moved over a fraction of a second, it fades the shadows of a light in or out.
@@ -1582,6 +1584,7 @@ var modelHandle(default, set):ResourceHandle<ModelData>
 var meshes(get, never):Array<Mesh3d>
 var tint:Int
 var castShadowType:CastShadowType
+var lightLayers:Int
 var materialHandle(default, set):ResourceHandle<Material3d>
 var skeleton(get, never):Null<Skeleton3d>
 var animations(get, never):AnimationLibrary
@@ -1627,6 +1630,7 @@ function getShaderColor(name:String):Int
 - `meshes`: Gets the model's meshes, one for each mesh in its data. The array is the model's own. It is empty until the model's data is ready.
 - `tint`: Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`, for this model alone, as `setShaderValue` sets a value. White by default. With white, the materials are drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`.
 - `castShadowType`: Gets or sets the shadow the model casts from the lights that cast shadows. `Mesh` by default. The shadows of others fall on the model whatever it casts.
+- `lightLayers`: Gets or sets the light layers the model is in, a bit for each of 32. 1 by default: the first layer alone. A light lights the model when one of them is in its `Light3d.lightMask`. A model that a light doesn't light still casts that light's shadows.
 - `materialHandle`: Gets or sets a material used for every mesh in place of the mesh's own, or `ResourceHandle.none` for each mesh's own, which is the default. The model retains it.
 - `skeleton`: Gets the skeleton of the model's data: its bones, located by name with `findBone`. Null when the data doesn't have a skeleton or isn't ready. Reading it installs the skinning, as reading `animator` does.
 - `animations`: Gets the animations the model may play: its data's, then those added (`AnimationLibrary.addAnimations`).

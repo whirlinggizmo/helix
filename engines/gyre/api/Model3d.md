@@ -49,6 +49,7 @@ var modelHandle(default, set):ResourceHandle<ModelData>
 var meshes(get, never):Array<Mesh3d>
 var tint:Int
 var castShadowType:CastShadowType
+var lightLayers:Int
 var materialHandle(default, set):ResourceHandle<Material3d>
 var skeleton(get, never):Null<Skeleton3d>
 var animations(get, never):AnimationLibrary
@@ -94,6 +95,7 @@ function getShaderColor(name:String):Int
 - `meshes`: Gets the model's meshes, one for each mesh in its data. The array is the model's own. It is empty until the model's data is ready.
 - `tint`: Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`, for this model alone, as `setShaderValue` sets a value. White by default. With white, the materials are drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`.
 - `castShadowType`: Gets or sets the shadow the model casts from the lights that cast shadows. `Mesh` by default. The shadows of others fall on the model whatever it casts.
+- `lightLayers`: Gets or sets the light layers the model is in, a bit for each of 32. 1 by default: the first layer alone. A light lights the model when one of them is in its `Light3d.lightMask`. A model that a light doesn't light still casts that light's shadows.
 - `materialHandle`: Gets or sets a material used for every mesh in place of the mesh's own, or `ResourceHandle.none` for each mesh's own, which is the default. The model retains it.
 - `skeleton`: Gets the skeleton of the model's data: its bones, located by name with `findBone`. Null when the data doesn't have a skeleton or isn't ready. Reading it installs the skinning, as reading `animator` does.
 - `animations`: Gets the animations the model may play: its data's, then those added (`AnimationLibrary.addAnimations`).

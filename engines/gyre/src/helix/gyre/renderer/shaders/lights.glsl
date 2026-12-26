@@ -7,9 +7,10 @@
 //
 // lightTable is a data texture, its texels numbered along rows of GYRE_LIGHT_ROW. The lights are first, GYRE_LIGHT_TEXELS each: a
 // light's place in the world and its range (0 for a directional light); its color in linear light times its intensity, and its specular
-// intensity; the direction it shines, and its kind (0 directional, 1 point, 2 spot) plus 4 times its shadows' caster's index plus 1; and
-// a spot light's inner and outer cosines. The other directional lights are the first of them (lightCounts.x) and light every pixel. The spot
-// lights and the point lights with shadows follow, then the point lights without shadows, from index lightCounts.y on, those with a
+// intensity; the direction it shines, and its kind (0 directional, 1 point, 2 spot), plus 4 when it leaves out some light
+// layers, plus 8 times its shadows' caster's index plus 1; and a spot light's inner and outer cosines, and the light layers it lights, 16
+// bits in each of two values. The other directional lights are the first of them (lightCounts.x) and light every pixel. The spot
+// lights, the point lights with shadows and those that leave out some light layers follow, then the other point lights, from index lightCounts.y on, those with a
 // specular intensity first.
 //
 // The point and spot lights are listed by cell: the camera's view is divided into GYRE_GRID cells, across, up and in depth, the depth's
@@ -32,6 +33,8 @@ const ivec3 GYRE_GRID = ivec3(16, 9, 24);
 uniform highp sampler2D lightTable;
 uniform vec4 sunDirection;
 uniform vec4 sunColor;
+// The light layers the sun lights (x and y), and those the surface is in (z and w), 16 bits in each.
+uniform vec4 lightLayers;
 uniform vec4 lightCounts;
 uniform vec4 lightViewX;
 uniform vec4 lightViewY;
@@ -83,7 +86,17 @@ float gyreFalloff(float d2, float range) {
     return w * w / max(d2, 0.0001);
 }
 
-// A light of any kind as it reaches a point, by its index: its color 0 past its range, and past a spot light's cone, smooth between its
+// Whether the light layers a light lights, 16 bits in each of two values, have one the surface is in.
+bool gyreLightsLayers(vec2 mask) {
+    return (uint(mask.x + 0.5) & uint(lightLayers.z + 0.5) | uint(mask.y + 0.5) & uint(lightLayers.w + 0.5)) != 0u;
+}
+
+// Whether the light of an index in the table, whose code is its third texel's w, leaves the surface out.
+bool gyreLeavesOut(int index, int code) {
+    return (code & 4) != 0 && !gyreLightsLayers(gyreLightTexel(index * GYRE_LIGHT_TEXELS + 3).zw);
+}
+
+// A light of any kind as it reaches a point, by its index: its color 0 past its range, for a surface it leaves out, and past a spot light's cone, smooth between its
 // angles.
 GyreLight gyreReadLight(int index, vec3 position) {
     int at = index * GYRE_LIGHT_TEXELS;
@@ -92,7 +105,7 @@ GyreLight gyreReadLight(int index, vec3 position) {
     vec3 to = place.xyz - position;
     float d2 = dot(to, to);
     GyreLight light;
-    light.casts = code > 3;
+    light.casts = code > 7;
     light.specular = color.w;
     light.color = color.rgb;
     light.toward = -shines.xyz;
@@ -104,6 +117,10 @@ GyreLight gyreReadLight(int index, vec3 position) {
         vec4 cone = gyreLightTexel(at + 3);
         float c = -dot(light.toward, shines.xyz);
         light.color *= cone.x - cone.y > 1e-6 ? smoothstep(cone.y, cone.x, c) : step(cone.y, c);
+    }
+    if (gyreLeavesOut(index, code)) {
+        light.color = vec3(0.0);
+        light.casts = false;
     }
     return light;
 }

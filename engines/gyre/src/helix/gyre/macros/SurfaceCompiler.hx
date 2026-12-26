@@ -52,6 +52,7 @@ class SurfaceCompiler {
 		"cameraPosition",
 		"sunDirection",
 		"sunColor",
+		"lightLayers",
 		"lightCounts",
 		"lightViewX",
 		"lightViewY",

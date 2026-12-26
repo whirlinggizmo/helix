@@ -39,7 +39,7 @@ vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
     vec3 diffuseColor = baseColor * (1.0 - metallic);
     vec3 color = gyreHemisphere(n) * (diffuseColor + f0) * occlusion;
     // The sun.
-    if (sunColor.r + sunColor.g + sunColor.b > 0.0) {
+    if (sunColor.r + sunColor.g + sunColor.b > 0.0 && gyreLightsLayers(lightLayers.xy)) {
         vec3 irradiance = sunColor.rgb * clamp(dot(n, sunDirection.xyz), 0.0, 1.0);
 #ifdef GYRE_LIGHT_SHADOWS
         if (sunDirection.w > 0.0) {
