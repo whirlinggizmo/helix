@@ -257,7 +257,8 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
   batch's white texture, a triangle a quad whose last two corners are the same, one for the image batches, `UiImageBatch` and
   `SpriteBatch2d` (`batch.vert`), and one for `Sprite3d`,
   facing the camera (`sprite.vert`), over one fragment stage. A distance-field font's fragment stage is its own program, linked only when such a font is loaded.
-- **Particles:** one program, unlit, as the API's particles are.
+- **Particles:** two programs over one vertex stage (`particles.glsl`) and one fragment stage: the particles at their own colors, and the lit
+  ones, each lit at its middle in the vertex stage from the light table, linked only when an emitter is lit.
 - **Decals:** `lit_decals.frag`, static and skinned, for a part under decals at `Full`: the lit stage with `decals.glsl`, always mapped and
   shadowed, so decals don't double each of the lit programs. A part without a map or a layer without shadows reads a white texel or an empty
   map. Their pictures are layers of one texture array, each level copied by a draw (`decal_picture`). `decal_cut` draws the cut triangles

@@ -1,7 +1,7 @@
 {
-  "what": "The background, the floor, the three opaque red squares (a centre and a corner, as squares cover their corners), the added blue and green dots over the background and where they add up, and the white dot blended by half its alpha over the dark box, the still markers at a design of 400 by 300 fitted to 800 by 600. The fountain, the smoke, the ball and its embers move, and aren't read.",
+  "what": "The background, the floor, the three opaque red squares (a centre and a corner, as squares cover their corners), the added blue and green dots over the background and where they add up, and the white dot blended by half its alpha over the dark box, a sheet's blue picture at its corners, its white one lit by the default sun, and the ends of the one stretched along its motion, the still markers at a design of 400 by 300 fitted to 800 by 600. The fountain, the smoke, the ball and its embers move, and aren't read.",
   "printed": [
-    "the particles: a fountain, smoke, embers bursting where a ball lands, and still markers of each blend"
+    "the particles: a fountain, smoke, embers bursting where a ball lands, and still markers of each blend, of a sheet's pictures and lit"
   ],
   "points": [
     {"x": 20, "y": 20, "color": [16, 20, 24], "tolerance": 3},
@@ -14,6 +14,11 @@
     {"x": 450, "y": 190, "color": [48, 255, 88], "tolerance": 4},
     {"x": 403, "y": 195, "color": [66, 252, 255], "tolerance": 6},
     {"x": 637, "y": 360, "color": [134, 140, 148], "tolerance": 4},
-    {"x": 560, "y": 420, "color": [12, 24, 41], "tolerance": 4}
+    {"x": 560, "y": 420, "color": [12, 24, 41], "tolerance": 4},
+    {"x": 272, "y": 61, "color": [0, 0, 255], "tolerance": 2},
+    {"x": 327, "y": 114, "color": [0, 0, 255], "tolerance": 2},
+    {"x": 366, "y": 87, "color": [200, 200, 200], "tolerance": 2},
+    {"x": 433, "y": 40, "color": [255, 255, 255], "tolerance": 2},
+    {"x": 433, "y": 135, "color": [255, 255, 255], "tolerance": 2}
   ]
 }

@@ -33,15 +33,21 @@ class Emitters {
 	static inline final VY = 6;
 	static inline final VZ = 7;
 
-	// A particle's record: three texels of 16 bytes (where and when it was born, its velocity and its lifetime, its color at birth),
-	// and the particles a row of the records' data texture contains.
+	// A particle's record: three texels of 16 bytes (where and when it was born; its velocity and its lifetime; its color at birth as a
+	// whole number of 24 bits, its alpha of 8 bits plus 256 times its picture, its size's share and its angle), and the particles a row of the records' data texture contains.
 	static inline final RECORD_BYTES = 48;
 	static inline final ROW = 256;
+
+	// The pictures a record's number can count, as a 32-bit float is exact to 24 bits.
+	static inline final MOST_FRAMES = 65536;
+
+	// The drag below which a particle is moved as without any, where its division would lose a 32-bit float's digits.
+	static inline final LEAST_DRAG = 1e-3;
 
 	// How far an emitter's clock advances from the time its records count from before they count from a later one, in seconds.
 	static inline final REBASE = 1024.;
 
-	// Half a square's diagonal over its side: how far a particle's corner reaches from its middle, in any facing, for a size of 1.
+	// Half a square's diagonal over its side: how far a dot's corner reaches from its middle, in any facing, for a size of 1.
 	static inline final CORNER = 0.7071067811865476;
 
 	// Every emitter created and not disposed, advanced each frame while in the current scene's layers, and the count created, which
@@ -180,6 +186,7 @@ class Emitters {
 		e.owed = 0;
 		e.particleCount = 0;
 		e.started = false;
+		e.largest = 1;
 		e.reach.makeEmpty();
 	}
 
@@ -196,6 +203,19 @@ class Emitters {
 		var life = e.minLifetime;
 		if (e.maxLifetime > life)
 			life += (e.maxLifetime - life) * e.random.nextFloat();
+		// What varies is drawn after the rest, and only when it varies, so an emitter without variation emits the same particles.
+		var scale = 1., angle = 0., frame = e.firstOfRange();
+		if (e.sizeVariation > 0) {
+			scale += e.sizeVariation * (2 * e.random.nextFloat() - 1);
+			if (scale > e.largest)
+				e.largest = scale;
+		}
+		if (e.angleVariation > 0)
+			angle = e.angleVariation * (2 * e.random.nextFloat() - 1);
+		if (e.frameOrder == Random)
+			frame += Std.int(e.random.nextFloat() * e.countOfRange());
+		if (frame >= MOST_FRAMES)
+			frame = MOST_FRAMES - 1;
 		var slot = e.head, s = e.slots, at = slot * SLOT;
 		e.head = slot + 1 < e.capacity ? slot + 1 : 0;
 		if (e.span < e.capacity)
@@ -217,10 +237,10 @@ class Emitters {
 		b.setFloat(to + 20, vy);
 		b.setFloat(to + 24, vz);
 		b.setFloat(to + 28, life);
-		b.setFloat(to + 32, ((color >> 16) & 255) / 255);
-		b.setFloat(to + 36, ((color >> 8) & 255) / 255);
-		b.setFloat(to + 40, (color & 255) / 255);
-		b.setFloat(to + 44, ((color >> 24) & 255) / 255);
+		b.setFloat(to + 32, color & 0xffffff);
+		b.setFloat(to + 36, (color >>> 24) + 256 * frame);
+		b.setFloat(to + 40, scale);
+		b.setFloat(to + 44, angle);
 		e.recordsChanged = true;
 	}
 
@@ -243,8 +263,10 @@ class Emitters {
 				break;
 			e.span--;
 		}
+		if (e.span == 0)
+			e.largest = 1;
 		var box = e.reach.makeEmpty();
-		var gravity = e.gravity, alive = 0;
+		var gravity = e.gravity, drag = e.drag, stretch = e.stretchSeconds, alive = 0, fastest = 0.;
 		var first = (e.head - e.span + n) % n;
 		for (k in 0...e.span) {
 			var slot = first + k;
@@ -255,11 +277,24 @@ class Emitters {
 			if (age < 0 || age >= s[at + LIFE])
 				continue;
 			alive++;
-			box.expand(s[at + X] + s[at + VX] * age, s[at + Y] + s[at + VY] * age + .5 * gravity * age * age, s[at + Z] + s[at + VZ] * age);
+			// How long the particle would have moved at its first speed to be where it is, and how far gravity moved it, as particles.glsl.
+			var moved = age, fallen = .5 * age * age;
+			if (drag > LEAST_DRAG) {
+				moved = (1 - Math.exp(-drag * age)) / drag;
+				fallen = (age - moved) / drag;
+			}
+			box.expand(s[at + X] + s[at + VX] * moved, s[at + Y] + s[at + VY] * moved + gravity * fallen, s[at + Z] + s[at + VZ] * moved);
+			if (stretch > 0) {
+				var left = drag > LEAST_DRAG ? 1 - drag * moved : 1.;
+				var vx = s[at + VX] * left,
+					vy = s[at + VY] * left + gravity * moved,
+					vz = s[at + VZ] * left;
+				fastest = Math.max(fastest, vx * vx + vy * vy + vz * vz);
+			}
 		}
 		e.particleCount = alive;
 		if (alive > 0) {
-			var r = e.size * CORNER * (e.endScale > 1 ? e.endScale : 1);
+			var r = e.size * e.largest * (e.endScale > 1 ? e.endScale : 1) * EmitterDraws.reachOf(e) + .5 * stretch * Math.sqrt(fastest);
 			box.minX -= r;
 			box.minY -= r;
 			box.minZ -= r;

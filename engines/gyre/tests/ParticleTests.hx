@@ -5,8 +5,10 @@ import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.Model3d;
 import helix.gyre.ParticleEmitter3d;
+import helix.gyre.ResourceHandle;
 import helix.gyre.Scene;
 import helix.gyre.renderer.BlendedPass;
+import helix.gyre.renderer.EmitterDraws;
 import helix.gyre.renderer.Emitters;
 import helix.gyre.renderer.SceneWalk;
 import helix.platform.Blend;
@@ -17,7 +19,9 @@ import helix.services.assets.FileSystemSource;
 	and along the way a moving emitter moved, in the cone around its up direction, at speeds between its minimum and maximum; a burst's
 	place and color; the capacity's ring; the records written at a birth and uploaded only when one was born; one instanced draw an
 	emitter, from its oldest particle, through the pipeline of its blend; an emitter blended by alpha sorted with the blended surfaces,
-	an opaque one drawn first and writing the depth; culling by the particles' box; pause, resume, stop, the scene's pause and
+	an opaque one drawn first and writing the depth; what varies drawn at random after the rest, a picture of the range among it; the drag and
+	the stretch as the vertex stage computes them; the pictures' sheet, and a texture that failed; the lit particles' program, by the default
+	sun and by the light table; the time moved on at once; culling by the particles' box; pause, resume, stop, the scene's pause and
 	`Always`; an emitter that isn't visible advancing without being drawn; the bounds under gravity; the clock's rebase; the records'
 	texture disposed with the emitter, and retained under its handle and written again after a lost context. */
 @:access(helix.gyre)
@@ -163,7 +167,7 @@ class ParticleTests {
 				vy = record(e, slot, 5),
 				vz = record(e, slot, 6);
 			var speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
-			check(near(record(e, slot, 7), 1) && record(e, slot, 8) == 1 && record(e, slot, 11) == 1, "a particle's lifetime and color");
+			check(near(record(e, slot, 7), 1) && record(e, slot, 8) == 0xffffff && record(e, slot, 9) == 255, "a particle's lifetime and color");
 			check(speed >= 1 - 1e-4 && speed <= 2 + 1e-4, 'a particle starts at 1 to 2 units a second ($speed)');
 			check(Math.acos(vy / speed) <= Math.PI / 4 + 1e-4, "a particle starts within the cone around the emitter's up");
 			check(near(record(e, slot, 0), 0) && near(record(e, slot, 2), -5), "a particle starts at the emitter");
@@ -207,7 +211,7 @@ class ParticleTests {
 		check(e.particleCount == 4, "a burst's particles are alive at once");
 		drawn();
 		check(near(record(e, 0, 0), 1) && near(record(e, 0, 1), 2) && near(record(e, 0, 2), -6), "a burst's particles start at its point");
-		check(record(e, 0, 8) == 1 && near(record(e, 0, 9), 128 / 255) && record(e, 0, 10) == 0 && record(e, 0, 11) == 1,
+		check(record(e, 0, 8) == 0xff8000 && record(e, 0, 9) == 255 && record(e, 0, 10) == 1 && record(e, 0, 11) == 0,
 			"a burst's color is used in place of the emitter's");
 		e.burst(15, 0, 0, -5);
 		check(e.particleCount == 10 && e.span == 10, "past the capacity, the oldest particles are replaced");
@@ -370,10 +374,179 @@ class ParticleTests {
 		check(near(wide.maxX - wide.minX, width * 3, 1e-6), "the bounds are the largest a particle grows to");
 		drawn();
 		var draws = app.renderer.useEmitters();
-		check(particleDraws.length == 1
-			&& draws.placeEndScale.bytes.getFloat(draws.placeEndScale.offset) == 3, "the scale is written for the draw");
+		check(particleDraws.length == 1 && value(draws.plain.change, 0) == 3, "the scale is written for the draw");
 		e.endScale = -1;
 		check(e.endScale == 0, "the scale clamps to 0");
+	}
+
+	// A component of a uniform as the last draw wrote it.
+	static function value(place:helix.gyre.renderer.Program.UniformPlace, component:Int):Float
+		return place.bytes.getFloat(place.offset + component * 4);
+
+	static function variation():Void {
+		var scene = started();
+		var e = emitter(scene, 100, 0, 0, -5);
+		e.rate = 0;
+		e.minSpeed = e.maxSpeed = 0;
+		check(e.sizeVariation == 0 && e.angleVariation == 0 && e.drag == 0 && e.fadeIn == 0 && e.stretchSeconds == 0 && !e.lit && e.columns == 1
+			&& e.rows == 1 && e.firstFrame == 0 && e.frameCount == null && e.frameOrder == OverLifetime && e.textureHandle == ResourceHandle.none,
+			"the defaults don't vary, slow, fade in, stretch, light or picture a particle");
+		e.sizeVariation = e.fadeIn = 2;
+		e.angleVariation = 4;
+		e.drag = e.stretchSeconds = -1;
+		e.columns = e.rows = e.firstFrame = -3;
+		e.frameCount = 0;
+		check(e.sizeVariation == 1 && e.fadeIn == 1 && near(e.angleVariation, Math.PI) && e.drag == 0 && e.stretchSeconds == 0 && e.columns == 1
+			&& e.rows == 1 && e.firstFrame == 0 && e.frameCount == 1,
+			"each is clamped");
+		// The same numbers are drawn with and without what varies after them.
+		var plain = emitter(scene, 1, 0, 0, -5),
+			varied = emitter(scene, 1, 0, 0, -5);
+		varied.random.seed = 7;
+		plain.random.seed = 7;
+		varied.sizeVariation = .5;
+		for (one in [plain, varied]) {
+			one.rate = 0;
+			one.burst(1, 0, 0, -5);
+		}
+		check([for (i in 0...8) plain.recordBytes.getFloat(i * 4)].join(",") == [for (i in 0...8) varied.recordBytes.getFloat(i * 4)].join(","),
+			"a particle whose size varies starts as one that doesn't");
+		e.sizeVariation = .5;
+		e.angleVariation = 1;
+		e.columns = e.rows = 4;
+		e.firstFrame = 8;
+		e.frameCount = 4;
+		e.frameOrder = Random;
+		e.burst(100, 0, 0, -5, 0x40123456);
+		var least = 9., most = 0., left = 9., right = -9., frames = new Map<Int, Bool>();
+		for (slot in 0...100) {
+			var scale = e.recordBytes.getFloat(slot * 48 + 40),
+				angle = e.recordBytes.getFloat(slot * 48 + 44),
+				code = Std.int(e.recordBytes.getFloat(slot * 48 + 36));
+			least = Math.min(least, scale);
+			most = Math.max(most, scale);
+			left = Math.min(left, angle);
+			right = Math.max(right, angle);
+			frames.set(code >> 8, true);
+			check(code & 255 == 0x40 && e.recordBytes.getFloat(slot * 48 + 32) == 0x123456, "the color is beside the picture");
+		}
+		check(least >= .5 && least < .55 && most <= 1.5 && most > 1.45, 'sizes are from a half to one and a half ($least to $most)');
+		check(left >= -1 && left < -.9 && right <= 1 && right > .9, 'angles are within one radian to either side ($left to $right)');
+		var found = [for (f in frames.keys()) f];
+		found.sort((a, b) -> a - b);
+		check(found.join(",") == "8,9,10,11", 'each has a picture of the range ($found)');
+		var box = e.computeBounds(new Aabb3d());
+		check(near(box.maxX - box.minX, e.size * e.largest * 2 * Emitters.CORNER, 1e-9) && near(e.largest, most, 1e-6),
+			"the bounds are around the largest particle");
+		e.stop();
+		e.sizeVariation = 0;
+		e.burst(1, 0, 0, -5);
+		box = e.computeBounds(box);
+		check(near(box.maxX - box.minX, e.size * 2 * Emitters.CORNER, 1e-9), "and shrink once it is removed");
+	}
+
+	static function motion():Void {
+		var scene = started();
+		var e = emitter(scene, 1, 0, 0, -5);
+		e.rate = e.spread = 0;
+		e.minSpeed = e.maxSpeed = 4;
+		e.minLifetime = e.maxLifetime = 10;
+		e.gravity = -9.8;
+		e.drag = 2;
+		e.burst(1, 0, 4, -5);
+		e.advance(1.5);
+		// The same motion in small steps: the speed changed by gravity and the air.
+		var y = 4., v = 4., step = 1.5 / 100000;
+		for (_ in 0...100000) {
+			var a = -9.8 - 2 * v;
+			y += v * step + .5 * a * step * step;
+			v += a * step;
+		}
+		var box = e.computeBounds(new Aabb3d());
+		check(near(box.centerY, y, 1e-3), 'the air slows a particle as it falls (${box.centerY}, $y)');
+		var tall = box.maxY - box.minY;
+		e.stretchSeconds = .1;
+		Emitters.settle(e);
+		box = e.computeBounds(box);
+		check(near(box.maxY - box.minY - tall, Math.abs(v) * .1, 1e-3), "a stretched particle reaches by its speed");
+		drawn();
+		var own = app.renderer.useEmitters().plain;
+		check(value(own.change, 1) == 2 && near(value(own.change, 2), .1), "the drag and the stretch are written for the draw");
+	}
+
+	static function pictures():Void {
+		var scene = started();
+		var e = emitter(scene, 4, 0, 0, -5);
+		e.rate = 0;
+		var sheet = app.resources.createImageData(helix.services.images.ImageData.filled(64, 32, 0xffffffff));
+		e.textureHandle = sheet;
+		e.columns = 4;
+		e.rows = 4;
+		e.firstFrame = 4;
+		e.burst(1, 0, 0, -5);
+		drawn();
+		var draws = app.renderer.useEmitters(), own = draws.plain;
+		check(particleDraws.length == 1
+			&& particleDraws[0].textures[own.textureSlot] != 0
+			&& particleDraws[0].textures[own.recordSlot] == e.records
+			&& value(own.kind, 0) == 1,
+			"the emitter's texture is drawn");
+		check([for (i in 0...4) value(own.sheet, i)].join(",") == "4,4,4,12", "null is the rest of the pictures");
+		check(value(own.pictured, 0) == .5 * 4 / 64 && value(own.pictured, 1) == .5 * 4 / 32 && value(own.pictured, 2) == .5,
+			"a picture is read half a texel inside its edges, at its proportions");
+		e.frameCount = 100;
+		e.firstFrame = 14;
+		drawn();
+		check([for (i in 0...4) value(own.sheet, i)].join(",") == "4,4,14,2", "a range past the last picture is clamped");
+		e.firstFrame = 99;
+		drawn();
+		check([for (i in 0...4) value(own.sheet, i)].join(",") == "4,4,15,1", "and a first one past it is the last");
+		e.frameOrder = Random;
+		drawn();
+		check(value(own.sheet, 3) == 0, "at random, each record's own is drawn");
+		e.textureHandle = app.resources.loadImageData("missing.png");
+		drawn();
+		check(e.textureHandle.failed && particleDraws.length == 1 && value(own.kind, 0) == 2, "a failed texture's particles are drawn magenta");
+		e.textureHandle = ResourceHandle.none;
+		drawn();
+		check(value(own.kind, 0) == 0 && particleDraws[0].textures[own.textureSlot] == 0, "without a texture, dots are drawn");
+	}
+
+	static function light():Void {
+		var scene = started();
+		check(EmitterDraws.lightProgram == null, "the lit particles aren't installed before an emitter is lit");
+		var e = emitter(scene, 4, 0, 0, -5);
+		e.rate = 0;
+		e.lit = true;
+		e.burst(1, 0, 0, -5);
+		drawn();
+		var draws = app.renderer.useEmitters(), p = draws.lit.program;
+		check(particleDraws.length == 1 && draws.plain == null, "a lit emitter is drawn through a program of its own");
+		check(value(p.placeOf("sunColor"), 0) == 1 && p.textures[p.lightSlot] == 0, "without a light, it is lit by the default sun");
+		var lamp = new helix.gyre.PointLight3d();
+		scene.world.root.add(lamp);
+		lamp.transform.position.set(0, 1, -5);
+		drawn();
+		check(value(p.placeOf("sunColor"), 0) == 0 && p.textures[p.lightSlot] != 0 && value(p.placeOf("lightSlices"), 2) >= 1,
+			"with one, it reads the layer's light table without a model in the layer");
+		check(value(p.placeOf("lightLayers"), 2) == 1, "it is in the first light layer");
+	}
+
+	static function advancing():Void {
+		var scene = started();
+		var e = emitter(scene, 100, 1, 2, -5);
+		e.minLifetime = e.maxLifetime = 2;
+		e.advance(3);
+		check(e.particleCount >= 39 && e.particleCount <= 41, 'advanced, the particles of the last two seconds are alive (${e.particleCount})');
+		var x = 0.;
+		for (k in 0...e.span)
+			x = Math.max(x, Math.abs(e.slots[k * Emitters.SLOT + Emitters.X] - 1));
+		check(x == 0, "each started where the emitter is");
+		var clock = e.clock;
+		e.advance(-1);
+		e.pause();
+		e.advance(1);
+		check(e.clock == clock, "a time under 0, or paused, doesn't move it");
 	}
 
 	static function lifetimeOfRecords():Void {
@@ -408,6 +581,11 @@ class ParticleTests {
 		states();
 		boundsAndRebase();
 		lifetimesAndScale();
+		variation();
+		motion();
+		pictures();
+		light();
+		advancing();
 		lifetimeOfRecords();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

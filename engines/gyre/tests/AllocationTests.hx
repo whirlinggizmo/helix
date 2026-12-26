@@ -54,7 +54,7 @@ import helix.gyre.BoxShape;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), 300 models flashing each frame through an instance
-	uniform with wardens bound to one whose value they use, more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
+	uniform with wardens bound to one whose value they use, more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque, lit with a sheet's pictures and
 	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`SceneLayer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, 2D collision stepped (bodies and a crowd over solids, platforms, moving tiles and triggers, with callbacks and queries), 3D collision stepped through the fixed steps (boxes, spheres and capsules and a crowd over solids, platforms and triggers, climbing steps, and two robots posed in the steps whose bones' colliders push them, drawn between their steps, with callbacks and queries), `Node3d.computeBounds` with an out, wardens playing a blend space whose position moves each frame, with their animations' events reported, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
@@ -370,6 +370,27 @@ class AllocationTests {
 				emitter.minLifetime = emitter.maxLifetime = 100;
 			}
 		});
+		built.set("lit emitters of a sheet's pictures, at random and over their lives, slowed, turned and stretched, under lamps", scene -> {
+			var image = app.resources.loadImageData("sprite.png");
+			for (_ in 0...4)
+				frame();
+			for (i in 0...20) {
+				var emitter = scene.world.root.add(new ParticleEmitter3d(50));
+				emitter.transform.position.set(i * .2 - 2, 0, -8);
+				emitter.rate = 60;
+				emitter.textureHandle = image;
+				emitter.columns = emitter.rows = 2;
+				emitter.frameCount = 3;
+				emitter.frameOrder = i % 2 == 0 ? Random : OverLifetime;
+				emitter.lit = true;
+				emitter.blend = Alpha;
+				emitter.drag = 1;
+				emitter.sizeVariation = emitter.angleVariation = .5;
+				emitter.stretchSeconds = i % 3 * .1;
+			}
+			for (i in 0...4)
+				scene.world.root.add(new PointLight3d()).transform.position.set(i - 2, 1, -7);
+		});
 		built.set("a camera following a model", scene -> {
 			var model = box(scene, app.resources.createMeshData(MeshData.fromBox(1, 1, 1)), material(0xffffffff), 0, 0, -6);
 			scene.world.camera.follow(model, 0, 2, 4);
@@ -603,6 +624,7 @@ class AllocationTests {
 		"300 lit boxes, each of its own material, under a sun: 300 draws",
 		"300 sprites of one image, one run",
 		"300 emitters, added",
+		"lit emitters of a sheet's pictures, at random and over their lives, slowed, turned and stretched, under lamps",
 		"a camera following a model",
 		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
 		"16 lights casting, over boxes, blobs and a skinned model, the maps of some retained",

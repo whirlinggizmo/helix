@@ -2,9 +2,12 @@ package helix.gyre;
 
 import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
+import helix.gyre.renderer.EmitterLight;
+import helix.gyre.renderer.EmitterPictures;
 import helix.gyre.renderer.Emitters;
 import helix.math.Matrix4;
 import helix.math.Random;
+import helix.services.images.ImageData;
 
 /** Represents many small particles moved by the engine: sparks, dust, smoke.
 
@@ -12,8 +15,9 @@ import helix.math.Random;
 	draw. Particles are moved in the world, not with the emitter. An emitter follows its `Node3d.processMode`: while the scene is
 	paused, a pausable emitter and its particles are stopped where they are, and its state is unchanged.
 
-	Each particle is a soft round dot facing the camera. Its place, its velocity, its lifetime and its color at birth are fixed when it
-	is emitted, and `size`, `endScale`, `gravity` and `endColor` apply to every particle alive. The particles of one emitter aren't sorted among
+	Each particle is a soft round dot facing the camera, or a picture of `textureHandle`. Its place, its velocity, its lifetime, its color at
+	birth and what is drawn at random for it are fixed when it is emitted, and the other values, as `size`, `gravity` and `endColor`, apply to
+	every particle alive. The particles of one emitter aren't sorted among
 	themselves. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again. */
 class ParticleEmitter3d extends Node3d {
 	/** Creates an emitter, `Playing`. By default, 20 white particles are emitted a second. Each lasts a second and starts upward at 1 to 2
@@ -75,12 +79,29 @@ class ParticleEmitter3d extends Node3d {
 		Earth, where a world unit is a meter. */
 	public var gravity:Float = 0;
 
-	/** Gets or sets a particle's size, in world units, 0 or more, clamped. 0.1 by default. */
+	/** Gets or sets how much the air slows a particle, 0 or more, clamped. 0 by default, so it doesn't slow. After a second at 1, a particle
+		has about a third of its speed left, and at 2 about a seventh. */
+	public var drag(default, set):Float = 0;
+
+	/** Gets or sets a particle's size, in world units, 0 or more, clamped. 0.1 by default. It is a picture's width, whose height follows its
+		proportions. */
 	public var size(default, set):Float = .1;
 
 	/** Gets or sets a particle's size at the end of its life, as a share of `size`, 0 or more, clamped. 1 by default, so it doesn't change.
 		At 0 it shrinks away. A particle's size changes evenly over its lifetime. */
 	public var endScale(default, set):Float = 1;
+
+	/** Gets or sets how much the particles' sizes differ, as a share of `size`, from 0 to 1, clamped. 0 by default. At 0.5, a particle is
+		between a half and one and a half times `size`. */
+	public var sizeVariation(default, set):Float = 0;
+
+	/** Gets or sets how far a particle's picture is turned at random, in radians to either side of upright, from 0 to π, clamped. 0 by
+		default. Ignored while `stretchSeconds` is more than 0. */
+	public var angleVariation(default, set):Float = 0;
+
+	/** Gets or sets how much of its motion a particle is stretched along, in seconds, 0 or more, clamped. 0 by default. At more than 0, a
+		picture's top points the way the particle moves on the screen, and it is longer by the way it moves in that time. */
+	public var stretchSeconds(default, set):Float = 0;
 
 	/** Gets or sets a particle's color when emitted, `0xAARRGGBB`. White by default. */
 	public var color:Int = 0xffffffff;
@@ -88,6 +109,36 @@ class ParticleEmitter3d extends Node3d {
 	/** Gets or sets a particle's color at the end of its life, `0xAARRGGBB`. A particle's color is blended toward it over the
 		particle's lifetime. A transparent white by default, so particles fade out. */
 	public var endColor:Int = 0x00ffffff;
+
+	/** Gets or sets the share of its life a particle fades in over, from 0 to 1, clamped. 0 by default, so it starts at its whole color. Its
+		color is blended toward `endColor` over the rest of its life. */
+	public var fadeIn(default, set):Float = 0;
+
+	/** Gets or sets the texture the particles' pictures are in, or `ResourceHandle.none` for a soft round dot, which is the default. The
+		emitter retains it. The particles aren't drawn while it loads, and are magenta squares after its load failed. */
+	public var textureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
+
+	/** Gets or sets how many pictures of one size the texture has across, 1 or more, clamped. 1 by default. */
+	public var columns(default, set):Int = 1;
+
+	/** Gets or sets how many pictures of one size the texture has down, 1 or more, clamped. 1 by default. */
+	public var rows(default, set):Int = 1;
+
+	/** Gets or sets the first of the pictures the particles have, counted from 0 at the top left along each row. 0 by default. Clamped to
+		the texture's pictures. A texture that packs several effects is used by an emitter for each, with a range of its own. */
+	public var firstFrame(default, set):Int = 0;
+
+	/** Gets or sets how many pictures the particles have, from `firstFrame` on, 1 or more, clamped to the rest of the texture's. Null, the
+		default, is all the rest. */
+	public var frameCount(default, set):Null<Int> = null;
+
+	/** Gets or sets which of the range's pictures a particle has. `OverLifetime` by default. */
+	public var frameOrder:ParticleFrameOrder = OverLifetime;
+
+	/** Gets or sets a value indicating whether the particles are lit by the scene's lights. False by default, so a particle is drawn at its
+		own color. When true, its color is multiplied by the light at its middle, as a puff has it: the whole of the hemisphere lights, and half of
+		what each other light adds to a surface facing it. It is never brighter than its own color, and shadows don't fall on it. */
+	public var lit(default, set):Bool = false;
 
 	/** Gets or sets how particles are combined with what's behind them. `Add` by default, so that crossing particles glow.
 
@@ -113,6 +164,17 @@ class ParticleEmitter3d extends Node3d {
 	function emitBurst(count:Int, x:Float, y:Float, z:Float, color:Int):Void {
 		if (!refused("burst"))
 			Emitters.burst(this, count, x, y, z, color);
+	}
+
+	/** Moves the emitter and its particles on at once, as if a time had passed with the emitter where it is: smoke has risen as a scene
+		starts. Paused, it isn't moved on.
+
+		@param seconds  The time, in seconds. Ignored when it isn't more than 0. */
+	public function advance(seconds:Float):Void {
+		if (!refused("advance") && state != Paused && seconds > 0) {
+			started = false;
+			Emitters.advance(this, seconds, computeWorld());
+		}
 	}
 
 	/** Starts emitting at `rate`. The particles alive continue. */
@@ -158,6 +220,68 @@ class ParticleEmitter3d extends Node3d {
 
 	function set_size(value:Float):Float
 		return size = value > 0 ? value : 0;
+
+	function set_drag(value:Float):Float
+		return drag = value > 0 ? value : 0;
+
+	function set_sizeVariation(value:Float):Float
+		return sizeVariation = value > 0 ? value < 1 ? value : 1 : 0;
+
+	function set_angleVariation(value:Float):Float
+		return angleVariation = value > 0 ? value < Math.PI ? value : Math.PI : 0;
+
+	function set_stretchSeconds(value:Float):Float
+		return stretchSeconds = value > 0 ? value : 0;
+
+	function set_fadeIn(value:Float):Float
+		return fadeIn = value > 0 ? value < 1 ? value : 1 : 0;
+
+	function set_columns(value:Int):Int
+		return columns = value > 1 ? value : 1;
+
+	function set_rows(value:Int):Int
+		return rows = value > 1 ? value : 1;
+
+	function set_firstFrame(value:Int):Int
+		return firstFrame = value > 0 ? value : 0;
+
+	function set_frameCount(value:Null<Int>):Null<Int>
+		return frameCount = value == null || value > 1 ? value : 1;
+
+	function set_textureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		if (refused("textureHandle") || value.toInt() == textureHandle.toInt())
+			return textureHandle;
+		EmitterPictures.install();
+		Resources.beginObjectUse(value);
+		var old = textureHandle;
+		textureHandle = value;
+		Resources.endObjectUse(old);
+		return value;
+	}
+
+	function set_lit(value:Bool):Bool {
+		if (value)
+			EmitterLight.install();
+		return lit = value;
+	}
+
+	// The first picture of the range and how many it has, within the texture's.
+
+	@:allow(helix.gyre)
+	function firstOfRange():Int {
+		var last = columns * rows - 1;
+		return firstFrame < last ? firstFrame : last;
+	}
+
+	@:allow(helix.gyre)
+	function countOfRange():Int {
+		var rest = columns * rows - firstOfRange(), count = frameCount;
+		return count == null || count > rest ? rest : count;
+	}
+
+	// The largest share of size a particle was emitted at since the emitter was last without particles, which its reach is grown by.
+	@:allow(helix.gyre)
+	var largest = 1.;
 
 	// The particles' slots, Emitters.SLOT floats each, as a ring: the next birth's slot, how many slots from the oldest to the newest
 	// are in use, and the births owed to the rate.
@@ -210,6 +334,7 @@ class ParticleEmitter3d extends Node3d {
 	// The records' data texture disposed with the emitter.
 	override function disposeTree():Void {
 		super.disposeTree();
+		textureHandle = ResourceHandle.none;
 		if (records != 0 && recordsGraphics != null)
 			recordsGraphics.disposeTexture(records);
 		records = 0;

@@ -15,7 +15,8 @@ import helix.services.shaders.Shader;
 	particles alive in the camera's frustum as one instanced draw of a quad, through `particle.vert` and `particle.frag`. The vertex
 	stage reads each particle's record (three texels of the emitter's data texture, written at its birth by `Emitters`) and computes
 	where it is from its age, its color between its color at birth and the emitter's end color, and the quad's corners facing the
-	camera. The fragment stage draws a soft round dot.
+	camera (particles.glsl). The fragment stage draws a soft round dot, or a picture of the emitter's texture (`EmitterPictures`). A lit
+	emitter is drawn through a program of its own (`EmitterLight`). An emitter whose texture loads isn't drawn.
 
 	An emitter's records are uploaded whole before its draw when a particle was born since its last draw, as the platform rewrites a
 	data texture whole. An emitter blended by alpha is an item of the back-to-front sort at the middle of its particles' box, an added
@@ -30,6 +31,14 @@ import helix.services.shaders.Shader;
 class EmitterDraws {
 	// The blend of opaque particles: the color covers what's behind, and the target's alpha is retained.
 	static inline final COVER:Blend = new Blend(BlendFactor.One, BlendFactor.Zero, BlendOperation.Add, BlendFactor.Zero, BlendFactor.One);
+
+	// The hooks of an emitter with a texture (EmitterPictures) and of a lit one (EmitterLight). Without initial values, as SceneWalk's hooks.
+	static var pictureOf:Null<(draws:EmitterDraws, e:ParticleEmitter3d) -> Int>;
+	static var createLit:Null<Void->Shader>;
+	static var lightProgram:Null<(draws:EmitterDraws, p:Program) -> Void>;
+
+	// The layer whose emitters are drawn.
+	static var layer:Null<SceneLayer3d> = null;
 
 	// The emitters the walk placed this frame.
 	static final placed:Array<ParticleEmitter3d> = [];
@@ -60,6 +69,25 @@ class EmitterDraws {
 		for (i in 0...placedCount)
 			placed[i] = null;
 		placedCount = 0;
+		layer = null;
+	}
+
+	// Whether an emitter's texture is still loading, so its particles aren't drawn.
+	static inline function loads(e:ParticleEmitter3d):Bool
+		return e.textureHandle != ResourceHandle.none && !e.textureHandle.ready && !e.textureHandle.failed;
+
+	// A picture's height over its width: 1 for a dot, and while the texture isn't ready.
+	static function aspectOf(e:ParticleEmitter3d):Float {
+		var image = e.textureHandle.resource;
+		return image == null || image.width == 0 || image.height == 0 ? 1 : image.height * e.columns / (image.width * e.rows);
+	}
+
+	// How far a particle's corner reaches from its middle, in any facing, for a size of 1.
+	static function reachOf(e:ParticleEmitter3d):Float {
+		if (e.textureHandle == ResourceHandle.none)
+			return Emitters.CORNER;
+		var aspect = aspectOf(e);
+		return .5 * Math.sqrt(1 + aspect * aspect);
 	}
 
 	// The emitters placed this frame with particles alive in the camera's frustum added to the blended pass, by their blend. A run's
@@ -69,9 +97,10 @@ class EmitterDraws {
 		viewProjection = layer.camera.drawnViewProjection;
 		if (frustum == null)
 			return;
+		EmitterDraws.layer = layer;
 		for (i in 0...placedCount) {
 			var e = placed[i];
-			if (e.particleCount == 0 || e.span == 0 || !frustum.intersectsBounds(e.reach))
+			if (e.particleCount == 0 || e.span == 0 || loads(e) || !frustum.intersectsBounds(e.reach))
 				continue;
 			var box = e.reach;
 			switch e.blend {
@@ -98,16 +127,9 @@ class EmitterDraws {
 
 	final renderer:Renderer;
 	final graphics:helix.platform.IGraphics;
-	// The program, created at the first draw, its uniforms, and its pipelines by blend state (0 opaque, 1 by alpha, 2 added), 0 until
-	// first used. A lost context creates them again under their handles.
-	var program:Null<Program> = null;
-	var placeViewProjection:Null<UniformPlace> = null;
-	var placeRight:Null<UniformPlace> = null;
-	var placeUp:Null<UniformPlace> = null;
-	var placeClock:Null<UniformPlace> = null;
-	var placeEndColor:Null<UniformPlace> = null;
-	var placeEndScale:Null<UniformPlace> = null;
-	final pipelines = [0, 0, 0];
+	// The program of the particles at their own colors and the lit ones', each created at its first draw.
+	var plain:Null<EmitterProgram> = null;
+	var lit:Null<EmitterProgram> = null;
 	// The quad's four corner numbers and its six indices, and the particles' numbers from 0 (each instance's), as many as the largest
 	// capacity drawn; 0 until the first draw and after a lost context. A smaller numbers' buffer a larger one replaced is disposed at
 	// the next frame's start.
@@ -116,10 +138,8 @@ class EmitterDraws {
 	var numbers = 0;
 	var numberCount = 0;
 	final retired:Array<Int> = [];
-	// A draw's buffers, textures and samplings.
+	// A draw's buffers.
 	final buffers = [0, 0];
-	final textures = [0];
-	final samplings:Array<Sampling> = [new Sampling(Nearest, Clamp, Clamp)];
 
 	function new(renderer:Renderer) {
 		this.renderer = renderer;
@@ -148,7 +168,7 @@ class EmitterDraws {
 	// An emitter's particles drawn: its records uploaded when they changed, its uniforms written, then one instanced draw from its
 	// oldest particle to its newest.
 	function drawEmitter(e:ParticleEmitter3d):Void {
-		var p = useProgram();
+		var own = useProgram(e.lit), p = own.program;
 		var width = Emitters.recordWidth(e.capacity),
 			rows = Emitters.recordRows(e.capacity);
 		if (e.records == 0 || e.recordsGraphics != graphics) {
@@ -162,40 +182,52 @@ class EmitterDraws {
 		}
 		useBuffers(e.capacity);
 		viewProjection.toArray(matrix);
-		var place = placeViewProjection;
+		var place = own.viewProjection;
 		for (i in 0...16)
 			place.bytes.setFloat(place.offset + i * 4, matrix[i]);
 		var camera = CameraView.world;
 		var oldest = (e.head - e.span + e.capacity) % e.capacity;
-		writeAxis(placeRight, camera.m0, camera.m1, camera.m2, oldest);
-		writeAxis(placeUp, camera.m4, camera.m5, camera.m6, e.capacity);
-		writeVector(placeClock, e.clock - e.epoch, e.size, e.gravity, width / 3);
+		writeAxis(own.right, camera.m0, camera.m1, camera.m2, oldest);
+		writeAxis(own.up, camera.m4, camera.m5, camera.m6, e.capacity);
+		writeVector(own.clock, e.clock - e.epoch, e.size, e.gravity, width / 3);
 		var c = e.endColor;
-		writeVector(placeEndColor, ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, ((c >> 24) & 255) / 255);
-		placeEndScale.bytes.setFloat(placeEndScale.offset, e.endScale);
-		textures[0] = e.records;
+		writeVector(own.endColor, ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, ((c >> 24) & 255) / 255);
+		writeVector(own.change, e.endScale, e.drag, e.stretchSeconds, e.fadeIn);
+		writeVector(own.sheet, e.columns, e.rows, e.firstOfRange(), e.frameOrder == Random ? 0 : e.countOfRange());
+		p.textures[own.recordSlot] = e.records;
+		var image = e.textureHandle.resource;
+		if (image != null) {
+			// A lone picture's edges are clamped by its sampler, and one of several is read half a texel inside its own.
+			var several = e.columns * e.rows > 1;
+			writeVector(own.pictured, several ? .5 * e.columns / image.width : 0, several ? .5 * e.rows / image.height : 0, aspectOf(e), 0);
+			writeVector(own.kind, 1, 0, 0, 0);
+			p.textures[own.textureSlot] = pictureOf(this, e);
+		} else {
+			writeVector(own.pictured, 0, 0, 1, 0);
+			writeVector(own.kind, e.textureHandle.failed ? 2 : 0, 0, 0, 0);
+			p.textures[own.textureSlot] = 0;
+		}
+		if (e.lit)
+			lightProgram(this, p);
 		var state = switch e.blend {
 			case Opaque: 0;
 			case Alpha: 1;
 			case Add: 2;
 		};
-		graphics.draw(pipelineOf(p, state), buffers, null, quadIndices, 0, 6, 0, e.span, textures, samplings, p.uniforms);
+		graphics.draw(pipelineOf(own, state), buffers, null, quadIndices, 0, 6, 0, e.span, p.textures, p.samplings, p.uniforms);
 		Performance.countDraw(6, e.span);
 	}
 
-	// The program and its uniforms' places, created at the first draw.
-	function useProgram():Program {
-		var p = program;
-		if (p == null) {
-			p = program = new Program(graphics, shader());
-			placeViewProjection = p.placeOf("viewProjection");
-			placeRight = p.placeOf("particleRight");
-			placeUp = p.placeOf("particleUp");
-			placeClock = p.placeOf("particleClock");
-			placeEndColor = p.placeOf("particleEndColor");
-			placeEndScale = p.placeOf("particleEndScale");
+	// The program of the lit particles, or of those at their own colors, created at its first draw.
+	function useProgram(isLit:Bool):EmitterProgram {
+		if (isLit) {
+			if (lit == null)
+				lit = new EmitterProgram(new Program(graphics, createLit()));
+			return lit;
 		}
-		return p;
+		if (plain == null)
+			plain = new EmitterProgram(new Program(graphics, shader()));
+		return plain;
 	}
 
 	// The quad's corners and indices, created at the first draw, and the particles' numbers, created again for a larger capacity.
@@ -248,12 +280,12 @@ class EmitterDraws {
 
 	// The pipeline of a blend state (0 opaque, 1 by alpha, 2 added), created at its first use: the quad's corner numbers, then the
 	// particles' numbers as instances, depth tested, the depth written by opaque particles alone, both faces drawn.
-	function pipelineOf(p:Program, state:Int):Int {
-		var handle = pipelines[state];
+	function pipelineOf(own:EmitterProgram, state:Int):Int {
+		var handle = own.pipelines[state], p = own.program;
 		if (handle != 0)
 			return handle;
 		var s = p.shader;
-		handle = pipelines[state] = graphics.createPipeline({
+		handle = own.pipelines[state] = graphics.createPipeline({
 			shader: p.handle,
 			buffers: [
 				{stride: 4, instanced: false, attributes: [{slot: s.getAttribute("particleCorner").slot, format: Float1, offset: 0}]},
@@ -272,5 +304,43 @@ class EmitterDraws {
 			flipOffset: p.placeOf("viewProjection").offset
 		});
 		return handle;
+	}
+}
+
+/** A program of the particles: its uniforms' places, its textures' slots, and its pipelines by blend state (0 opaque, 1 by alpha, 2
+	added), 0 until first used. A lost context creates them again under their handles. */
+@:noCompletion
+@:allow(helix.gyre)
+private class EmitterProgram {
+	final program:Program;
+	final viewProjection:UniformPlace;
+	final right:UniformPlace;
+	final up:UniformPlace;
+	final clock:UniformPlace;
+	final endColor:UniformPlace;
+	final change:UniformPlace;
+	final sheet:UniformPlace;
+	final pictured:UniformPlace;
+	final kind:UniformPlace;
+	final recordSlot:Int;
+	final textureSlot:Int;
+	final pipelines = [0, 0, 0];
+
+	function new(p:Program) {
+		program = p;
+		p.findSlots();
+		viewProjection = p.placeOf("viewProjection");
+		right = p.placeOf("particleRight");
+		up = p.placeOf("particleUp");
+		clock = p.placeOf("particleClock");
+		endColor = p.placeOf("particleEndColor");
+		change = p.placeOf("particleChange");
+		sheet = p.placeOf("particleSheet");
+		pictured = p.placeOf("particlePictured");
+		kind = p.placeOf("particleKind");
+		recordSlot = p.slotOf("particleRecords");
+		textureSlot = p.slotOf("particleTexture");
+		p.samplings[recordSlot] = new Sampling(Nearest, Clamp, Clamp);
+		p.samplings[textureSlot] = new Sampling(Linear, Clamp, Clamp, Linear);
 	}
 }

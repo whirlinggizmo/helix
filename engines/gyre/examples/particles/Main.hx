@@ -4,14 +4,16 @@ import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.ParticleEmitter3d;
 import helix.gyre.Scene;
+import helix.services.images.ImageData;
 
 /** Demonstrates Gyre's particles: a fountain of sparks added, smoke blended by alpha, bursts of embers where a ball lands, and still
-	markers of each blend, in a design of 400 by 300 fitted to the window.
+	markers of each blend and of a sheet's pictures, in a design of 400 by 300 fitted to the window.
 
 	A fountain on the left throws orange sparks up that fall back under gravity, glowing where they cross. Grey smoke rises and fades on
 	the right. A ball bounces in fixed steps, and each landing bursts embers from one emitter, so every burst is one draw. In front, still
 	particles that don't move or fade mark the blends: three opaque red squares, two added dots, blue and green, which add up to cyan where
-	they overlap, and a white dot blended by half its alpha over a dark box. The `quit_after_frame` option (`--quit_after_frame=60`
+	they overlap, and a white dot blended by half its alpha over a dark box. Above them are two pictures of a sheet, the second lit, and one
+	stretched along its motion. The `quit_after_frame` option (`--quit_after_frame=60`
 	natively, `?quit_after_frame=60` in a page) quits after that frame, for a check that executes it unattended. */
 class Main {
 	static function main():Void {
@@ -100,7 +102,34 @@ class ParticlesScene extends Scene {
 		dots.burst(1, .3, 2.4, 3, 0xff20ff40);
 		var veil = marker(Alpha, .7, 0x80ffffff);
 		veil.burst(1, 2.2, 1, 2.6);
-		trace("the particles: a fountain, smoke, embers bursting where a ball lands, and still markers of each blend");
+
+		// Two pictures of a sheet of four, painted here: the third at its own color, and the fourth, white, lit by the default sun. A third
+		// marker moves too slowly to be seen, stretched along its way, so it is a long bar.
+		var sheet = resources.createImageData(paintSheet());
+		for (i in 0...3) {
+			var picture = marker(Alpha, .7, 0xffffffff);
+			picture.textureHandle = sheet;
+			picture.columns = 4;
+			picture.firstFrame = i == 0 ? 2 : 3;
+			picture.frameCount = 1;
+			picture.lit = i == 1;
+			if (i == 2) {
+				picture.size = .3;
+				picture.minSpeed = picture.maxSpeed = 1e-5;
+				picture.spread = 0;
+				picture.stretchSeconds = 1e5;
+			}
+			picture.burst(1, -1.2 + i * .8, 3.6, 0);
+		}
+		trace("the particles: a fountain, smoke, embers bursting where a ball lands, and still markers of each blend, of a sheet's pictures and lit");
+	}
+
+	// Four pictures beside each other, 16 pixels wide and high: red, green, blue and white.
+	static function paintSheet():ImageData {
+		var sheet = ImageData.filled(64, 16, 0xffffffff);
+		for (i in 0...3)
+			sheet.drawRectangle(i * 16, 0, 16, 16, [0xffff0000, 0xff00ff00, 0xff0000ff][i]);
+		return sheet;
 	}
 
 	// An emitter of still particles of a blend, a size and a color, which emits by its bursts alone.

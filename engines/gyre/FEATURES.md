@@ -63,10 +63,15 @@ zone and bounds, fits a box and shakes.
 
 ## Particles and trails
 
-- A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`. The GPU moves them by their velocity and
-  `gravity` and fades them to `endColor`. An emitter is one draw, blended by alpha, added or opaque.
+- A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`. The GPU moves them by their velocity,
+  `gravity` and `drag`, and fades them in and to `endColor`. An emitter is one draw, blended by alpha, added or opaque.
+- With a `textureHandle`, each particle is a picture of a sheet of `columns` and `rows`: it plays the emitter's range of them over its life, or
+  has one at random. Emitters of different effects may share a texture, each with its own range. Particles may differ in size and angle, or be
+  stretched along their motion.
+- A `lit` emitter's particles have the scene's light, computed once for each particle rather than each pixel. Shadows don't fall on them.
+- `advance` moves an emitter on at once, so smoke has already risen as a scene starts.
 - A `Trail3d` leaves a ribbon behind a moving edge, a blade's, for its `lifetime`.
-- A `ParticleEmitter2d` has `ParticleEmitter3d`'s members in its layer's units. Each particle is a soft round dot or the emitter's image,
+- A `ParticleEmitter2d` emits particles in its layer's units, with its own `rate`, `burst`, speeds, sizes and colors. Each particle is a soft round dot or the emitter's image,
   moved on the CPU and drawn at the emitter's place in the layer's order.
 
 ## 2D layers
