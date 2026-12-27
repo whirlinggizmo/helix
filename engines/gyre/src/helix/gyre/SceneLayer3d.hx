@@ -3,7 +3,9 @@ package helix.gyre;
 import helix.geometry.Ray3d;
 import helix.geometry.RayHit3d;
 import helix.gyre.collision.Colliders3d;
+import helix.gyre.renderer.LayerEffects;
 import helix.gyre.renderer.Renderer;
+import helix.gyre.renderer.SceneEffects;
 import helix.gyre.renderer.SceneWalk;
 
 /** Represents a layer of 3D nodes: a tree and the camera it is drawn from.
@@ -40,6 +42,37 @@ class SceneLayer3d extends SceneLayer {
 	/** Gets the camera the layer's nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the
 		origin, facing down the -z axis. */
 	public var camera(default, null):Camera3d;
+
+	/** Gets or sets how bright the layer's light is drawn, from -16 to 16, clamped. 0 by default. Each step of 1 doubles it, and each of -1 halves
+		it. A surface that isn't lit is drawn at its own color. */
+	public var exposure(get, set):Float;
+
+	/** Gets or sets how strong the glow around the layer's bright colors is. 0 by default: they don't glow.
+
+		A color glows by how much its brightest channel is past `bloomThreshold`. A surface's light may be many times brighter than white, close to
+		a lamp or where a surface shader emits it. What is blended by alpha, and particles and trails in any blend, count as white at most.
+		`GraphicsSettings.bloomEnabled` turns the glow off for a player.
+
+		The bloom, the contrast, the saturation and the color filter change the picture of this layer with the layers under it and the
+		scene's background. The layers over it and the UI aren't changed. */
+	public var bloomStrength(get, set):Float;
+
+	/** Gets or sets how bright a color's brightest channel must be to glow, in linear light after the exposure. 1 by default, which is white. */
+	public var bloomThreshold(get, set):Float;
+
+	/** Gets or sets how far the glow spreads, from 0, a thin rim, to 1, a wide haze, clamped. 0.5 by default. It is a share of the view, so
+		a glow is as wide on every screen. */
+	public var bloomRadius(get, set):Float;
+
+	/** Gets or sets how far the picture's bright and dark parts are from a middle gray. 1 by default. Above 1, they are further apart, and at 0 the
+		whole picture is as bright as that gray. */
+	public var contrast(get, set):Float;
+
+	/** Gets or sets how strong the picture's colors are. 1 by default. 0 is black and white, and above 1 they are stronger. */
+	public var saturation(get, set):Float;
+
+	/** Gets or sets the color the picture is multiplied by, as 0xAARRGGBB, its alpha ignored. White by default, which leaves it as it is. */
+	public var colorFilter(get, set):Int;
 
 	/** Returns the nearest model or sprite drawn at a place in the window's design pixels, where a click or a tap lands on the layer.
 
@@ -127,9 +160,68 @@ class SceneLayer3d extends SceneLayer {
 		if (Renderer.walk3d != null)
 			Renderer.walk3d(renderer, this);
 
-	override function draw(renderer:Renderer, first:Bool):Void
+	override function draw(renderer:Renderer, first:Bool):Void {
+		renderer.exposure = effects == null ? 1 : effects.exposureScale;
+		renderer.glowing = effects != null && effects.glows;
 		if (Renderer.draw3d != null)
 			Renderer.draw3d(renderer, this, first);
+	}
+
+	function useEffects():LayerEffects
+		return effects == null ? effects = new LayerEffects() : effects;
+
+	function get_exposure():Float
+		return effects == null ? 0 : effects.exposure;
+
+	function set_exposure(value:Float):Float {
+		value = value > -16 ? value < 16 ? value : 16 : -16;
+		useEffects().exposureScale = Math.pow(2, value);
+		return effects.exposure = value;
+	}
+
+	function get_bloomStrength():Float
+		return effects == null ? 0 : effects.bloomStrength;
+
+	function set_bloomStrength(value:Float):Float {
+		SceneEffects.install();
+		return useEffects().bloomStrength = value > 0 ? value : 0;
+	}
+
+	function get_bloomThreshold():Float
+		return effects == null ? 1 : effects.bloomThreshold;
+
+	function set_bloomThreshold(value:Float):Float
+		return useEffects().bloomThreshold = value > 0 ? value : 0;
+
+	function get_bloomRadius():Float
+		return effects == null ? .5 : effects.bloomRadius;
+
+	function set_bloomRadius(value:Float):Float
+		return useEffects().bloomRadius = value > 0 ? value < 1 ? value : 1 : 0;
+
+	function get_contrast():Float
+		return effects == null ? 1 : effects.contrast;
+
+	function set_contrast(value:Float):Float {
+		SceneEffects.install();
+		return useEffects().contrast = value > 0 ? value : 0;
+	}
+
+	function get_saturation():Float
+		return effects == null ? 1 : effects.saturation;
+
+	function set_saturation(value:Float):Float {
+		SceneEffects.install();
+		return useEffects().saturation = value > 0 ? value : 0;
+	}
+
+	function get_colorFilter():Int
+		return effects == null ? 0xffffffff : effects.colorFilter;
+
+	function set_colorFilter(value:Int):Int {
+		SceneEffects.install();
+		return useEffects().colorFilter = value;
+	}
 
 	override function drawnScaled():Bool
 		return true;

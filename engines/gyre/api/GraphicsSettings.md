@@ -15,6 +15,7 @@ graphics.msaaSampleCount = 4;
 graphics.shadowMapSize = 1024;
 graphics.shadowFilter = Soft;
 graphics.decalQuality = Simple;
+graphics.bloomEnabled = false;
 ```
 
 ```haxe
@@ -23,6 +24,7 @@ var msaaSampleCount(default, set):Int
 var shadowMapSize(default, set):Int
 var shadowFilter:ShadowFilter
 var decalQuality:DecalQuality
+var bloomEnabled:Bool
 ```
 
 - `resolutionScale`: Gets or sets the size the 3D layers are drawn at, as a share of the window's width and height in pixels, from 0.25 to 2, clamped. 1 by default. Below 1, a frame is drawn faster and the 3D layers are blurred. Above 1, they are drawn slower and sharper.
@@ -31,3 +33,4 @@ var decalQuality:DecalQuality
 - `shadowMapSize`: Gets or sets the width and height of each shadow map, in texels, from 256 to 4096, clamped. 2048 by default. A larger map draws sharper shadows. Each light that casts shadows has a map of 4 bytes a texel on the GPU, 16 MB at 2048. A point light's shadows are a third as sharp as a spot light's, as the six ways it shines share its map.
 - `shadowFilter`: Gets or sets how soft the edges of the shadows are. `Soft` by default.
 - `decalQuality`: Gets or sets how decals (`Decal3d`) are drawn. `Full` by default.
+- `bloomEnabled`: Gets or sets a value indicating whether the layers' bright colors glow, as each layer states (`SceneLayer3d.bloomStrength`). True by default.

@@ -41,6 +41,15 @@ zone and bounds, fits a box and shakes.
 - Up to 16 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones. A directional light casts in a
   square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their `range`.
 
+## Bloom and grading
+
+- A `SceneLayer3d` has an `exposure`, a bloom (`bloomStrength`, `bloomThreshold`, `bloomRadius`), a `contrast`, a `saturation` and a
+  `colorFilter`. Each changes the picture of its layer and those under it, and the UI is drawn over it as it is.
+- What is brighter than `bloomThreshold` glows: a surface close to a lamp, or one whose surface shader emits more than white. A surface blended by
+  alpha, a particle and a trail count as white at most.
+- `GraphicsSettings.bloomEnabled` is a player's switch for it.
+- A layer whose values are the defaults is drawn as it was, without an image or a pass more.
+
 ## Decals
 
 - A `Decal3d` lays a picture on the surfaces inside its box, down its y axis: blood on a floor, a crack in a wall, the marker of a spell.

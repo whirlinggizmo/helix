@@ -5,8 +5,6 @@ import haxe.io.Bytes;
 import helix.gyre.ParticleEmitter3d;
 import helix.math.Matrix4;
 import helix.platform.Blend;
-import helix.platform.BlendFactor;
-import helix.platform.BlendOperation;
 import helix.gyre.renderer.Program.UniformPlace;
 import helix.platform.Sampling;
 import helix.services.shaders.Shader;
@@ -29,9 +27,6 @@ import helix.services.shaders.Shader;
 @:allow(helix.gyre)
 @:access(helix.gyre.ParticleEmitter3d)
 class EmitterDraws {
-	// The blend of opaque particles: the color covers what's behind, and the target's alpha is retained.
-	static inline final COVER:Blend = new Blend(BlendFactor.One, BlendFactor.Zero, BlendOperation.Add, BlendFactor.Zero, BlendFactor.One);
-
 	// The hooks of an emitter with a texture (EmitterPictures) and of a lit one (EmitterLight). Without initial values, as SceneWalk's hooks.
 	static var findPicture:Null<(draws:EmitterDraws, e:ParticleEmitter3d) -> Void>;
 	static var createLit:Null<Void->Shader>;
@@ -197,21 +192,23 @@ class EmitterDraws {
 		writeVector(own.change, e.endScale, e.drag, e.stretchSeconds, e.fadeIn);
 		writeVector(own.sheet, e.columnCount, e.rowCount, e.firstOfRange(), e.frameOrder == Random ? 0 : e.countOfRange());
 		p.textures[own.recordSlot] = e.records;
-		var image = e.imageHandle.resource;
+		var image = e.imageHandle.resource, opaque = e.blend == Opaque ? 1 : 0;
 		if (image != null) {
 			// A lone picture's edges are clamped by its sampler, and one of several is read half a texel inside its own.
 			var several = e.columnCount * e.rowCount > 1;
 			writeVector(own.pictured, several ? .5 * e.columnCount / image.width : 0, several ? .5 * e.rowCount / image.height : 0, aspectOf(e), 0);
-			writeVector(own.kind, 1, 0, 0, 0);
+			writeVector(own.kind, 1, opaque, 0, 0);
 			findPicture(this, e);
 			p.textures[own.textureSlot] = picture;
 		} else {
 			writeVector(own.pictured, 0, 0, 1, 0);
-			writeVector(own.kind, e.imageHandle.failed ? 2 : 0, 0, 0, 0);
+			writeVector(own.kind, e.imageHandle.failed ? 2 : 0, opaque, 0, 0);
 			p.textures[own.textureSlot] = 0;
 		}
-		if (e.lit)
+		if (e.lit) {
 			lightProgram(this, p);
+			ModelPass.writeFour(p, "gyreOutput", renderer.exposure, 0, 0, 0);
+		}
 		var state = switch e.blend {
 			case Opaque: 0;
 			case Alpha: 1;
@@ -296,7 +293,7 @@ class EmitterDraws {
 			],
 			primitive: Triangles,
 			indexed: true,
-			blend: state == 0 ? COVER : state == 1 ? Blend.ALPHA : Blend.ADDITIVE,
+			blend: state == 0 ? Blend.OPAQUE : state == 1 ? Blend.ALPHA : SurfaceBlend.ADDED,
 			depthTest: LessEqual,
 			depthWrite: state == 0,
 			cull: None,

@@ -65,6 +65,8 @@ class SurfaceCompiler {
 		"lightViewW",
 		"lightSlices",
 		"gyreCasters",
+		"gyreOutput",
+		"gyreWhole",
 		"skyLight",
 		"groundLight",
 		"gyreDecals",

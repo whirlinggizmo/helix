@@ -126,6 +126,14 @@ The shadows' casters are in the table too, 6 texels each. A pixel's casting ligh
 that, outside a loop: a shadow map looked up in a loop slowed every lit pixel of an Intel UHD 630 by half, whether or not a light cast there. A pixel's
 lights aren't its neighbours', so a lookup states its gradients.
 
+**The bloom and the grading.** A layer with either is drawn into an image that ends at that layer, as `SceneImages` draws them. The image is tone
+mapped, so what is brighter than white isn't in its colors. Its alpha has it: an opaque surface writes 1 less `x / (x + 4)` for a light `x` past white
+(`output.glsl`), a surface blended by alpha covers it by its own alpha, and an added one subtracts its own. So the picture is the same with the
+bloom on and off, and its image is 8 bits a channel, where an image of floats is twice the memory an integrated GPU reads and writes. `bloom_extract.frag`
+reads the light back, undoing the tone mapping, into the first of 6 images, 256 to 8 pixels high in every window. Each is halved into the next, then
+each on the way back is mixed with the wider one by the radius. The glow, the color filter, the contrast and the saturation are drawn with the
+image, over the next image or the screen (`scene_effects.frag`). What this leaves out: added particles whose sum is past white glow as white.
+
 The hemisphere lights are summed into one sky and one ground color, written once for the layer. A scene without any light is lit by a default sun
 from above and behind the camera and a dim gray ambient through the hemisphere's term (a sky of 0.1 and a ground of 0.05 in linear
 light), as `DirectionalLight3d`'s doc states. Lit surfaces use the metallic-roughness BRDF of helix-raylib's

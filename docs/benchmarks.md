@@ -159,7 +159,7 @@ one before, so a rung's increment is what the feature costs. Every rung is a rel
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
 <!-- gen_sizes -->
-Measured from 7aafc22e 2026-12-26 with Haxe 4.3.7.
+Measured from caabee71 2026-12-26 with Haxe 4.3.7.
 
 ### helix-platform
 
@@ -206,7 +206,7 @@ Applications on helix-services and what it's built on (`libs/services/tests/size
 | 4-input | an action bound to a key and a gamepad button, read each frame | 68.3 | 14.5 (12.6) | +4.5 |
 | 5-saves | a value loaded, set and written | 83.8 | 18.2 (15.8) | +3.7 |
 | 6-assets | a file loaded from a file system | 89.3 | 19.3 (16.7) | +1.2 |
-| 7-server | a server after the file system, its files downloaded and stored (RevalidateCache) | 114.4 | 24.8 (21.3) | +5.5 |
+| 7-server | a server after the file system, its files downloaded and stored (RevalidateCache) | 114.4 | 24.8 (21.2) | +5.5 |
 | 8-audio | a sound loaded through the assets and played | 133.4 | 28.8 (24.7) | +4.0 |
 | 9-manifest | the server's copies known by its manifests (ManifestCache) | 144.3 | 31.1 (26.6) | +2.3 |
 
@@ -246,24 +246,24 @@ Applications on helix-render and what it's built on (`libs/render/tests/sizes/`)
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
 | 1-clear | the renderer's frame, the screen cleared each frame through it | 109.4 | 23.1 (20.0) |  |
-| 2-sprites | sprites: a texture created from an image in memory, drawn turned by the 2D batch | 162.5 | 34.0 (29.1) | +10.9 |
-| 3-text | text: a TrueType font loaded from beside the page, rasterized by the page's canvas, measured and drawn, and wrapped in a layout | 245.2 | 52.8 (44.1) | +18.7 |
-| 4-shapes | shapes: lines, a polyline, rectangles rounded and not, circles, ellipses and polygons, filled and stroked | 260.2 | 56.0 (46.9) | +3.2 |
-| 5-mesh | 3D: a cube created in memory, drawn unlit through a camera by the 3D batch, over the 2D | 375.1 | 78.1 (64.6) | +22.1 |
-| 6-lit | light: the cube drawn lit, metallic-roughness, under a sun and an ambient light | 437.9 | 88.6 (72.4) | +10.5 |
+| 2-sprites | sprites: a texture created from an image in memory, drawn turned by the 2D batch | 162.5 | 34.1 (29.2) | +11.0 |
+| 3-text | text: a TrueType font loaded from beside the page, rasterized by the page's canvas, measured and drawn, and wrapped in a layout | 245.2 | 52.9 (44.2) | +18.7 |
+| 4-shapes | shapes: lines, a polyline, rectangles rounded and not, circles, ellipses and polygons, filled and stroked | 260.2 | 56.1 (47.0) | +3.2 |
+| 5-mesh | 3D: a cube created in memory, drawn unlit through a camera by the 3D batch, over the 2D | 376.8 | 78.5 (64.8) | +22.4 |
+| 6-lit | light: the cube drawn lit, metallic-roughness, under a sun and an ambient light | 440.2 | 88.7 (72.7) | +10.2 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-clear | 2-sprites | 3-text | 4-shapes | 5-mesh | 6-lit |
 |---|---:|---:|---:|---:|---:|---:|
-| render/BatchLighting | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 59.2 |
-| render/Batch3d | 0.0 | 0.0 | 0.0 | 0.0 | 52.2 | 52.3 |
+| services/shaders | 20.7 | 40.9 | 40.9 | 40.9 | 69.7 | 106.7 |
 | platform/graphics | 50.0 | 50.7 | 50.7 | 50.7 | 51.2 | 51.2 |
-| services/shaders | 20.7 | 37.7 | 37.7 | 37.7 | 46.3 | 46.4 |
-| math | 0.2 | 3.9 | 6.4 | 6.4 | 24.7 | 24.7 |
-| render/Batch2d | 0.0 | 17.7 | 18.1 | 19.6 | 24.3 | 24.3 |
-| haxe metadata | 12.6 | 15.3 | 19.9 | 20.0 | 22.1 | 22.9 |
+| render/Batch3d | 0.0 | 0.0 | 0.0 | 0.0 | 35.0 | 35.1 |
+| haxe metadata | 12.6 | 15.8 | 20.4 | 20.5 | 23.6 | 24.8 |
+| math | 0.2 | 3.9 | 6.5 | 6.5 | 24.7 | 24.7 |
+| render/BatchLighting | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 22.5 |
 | formats | 0.0 | 0.0 | 18.6 | 18.6 | 18.6 | 18.6 |
+| render/Batch2d | 0.0 | 14.0 | 14.4 | 15.9 | 18.4 | 18.4 |
 | services/assets | 0.0 | 0.0 | 17.6 | 17.6 | 17.6 | 17.6 |
 | render/Renderer | 5.6 | 9.5 | 9.8 | 9.8 | 11.3 | 11.3 |
 | render/GpuMesh | 0.0 | 0.0 | 0.0 | 0.0 | 11.0 | 11.0 |
@@ -309,40 +309,39 @@ Applications written in raylib on helix-raylib (`engines/raylib/tests/sizes/`), 
 
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
-| 1-window | a window cleared each frame: raylib's loop and frame, and what helix-raylib builds before main | 175.5 | 36.8 (31.1) |  |
-| 2-shapes | 2D shapes: a rectangle, a circle, a line and a triangle | 203.6 | 41.6 (35.0) | +4.7 |
-| 3-text | text in raylib's default font | 229.6 | 48.1 (40.2) | +6.5 |
-| 4-texture | a texture loaded with LoadTextureAsync and drawn | 290.6 | 60.8 (50.5) | +12.7 |
-| 5-cube | 3D: a cube created with GenMeshCube and LoadModelFromMesh, drawn with a camera | 342.4 | 71.8 (58.9) | +11.0 |
-| 6-model | a glTF model loaded with LoadModelAsync and drawn beside the cube | 423.7 | 88.8 (72.3) | +17.1 |
-| 7-skinned | the model's animations loaded with LoadModelAnimationsAsync and one played | 469.8 | 97.5 (78.8) | +8.7 |
-| 8-lit | light: the model lit by raylib's examples' lighting shader, compiled ahead of time and loaded with LoadCompiledShaderAsync, and one light from the Lighting extra's CreateLight | 497.3 | 102.5 (82.8) | +5.0 |
-| 9-audio | audio: a sound loaded with LoadSoundAsync and played once it is loaded | 520.8 | 107.4 (86.6) | +4.9 |
-| 10-game | a game: what a real game uses, its file formats one of each | 724.9 | 145.6 (117.0) | +38.3 |
-| 11-everything | everything: every function of Raylib, Raymath, Rlgl, Raygui, Raylib6 and helix.raylib.extras an application can call, and every file reader | 2159.8 | 365.0 (276.5) | +219.4 |
+| 1-window | a window cleared each frame: raylib's loop and frame, and what helix-raylib builds before main | 176.1 | 36.9 (31.2) |  |
+| 2-shapes | 2D shapes: a rectangle, a circle, a line and a triangle | 204.0 | 41.8 (35.1) | +4.9 |
+| 3-text | text in raylib's default font | 230.0 | 48.4 (40.3) | +6.5 |
+| 4-texture | a texture loaded with LoadTextureAsync and drawn | 291.0 | 61.2 (50.5) | +12.8 |
+| 5-cube | 3D: a cube created with GenMeshCube and LoadModelFromMesh, drawn with a camera | 342.8 | 72.1 (59.1) | +10.9 |
+| 6-model | a glTF model loaded with LoadModelAsync and drawn beside the cube | 424.1 | 89.1 (72.5) | +17.0 |
+| 7-skinned | the model's animations loaded with LoadModelAnimationsAsync and one played | 470.8 | 98.0 (79.0) | +9.0 |
+| 8-lit | light: the model lit by raylib's examples' lighting shader, compiled ahead of time and loaded with LoadCompiledShaderAsync, and one light from the Lighting extra's CreateLight | 498.3 | 103.0 (82.9) | +5.0 |
+| 9-audio | audio: a sound loaded with LoadSoundAsync and played once it is loaded | 521.8 | 107.9 (86.8) | +4.8 |
+| 10-game | a game: what a real game uses, its file formats one of each | 726.0 | 146.1 (117.2) | +38.2 |
+| 11-everything | everything: every function of Raylib, Raymath, Rlgl, Raygui, Raylib6 and helix.raylib.extras an application can call, and every file reader | 2120.8 | 363.3 (277.3) | +217.2 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-window | 2-shapes | 3-text | 4-texture | 5-cube | 6-model | 7-skinned | 8-lit | 9-audio | 10-game | 11-everything |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| raylib/RLighting | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 166.0 |
+| services/shaders | 29.4 | 31.0 | 31.0 | 31.0 | 31.7 | 31.7 | 34.6 | 35.6 | 35.6 | 35.6 | 144.6 |
 | formats | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 26.4 | 26.4 | 26.4 | 26.4 | 48.9 | 134.3 |
 | raylib/RTextures | 0.0 | 0.0 | 6.2 | 8.7 | 8.7 | 8.7 | 8.7 | 8.7 | 8.7 | 12.5 | 114.6 |
-| math | 8.8 | 9.5 | 9.5 | 9.5 | 23.6 | 34.1 | 41.1 | 41.1 | 41.1 | 48.1 | 106.3 |
+| math | 8.8 | 9.5 | 9.5 | 9.5 | 23.6 | 34.1 | 41.1 | 41.1 | 41.1 | 48.1 | 106.4 |
 | application | 0.6 | 1.0 | 1.1 | 1.4 | 1.8 | 2.1 | 2.5 | 2.9 | 3.2 | 8.0 | 104.5 |
 | raylib/RGuiControls | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 86.7 |
 | raylib/RCore | 2.3 | 2.3 | 2.3 | 2.4 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 17.5 | 85.4 |
 | raylib/RModels | 0.0 | 0.0 | 0.0 | 0.0 | 7.5 | 7.9 | 8.2 | 8.5 | 8.5 | 12.8 | 82.5 |
 | raylib/RShapes | 0.0 | 8.6 | 8.6 | 8.6 | 8.6 | 8.6 | 8.6 | 8.6 | 8.6 | 4.5 | 64.1 |
-| raylib/Frame | 27.0 | 31.6 | 32.6 | 32.6 | 40.1 | 40.1 | 40.1 | 40.1 | 40.1 | 40.5 | 59.7 |
 | platform/graphics | 52.9 | 53.7 | 53.7 | 53.7 | 53.7 | 53.7 | 54.2 | 54.2 | 54.2 | 55.2 | 58.8 |
+| raylib/Frame | 26.0 | 30.6 | 31.7 | 31.7 | 39.2 | 39.2 | 39.2 | 39.2 | 39.2 | 39.6 | 58.7 |
+| haxe metadata | 13.6 | 14.6 | 15.3 | 20.3 | 21.3 | 24.4 | 25.3 | 25.8 | 28.0 | 35.4 | 55.7 |
 | raylib/RText | 0.0 | 0.0 | 4.9 | 4.9 | 4.9 | 4.9 | 4.9 | 4.9 | 4.9 | 17.1 | 54.0 |
-| haxe metadata | 13.3 | 14.1 | 14.8 | 19.8 | 20.8 | 23.9 | 24.4 | 25.0 | 27.2 | 34.5 | 50.2 |
-| raylib/EmitterDraws | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 41.4 |
+| raylib/RLighting | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 45.3 |
 | raylib/Animations | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 2.6 | 21.0 | 21.0 | 21.0 | 24.5 | 41.1 |
-| raylib/Shadows | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 36.3 |
+| raylib/Shadows | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 33.1 |
 | services/input | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 15.5 | 33.1 |
-| services/shaders | 28.2 | 28.4 | 28.4 | 28.4 | 29.1 | 29.1 | 29.5 | 30.5 | 30.5 | 30.5 | 32.8 |
 | raylib/RGui | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 31.1 |
 | raylib/RAudio | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 3.2 | 7.5 | 30.3 |
 | services/images | 0.0 | 0.2 | 0.2 | 1.9 | 1.9 | 1.9 | 1.9 | 1.9 | 1.9 | 3.2 | 28.7 |
@@ -359,20 +358,20 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | raylib/SceneLights | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 18.5 | 18.5 | 18.5 | 18.8 |
 | raylib/Automation | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 18.7 |
 | raylib/RDebug | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 18.2 |
+| raylib/EmitterDraws | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 18.1 |
 | raylib/Textures | 0.5 | 4.5 | 7.9 | 9.4 | 10.9 | 12.8 | 12.8 | 13.1 | 13.1 | 13.3 | 17.7 |
 | raylib/ParShapes | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 17.4 |
 | raylib/RTexturesAsync | 0.0 | 0.0 | 0.0 | 0.4 | 0.4 | 0.4 | 0.4 | 0.4 | 0.4 | 2.7 | 16.5 |
 | raylib/RRlgl | 0.0 | 3.0 | 3.0 | 3.0 | 3.1 | 3.1 | 3.1 | 3.1 | 3.1 | 5.9 | 16.1 |
-| raylib/Skinning | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 15.6 | 15.6 | 15.6 | 15.6 | 15.9 |
 | raylib/GuiIcons | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 15.3 |
 | raylib/RFilesAsync | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.1 | 14.3 |
 | raylib/VirtualGamepads | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 13.6 |
+| raylib/Skinning | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 13.2 | 13.2 | 13.2 | 13.2 | 13.6 |
 | raylib/RModelsMerged | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 13.1 |
 | std/js | 6.3 | 6.3 | 7.3 | 10.6 | 10.6 | 11.2 | 11.2 | 11.3 | 11.3 | 11.9 | 12.5 |
 | services/audio | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 6.2 | 10.0 | 12.0 |
 | services/models | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 10.6 | 10.6 | 10.6 | 10.6 | 10.6 | 10.6 |
 | raylib/RGuiSkins | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 10.5 |
-| raylib/RMaterials | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 10.1 |
 | platform/shared | 6.0 | 6.2 | 6.2 | 6.7 | 6.7 | 6.7 | 6.7 | 6.7 | 6.7 | 9.3 | 10.0 |
 | raylib/RWindowAsync | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.7 | 9.0 |
 | platform/window | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.9 | 8.6 |
@@ -387,6 +386,7 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | raylib/RMath | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.8 | 0.8 | 0.8 | 0.8 | 1.2 | 6.8 |
 | raylib/RAudioAsync | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.8 | 1.6 | 6.6 |
 | raylib/RTextureFills | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 6.1 |
+| raylib/RMaterials | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 5.9 |
 | platform/http | 0.0 | 0.0 | 0.0 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 |
 | platform/mouse | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 3.3 | 5.3 |
 | raylib/RTextAsync | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 3.4 | 5.2 |
@@ -401,7 +401,6 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | raylib/DefaultFont | 0.0 | 0.0 | 3.8 | 3.8 | 3.8 | 3.8 | 3.8 | 3.8 | 3.8 | 3.8 | 3.8 |
 | platform/events | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 |
 | raylib/RDevice | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 3.6 |
-| raylib/Sprites | 0.0 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 |
 | platform | 0.8 | 0.8 | 0.9 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.9 | 3.1 |
 | services/time | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.8 | 2.8 |
 | raylib/Surfaces | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 2.7 | 2.7 | 2.7 | 2.7 |
@@ -420,6 +419,7 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | raylib/CallbackFiles | 0.0 | 0.0 | 0.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.4 | 1.5 |
 | raylib/FontAssets | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.5 | 1.5 |
 | raylib/FontAtlases | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.4 |
+| raylib/Sprites | 0.0 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 |
 | log | 0.0 | 0.0 | 0.0 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 |
 | raylib/DroppedFiles | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.3 |
 | raylib/RModelsMasked | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.2 |
@@ -443,51 +443,51 @@ Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), eac
 
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
-| 1-window | a scene cleared: the application, its loop and the renderer's frame | 72.4 | 15.7 (13.8) |  |
-| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 209.1 | 45.0 (38.3) | +29.3 |
-| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 224.9 | 49.6 (41.9) | +4.6 |
-| 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun, and its sort by key), the meshes' GPU copies and the glTF reader | 480.5 | 98.8 (80.3) | +49.2 |
-| 5-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs, under the default sun | 596.6 | 115.5 (92.2) | +16.8 |
-| 6-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection and their table, listed by the cells of the view | 622.0 | 119.8 (95.5) | +4.3 |
-| 7-shadows | shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it | 826.2 | 157.0 (105.6) | +37.1 |
-| 8-particles | particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces | 861.0 | 163.8 (110.6) | +6.8 |
-| 9-2d-sprites | adds to 2-ui: a 2D layer of three sprites under 2-ui's panel and image, the 2D nodes, their camera at the window's top left, the 2D walk and the sprites' quads, without the 3D tree | 244.7 | 52.2 (44.0) | +-111.6 |
-| 10-2d-sprite-batch | a sprite batch of a hundred quads in the 2D layer: the batch's node, its arrays, its records and copies on the GPU, and the batches' program | 267.9 | 56.0 (47.2) | +3.9 |
-| 11-2d-animated-sprites | an animated sprite playing a clip of a sheet of equal cells created in code: the sheet, the sprite, the clips' advance after the steps, without a JSON reader | 284.0 | 59.8 (49.8) | +3.8 |
-| 12-2d-aseprite-sheet | an animated sprite of a sheet read from Aseprite's JSON: the reader and the JSON's parser | 298.2 | 63.3 (52.6) | +3.5 |
-| 13-2d-rectangle | a rectangle filled and one outlined in the 2D layer: the shapes' corners through the node's world and the camera, the quad batch's white texture | 304.2 | 64.1 (53.3) | +0.8 |
-| 14-2d-circle | a circle filled and one outlined in the 2D layer: its segments read from its radius as drawn | 306.9 | 64.7 (53.8) | +0.6 |
-| 15-2d-line | a line through points in the 2D layer: its segments, their mitred and bevelled joints | 316.5 | 66.5 (55.1) | +1.8 |
-| 16-2d-polygon | a concave polygon filled and one outlined in the 2D layer: its points divided into triangles | 322.5 | 67.7 (56.1) | +1.3 |
-| 17-2d-text | a text in the built-in font in the 2D layer, turned: its layout and its glyphs through the node's world and the camera | 340.7 | 72.4 (59.8) | +4.7 |
-| 18-2d-pick | picking each frame at the window's middle in the 2D layer: each kind's hit test | 352.8 | 74.5 (61.1) | +2.1 |
-| 19-2d-particles | a 2D emitter of sparks: its births on the CPU and its particles written into the quad batch each frame as soft round dots | 369.0 | 78.5 (64.0) | +4.0 |
-| 20-2d-tile-map | a map created in Tiled: its reader, its loader and its layers' nodes, the cells in view written into the quad batch each frame | 474.6 | 99.6 (80.4) | +21.2 |
-| 21-3d-pick | picking each frame at the window's middle in 5-skinned's 3D layer: the model's triangles in its pose | 616.8 | 120.0 (95.4) | +20.3 |
-| 22-2d-collision | adds to 20-2d-tile-map: bodies and colliders, moved in the fixed steps | 557.4 | 113.4 (91.6) | +-6.6 |
-| 23-2d-solid-tiles | the map's tiles solid, and a ray cast | 576.2 | 117.4 (94.7) | +4.0 |
-| 24-3d-collision | adds to 4-model: 3D bodies and colliders, moved in the fixed steps | 610.0 | 119.6 (97.0) | +2.2 |
-| 25-3d-bone-colliders | a model posed in the fixed steps, its bones followed by colliders, which push a body | 734.7 | 137.9 (109.9) | +18.3 |
-| 26-3d-mesh-colliders | a model whose parts are colliders of their triangles | 768.2 | 143.8 (114.2) | +5.9 |
+| 1-window | a scene cleared: the application, its loop and the renderer's frame | 72.5 | 15.7 (13.8) |  |
+| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 209.8 | 45.1 (38.4) | +29.4 |
+| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 225.6 | 49.7 (42.0) | +4.6 |
+| 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun, and its sort by key), the meshes' GPU copies and the glTF reader | 485.4 | 100.1 (81.1) | +50.4 |
+| 5-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs, under the default sun | 571.5 | 115.8 (93.0) | +15.8 |
+| 6-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection and their table, listed by the cells of the view | 597.0 | 120.1 (96.3) | +4.2 |
+| 7-shadows | shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it | 800.6 | 148.6 (107.8) | +28.6 |
+| 8-particles | particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces | 843.7 | 157.6 (114.4) | +8.9 |
+| 9-2d-sprites | adds to 2-ui: a 2D layer of three sprites under 2-ui's panel and image, the 2D nodes, their camera at the window's top left, the 2D walk and the sprites' quads, without the 3D tree | 245.4 | 52.3 (44.1) | +-105.3 |
+| 10-2d-sprite-batch | a sprite batch of a hundred quads in the 2D layer: the batch's node, its arrays, its records and copies on the GPU, and the batches' program | 269.1 | 56.3 (47.4) | +4.0 |
+| 11-2d-animated-sprites | an animated sprite playing a clip of a sheet of equal cells created in code: the sheet, the sprite, the clips' advance after the steps, without a JSON reader | 285.2 | 60.1 (50.0) | +3.8 |
+| 12-2d-aseprite-sheet | an animated sprite of a sheet read from Aseprite's JSON: the reader and the JSON's parser | 299.4 | 63.6 (52.8) | +3.5 |
+| 13-2d-rectangle | a rectangle filled and one outlined in the 2D layer: the shapes' corners through the node's world and the camera, the quad batch's white texture | 305.4 | 64.3 (53.4) | +0.8 |
+| 14-2d-circle | a circle filled and one outlined in the 2D layer: its segments read from its radius as drawn | 308.2 | 64.9 (53.9) | +0.6 |
+| 15-2d-line | a line through points in the 2D layer: its segments, their mitred and bevelled joints | 317.7 | 66.7 (55.3) | +1.7 |
+| 16-2d-polygon | a concave polygon filled and one outlined in the 2D layer: its points divided into triangles | 323.7 | 67.9 (56.3) | +1.3 |
+| 17-2d-text | a text in the built-in font in the 2D layer, turned: its layout and its glyphs through the node's world and the camera | 342.0 | 72.6 (60.0) | +4.7 |
+| 18-2d-pick | picking each frame at the window's middle in the 2D layer: each kind's hit test | 354.0 | 74.7 (61.3) | +2.1 |
+| 19-2d-particles | a 2D emitter of sparks: its births on the CPU and its particles written into the quad batch each frame as soft round dots | 370.2 | 78.7 (64.1) | +4.0 |
+| 20-2d-tile-map | a map created in Tiled: its reader, its loader and its layers' nodes, the cells in view written into the quad batch each frame | 475.9 | 99.9 (80.5) | +21.2 |
+| 21-3d-pick | picking each frame at the window's middle in 5-skinned's 3D layer: the model's triangles in its pose | 591.7 | 120.2 (96.3) | +20.3 |
+| 22-2d-collision | adds to 20-2d-tile-map: bodies and colliders, moved in the fixed steps | 558.7 | 113.6 (91.8) | +-6.6 |
+| 23-2d-solid-tiles | the map's tiles solid, and a ray cast | 577.4 | 117.7 (94.8) | +4.0 |
+| 24-3d-collision | adds to 4-model: 3D bodies and colliders, moved in the fixed steps | 614.9 | 120.8 (97.8) | +3.1 |
+| 25-3d-bone-colliders | a model posed in the fixed steps, its bones followed by colliders, which push a body | 709.6 | 138.2 (110.8) | +17.4 |
+| 26-3d-mesh-colliders | a model whose parts are colliders of their triangles | 743.2 | 144.1 (115.0) | +5.9 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-window | 2-ui | 3-text | 4-model | 5-skinned | 6-lit | 7-shadows | 8-particles | 9-2d-sprites | 10-2d-sprite-batch | 11-2d-animated-sprites | 12-2d-aseprite-sheet | 13-2d-rectangle | 14-2d-circle | 15-2d-line | 16-2d-polygon | 17-2d-text | 18-2d-pick | 19-2d-particles | 20-2d-tile-map | 21-3d-pick | 22-2d-collision | 23-2d-solid-tiles | 24-3d-collision | 25-3d-bone-colliders | 26-3d-mesh-colliders |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| gyre/renderer | 1.8 | 19.7 | 30.5 | 127.8 | 189.8 | 211.4 | 404.3 | 430.6 | 34.9 | 55.0 | 55.0 | 55.0 | 58.6 | 59.0 | 66.9 | 66.9 | 77.2 | 84.8 | 94.6 | 102.9 | 204.1 | 102.9 | 102.9 | 127.8 | 189.8 | 189.8 |
+| gyre/renderer | 1.9 | 18.2 | 29.0 | 94.6 | 118.4 | 140.2 | 207.3 | 235.4 | 33.4 | 52.0 | 52.0 | 52.0 | 55.7 | 56.0 | 64.0 | 64.0 | 74.2 | 81.9 | 91.6 | 99.9 | 132.8 | 99.9 | 99.9 | 94.6 | 118.4 | 118.4 |
+| services/shaders | 0.0 | 15.2 | 15.2 | 50.3 | 58.5 | 58.5 | 182.9 | 187.9 | 15.2 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 58.5 | 17.0 | 17.0 | 50.3 | 58.5 | 58.5 |
 | gyre/collision | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 75.0 | 92.5 | 115.5 | 121.4 | 147.0 |
-| gyre | 20.3 | 35.5 | 38.2 | 62.7 | 105.8 | 106.8 | 107.2 | 108.7 | 42.9 | 44.9 | 59.9 | 71.6 | 73.3 | 75.4 | 76.6 | 82.0 | 87.9 | 92.0 | 93.8 | 126.1 | 106.3 | 129.9 | 130.4 | 69.4 | 117.5 | 124.7 |
-| platform/graphics | 16.7 | 47.3 | 47.3 | 48.1 | 50.0 | 50.0 | 51.8 | 51.8 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 50.0 | 47.3 | 47.3 | 48.1 | 50.0 | 50.0 |
+| gyre | 20.3 | 35.5 | 38.2 | 62.9 | 105.9 | 106.9 | 107.4 | 109.6 | 42.9 | 44.9 | 59.9 | 71.6 | 73.3 | 75.4 | 76.6 | 82.0 | 87.9 | 92.0 | 93.8 | 126.1 | 106.5 | 129.9 | 130.4 | 69.5 | 117.6 | 124.9 |
+| platform/graphics | 16.7 | 47.3 | 47.3 | 48.1 | 50.0 | 50.0 | 51.0 | 51.0 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 47.3 | 50.0 | 47.3 | 47.3 | 48.1 | 50.0 | 50.0 |
 | formats | 0.0 | 0.0 | 0.0 | 47.0 | 47.0 | 47.0 | 47.0 | 47.0 | 0.0 | 0.0 | 0.0 | 1.3 | 1.3 | 1.3 | 1.3 | 1.3 | 1.3 | 1.3 | 1.3 | 33.3 | 47.0 | 33.3 | 33.5 | 47.0 | 47.0 | 47.0 |
+| haxe metadata | 11.1 | 20.3 | 21.0 | 30.0 | 32.6 | 33.5 | 38.6 | 40.9 | 21.9 | 22.9 | 23.6 | 24.0 | 24.3 | 24.4 | 24.7 | 24.8 | 25.4 | 25.5 | 26.5 | 33.2 | 32.8 | 35.1 | 35.5 | 32.6 | 35.1 | 35.7 |
 | math | 0.0 | 0.0 | 0.0 | 25.8 | 31.2 | 32.7 | 34.9 | 39.8 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 13.2 | 13.2 | 32.8 | 14.8 | 14.8 | 29.9 | 32.7 | 32.7 |
-| haxe metadata | 11.1 | 19.9 | 20.7 | 28.0 | 30.2 | 31.2 | 33.8 | 35.3 | 21.5 | 22.1 | 22.9 | 23.3 | 23.6 | 23.7 | 24.0 | 24.1 | 24.7 | 24.8 | 25.8 | 32.5 | 30.4 | 34.4 | 34.8 | 30.6 | 32.7 | 33.3 |
 | geometry | 0.0 | 0.0 | 0.0 | 24.1 | 24.8 | 24.8 | 28.0 | 28.4 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.5 | 0.5 | 28.3 | 0.5 | 0.5 | 24.1 | 25.0 | 25.0 |
 | std/haxe | 0.4 | 1.3 | 1.3 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 21.5 | 3.7 | 21.5 | 21.5 | 3.7 | 3.7 | 3.7 |
 | services/assets | 0.0 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.6 | 18.6 | 18.6 | 18.6 | 18.6 | 18.6 | 18.6 | 18.6 | 18.6 | 18.3 | 18.6 | 18.6 | 18.3 | 18.3 | 18.3 |
 | services/models | 0.0 | 0.0 | 0.0 | 18.5 | 18.5 | 18.5 | 18.5 | 18.5 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 18.5 | 0.0 | 0.0 | 18.5 | 18.5 | 18.5 |
-| services/shaders | 0.0 | 13.4 | 13.4 | 14.3 | 14.8 | 14.8 | 15.7 | 15.7 | 13.4 | 13.5 | 13.5 | 13.5 | 13.5 | 13.5 | 13.5 | 13.5 | 13.5 | 13.5 | 13.5 | 13.5 | 14.8 | 13.5 | 13.5 | 14.3 | 14.8 | 14.8 |
 | std/js | 4.9 | 9.8 | 9.8 | 11.7 | 11.8 | 11.8 | 11.8 | 11.8 | 9.8 | 9.8 | 9.8 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 11.0 | 11.8 | 11.0 | 11.0 | 11.7 | 11.8 | 11.8 |
-| services/images | 0.0 | 2.7 | 2.7 | 7.3 | 7.3 | 7.3 | 7.3 | 7.3 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 7.3 | 2.7 | 2.7 | 7.3 | 7.3 | 7.3 |
+| services/images | 0.0 | 2.7 | 2.7 | 7.4 | 7.4 | 7.4 | 7.4 | 7.4 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 2.7 | 7.4 | 2.7 | 2.7 | 7.4 | 7.4 | 7.4 |
 | platform/shared | 4.1 | 6.5 | 6.5 | 6.7 | 6.7 | 6.7 | 6.7 | 6.7 | 6.5 | 6.5 | 6.5 | 6.5 | 6.5 | 6.5 | 6.5 | 6.5 | 6.5 | 6.5 | 6.5 | 6.5 | 6.7 | 6.5 | 6.5 | 6.7 | 6.7 | 6.7 |
 | services/tilemaps | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 5.7 | 0.0 | 5.7 | 5.7 | 0.0 | 0.0 | 0.0 |
 | services/window | 0.0 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 |

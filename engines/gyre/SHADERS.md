@@ -33,7 +33,7 @@ The function changes:
 | `s.normal` | the normal in the world, normalized |
 | `s.metallic`, `s.roughness` | the material's values, 0 to 1 |
 | `s.occlusion` | how much of the surrounding light reaches it |
-| `s.emissive` | the light it gives off, linear, added after the lights |
+| `s.emissive` | the light it gives off, linear, added after the lights; past 1 it glows where the layer has a bloom |
 
 It reads:
 

@@ -39,9 +39,8 @@ cores where the target allows (THREADS.md).
 
 Has: directional, point and spot lights, a surface lit by every light that reaches it (clustered forward lighting), up to 16 casting shadows in a layer, a model's as its meshes', a blob or none; lights that leave some models out; the graphics settings
 (`GraphicsSettings`: the resolution's scale, the antialiasing, the shadow map's size and filter, how decals are drawn); decals (`Decal3d`);
-particles, dots or a sheet's pictures, lit or not (`ParticleEmitter3d`); metallic-roughness textures, normal maps and occlusion; and `Trail3d`.
-
-Needs: bloom and color grading.
+particles, dots or a sheet's pictures, lit or not (`ParticleEmitter3d`); metallic-roughness textures, normal maps and occlusion; `Trail3d`; and bloom and color grading (`SceneLayer3d.bloomStrength`, `contrast`,
+`saturation`, `colorFilter`, `exposure`).
 
 ## M5. Loot and UI
 

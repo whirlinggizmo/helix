@@ -458,6 +458,21 @@ class AllocationTests {
 			scene.addSceneLayer(new helix.gyre.SceneLayer2d()).root.add(new helix.gyre.Rectangle2d(10, 10));
 			scene.ui.add(new helix.gyre.UiPanel()).setRectangle(0, 0, 20, 20);
 		});
+		built.set("two 3D layers with a bloom and a grading, their glow's images drawn, a surface added in one", scene -> {
+			var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1));
+			var front = scene.addSceneLayer(new SceneLayer3d());
+			front.camera.transform.position.set(0, 0, 0);
+			var added = material(0xffffffff);
+			added.resource.blend = Add;
+			front.root.add(Model3d.fromMesh(mesh, added)).transform.position.set(0, 0, -5);
+			for (layer in [scene.world, front]) {
+				layer.root.add(Model3d.fromMesh(mesh, material(0xffffffff))).transform.position.set(1, 0, -6);
+				layer.exposure = 1;
+				layer.bloomStrength = .5;
+				layer.contrast = 1.2;
+				layer.colorFilter = 0xffffe0c0;
+			}
+		});
 		built.set("two 3D layers, each with lit boxes, a sprite and an emitter under a sun casting shadows, the second's camera following a box", scene -> {
 			var image = app.resources.loadImageData("sprite.png");
 			for (_ in 0...4)
@@ -631,6 +646,7 @@ class AllocationTests {
 		DECALS_FULL,
 		DECALS_SIMPLE,
 		"a scaled 3D layer of several samples, a 2D layer over it and the UI, drawn through two images",
+		"two 3D layers with a bloom and a grading, their glow's images drawn, a surface added in one",
 		"two 3D layers, each with lit boxes, a sprite and an emitter under a sun casting shadows, the second's camera following a box",
 		"sprites",
 		"surface shaders on models and sprites: static, skinned, shadowed, blended, mirrored, with values of their own",

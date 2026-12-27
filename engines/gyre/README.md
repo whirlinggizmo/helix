@@ -74,7 +74,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    emitter computing each particle from its age), and the surface shaders (an application's file compiled into twelve programs while it
    builds, the material's values written into each draw and the models' instance values into each record, a sprite with a material drawn as a square of the models'
    pass, and the programs replaced in place in a development build), the decals (laid on a surface in its program, or cut from
-   its triangles and multiplied over it), and the picking (`SceneLayer3d.pick` and `pickRay`, the parts the pass draws
+   its triangles and multiplied over it), the bloom and the grading (read from a layer's image and drawn with it), and the picking (`SceneLayer3d.pick` and `pickRay`, the parts the pass draws
    tested on the CPU). For the fonts, the built-in font is
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain

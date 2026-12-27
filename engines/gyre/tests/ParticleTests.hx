@@ -155,7 +155,9 @@ class ParticleTests {
 		check(particleDraws.length == 1, 'one draw for the emitter (${particleDraws.length})');
 		var d = particleDraws[0];
 		check(d.instanceCount == e.span && d.firstInstance == 0 && d.count == 6, "the draw's instances are the particles from the oldest");
-		check(blendOf(d) == (Blend.ADDITIVE : Int) && !d.pipeline.depthWrite && d.pipeline.cull == helix.platform.CullFace.None,
+		check(blendOf(d) == (helix.gyre.renderer.SurfaceBlend.ADDED : Int)
+			&& !d.pipeline.depthWrite
+			&& d.pipeline.cull == helix.platform.CullFace.None,
 			"added by default, depth tested and not written, both faces");
 		check(d.textures[0] == e.records && graphics.textures.get(e.records).width == 300 && graphics.textures.get(e.records).height == 1,
 			"the records are a data texture of three texels a particle");
@@ -248,8 +250,7 @@ class ParticleTests {
 		check(order.join(",") == '${sparks.records},${smoke.records},-1,${glow.records}',
 			'the opaque emitter first, then by alpha back to front with the pane, then the added one ($order)');
 		var opaque = particleDraws[0];
-		check(opaque.pipeline.depthWrite && blendOf(opaque) == (new Blend(One, Zero, Add, Zero, One) : Int),
-			"opaque particles cover what's behind and write the depth");
+		check(opaque.pipeline.depthWrite && blendOf(opaque) == (Blend.OPAQUE : Int), "opaque particles cover what's behind and write the depth");
 		check(blendOf(particleDraws[1]) == (Blend.ALPHA : Int)
 			&& !particleDraws[1].pipeline.depthWrite, "particles by alpha are blended by their alpha");
 	}

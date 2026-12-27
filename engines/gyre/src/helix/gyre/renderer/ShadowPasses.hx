@@ -975,7 +975,7 @@ class ShadowPasses {
 			buffers: buffers,
 			primitive: Triangles,
 			indexed: true,
-			blend: ModelPass.COVER,
+			blend: helix.platform.Blend.OPAQUE,
 			depthTest: LessEqual,
 			depthWrite: true,
 			cull: None,

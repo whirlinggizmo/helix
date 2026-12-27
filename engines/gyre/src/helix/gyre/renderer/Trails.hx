@@ -7,8 +7,6 @@ import helix.gyre.renderer.Program.UniformPlace;
 import helix.math.Matrix4;
 import helix.math.Vector3;
 import helix.platform.Blend;
-import helix.platform.BlendFactor;
-import helix.platform.BlendOperation;
 import helix.platform.Sampling;
 import helix.services.shaders.Shader;
 
@@ -335,6 +333,7 @@ class Trails {
 			case Alpha: 1;
 			case Add: 2;
 		};
+		ModelPass.writeFour(program, "trailKind", state == 0 ? 1 : 0, 0, 0, 0);
 		graphics.draw(pipelineOf(state), buffers, offsets, 0, 0, t.vertexCount, 0, 1, textures, samplings, program.uniforms);
 		Performance.countDraw(t.vertexCount, 1);
 	}
@@ -358,8 +357,7 @@ class Trails {
 			],
 			primitive: Triangles,
 			indexed: false,
-			blend: state == 0 ? new Blend(BlendFactor.One, BlendFactor.Zero, BlendOperation.Add, BlendFactor.Zero,
-				BlendFactor.One) : state == 1 ? Blend.ALPHA : Blend.ADDITIVE,
+			blend: state == 0 ? Blend.OPAQUE : state == 1 ? Blend.ALPHA : SurfaceBlend.ADDED,
 			depthTest: LessEqual,
 			depthWrite: state == 0,
 			cull: None,

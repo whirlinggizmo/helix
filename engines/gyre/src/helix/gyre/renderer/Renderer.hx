@@ -43,6 +43,15 @@ class Renderer {
 	var drawImage:Null<Void->Void> = null;
 	var changeImages:Null<Void->Void> = null;
 	var screenLayer = 0;
+
+	// The images a layer's effects are drawn through, created at a scene's first layer with one, set by the first effect (SceneEffects.install).
+	// Without an initial value, as drawUi.
+	static var useEffects:Null<(renderer:Renderer, scene:Scene) -> Void>;
+
+	// What the light of the 3D layer being drawn is multiplied by, and whether the layer has a bloom, for which how far past white a surface is
+	// is written (output.glsl).
+	var exposure = 1.;
+	var glowing = false;
 	var installedImages:Null<GpuImages> = null;
 	var installedQuads:Null<QuadBatch> = null;
 	var installedFonts:Null<GpuFonts> = null;
@@ -102,6 +111,8 @@ class Renderer {
 			while (i-- > 0)
 				if (layers[i].visible)
 					layers[i].prepare(this);
+			if (useEffects != null)
+				useEffects(this, scene);
 			if (drawLayers != null)
 				drawLayers(scene);
 		}

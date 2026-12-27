@@ -15,6 +15,8 @@
 #endif
 #ifdef GYRE_LIT
 #include <helix/gyre/renderer/shaders/pbr.glsl>
+#elif !defined(GYRE_SHADOW_PASS)
+#include <helix/gyre/renderer/shaders/output.glsl>
 #endif
 #include <helix/gyre/renderer/shaders/surface.glsl>
 #ifndef GYRE_SHADOW_PASS
@@ -39,8 +41,9 @@ void main() {
 #ifdef GYRE_DECALS
     gyreLayDecals(s.albedo, s.metallic, s.roughness, s.emissive, s.normal, s.worldPosition, fragNormal);
 #endif
-    finalColor = vec4(gyreShade(s.albedo, s.metallic, s.roughness, s.occlusion, s.emissive, s.worldPosition, s.normal), s.alpha);
+    finalColor = gyreShade(s.albedo, s.metallic, s.roughness, s.occlusion, s.emissive, s.worldPosition, s.normal, s.alpha);
 #elif !defined(GYRE_SHADOW_PASS)
-    finalColor = vec4(gyreEncodeSrgb(clamp(s.albedo + s.emissive, 0.0, 1.0)), s.alpha);
+    vec3 light = s.albedo + s.emissive;
+    finalColor = gyreWrite(gyreEncodeSrgb(clamp(light, 0.0, 1.0)), light, s.alpha);
 #endif
 }

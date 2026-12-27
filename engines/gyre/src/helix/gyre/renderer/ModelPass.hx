@@ -6,8 +6,6 @@ import helix.geometry.Aabb3d;
 import helix.geometry.Frustum;
 import helix.math.Matrix4;
 import helix.platform.Blend;
-import helix.platform.BlendFactor;
-import helix.platform.BlendOperation;
 import helix.platform.IGraphics;
 import helix.platform.Sampling;
 import helix.gyre.renderer.GpuMeshes.MeshCopy;
@@ -94,8 +92,6 @@ class ModelPass {
 	static inline final OPAQUE = 0;
 	static inline final ALPHA = 1;
 	static inline final ADD = 2;
-	// The opaque pipelines' blend: the color replaces the target's and the target's alpha is retained, so a surface's alpha is ignored.
-	static inline final COVER:Blend = new Blend(BlendFactor.One, BlendFactor.Zero, BlendOperation.Add, BlendFactor.Zero, BlendFactor.One);
 	// The default sun's direction toward the light in the camera's space: up, back and right, normalized from (0.4, 1, 0.6).
 	static inline final SUN_RIGHT = 0.4;
 	static inline final SUN_UP = 1.0;
@@ -661,6 +657,8 @@ class ModelPass {
 				if (program == LIT || q != null)
 					writeVector(p, "cameraPosition", cameraWorld.m12, cameraWorld.m13, cameraWorld.m14);
 				writeViewProjection(p, viewProjection);
+				if (program != FAILED_PROGRAM || q != null)
+					writeOutput(p, state);
 			}
 			meshesUpload(copy);
 			if (program != FAILED_PROGRAM)
@@ -766,6 +764,13 @@ class ModelPass {
 			lightRows = rows;
 		}
 		graphics.updateTexture(lightTexture, 0, 0, SceneLights.ROW, rows, table);
+	}
+
+	// How a surface's program writes its color in a state (output.glsl).
+	function writeOutput(p:Program, state:Int):Void {
+		var glow = renderer.glowing && state != ALPHA ? state == OPAQUE ? 1 : -1 : 0;
+		writeFour(p, "gyreOutput", renderer.exposure, state == OPAQUE ? 1 : 0, state == ALPHA ? 1 : 0, glow);
+		p.blockOf("gyreWhole").setFloat(p.offsetOf("gyreWhole"), state == ADD ? 0 : 1);
 	}
 
 	// A vector's four components written into a program's uniform.
@@ -1054,7 +1059,8 @@ class ModelPass {
 			buffers: buffers,
 			primitive: Triangles,
 			indexed: true,
-			blend: state == OPAQUE ? COVER : state == ALPHA ? Blend.ALPHA : Blend.ADDITIVE,
+			// A failed surface's program doesn't write how far past white it is.
+			blend: state == OPAQUE ? Blend.OPAQUE : state == ALPHA ? Blend.ALPHA : s.findUniform("gyreOutput") == null ? SurfaceBlend.ADDED : SurfaceBlend.GLOWING,
 			depthTest: LessEqual,
 			depthWrite: state == OPAQUE,
 			cull: caster ? None : Back,

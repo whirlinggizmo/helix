@@ -6,7 +6,7 @@ in vec2 fragTexCoord;
 in vec4 fragColor;
 out vec4 finalColor;
 uniform sampler2D particleTexture;
-// x: 0 for a dot, 1 for a picture, 2 for one whose load failed.
+// x: 0 for a dot, 1 for a picture, 2 for one whose load failed; y: 1 for opaque particles, whose alpha is written as 1.
 uniform vec4 particleKind;
 void main() {
     vec4 texel = texture(particleTexture, fragTexCoord);
@@ -16,5 +16,5 @@ void main() {
         texel = vec4(fragColor.rgb, fragColor.a * smoothstep(0.0, 0.5, 1.0 - length(fragDot)));
     else
         texel *= fragColor;
-    finalColor = texel;
+    finalColor = vec4(texel.rgb, max(texel.a, particleKind.y));
 }

@@ -5,6 +5,7 @@
 #define GYRE_PBR_GLSL
 #include "color.glsl"
 #include "lights.glsl"
+#include "output.glsl"
 
 #define GYRE_PI 3.14159265358979
 
@@ -25,9 +26,9 @@ vec3 gyreGgx(vec3 l, vec3 v, vec3 n, vec3 f0, float roughness) {
     return gyreSchlick(f0, vh) * (visibility * distribution);
 }
 
-// A surface's lit color in sRGB: its base color and emission in linear light, its metallic and rough values, how much of the
-// hemisphere lights reaches it, its place in the world and its normal, normalized. A white surface facing a light of intensity 1 is drawn at the light's color, before the tone mapping.
-vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion, vec3 emissive, vec3 position, vec3 n) {
+// What a lit surface writes (output.glsl): its base color and emission in linear light, its metallic and rough values, how much of the
+// hemisphere lights reaches it, its place in the world and its normal, normalized. A white surface facing a light of intensity 1 is drawn at the light's color, before the exposure and the tone mapping.
+vec4 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion, vec3 emissive, vec3 position, vec3 n, float opacity) {
     ivec2 list = gyreLightList(position);
 #ifdef GYRE_LIGHT_SHADOWS
     // How much of each casting light reaches the point past the shadows' casters, when shadows.glsl is included before.
@@ -82,8 +83,8 @@ vec3 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
             continue;
         color += irradiance * GYRE_PI * light.w * gyreGgx(to * nearness, v, n, f0, roughness);
     }
-    color += emissive;
-    return gyreEncodeSrgb(clamp(gyreToneMap(color), 0.0, 1.0));
+    color = (color + emissive) * gyreOutput.x;
+    return gyreWrite(gyreEncodeSrgb(clamp(gyreToneMap(color), 0.0, 1.0)), color, opacity);
 }
 
 #endif

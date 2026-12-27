@@ -320,7 +320,7 @@ class SurfaceTests {
 		drawn();
 		check([
 			for (s in screenDraws)
-				if (s.pipeline.blend == Blend.ADDITIVE && drawnBy(s, programs[SurfaceShaders.UNLIT])) s
+				if (s.pipeline.blend == helix.gyre.renderer.SurfaceBlend.GLOWING && drawnBy(s, programs[SurfaceShaders.UNLIT])) s
 		].length == 1, "an added material is drawn through its program");
 		c.dispose();
 
@@ -594,7 +594,10 @@ class SurfaceTests {
 		spark.transform.position.set(-1, 0, -8);
 		spark.materialHandle = shaded;
 		drawn();
-		var added = [for (s in screenDraws) if (s.pipeline.blend == Blend.ADDITIVE) s];
+		var added = [
+			for (s in screenDraws)
+				if (s.pipeline.blend == helix.gyre.renderer.SurfaceBlend.GLOWING) s
+		];
 		check(added.length == 1 && drawnBy(added[0], programsOf(flash)[SurfaceShaders.LIT]) && near(instanceValue(added[0], 0), .25),
 			"a sprite with a surface shader in the Add blend is drawn through the shader, added, with its material's instance value");
 		bar.materialHandle = ResourceHandle.none;

@@ -15,6 +15,7 @@ import helix.gyre.renderer.SceneImages;
 	graphics.shadowMapSize = 1024;
 	graphics.shadowFilter = Soft;
 	graphics.decalQuality = Simple;
+	graphics.bloomEnabled = false;
 	``` */
 class GraphicsSettings {
 	final renderer:Renderer;
@@ -46,6 +47,10 @@ class GraphicsSettings {
 
 	/** Gets or sets how decals (`Decal3d`) are drawn. `Full` by default. */
 	public var decalQuality:DecalQuality = Full;
+
+	/** Gets or sets a value indicating whether the layers' bright colors glow, as each layer states (`SceneLayer3d.bloomStrength`). True by
+		default. */
+	public var bloomEnabled:Bool = true;
 
 	function set_resolutionScale(value:Float):Float {
 		resolutionScale = value > .25 ? value < 2 ? value : 2 : .25;

@@ -35,5 +35,5 @@ void main() {
 #ifdef GYRE_DECALS_GLSL
     gyreLayDecals(base, metallic, roughness, emissive, n, fragPosition, fragNormal);
 #endif
-    finalColor = vec4(gyreShade(base, metallic, roughness, occlusion, emissive, fragPosition, n), texel.a * fragColor.a * surfaceColor.a);
+    finalColor = gyreShade(base, metallic, roughness, occlusion, emissive, fragPosition, n, texel.a * fragColor.a * surfaceColor.a);
 }

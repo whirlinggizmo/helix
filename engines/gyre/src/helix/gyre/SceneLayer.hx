@@ -25,6 +25,9 @@ class SceneLayer {
 		is paused, such as a pause menu's 3D preview. */
 	public var processMode:ProcessMode = Inherit;
 
+	// What a 3D layer's picture is changed by, or null.
+	var effects:Null<helix.gyre.renderer.LayerEffects> = null;
+
 	// The scene the layer is in, set by Scene.addSceneLayer and cleared by Scene.removeSceneLayer; null while it isn't in one.
 	var scene:Null<Scene> = null;
 

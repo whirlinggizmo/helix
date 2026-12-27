@@ -40,6 +40,7 @@ vec3 gyrePuffLight(vec3 position) {
     int directional = int(lightCounts.x);
     for (int i = -directional; i < list.y; i++)
         light += 0.5 * gyreReadLight(i < 0 ? i + directional : gyreLightEntry(list.x + i), position).color;
+    light *= gyreOutput.x;
     return gyreEncodeSrgb(light / max(1.0, max(light.r, max(light.g, light.b))));
 }
 #endif

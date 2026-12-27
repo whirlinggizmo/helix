@@ -26,6 +26,13 @@ class PlayScene extends Scene {
 function new()
 var root(default, null):Node3d
 var camera(default, null):Camera3d
+var exposure(get, set):Float
+var bloomStrength(get, set):Float
+var bloomThreshold(get, set):Float
+var bloomRadius(get, set):Float
+var contrast(get, set):Float
+var saturation(get, set):Float
+var colorFilter(get, set):Int
 function pick(x:Float, y:Float, ?out:RayHit3d):Null<Node3d>
 function pickRay(ray:Ray3d, ?out:RayHit3d):Null<Node3d>
 function findColliders(x:Float, y:Float, z:Float, radius:Float, ?mask:Int = -1, ?out:Array<Collider3d>):Array<Collider3d>
@@ -35,6 +42,16 @@ function castRay(ray:Ray3d, maxDistance:Float, ?mask:Int = -1, ?out:ColliderHit3
 - `new`: Creates a layer with an empty tree and its camera.
 - `root`: Gets the root of the layer's 3D nodes. A node is drawn while it is under the root and visible.
 - `camera`: Gets the camera the layer's nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the origin, facing down the -z axis.
+- `exposure`: Gets or sets how bright the layer's light is drawn, from -16 to 16, clamped. 0 by default. Each step of 1 doubles it, and each of -1 halves it. A surface that isn't lit is drawn at its own color.
+- `bloomStrength`: Gets or sets how strong the glow around the layer's bright colors is. 0 by default: they don't glow.
+  A color glows by how much its brightest channel is past `bloomThreshold`. A surface's light may be many times brighter than white, close to a lamp or where a surface shader emits it. What is blended by alpha, and particles and trails in any blend, count as white at most. `GraphicsSettings.bloomEnabled` turns the glow off for a player.
+
+  The bloom, the contrast, the saturation and the color filter change the picture of this layer with the layers under it and the scene's background. The layers over it and the UI aren't changed.
+- `bloomThreshold`: Gets or sets how bright a color's brightest channel must be to glow, in linear light after the exposure. 1 by default, which is white.
+- `bloomRadius`: Gets or sets how far the glow spreads, from 0, a thin rim, to 1, a wide haze, clamped. 0.5 by default. It is a share of the view, so a glow is as wide on every screen.
+- `contrast`: Gets or sets how far the picture's bright and dark parts are from a middle gray. 1 by default. Above 1, they are further apart, and at 0 the whole picture is as bright as that gray.
+- `saturation`: Gets or sets how strong the picture's colors are. 1 by default. 0 is black and white, and above 1 they are stronger.
+- `colorFilter`: Gets or sets the color the picture is multiplied by, as 0xAARRGGBB, its alpha ignored. White by default, which leaves it as it is.
 - `pick`: Returns the nearest model or sprite drawn at a place in the window's design pixels, where a click or a tap lands on the layer.
   - `x`: The place's x, in design pixels, as `Window.toDesignX` returns it.
   - `y`: The place's y, in design pixels.

@@ -145,7 +145,7 @@ class TrailTests {
 		var draws = drawn();
 		check(draws.length == 1
 			&& draws[0].count == t.vertexCount
-			&& draws[0].pipeline.blend == (Blend.ADDITIVE : Int)
+			&& draws[0].pipeline.blend == (helix.gyre.renderer.SurfaceBlend.ADDED : Int)
 			&& !draws[0].pipeline.depthWrite
 			&& draws[0].pipeline.cull == helix.platform.CullFace.None,
 			"one draw, added, its depth not written, both sides");

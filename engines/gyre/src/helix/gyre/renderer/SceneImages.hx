@@ -1,46 +1,41 @@
 package helix.gyre.renderer;
 
-import haxe.io.Bytes;
-import helix.gyre.Performance;
-import helix.platform.Blend;
 import helix.platform.IGraphics;
-import helix.platform.Sampling;
 import helix.services.shaders.Shader;
 
 /** The images a scene's layers are drawn into before the screen's pass, at the resolution and with the samples the application's
 	`GraphicsSettings` state, and their draw over the screen.
 
-	The layers up to the last 3D one are drawn into the first image, at the resolution's scale. The 2D layers after it are drawn at the
-	window's size: over the first image into the second when they are drawn with several samples, or in the screen's pass. At a scale of 1,
-	every layer is drawn into the second image, and with one sample too, in the screen's pass without an image.
+	The layers up to the last 3D one are drawn into an image at the resolution's scale. The 2D layers after it are drawn at the window's
+	size: over that image into another when they are drawn with several samples, or in the screen's pass. At a scale of 1, every layer is
+	drawn into an image of the window's size, and with one sample too, in the screen's pass without an image. An image ends at a layer
+	with effects (`SceneEffects`), which are drawn with the image, over the next one or the screen.
 
-	Installed by the first setting that requires an image (`GraphicsSettings`), so an application without one doesn't link it. */
+	Installed by the first setting that requires an image (`GraphicsSettings`) and by the first layer with effects, so an application
+	without either doesn't link it. */
 @:noCompletion
 @:allow(helix.gyre)
 class SceneImages {
-	// The images: the scaled one, and the one at the window's size.
-	static inline final SCALED = 0;
-	static inline final WHOLE = 1;
-	static final SAMPLING = new Sampling(Linear, Clamp, Clamp);
+	// The effects' hooks, set by the first (SceneEffects.install): whether a layer has any this frame, what is drawn from a layer's
+	// finished image before its effects, and an image drawn with them. Without initial values, as Renderer.drawUi.
+	static var hasEffects:Null<(layer:SceneLayer) -> Bool>;
+	static var prepareEffects:Null<(renderer:Renderer, target:Int, layer:SceneLayer) -> Void>;
+	static var drawEffects:Null<(renderer:Renderer, target:Int, layer:SceneLayer) -> Void>;
 
 	final renderer:Renderer;
 	final graphics:IGraphics;
 	final settings:GraphicsSettings;
-	// Each image's render target, 0 until it is drawn into, and its size.
-	final targets = [0, 0];
-	final widths = [0, 0];
-	final heights = [0, 0];
+	// The frame's images, in the order they are drawn: each one's render target, its size, and how many this frame has.
+	final targets:Array<Int> = [];
+	final widths:Array<Int> = [];
+	final heights:Array<Int> = [];
+	var used = 0;
 	// Whether a setting changed since the last frame, by which the images are created again.
 	var changed = false;
-	// The image that covers the screen this frame, or 0.
+	// The image that covers the screen this frame, or 0, and the layer whose effects it is drawn with, or null.
 	var shown = 0;
-	// The program and its pipeline that draw an image. A lost context creates them again under their handles.
-	final program:Program;
-	final pipeline:Int;
-	// The draw's buffer, the triangle's corners, 0 until the first draw and after a lost context; and its texture and sampling.
-	final buffers = [0];
-	final textures = [0];
-	final samplings:Array<Sampling> = [SAMPLING];
+	var shownLayer:Null<SceneLayer> = null;
+	final image:ImageDraw;
 
 	// Installs the images in a renderer, or marks them changed.
 	static function apply(renderer:Renderer, settings:GraphicsSettings):Void {
@@ -57,43 +52,16 @@ class SceneImages {
 		this.renderer = renderer;
 		this.settings = settings;
 		graphics = renderer.graphics;
-		program = new Program(graphics, Shader.compile("shaders/scene_image.vert", "shaders/scene_image.frag"));
-		pipeline = graphics.createPipeline({
-			shader: program.handle,
-			buffers: [
-				{
-					stride: 8,
-					instanced: false,
-					attributes: [
-						{slot: program.shader.getAttribute("vertexPosition").slot, format: Float2, offset: 0}
-					]
-				}
-			],
-			primitive: Triangles,
-			indexed: false,
-			blend: Blend.OPAQUE,
-			colorWrite: All,
-			depthTest: Always,
-			depthWrite: false,
-			cull: None,
-			clockwise: false,
-			depthOnly: false,
-			flip: ClipScale,
-			flipBlockSlot: program.placeOf("clipScale").blockSlot,
-			flipOffset: program.placeOf("clipScale").offset
-		});
-		renderer.restores.push(() -> {
-			buffers[0] = 0;
-			changed = true;
-		});
+		image = new ImageDraw(renderer, Shader.compile("shaders/scene_image.vert", "shaders/scene_image.frag"));
+		renderer.restores.push(() -> changed = true);
 	}
 
 	// The scene's layers drawn into their images, before the screen's pass. The renderer's screenLayer is the first left for it.
 	function drawLayers(scene:Scene):Void {
 		if (changed) {
 			changed = false;
-			dispose(SCALED);
-			dispose(WHOLE);
+			for (i in 0...targets.length)
+				dispose(i);
 		}
 		var layers = scene.sceneLayers;
 		// The layers up to the last visible 3D one, and up to the last visible one.
@@ -105,67 +73,84 @@ class SceneImages {
 					scaled = i + 1;
 			}
 		shown = 0;
+		shownLayer = null;
+		used = 0;
 		var next = 0;
-		if (settings.resolutionScale != 1 && scaled > 0) {
-			shown = draw(SCALED, scene, 0, scaled, settings.resolutionScale);
-			next = scaled;
+		if (settings.resolutionScale != 1) {
+			next = drawEffected(scene, next, scaled, settings.resolutionScale);
+			if (next < scaled) {
+				draw(scene, next, scaled, settings.resolutionScale, null);
+				next = scaled;
+			}
 		}
+		next = drawEffected(scene, next, visible, 1);
 		if (settings.msaaSampleCount > 1 && next < visible) {
-			shown = draw(WHOLE, scene, next, visible, 1);
+			draw(scene, next, visible, 1, null);
 			next = visible;
 		}
 		renderer.screenLayer = next;
 	}
 
+	// The layers of a scene from one up to the last with effects before another drawn, an image for each with effects; returns the first
+	// layer left.
+	function drawEffected(scene:Scene, from:Int, to:Int, scale:Float):Int {
+		var next = from;
+		if (hasEffects != null)
+			for (i in from...to) {
+				var layer = scene.sceneLayers[i];
+				if (layer.visible && hasEffects(layer)) {
+					draw(scene, next, i + 1, scale, layer);
+					next = i + 1;
+				}
+			}
+		return next;
+	}
+
 	// The layers of a scene from one to another (excluded) drawn into an image at a scale of the window, over the image shown so far or
-	// the scene's background; returns its render target.
-	function draw(image:Int, scene:Scene, from:Int, to:Int, scale:Float):Int {
+	// the scene's background. The image is then the one shown, with the effects of a layer, or without any (null).
+	function draw(scene:Scene, from:Int, to:Int, scale:Float, effected:Null<SceneLayer>):Void {
 		var width = Math.round(renderer.frameWidth * scale),
 			height = Math.round(renderer.frameHeight * scale);
 		width = width > 0 ? width : 1;
 		height = height > 0 ? height : 1;
-		if (widths[image] != width || heights[image] != height)
-			dispose(image);
-		if (targets[image] == 0) {
-			targets[image] = graphics.createRenderTarget(width, height, Rgba8, Buffer, settings.msaaSampleCount);
-			widths[image] = width;
-			heights[image] = height;
+		var i = used++;
+		if (i == targets.length) {
+			targets.push(0);
+			widths.push(0);
+			heights.push(0);
+		}
+		if (widths[i] != width || heights[i] != height)
+			dispose(i);
+		if (targets[i] == 0) {
+			targets[i] = graphics.createRenderTarget(width, height, Rgba8, Buffer, settings.msaaSampleCount);
+			widths[i] = width;
+			heights[i] = height;
 		}
 		var color = scene.background;
-		graphics.beginTargetPass(targets[image], ((color >> 16) & 0xff) / 255, ((color >> 8) & 0xff) / 255, (color & 0xff) / 255, 1);
+		graphics.beginTargetPass(targets[i], ((color >> 16) & 0xff) / 255, ((color >> 8) & 0xff) / 255, (color & 0xff) / 255, 1);
 		renderer.passWidth = width;
 		renderer.passHeight = height;
-		if (shown != 0)
-			drawTexture(shown);
+		drawImage();
 		renderer.drawSceneLayers(scene, from, to);
 		graphics.endTargetPass();
+		shown = targets[i];
+		shownLayer = effected;
+		if (effected != null)
+			prepareEffects(renderer, shown, effected);
 		renderer.passWidth = renderer.frameWidth;
 		renderer.passHeight = renderer.frameHeight;
-		return targets[image];
 	}
 
-	// The image drawn over the screen, first in its pass.
-	function drawImage():Void
-		if (shown != 0)
-			drawTexture(shown);
-
-	// A render target's texture drawn over the whole of the pass's view.
-	function drawTexture(texture:Int):Void {
-		if (buffers[0] == 0) {
-			// The triangle's corners in clip space: the bottom left, past the right and past the top, covering the view.
-			var corners = Bytes.alloc(24);
-			corners.setFloat(0, -1);
-			corners.setFloat(4, -1);
-			corners.setFloat(8, 3);
-			corners.setFloat(12, -1);
-			corners.setFloat(16, -1);
-			corners.setFloat(20, 3);
-			buffers[0] = graphics.createStaticBuffer(corners, 24, false);
+	// The image shown so far drawn over the pass, first in it, with its layer's effects.
+	function drawImage():Void {
+		if (shown == 0)
+			return;
+		if (shownLayer != null) {
+			drawEffects(renderer, shown, shownLayer);
+			return;
 		}
-		textures[0] = texture;
-		graphics.applyViewport(0, 0, renderer.passWidth, renderer.passHeight);
-		graphics.draw(pipeline, buffers, null, 0, 0, 3, 0, 1, textures, samplings, program.uniforms);
-		Performance.countDraw(3, 1);
+		image.textures[0] = shown;
+		image.draw(renderer.passWidth, renderer.passHeight);
 	}
 
 	function dispose(image:Int):Void

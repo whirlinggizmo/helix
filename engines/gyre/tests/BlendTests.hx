@@ -13,13 +13,11 @@ import helix.gyre.renderer.BlendedPass;
 import helix.gyre.renderer.ModelPass;
 import helix.gyre.renderer.SceneWalk;
 import helix.platform.Blend;
-import helix.platform.BlendFactor;
-import helix.platform.BlendOperation;
 import helix.services.assets.FileSystemSource;
 
 /** Checks Gyre's blended pass and its sprites (RENDERER.md step 6) over the platform's fakes and a stand-in GPU that records its draws:
 	the pass installed by the first blended material or the first sprite, the sprites' draws by the first sprite alone; the opaque
-	pipelines retaining the target's alpha; surfaces blended by alpha drawn after the opaque ones, back to front, depth tested and not
+	pipelines writing an alpha of their own; surfaces blended by alpha drawn after the opaque ones, back to front, depth tested and not
 	written, consecutive ones of one mesh and one material one instanced draw, its records back to front; added surfaces drawn last, sorted
 	by their material; a lit blended surface lit by its lights, a run many lights reach drawn once in its order; a material's copy
 	retaining its blend; sprites placed facing the camera at their anchor and scale, culled by their spheres, one draw for one image's
@@ -162,10 +160,8 @@ class BlendTests {
 		var draws = drawn();
 		check(SceneWalk.drawBlended == null && ModelPass.blendPart == null && SceneWalk.collectSprite == null,
 			"the blended pass isn't installed by opaque models");
-		check(draws.length == 1
-			&& draws[0].pipeline.depthWrite
-			&& draws[0].pipeline.blend == new Blend(BlendFactor.One, BlendFactor.Zero, BlendOperation.Add, BlendFactor.Zero, BlendFactor.One),
-			"an opaque surface writes the depth and retains the target's alpha");
+		check(draws.length == 1 && draws[0].pipeline.depthWrite && draws[0].pipeline.blend == Blend.OPAQUE,
+			"an opaque surface writes the depth and an alpha of its own");
 		var glass = app.resources.createMaterial3d();
 		glass.resource.blend = BlendMode.Alpha;
 		check(SceneWalk.drawBlended != null && ModelPass.blendPart != null && BlendedPass.drawParts != null && SceneWalk.collectSprite == null,
@@ -235,7 +231,9 @@ class BlendTests {
 		var draws = drawn();
 		check(draws.length == 3 && draws[0].pipeline.blend == Blend.ALPHA,
 			'the surfaces blended by alpha are drawn before the added ones (${draws.length} draws)');
-		check(draws[1].pipeline.blend == Blend.ADDITIVE && !draws[1].pipeline.depthWrite && draws[2].pipeline.blend == Blend.ADDITIVE,
+		check(draws[1].pipeline.blend == helix.gyre.renderer.SurfaceBlend.GLOWING
+			&& !draws[1].pipeline.depthWrite
+			&& draws[2].pipeline.blend == helix.gyre.renderer.SurfaceBlend.GLOWING,
 			"an added surface is added, depth tested and doesn't write the depth");
 		var first = glow.toInt() < spark.toInt() ? 1 : 2;
 		check(draws[first].instanceCount == 1 && draws[3 - first].instanceCount == 2,
