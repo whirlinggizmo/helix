@@ -268,6 +268,7 @@ class SurfaceShaders {
 		"gyreCasters",
 		"gyreOutput",
 		"gyreWhole",
+		"gyreToned",
 		"skyLight",
 		"groundLight",
 		"gyreDecals",

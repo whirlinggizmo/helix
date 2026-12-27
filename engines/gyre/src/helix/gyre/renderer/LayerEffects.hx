@@ -7,6 +7,8 @@ class LayerEffects {
 	var exposure = 0.;
 	// 2 to the exposure.
 	var exposureScale = 1.;
+	// Whether light past white is rolled off (ToneMapping.Neutral), and not cut.
+	var toneMapped = true;
 	var bloomStrength = 0.;
 	var bloomThreshold = 1.;
 	var bloomRadius = .5;

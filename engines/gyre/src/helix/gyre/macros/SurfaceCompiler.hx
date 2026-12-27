@@ -67,6 +67,7 @@ class SurfaceCompiler {
 		"gyreCasters",
 		"gyreOutput",
 		"gyreWhole",
+		"gyreToned",
 		"skyLight",
 		"groundLight",
 		"gyreDecals",

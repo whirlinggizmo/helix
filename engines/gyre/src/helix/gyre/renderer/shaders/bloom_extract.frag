@@ -4,7 +4,7 @@
 in vec2 fragTexCoord;
 out vec4 finalColor;
 uniform sampler2D sceneImage;
-// xy: a quarter of a pixel drawn, as a share of the image; z: the brightness past which a color glows.
+// xy: a quarter of a pixel drawn, as a share of the image; z: the brightness past which a color glows; w: 1 when the lit surfaces were tone mapped.
 uniform vec4 bloomRead;
 
 // A color decoded from sRGB by a polynomial within 0.002 of the curve, which is read four times a pixel.
@@ -20,6 +20,8 @@ vec3 readLight(vec4 texel) {
         return vec3(0.0);
     const float start = 0.76, d = 1.0 - start;
     // Less than half a step of the alpha is a pixel that isn't past white.
+    if (bloomRead.w < 0.5)
+        return share < 0.002 ? shown : shown * ((1.0 + 4.0 * share / max(1.0 - share, 0.004)) / peak);
     if (share < 0.002)
         return shown * ((peak < start ? peak : min(d * d / max(1.0 - peak, 0.001) - d + start, 1.0)) / peak);
     float light = 1.0 + 4.0 * share / max(1.0 - share, 0.004), newPeak = 1.0 - d * d / (light + d - start);

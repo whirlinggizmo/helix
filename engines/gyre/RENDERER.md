@@ -137,7 +137,8 @@ image, over the next image or the screen (`scene_effects.frag`). What this leave
 The hemisphere lights are summed into one sky and one ground color, written once for the layer. A scene without any light is lit by a default sun
 from above and behind the camera and a dim gray ambient through the hemisphere's term (a sky of 0.1 and a ground of 0.05 in linear
 light), as `DirectionalLight3d`'s doc states. Lit surfaces use the metallic-roughness BRDF of helix-raylib's
-`pbr.glsl`, tone mapped with Khronos PBR Neutral and encoded to sRGB in the fragment stage, drawn straight to the screen (decided). Textures are
+`pbr.glsl`, tone mapped with Khronos PBR Neutral (or cut at white, `SceneLayer3d.toneMapping`) and encoded to sRGB in the fragment stage, drawn
+straight to the screen (decided). Textures are
 decoded from sRGB in the shader. An unlit material is drawn at its color: its texel, its color and the tint decoded, multiplied with
 the vertex's linear color, and encoded back, so a white texel draws the color as set. A `0xAARRGGBB` color is sRGB, and a model file's
 linear factors are encoded to it as the file is read. A light that isn't visible isn't collected, so the default sun and its ambient

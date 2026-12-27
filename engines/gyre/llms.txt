@@ -121,7 +121,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## 3D
 
-- [SceneLayer3d](api/SceneLayer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`; the picture's `exposure`, `bloomStrength`, `bloomThreshold`, `bloomRadius`, `contrast`, `saturation` and `colorFilter`.
+- [SceneLayer3d](api/SceneLayer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`; the picture's `exposure`, `toneMapping` ([ToneMapping](api/ToneMapping.md): `Neutral`, `None`), `bloomStrength`, `bloomThreshold`, `bloomRadius`, `contrast`, `saturation` and `colorFilter`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
 - [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
 - [Model3d](api/Model3d.md): `new Model3d(modelHandle)`, `Model3d.fromMesh` or `Model3d.fromModels` (a character's pieces, or a map's buildings, merged into one with fewer draws); `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `castShadowType` ([CastShadowType](api/CastShadowType.md): `Mesh`, `Blob`, `None`), `lightLayers`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
@@ -180,6 +180,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Elsewhere | Here |
 |---|---|
 | Godot's WorldEnvironment glow and adjustments, Unity's Volume with Bloom and Color Adjustments, three.js's UnrealBloomPass | `SceneLayer3d.bloomStrength`, `contrast`, `saturation`, `colorFilter`, `exposure` |
+| three.js's `toneMapping`, Godot's tonemap mode | `SceneLayer3d.toneMapping`: Khronos PBR Neutral, or none |
 | three.js's AmbientLight, Godot's ambient light | a `HemisphereLight` whose `skyColor` and `groundColor` are one color |
 | Godot's CharacterBody and move_and_slide, Unity's CharacterController | `Body2d`, `Body3d`, moved by `velocity` |
 | Godot's StaticBody, Unity's static collider | `Collider2d`, `Collider3d` |

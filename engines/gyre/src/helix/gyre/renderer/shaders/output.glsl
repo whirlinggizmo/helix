@@ -10,6 +10,8 @@
 uniform vec4 gyreOutput;
 // 0 for an added surface, whose color is multiplied by its opacity here, and 1 for the others.
 uniform float gyreWhole;
+// 1 while the layer's light is tone mapped, 0 while it is cut at white.
+uniform float gyreToned;
 
 // A surface's color as it is shown, in sRGB, its light before the tone mapping, and how opaque it is. How far past white the light is, x, is
 // x / (x + 4): 0 to 1, a half at 5 times white.

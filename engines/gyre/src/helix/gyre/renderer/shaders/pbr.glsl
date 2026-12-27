@@ -84,7 +84,7 @@ vec4 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
         color += irradiance * GYRE_PI * light.w * gyreGgx(to * nearness, v, n, f0, roughness);
     }
     color = (color + emissive) * gyreOutput.x;
-    return gyreWrite(gyreEncodeSrgb(clamp(gyreToneMap(color), 0.0, 1.0)), color, opacity);
+    return gyreWrite(gyreEncodeSrgb(clamp(mix(color, gyreToneMap(color), gyreToned), 0.0, 1.0)), color, opacity);
 }
 
 #endif

@@ -27,6 +27,7 @@ function new()
 var root(default, null):Node3d
 var camera(default, null):Camera3d
 var exposure(get, set):Float
+var toneMapping(get, set):ToneMapping
 var bloomStrength(get, set):Float
 var bloomThreshold(get, set):Float
 var bloomRadius(get, set):Float
@@ -43,6 +44,7 @@ function castRay(ray:Ray3d, maxDistance:Float, ?mask:Int = -1, ?out:ColliderHit3
 - `root`: Gets the root of the layer's 3D nodes. A node is drawn while it is under the root and visible.
 - `camera`: Gets the camera the layer's nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the origin, facing down the -z axis.
 - `exposure`: Gets or sets how bright the layer's light is drawn, from -16 to 16, clamped. 0 by default. Each step of 1 doubles it, and each of -1 halves it. A surface that isn't lit is drawn at its own color.
+- `toneMapping`: Gets or sets how light brighter than white is drawn on the layer's lit surfaces. `ToneMapping.Neutral` by default. A surface that isn't lit is drawn at its own color.
 - `bloomStrength`: Gets or sets how strong the glow around the layer's bright colors is. 0 by default: they don't glow.
   A color glows by how much its brightest channel is past `bloomThreshold`. A surface's light may be many times brighter than white, close to a lamp or where it emits light (`Material3d.emissiveIntensity`). What is blended by alpha, and particles and trails in any blend, count as white at most. `GraphicsSettings.bloomEnabled` turns the glow off for a player.
 

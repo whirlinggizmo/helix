@@ -105,7 +105,7 @@ class SceneEffects {
 				create(grown, level);
 		}
 		extract.textures[0] = target;
-		ModelPass.writeFour(extract.program, "bloomRead", .25 / widthOf(0), .25 / heightOf(0), effects.bloomThreshold, 0);
+		ModelPass.writeFour(extract.program, "bloomRead", .25 / widthOf(0), .25 / heightOf(0), effects.bloomThreshold, effects.toneMapped ? 1 : 0);
 		pass(extract, shrunk[0], 0);
 		for (level in 1...LEVELS) {
 			shrink.textures[0] = shrunk[level - 1];

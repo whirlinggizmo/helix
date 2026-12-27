@@ -773,6 +773,7 @@ class ModelPass {
 		var glow = renderer.glowing && state != ALPHA ? state == OPAQUE ? 1 : -1 : 0;
 		writeFour(p, "gyreOutput", renderer.exposure, state == OPAQUE ? 1 : 0, state == ALPHA ? 1 : 0, glow);
 		p.blockOf("gyreWhole").setFloat(p.offsetOf("gyreWhole"), state == ADD ? 0 : 1);
+		p.blockOf("gyreToned").setFloat(p.offsetOf("gyreToned"), renderer.toneMapped ? 1 : 0);
 	}
 
 	// A vector's four components written into a program's uniform.

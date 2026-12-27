@@ -43,6 +43,7 @@ zone and bounds, fits a box and shakes.
 
 ## Bloom and grading
 
+- A lit surface's light is tone mapped with Khronos PBR Neutral, or cut at white with a `SceneLayer3d.toneMapping` of `None`.
 - A `SceneLayer3d` has an `exposure`, a bloom (`bloomStrength`, `bloomThreshold`, `bloomRadius`), a `contrast`, a `saturation` and a
   `colorFilter`. Each changes the picture of its layer and those under it, and the UI is drawn over it as it is.
 - What is brighter than `bloomThreshold` glows: a surface close to a lamp, or one that emits more than white (`Material3d.emissiveIntensity`, or a surface

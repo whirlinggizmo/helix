@@ -52,6 +52,8 @@ class Renderer {
 	// is written (output.glsl).
 	var exposure = 1.;
 	var glowing = false;
+	// Whether its light is tone mapped.
+	var toneMapped = true;
 	var installedImages:Null<GpuImages> = null;
 	var installedQuads:Null<QuadBatch> = null;
 	var installedFonts:Null<GpuFonts> = null;

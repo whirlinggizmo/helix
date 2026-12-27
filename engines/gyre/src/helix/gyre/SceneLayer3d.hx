@@ -47,6 +47,10 @@ class SceneLayer3d extends SceneLayer {
 		it. A surface that isn't lit is drawn at its own color. */
 	public var exposure(get, set):Float;
 
+	/** Gets or sets how light brighter than white is drawn on the layer's lit surfaces. `ToneMapping.Neutral` by default. A surface that isn't lit
+		is drawn at its own color. */
+	public var toneMapping(get, set):ToneMapping;
+
 	/** Gets or sets how strong the glow around the layer's bright colors is. 0 by default: they don't glow.
 
 		A color glows by how much its brightest channel is past `bloomThreshold`. A surface's light may be many times brighter than white, close to
@@ -163,6 +167,7 @@ class SceneLayer3d extends SceneLayer {
 	override function draw(renderer:Renderer, first:Bool):Void {
 		renderer.exposure = effects == null ? 1 : effects.exposureScale;
 		renderer.glowing = effects != null && effects.glows;
+		renderer.toneMapped = effects == null || effects.toneMapped;
 		if (Renderer.draw3d != null)
 			Renderer.draw3d(renderer, this, first);
 	}
@@ -177,6 +182,14 @@ class SceneLayer3d extends SceneLayer {
 		value = value > -16 ? value < 16 ? value : 16 : -16;
 		useEffects().exposureScale = Math.pow(2, value);
 		return effects.exposure = value;
+	}
+
+	function get_toneMapping():ToneMapping
+		return effects == null || effects.toneMapped ? Neutral : None;
+
+	function set_toneMapping(value:ToneMapping):ToneMapping {
+		useEffects().toneMapped = value != None;
+		return value;
 	}
 
 	function get_bloomStrength():Float

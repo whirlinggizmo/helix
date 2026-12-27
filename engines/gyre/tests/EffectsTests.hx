@@ -244,6 +244,30 @@ class EffectsTests {
 		check(values(p, "gyreOutput") == "1,0,1,0", "and one blended by alpha writes its alpha");
 	}
 
+	static function toneMapping():Void {
+		var scene = started();
+		var layer = boxes(scene);
+		var toned = () -> {
+			var p = app.renderer.installedModelPass.litProgram;
+			p.blockOf("gyreToned").getFloat(p.offsetOf("gyreToned"));
+		};
+		check(layer.toneMapping == Neutral && layer.effects == null, "a layer's light is tone mapped by default");
+		drawn();
+		check(toned() == 1, "and drawn so");
+		layer.toneMapping = None;
+		check(layer.toneMapping == None && drawn() == "screen( 1 )" && toned() == 0, "without a tone mapping, straight to the screen");
+		layer.bloomStrength = 1;
+		drawn();
+		check(values(SceneEffects.installed.extract.program, "bloomRead").split(",")[3] == "0", "the bloom reads the light back as it was drawn");
+		layer.toneMapping = Neutral;
+		drawn();
+		check(toned() == 1 && values(SceneEffects.installed.extract.program, "bloomRead").split(",")[3] == "1", "and with it again");
+		var other = boxes(scene);
+		layer.toneMapping = None;
+		drawn();
+		check(toned() == 1 && other.toneMapping == Neutral, "each layer has its own");
+	}
+
 	static function emission():Void {
 		var scene = started();
 		var layer = boxes(scene);
@@ -270,6 +294,7 @@ class EffectsTests {
 		layers();
 		blends();
 		emission();
+		toneMapping();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);
