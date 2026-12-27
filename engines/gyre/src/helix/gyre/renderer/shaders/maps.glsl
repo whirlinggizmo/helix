@@ -1,5 +1,5 @@
 // The textures of a lit material besides its base color's, for a fragment stage: the metallic and rough values (blue and green), the
-// normal map and the occlusion (red), all linear. A surface without one of them is drawn with a white texel in its place, and with a
+// normal map and the occlusion (red), all linear, and the emission, in sRGB. A surface without one of them is drawn with a white texel in its place, and with a
 // scale of 0 for the normal map (surfaceMaterial's z). surfaceMaterial's w is the occlusion's strength.
 #ifndef GYRE_MAPS_GLSL
 #define GYRE_MAPS_GLSL
@@ -7,6 +7,7 @@
 uniform sampler2D surfaceMetallicRoughness;
 uniform sampler2D surfaceNormal;
 uniform sampler2D surfaceOcclusion;
+uniform sampler2D surfaceEmission;
 
 // The normal n bent by the normal map: x along the image, y up it, z along n. The image's directions on the surface are computed from how
 // the position and the texture coordinate change between pixels, so the mesh doesn't need tangents, and an image mirrored on a side of

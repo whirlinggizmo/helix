@@ -231,6 +231,10 @@ class ModelParts {
 		material.normalScale = m.normalScale;
 		material.fileOcclusionHandle = imageOf(m.occlusionImageIndex);
 		material.occlusionStrength = m.occlusionStrength;
+		material.fileEmissiveHandle = imageOf(m.emissiveImageIndex);
+		// Without its image, the factor alone would light the whole surface.
+		if (m.emissiveImageIndex >= 0 && material.fileEmissiveHandle == ResourceHandle.none)
+			material.emissive = 0xff000000;
 		return material;
 	}
 

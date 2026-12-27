@@ -96,7 +96,9 @@ class SurfaceTests {
 			{
 				pbrMetallicRoughness: {metallicRoughnessTexture: {index: 0}},
 				normalTexture: {index: 0, scale: .5},
-				occlusionTexture: {index: 0, strength: .25}
+				occlusionTexture: {index: 0, strength: .25},
+				emissiveTexture: {index: 0},
+				emissiveFactor: [1, 1, 1]
 			}
 		];
 		for (mesh in (file.meshes : Array<Dynamic>))
@@ -196,7 +198,7 @@ class SurfaceTests {
 			"the instance uniforms are registered in their order, with their sizes");
 		check(programsOf(flash)[SurfaceShaders.CASTER].getUniform("shift").active, "a caster runs the surface, for what it discards");
 		var read = InstanceReadings.read();
-		check(read == "flash,tone|1,3|#define GYRE_INSTANCE_VALUES(v) flash = v.x; tone = v.yzw; \n|true|crowded.glsl:6|together.glsl:2|matrix.glsl:2|named.glsl:3|true|/inside|true|fifth.glsl:5|pair.glsl:2",
+		check(read == "flash,tone|1,3|#define GYRE_INSTANCE_VALUES(v) flash = v.x; tone = v.yzw; \n|true|crowded.glsl:6|together.glsl:2|matrix.glsl:2|named.glsl:3|true|/inside|true|fourth.glsl:4|pair.glsl:2",
 			'instance uniforms are read from the preprocessed tokens, through #ifdef and macros and across lines, with the defines stated, and a fifth float, a mat4 or another use of instance refused at its line ($read)');
 		// The file is read for each stage of each program, with that one's defines.
 		var staged = programsOf(Material3d.compileSurface("shaders/staged.glsl"));
@@ -432,6 +434,20 @@ class SurfaceTests {
 			&& near(uniform(d, lit, "surfaceMaps", 1), 1)
 			&& near(uniform(d, lit, "surfaceMaps", 2), 0),
 			"and is written which there are");
+		var glowing = shaded.resource;
+		glowing.emissive = 0xffffffff;
+		glowing.emissiveImageHandle = image;
+		drawn();
+		d = screenDraws[0];
+		check(d.textures[lit.findSampler("surfaceEmission").slot] == normal
+			&& near(uniform(d, lit, "surfaceMaps", 3), 1)
+			&& near(uniform(d, lit, "surfaceEmissive"), 1),
+			"its emissive image is bound, and multiplies the emitted color");
+		glowing.emissiveImageHandle = resources.loadImageData("missing-lamps.png");
+		for (_ in 0...3)
+			frame();
+		drawn();
+		check(screenDraws.length == 1 && near(uniform(screenDraws[0], lit, "surfaceEmissive"), 0), "one whose load failed doesn't emit");
 
 		// A file's own, skinned.
 		var data = resources.loadModelData("mapped.gltf");
@@ -445,7 +461,9 @@ class SurfaceTests {
 			"a file's textures and their scales are read from the file");
 		check(own.fileNormalHandle != ResourceHandle.none
 			&& own.fileMetallicRoughnessHandle == own.fileNormalHandle
-			&& own.fileOcclusionHandle == own.fileNormalHandle,
+			&& own.fileOcclusionHandle == own.fileNormalHandle
+			&& own.fileEmissiveHandle == own.fileNormalHandle
+			&& own.emissive == 0xffffffff,
 			"one image is one resource");
 		drawn();
 		check(screenDraws.length > 0 && screenDraws[0].textures.length >= 4, "a skinned model of the file is drawn with its textures");

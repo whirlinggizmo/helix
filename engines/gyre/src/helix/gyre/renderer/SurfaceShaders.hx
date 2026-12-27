@@ -281,6 +281,7 @@ class SurfaceShaders {
 		"surfaceMetallicRoughness",
 		"surfaceNormal",
 		"surfaceOcclusion",
+		"surfaceEmission",
 		"bonePalette",
 		"lightTable",
 		"shadowMap",

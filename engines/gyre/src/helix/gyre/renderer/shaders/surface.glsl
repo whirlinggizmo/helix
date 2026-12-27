@@ -48,7 +48,7 @@ uniform vec4 surfaceColor;
 uniform vec4 surfaceMaterial;
 #ifdef GYRE_LIT
 uniform vec4 surfaceEmissive;
-// Which of the material's other textures it has, 1 for each: the metallic and rough values (x), the normal map (y), the occlusion (z).
+// Which of the material's other textures it has, 1 for each: the metallic and rough values (x), the normal map (y), the occlusion (z), the emission (w).
 uniform vec4 surfaceMaps;
 #include "maps.glsl"
 #endif
@@ -80,6 +80,8 @@ Surface gyreReadSurface() {
     if (surfaceMaps.z > 0.5)
         s.occlusion = mix(1.0, texture(surfaceOcclusion, fragTexCoord).r, surfaceMaterial.w);
     s.emissive = surfaceEmissive.rgb;
+    if (surfaceMaps.w > 0.5)
+        s.emissive *= gyreDecodeSrgb(texture(surfaceEmission, fragTexCoord).rgb);
 #else
     s.emissive = vec3(0.0);
 #endif

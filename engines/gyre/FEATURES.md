@@ -27,7 +27,7 @@ zone and bounds, fits a box and shakes.
 
 - A `Model3d` is created from a file's data or with `fromMesh`. Models outside the camera's view aren't drawn, and each mesh and material
   is one instanced draw.
-- A lit material is shaded by the metallic-roughness BRDF, with a metallic-roughness texture, a normal map and an occlusion texture, from
+- A lit material is shaded by the metallic-roughness BRDF, with a metallic-roughness texture, a normal map, an occlusion texture and an emissive one, from
   the file or the application, and tone mapped. An unlit one is drawn at its color.
 - A material whose `blend` is `Alpha` is drawn after the opaque ones, back to front with the `Sprite3d` nodes, and one whose `blend` is `Add`
   last.

@@ -670,8 +670,9 @@ class ModelPass {
 			if (p.normalSlot >= 0)
 				writeMaps(p, material);
 			if (program == LIT) {
-				var e = material.emissive,
-					intensity = material.emissiveIntensity;
+				var e = material.emissive, // A surface whose image failed doesn't emit, as its color alone would light the whole of it.
+
+					intensity = material.emissiveImageHandle.failed ? 0 : material.emissiveIntensity;
 				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff) * intensity, linear((e >> 8) & 0xff) * intensity, linear(e & 0xff) * intensity);
 				if (writeLights == null || !writeLights(this, p))
 					writeSun(p, cameraWorld);
@@ -895,7 +896,8 @@ class ModelPass {
 		useSurfaceTextures(application);
 		return map(material.metallicRoughnessImageHandle, material.fileMetallicRoughnessHandle) != 0
 			&& map(material.normalImageHandle, material.fileNormalHandle) != 0
-			&& map(material.occlusionImageHandle, material.fileOcclusionHandle) != 0;
+			&& map(material.occlusionImageHandle, material.fileOcclusionHandle) != 0
+			&& map(material.emissiveImageHandle, material.fileEmissiveHandle) != 0;
 	}
 
 	// The texture of one of a material's maps: its own, its file's, white without either or after its load failed; 0 while it loads.
@@ -909,21 +911,26 @@ class ModelPass {
 	// occlusion's strength, and for a surface shader's program which of them there are.
 	function writeMaps(p:Program, material:Material3d):Void {
 		var blank = white();
-		var values = blank, normal = blank, occlusion = blank;
+		var values = blank,
+			normal = blank,
+			occlusion = blank,
+			emission = blank;
 		if (material.mapped) {
 			values = map(material.metallicRoughnessImageHandle, material.fileMetallicRoughnessHandle);
 			normal = map(material.normalImageHandle, material.fileNormalHandle);
 			occlusion = map(material.occlusionImageHandle, material.fileOcclusionHandle);
+			emission = map(material.emissiveImageHandle, material.fileEmissiveHandle);
 		}
 		p.textures[p.metallicRoughnessSlot] = values;
 		p.textures[p.normalSlot] = normal;
 		p.textures[p.occlusionSlot] = occlusion;
+		p.textures[p.emissionSlot] = emission;
 		var block = p.blockOf("surfaceMaterial"),
 			at = p.offsetOf("surfaceMaterial");
 		block.setFloat(at + 8, normal != blank ? material.normalScale : 0);
 		block.setFloat(at + 12, material.occlusionStrength);
 		if (p.valueNames != null)
-			writeVector(p, "surfaceMaps", values != blank ? 1 : 0, normal != blank ? 1 : 0, occlusion != blank ? 1 : 0);
+			writeFour(p, "surfaceMaps", values != blank ? 1 : 0, normal != blank ? 1 : 0, occlusion != blank ? 1 : 0, emission != blank ? 1 : 0);
 	}
 
 	function white():Int {

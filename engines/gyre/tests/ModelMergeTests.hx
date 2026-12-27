@@ -175,7 +175,8 @@ class ModelMergeTests {
 			m -> m.lit = false,
 			m -> m.blend = Alpha,
 			m -> m.normalImageHandle = SkinningTests.app.resources.createImageData(helix.services.images.ImageData.filled(1, 1, 0xff8080ff)),
-			m -> m.occlusionStrength = .5
+			m -> m.occlusionStrength = .5,
+			m -> m.emissiveImageHandle = SkinningTests.app.resources.createImageData(helix.services.images.ImageData.filled(1, 1, 0xffffffff))
 		];
 		for (i => change in changes)
 			check(Model3d.fromModels([box(0xffffffff, 0), box(0xffffffff, 1, change)]).meshes.length == 2, 'a material that differs in more than color ($i)');

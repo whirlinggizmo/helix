@@ -4,7 +4,7 @@ class InstanceReadings {
 		`#ifdef` that is off and one under an `#ifdef` that is on, a macro as a name and as a type, and a declaration split across lines;
 		its assignment; whether its text is the preprocessed one without the word `instance`; and the places of the refusals of a file with
 		five floats, of one with two declarations on one line, of one with a mat4, and of one using `instance` as a name; and the names of a file that declares one under a stage's define, read without the define and with it; and a file's textures: its text in the vertex stage and in the fragment's, and the places of the
-		refusals of a fifth and of two declared together.
+		refusals of a fourth and of two declared together.
 
 		@return  The readings, as a string constant. */
 	public static macro function read():haxe.macro.Expr {
@@ -37,7 +37,7 @@ class InstanceReadings {
 		var textured = "uniform sampler2D noise;\nuniform\n  sampler2D   other ;\nvoid surface(inout Surface s) { s.alpha = texture(noise, s.uv).r; }\n";
 		var vertexStage = read("textured.glsl", "textured.glsl", textured, ["HELIX_VERTEX"]),
 			fragmentStage = read("textured.glsl", "textured.glsl", textured, ["HELIX_FRAGMENT"]);
-		var fifth = read("fifth.glsl", "fifth.glsl", [for (i in 0...5) 'uniform sampler2D t$i;'].join("\n") + "\n");
+		var fourth = read("fourth.glsl", "fourth.glsl", [for (i in 0...4) 'uniform sampler2D t$i;'].join("\n") + "\n");
 		var pair = read("pair.glsl", "pair.glsl", "\nuniform sampler2D a, b;\n");
 		var place = (error:Null<String>) -> error == null ? "accepted" : error.split(": ")[1];
 		var result = [
@@ -60,7 +60,7 @@ class InstanceReadings {
 				&& ~/const\s+int\s+noise\s*= 0;/.match(vertexStage.text)
 				&& ~/const\s+int\s+other\s*= 0;/.match(vertexStage.text)
 				&& fragmentStage.text.indexOf("uniform sampler2D noise;") >= 0),
-			place(fifth.error),
+			place(fourth.error),
 			place(pair.error)
 		].join("|");
 		return macro $v{result};

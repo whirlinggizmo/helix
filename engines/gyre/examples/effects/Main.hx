@@ -6,12 +6,13 @@ import helix.gyre.PointLight3d;
 import helix.gyre.Scene;
 import helix.gyre.SceneLayer3d;
 import helix.gyre.UiLabel;
+import helix.services.images.ImageData;
 
 /** Demonstrates Gyre's bloom and grading: a layer whose bright colors glow, its picture a little stronger and warmer, in a design of 400 by 300
 	fitted to the window.
 
 	On a dark floor stand a blue ball and an orange ring of posts that emit light brighter than white, which glow; a white box under a lamp, which
-	glows where the lamp is near; a pane of green light, added to what is behind it; and a white box without light, which is white and doesn't
+	glows where the lamp is near and at its red windows, read from an image; a pane of green light, added to what is behind it; and a white box without light, which is white and doesn't
 	glow. The label is drawn over the picture, as it is. The `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits after that frame, for a check that executes it unattended. */
 class Main {
@@ -68,6 +69,10 @@ class EffectsScene extends Scene {
 		}
 
 		var white = resources.createMaterial3d();
+		// Its windows emit light, and the walls between them don't.
+		white.resource.emissive = 0xffffffff;
+		white.resource.emissiveIntensity = 2;
+		white.resource.emissiveImageHandle = resources.createImageData(ImageData.checked(64, 64, 16, 16, 0xff000000, 0xffff6040));
 		var box = resources.createMeshData(MeshData.fromBox(1.4, 1.4, 1.4));
 		world.root.add(Model3d.fromMesh(box, white)).transform.position.set(-4, .7, 0);
 		var lamp = world.root.add(new PointLight3d());

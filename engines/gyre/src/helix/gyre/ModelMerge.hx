@@ -266,6 +266,8 @@ class ModelMerge {
 				&& a.occlusionImageHandle == b.occlusionImageHandle
 				&& a.fileOcclusionHandle == b.fileOcclusionHandle
 				&& a.occlusionStrength == b.occlusionStrength
+				&& a.emissiveImageHandle == b.emissiveImageHandle
+				&& a.fileEmissiveHandle == b.fileEmissiveHandle
 				&& (a.extras == b.extras || a.extras.names.length == 0 && b.extras.names.length == 0);
 }
 

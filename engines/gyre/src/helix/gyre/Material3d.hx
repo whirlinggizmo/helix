@@ -42,7 +42,7 @@ import helix.services.shaders.Shader;
 	floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An
 	instance uniform a model doesn't set uses the material's value of that name.
 
-	The material's own textures are read into these fields already. The file declares up to four more, each a `uniform sampler2D`, set with
+	The material's own textures are read into these fields already. The file declares up to three more, each a `uniform sampler2D`, set with
 	`Material3d.setShaderTexture` and read in `surface`. A `discard` in `surface`
 	cuts the surface's shadow too, and one executed only where `gyre_in_shadow_pass()` is false leaves the shadow whole. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
@@ -104,8 +104,8 @@ class Material3d {
 	/** Gets or sets the image of the metallic and rough values, or `ResourceHandle.none`, which is the default. Its blue channel is
 		multiplied with `metallic` and its green with `roughness`, as in a glTF file.
 
-		A model file's own is drawn while this is `ResourceHandle.none`, as with `imageHandle`, `normalImageHandle` and
-		`occlusionImageHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load
+		A model file's own is drawn while this is `ResourceHandle.none`, as with `imageHandle`, `normalImageHandle`,
+		`occlusionImageHandle` and `emissiveImageHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load
 		failed is left out. */
 	public var metallicRoughnessImageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
@@ -126,6 +126,11 @@ class Material3d {
 	/** Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB` in sRGB. Black by default. Added to a lit
 		surface's light, and ignored when `lit` is false. */
 	public var emissive:Int = 0xff000000;
+
+	/** Gets or sets the image of what the surface emits, or `ResourceHandle.none`, which is the default: a sign's letters, a machine's lamps. Its
+		colors are multiplied by `emissive`, which is black until it is set, so set that to white for the image's own colors. While its load
+		has failed, the surface doesn't emit light. */
+	public var emissiveImageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets what the emitted color is multiplied by, 0 or more, clamped. 1 by default. Above 1, the surface may be brighter than white, and it
 		glows in a layer with a bloom (`SceneLayer3d.bloomStrength`). It doesn't light the surfaces around it. A glTF file's material has
@@ -248,6 +253,8 @@ class Material3d {
 
 	@:allow(helix.gyre)
 	var fileOcclusionHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
+	@:allow(helix.gyre)
+	var fileEmissiveHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
 
 	// Whether it has a texture besides the base color's, its own or its file's: a lit one is then drawn through the mapped program.
 	@:allow(helix.gyre)
@@ -277,6 +284,7 @@ class Material3d {
 		other.occlusionStrength = occlusionStrength;
 		other.emissive = emissive;
 		other.emissiveIntensity = emissiveIntensity;
+		other.emissiveImageHandle = emissiveImageHandle;
 		other.lit = lit;
 		// Written without the setter: the blend's installation is the original's.
 		@:bypassAccessor other.blend = blend;
@@ -286,6 +294,7 @@ class Material3d {
 		other.fileMetallicRoughnessHandle = fileMetallicRoughnessHandle;
 		other.fileNormalHandle = fileNormalHandle;
 		other.fileOcclusionHandle = fileOcclusionHandle;
+		other.fileEmissiveHandle = fileEmissiveHandle;
 		other.extras = extras;
 		if (shaderHandle != ResourceHandle.none)
 			other.useShader(shaderHandle);
@@ -311,6 +320,8 @@ class Material3d {
 		Resources.endObjectUse(fileNormalHandle);
 		Resources.endObjectUse(occlusionImageHandle);
 		Resources.endObjectUse(fileOcclusionHandle);
+		Resources.endObjectUse(emissiveImageHandle);
+		Resources.endObjectUse(fileEmissiveHandle);
 		Resources.endObjectUse(shaderHandle);
 		if (shaderTextures != null)
 			shaderTextures.release();
@@ -387,13 +398,29 @@ class Material3d {
 		return value;
 	}
 
+	function set_emissiveImageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		replaceUse(emissiveImageHandle, value);
+		emissiveImageHandle = value;
+		findMapped();
+		return value;
+	}
+
+	function set_fileEmissiveHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+		replaceUse(fileEmissiveHandle, value);
+		fileEmissiveHandle = value;
+		findMapped();
+		return value;
+	}
+
 	function findMapped():Void
 		mapped = metallicRoughnessImageHandle != ResourceHandle.none
 			|| fileMetallicRoughnessHandle != ResourceHandle.none
 			|| normalImageHandle != ResourceHandle.none
 			|| fileNormalHandle != ResourceHandle.none
 			|| occlusionImageHandle != ResourceHandle.none
-			|| fileOcclusionHandle != ResourceHandle.none;
+			|| fileOcclusionHandle != ResourceHandle.none
+			|| emissiveImageHandle != ResourceHandle.none
+			|| fileEmissiveHandle != ResourceHandle.none;
 
 	function set_normalScale(value:Float):Float
 		return normalScale = value > 0 && value < Math.POSITIVE_INFINITY ? value : 0;

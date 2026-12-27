@@ -26,7 +26,7 @@ using StringTools;
 	discard. A file without a `vertex` and without a `discard` is compiled without the two casters, and its surfaces cast through Gyre's own (`ShadowPasses`), which
 	draw their positions alone.
 
-	A surface shader declares loose uniforms of type `float`, `vec3` or `vec4`, which a material's values set, and up to four textures, each
+	A surface shader declares loose uniforms of type `float`, `vec3` or `vec4`, which a material's values set, and up to three textures, each
 	`uniform sampler2D name;`, which its textures set. A block of its own, or a texture of another kind, stops the build, naming it. A
 	texture is the fragment stage's alone, as an adapter binds a texture for one stage, so in the vertex stage each is written as a constant
 	of its name, over stand-ins for the functions that read one (`surface.vert`), and a file whose `vertex` function reads one stops the
@@ -74,8 +74,8 @@ class SurfaceCompiler {
 		"gyreVertexTexture"
 	];
 
-	/** The most textures a file declares: those the adapters bind, 12, less the 8 of Gyre's a program has at most. */
-	static inline final MOST_TEXTURES = 4;
+	/** The most textures a file declares: those the adapters bind, 12, less the 9 of Gyre's a program has at most. */
+	static inline final MOST_TEXTURES = 3;
 
 	/** The programs: each one's name in its file's path, and its defines. */
 	static final PROGRAMS:Array<{name:String, defines:Array<String>}> = [

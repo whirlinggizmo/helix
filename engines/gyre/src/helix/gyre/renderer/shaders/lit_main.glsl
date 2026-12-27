@@ -32,6 +32,11 @@ void main() {
     occlusion = mix(1.0, texture(surfaceOcclusion, fragTexCoord).r, surfaceMaterial.w);
 #endif
     vec3 emissive = surfaceEmissive.rgb;
+#ifdef GYRE_MAPPED
+    // Read by a material that emits alone, as most don't.
+    if (emissive.r + emissive.g + emissive.b > 0.0)
+        emissive *= gyreDecodeSrgb(texture(surfaceEmission, fragTexCoord).rgb);
+#endif
 #ifdef GYRE_DECALS_GLSL
     gyreLayDecals(base, metallic, roughness, emissive, n, fragPosition, fragNormal);
 #endif

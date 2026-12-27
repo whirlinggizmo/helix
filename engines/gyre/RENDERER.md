@@ -290,7 +290,7 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
   before the file's functions. Each record contains the model's value of each, its skeleton's owner's, the material's, or 0. More
   than four floats, another use of `instance`, a texture or a block of its own stops the build. The instance uniforms are one record,
   so a file whose instance uniforms differ between its programs or stages stops the build too.
-- **A material's other textures** (metallic and rough values, normal map, occlusion: `maps.glsl`) are read by the lit programs' mapped
+- **A material's other textures** (metallic and rough values, normal map, occlusion, emission: `maps.glsl`) are read by the lit programs' mapped
   twins, `lit_mapped.frag` and `lit_mapped_shadowed.frag`, so a material without any is drawn by the same program as before. One it
   doesn't have is a white texel, and the normal map's scale is then 0. A surface shader's lit programs read them all, each under a uniform that states
   whether the material has it, so its count of programs stays twelve. The normal map's directions on the surface are computed in the

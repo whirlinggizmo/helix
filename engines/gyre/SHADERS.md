@@ -67,7 +67,7 @@ A shader's instance uniforms contain four floats in all, as a `float` and a `vec
 
 ## Textures
 
-A shader has up to four textures of its own, each a `uniform sampler2D`, set by `Material3d.setShaderTexture`:
+A shader has up to three textures of its own, each a `uniform sampler2D`, set by `Material3d.setShaderTexture`:
 
 ```glsl
 uniform sampler2D noise;

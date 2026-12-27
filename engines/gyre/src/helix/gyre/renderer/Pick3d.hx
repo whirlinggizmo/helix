@@ -258,7 +258,8 @@ class Pick3d {
 			&& material.lit
 			&& !(mapReady(material.metallicRoughnessImageHandle)
 				&& mapReady(material.normalImageHandle)
-				&& mapReady(material.occlusionImageHandle)) ? NOT_DRAWN : drawn;
+				&& mapReady(material.occlusionImageHandle)
+				&& mapReady(material.emissiveImageHandle)) ? NOT_DRAWN : drawn;
 	}
 
 	// Whether a texture besides the base color's doesn't delay the surface: without one, once it is loaded, or after its load failed.

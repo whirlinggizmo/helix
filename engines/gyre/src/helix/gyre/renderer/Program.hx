@@ -26,6 +26,7 @@ class Program {
 	var metallicRoughnessSlot = -1;
 	var normalSlot = -1;
 	var occlusionSlot = -1;
+	var emissionSlot = -1;
 	// The slot of the decals' pictures (decals.glsl), -1 for a program without decals.
 	var decalSlot = -1;
 	// A lit, a skinned or a surface shader's program's textures and their samplings, by slot, which its draws bind (findSlots); null for the others, whose draws
@@ -73,6 +74,7 @@ class Program {
 		metallicRoughnessSlot = slotOf("surfaceMetallicRoughness");
 		normalSlot = slotOf("surfaceNormal");
 		occlusionSlot = slotOf("surfaceOcclusion");
+		emissionSlot = slotOf("surfaceEmission");
 		decalSlot = slotOf("gyreDecalPictures");
 		if (shader.findUniform("gyreCasters") != null)
 			castersPlace = placeOf("gyreCasters");

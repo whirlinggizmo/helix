@@ -78,7 +78,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
 - [BlendSpace](api/BlendSpace.md): `add(animationName, x, y, phase = 0)`; animations placed on a plane and blended by a layer's position, in step, a phase lining up clips that start on different feet (Unity's Cycle Offset) (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
-- [Material3d](api/Material3d.md): `color`, `imageHandle`, `metallic`, `roughness`, `metallicRoughnessImageHandle`, `normalImageHandle`, `occlusionImageHandle`, `emissive`, `emissiveIntensity`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`, its uniforms `setShaderValue`, `setShaderColor` and `setShaderTexture`.
+- [Material3d](api/Material3d.md): `color`, `imageHandle`, `metallic`, `roughness`, `metallicRoughnessImageHandle`, `normalImageHandle`, `occlusionImageHandle`, `emissive`, `emissiveImageHandle`, `emissiveIntensity`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`, its uniforms `setShaderValue`, `setShaderColor` and `setShaderTexture`.
 - [BlendMode](api/BlendMode.md): `Opaque`, `Alpha`, `Add`.
 - [Sprite3d](api/Sprite3d.md): an image facing the camera.
 - [Decal3d](api/Decal3d.md): a picture laid on the surfaces in its box, down its y axis: `imageHandle`, `width`, `height`, `depth`, `tint` (its alpha fades it), `normalImageHandle`, `roughness`, `emissive`, `decalMask` (with `Model3d.decalLayers`).
@@ -1463,7 +1463,7 @@ These are provided to read: `s.worldPosition`, `s.modelPosition` (in model space
 
 The file's own uniforms are declared loose, each a `float`, a `vec3` or a `vec4`. A `uniform` is the material's, set with `Material3d.setShaderValue` and `setShaderColor`. An `instance uniform` is each model's, set with `Model3d.setShaderValue` and `setShaderColor`, and models with different values are still drawn as one instanced draw. A shader's instance uniforms contain four floats in all (a `float` and a `vec3`, or one `vec4`), and more fail the build, naming the file. A uniform that isn't set is 0. An instance uniform a model doesn't set uses the material's value of that name.
 
-The material's own textures are read into these fields already. The file declares up to four more, each a `uniform sampler2D`, set with `Material3d.setShaderTexture` and read in `surface`. A `discard` in `surface` cuts the surface's shadow too, and one executed only where `gyre_in_shadow_pass()` is false leaves the shadow whole. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
+The material's own textures are read into these fields already. The file declares up to three more, each a `uniform sampler2D`, set with `Material3d.setShaderTexture` and read in `surface`. A `discard` in `surface` cuts the surface's shadow too, and one executed only where `gyre_in_shadow_pass()` is false leaves the shadow whole. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
 ```glsl
 instance uniform float flash;
@@ -1496,6 +1496,7 @@ var normalScale(default, set):Float
 var occlusionImageHandle(default, set):ResourceHandle<ImageData>
 var occlusionStrength(default, set):Float
 var emissive:Int
+var emissiveImageHandle(default, set):ResourceHandle<ImageData>
 var emissiveIntensity(default, set):Float
 var lit:Bool
 var blend(default, set):BlendMode
@@ -1518,12 +1519,13 @@ function getShaderTexture(name:String):ResourceHandle<ImageData>
 - `metallic`: Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default.
 - `roughness`: Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default.
 - `metallicRoughnessImageHandle`: Gets or sets the image of the metallic and rough values, or `ResourceHandle.none`, which is the default. Its blue channel is multiplied with `metallic` and its green with `roughness`, as in a glTF file.
-  A model file's own is drawn while this is `ResourceHandle.none`, as with `imageHandle`, `normalImageHandle` and `occlusionImageHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load failed is left out.
+  A model file's own is drawn while this is `ResourceHandle.none`, as with `imageHandle`, `normalImageHandle`, `occlusionImageHandle` and `emissiveImageHandle`. The material retains each. While one loads, the surfaces using the material aren't drawn. One whose load failed is left out.
 - `normalImageHandle`: Gets or sets the normal map, or `ResourceHandle.none`, which is the default. It bends the light over the surface, so a flat mesh displays dents, seams and folds. Its green channel points up the image, as in a glTF file.
 - `normalScale`: Gets or sets how strongly the normal map bends the light, 0 or more, clamped. 1 by default.
 - `occlusionImageHandle`: Gets or sets the image of how much of the surrounding light reaches each point, or `ResourceHandle.none`, which is the default. Its red channel darkens the `HemisphereLight`'s light in creases, and doesn't change the other lights.
 - `occlusionStrength`: Gets or sets how much the occlusion image darkens, from 0 (not at all) to 1, clamped. 1 by default.
 - `emissive`: Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB` in sRGB. Black by default. Added to a lit surface's light, and ignored when `lit` is false.
+- `emissiveImageHandle`: Gets or sets the image of what the surface emits, or `ResourceHandle.none`, which is the default: a sign's letters, a machine's lamps. Its colors are multiplied by `emissive`, which is black until it is set, so set that to white for the image's own colors. While its load has failed, the surface doesn't emit light.
 - `emissiveIntensity`: Gets or sets what the emitted color is multiplied by, 0 or more, clamped. 1 by default. Above 1, the surface may be brighter than white, and it glows in a layer with a bloom (`SceneLayer3d.bloomStrength`). It doesn't light the surfaces around it. A glTF file's material has its own (`KHR_materials_emissive_strength`), a Blender material's emission strength.
 - `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color times its image, without the lights or the tone mapping.
 - `blend`: Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
