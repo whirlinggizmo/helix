@@ -5,6 +5,14 @@
 - One package, `helix.gyre`: `import helix.gyre.Model3d;`. Each type's page, `api/<Type>.md`, has its members and their doc comments. [api/README.md](api/README.md) lists every type.
 - Built on helix's libraries, unchanged: helix-services (input actions, sound groups, saves, the window), helix-tweens, helix-math (vectors, matrices, `Random`) and helix-geometry (`MeshData`, `Ray3d`, `Aabb2d`). An application imports Gyre's `Camera2d` and `Camera3d`, not helix-geometry's. A library's type is imported from its own package (`import helix.services.shaders.Shader;`, `import helix.services.images.ImageData;`), and each Gyre page lists the imports of those its members name.
 
+## Start here
+
+1. **Read this file to the end of "How do I...".** It has the rules that name things, a whole application, and where each task is done.
+2. **Open the example nearest to the task**, from "Examples". Each is one Main.hx, with `build-web.hxml` and `build-native.hxml` to copy.
+3. **Write a first version and compile it.** A wrong name stops the build. `api/<Type>.md` has a type's members with their docs: open the one page needed.
+
+[llms-medium.txt](llms-medium.txt) is this file with the guides. [llms-full.txt](llms-full.txt) is this file with every type's page, about 75,000 tokens.
+
 ## The rules that name things
 
 - **Asset, resource, object.** An asset is a file. A resource is data loaded from an asset or created in code, shared through a handle: a mesh, an image, a sound, a material. An object is the application's own: a node, an audio player. A resource is retained by the scene that requests it and each object assigned it, and released with its last use.
@@ -47,6 +55,50 @@ class PlayScene extends Scene {
 ```
 
 A resource requested in `preload` is ready in `enter`. A transform changed in `fixedUpdate` is drawn interpolated: `computeWorldPosition` returns the place the simulation set, `computeDrawnPosition` where the node is drawn this frame.
+
+## How do I...
+
+**A character**
+- **Show a model and play an animation:** `new Model3d(resources.loadModelData(path))`, then `model.animator.play("Run")`. Animations in another file: `model.animations.addAnimations`. [skinning](examples/skinning/Main.hx)
+- **Build a character from pieces that move together:** `bindSkeleton` for pieces that change, `Model3d.fromModels` for those that don't, in fewer draws.
+- **Move it with keys or a stick, against walls and up steps:** `application.actions.bind` and `computeVector`, then a `Body3d`'s `velocity` in `fixedUpdate`. [collision3d](examples/collision3d/Main.hx)
+- **Run one way and look another:** a `BlendSpace` of the runs, `playBlendSpace` and `setBlendPosition`.
+- **Attack on the upper body while the legs run:** `animator.createAnimationLayer(bone)`. The moment the blow lands: an event of the animation, `onEvent`.
+- **Put a sword in a hand, or a light on it:** `model.createBoneNode("hand_r").add(...)`. The arc it leaves: a `Trail3d` under the same node.
+- **Send a monster to a place around the walls and the others:** a `NavigationMesh3d` of the level, and a `NavigationAgent3d`'s `goTo`.
+- **Follow it with the camera:** `camera.follow(node, x, y, z)`. [camera](examples/camera/Main.hx)
+
+**Hitting and picking**
+- **Find what is under the mouse or a finger:** `application.pointer`, unless its `overUi`, then `SceneLayer3d.pick` or `SceneLayer2d.pick`. [models](examples/models/Main.hx)
+- **Find where the mouse is on the ground:** `camera.computeRay`, then `SceneLayer3d.pickRay` or `castRay`.
+- **Find who a blow or a blast reaches:** `SceneLayer3d.findColliders` around a place, each kind of thing in a `group` of its own.
+- **Know when something enters a place:** a `Collider3d` or a `Collider2d` with `isTrigger`, and its `onEnter`.
+- **Flash the one that was hit:** its `tint`, or an `instance uniform` of a surface shader, set by `Model3d.setShaderValue`. [SHADERS.md](SHADERS.md)
+
+**The look**
+- **Light a level with torches:** a `PointLight3d` with a `range` for each. Few should have `castsShadows`: up to 4 in a layer cost least, and 16 are the most. [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx)
+- **Make something glow:** the layer's `bloomStrength`, and light brighter than white: `Material3d.emissive` with an `emissiveIntensity` above 1. [effects](examples/effects/Main.hx)
+- **Set a mood:** the layer's `exposure`, `contrast`, `saturation` and `colorFilter`.
+- **Lay blood, a scorch or a spell's marker on the ground:** a `Decal3d`, faded by its `tint`'s alpha. [decals](examples/decals/Main.hx)
+- **Draw smoke, sparks or dust:** a `ParticleEmitter3d`, with `rate` or `burst`. Smoke lit by the scene: `lit`. [particles](examples/particles/Main.hx)
+- **Dissolve, paint or sway a surface:** a surface shader, one GLSL file. [SHADERS.md](SHADERS.md), [shaders](examples/shaders/Main.hx)
+- **Draw glass, or a health bar over a head:** `Material3d.blend`, and two `Sprite3d` nodes. [transparency](examples/transparency/Main.hx)
+
+**2D**
+- **Draw sprites and animate them from a sheet:** `Sprite2d`, and `AnimatedSprite2d` with `loadSpriteSheet`. [sprites2d](examples/sprites2d/Main.hx)
+- **Make a platformer:** a `Body2d` with `gravity`, `grounded` and `airTime`, over a `TileMap2d` whose layer is `solid`. [collision2d](examples/collision2d/Main.hx), [tilemap2d](examples/tilemap2d/Main.hx)
+- **Draw thousands of bullets:** one `UiImageBatch` or `SpriteBatch2d`, not a node each. [bullets](examples/bullets/Main.hx)
+
+**The application**
+- **Show a loading screen:** request everything in `preload`, or wait until `resources.pendingCount` is 0. List what failed: `application.failedLoadsDisplayed`. [transitions](examples/transitions/Main.hx)
+- **Pause, with a menu that still moves:** `scene.paused`, and `processMode` set to `Always` on what goes on.
+- **Offer graphics settings:** `application.graphicsSettings`, each changed while the game runs.
+- **Place a UI that fits every window:** `anchor` and `stretch`, in design pixels. [ui](examples/ui/Main.hx), [controls](examples/controls/Main.hx)
+- **Write text:** `UiLabel` over the scene, `Text2d` in a 2D layer. [text](examples/text/Main.hx)
+- **Play a sound or music:** an `AudioPlayer`, and `AudioPlayer.fromStream` for a long file.
+- **Save progress:** `application.saves`: `setInt`, `getInt` and the rest.
+- **Make downloads and memory smaller:** save models as `.gltf` files that name shared image files. Each image is then loaded once.
+- **Find what a frame costs:** `application.performance`.
 
 ## Application and scenes
 
@@ -149,7 +201,15 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## Not provided
 
-Collision against a level's triangles, rigid bodies, a modal UI node, several fingers apart from the UI's controls, node pooling and a bar in the world. An application writes its own.
+Rigid bodies, a modal UI node, several fingers apart from the UI's controls, and node pooling. An application writes its own.
+
+## Examples
+
+Each is a directory of [examples/](examples/) with one Main.hx, built for a page by `haxe build-web.hxml` and natively by `haxe build-native.hxml`.
+
+- **3D:** [models](examples/models/Main.hx), [skinning](examples/skinning/Main.hx), [camera](examples/camera/Main.hx), [collision3d](examples/collision3d/Main.hx), [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx), [shaders](examples/shaders/Main.hx), [decals](examples/decals/Main.hx), [particles](examples/particles/Main.hx), [transparency](examples/transparency/Main.hx), [effects](examples/effects/Main.hx).
+- **2D:** [sprites2d](examples/sprites2d/Main.hx), [shapes2d](examples/shapes2d/Main.hx), [tilemap2d](examples/tilemap2d/Main.hx), [collision2d](examples/collision2d/Main.hx).
+- **The UI and the application:** [ui](examples/ui/Main.hx), [text](examples/text/Main.hx), [controls](examples/controls/Main.hx), [bullets](examples/bullets/Main.hx), [scenes](examples/scenes/Main.hx), [transitions](examples/transitions/Main.hx).
 
 ## Optional
 
@@ -159,4 +219,5 @@ Collision against a level's triangles, rigid bodies, a modal UI node, several fi
 - [SHADERS.md](SHADERS.md): writing a surface shader: what it changes, its uniforms, and the names an `#ifdef` may test.
 - [RENDERER.md](RENDERER.md): how a frame is drawn, step by step.
 - [SCENE2D.md](SCENE2D.md): the design of the 2D layers.
+- [llms-medium.txt](llms-medium.txt): this file, FEATURES.md and SHADERS.md, in one file.
 - [llms-full.txt](llms-full.txt): this file and every type's page, in one file.

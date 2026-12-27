@@ -329,7 +329,8 @@ Code is written to be read, by people and agents, not packed.
   (`api/Model3d.md`; helix-raylib's a page for each of raylib's modules) and `api/README.md` its index, committed and checked by
   `gen_apidoc --check`, so it moves with the library. A library's `llms.txt`, its short summary for agents (llmstxt.org), writes each
   signature as the reference does and links pages that exist, and is compared with the reference by `gen_apidoc --check`. Gyre's
-  `llms.txt` is an index: a line for each type linking its page, and `llms-full.txt` beside it, generated, contains it and every page.
+  `llms.txt` is an index: where to start, how a task is done, and a line for each type linking its page, which `gen_apidoc --check` requires.
+  Two files beside it are generated: `llms-medium.txt`, it with the guides, and `llms-full.txt`, it with every page.
 - **A departure from raylib is addressed where it's encountered.** A refused call names its replacement. The replacement's doc explains
   how to use it, build step included. An extra without a raylib counterpart is named in the doc of the raylib call it extends. A pointer
   added to an existing doc rewrites the sentence it qualifies ("A free finger (`EnableVirtualGamepad`) down counts as the left button").

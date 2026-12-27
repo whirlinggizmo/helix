@@ -19,7 +19,8 @@ never as text (docs/CONVENTIONS.md, Tools). A @:structInit class is presented as
 default. --check regenerates the Markdown in memory and fails when a library's api/ differs, so a change to a doc comment is committed
 with its reference (helix.py test runs it). A library's llms.txt, its one-page summary for agents, is compared with the reference in both
 runs: a signature it gives is a line of the reference, a type it names is a library's, and a page it links exists. An engine whose
-llms.txt is an index (FULL, Gyre) has llms-full.txt beside it, its llms.txt and every type's page, generated and checked with the pages.
+llms.txt is an index (FULL, Gyre) links every type's page, and has two files beside it, generated and checked with the pages: llms-medium.txt,
+its llms.txt and its guides, and llms-full.txt, its llms.txt and every type's page.
 --check --library helix-services, given once for each library, describes only those libraries' packages and checks only their api/ and
 llms.txt (helix.py test gives the libraries it selected). A name of another library is then read from that library's committed api/."""
 import json
@@ -704,18 +705,27 @@ def markdown(xml,native=frozenset()):
         if library=='helix.raylib':lines+=['## Shader includes','','[shaders.md](shaders.md): '+', '.join(f'`<helix/raylib/shaders/{n}>`' for n in INCLUDES),'']
         if library in DEFINES:lines+=['## Defines','','[defines.md](defines.md): the defines a build\'s hxml sets.','']
         out[Path(package_file(library)).with_name('README.md').as_posix()]='\n'.join(lines).rstrip('\n')+'\n'
-        if library in FULL:out[full_file(library)]=full_text(library,full[library])
+        if library in FULL:
+            out[full_file(library)]=full_text(library,full[library])
+            out[full_file(library,'llms-medium.txt')]=medium_text(library)
     out.update(PAGES)
     out['engines/raylib/api/shaders.md']=includes_page()
     return out
 
 # The libraries whose llms.txt is an index of their type pages, each line a link to api/<Type>.md: each also has llms-full.txt beside it,
-# its llms.txt followed by every type's page, for an agent that reads everything at once (llmstxt.org).
-FULL={'helix.gyre'}
+# its llms.txt followed by every type's page, for an agent that reads everything at once (llmstxt.org), and llms-medium.txt, its llms.txt followed
+# by the guides named here, for one that writes an application.
+FULL={'helix.gyre':['FEATURES.md','SHADERS.md']}
+FULL_FILES=['llms-medium.txt','llms-full.txt']
 
-def full_file(library):
-    """A library's llms-full.txt, from the checkout's root (helix.gyre's is engines/gyre/llms-full.txt)."""
-    return (pins.LIBRARIES['helix-'+library.split('.')[1]].relative_to(ROOT)/'llms-full.txt').as_posix()
+def full_file(library,name='llms-full.txt'):
+    """A library's llms-full.txt, or llms-medium.txt, from the checkout's root (helix.gyre's is engines/gyre/llms-full.txt)."""
+    return (pins.LIBRARIES['helix-'+library.split('.')[1]].relative_to(ROOT)/name).as_posix()
+
+def medium_text(library):
+    """A library's llms-medium.txt: its llms.txt as written, then each of its guides."""
+    directory=(ROOT/full_file(library)).parent
+    return '\n\n'.join((directory/name).read_text(encoding='utf-8').rstrip('\n') for name in ['llms.txt',*FULL[library]])+'\n'
 
 def full_text(library,sections):
     """A library's llms-full.txt: its llms.txt as written, then each type's section as its page has it, the links relative to the library's
@@ -809,7 +819,7 @@ def stale_summaries(xml,pages,libraries):
     beginning `function ` or `var ` is a line of the reference's block for its type: the type a `// Type` line in the block names, or
     else the type the nearest heading above names. A backticked name starting with a capital outside the blocks is a public type of a
     library (its name or its full path), with members or values after it that a library has, or one of Haxe's own (HAXE_TYPES). A link
-    to a relative path is to a page of the reference or a file in the checkout."""
+    to a relative path is to a page of the reference or a file in the checkout. An index (FULL) links every type's page."""
     known=set(HAXE_TYPES)|known_names(xml,libraries)
     found=[]
     for name,directory in pins.LIBRARIES.items():
@@ -817,6 +827,11 @@ def stale_summaries(xml,pages,libraries):
         summary=directory/'llms.txt'
         if not summary.is_file():continue
         file=summary.relative_to(ROOT).as_posix();api=(directory/'api').relative_to(ROOT).as_posix()+'/'
+        # An index links every type's page.
+        if name.replace('helix-','helix.',1) in FULL:
+            linked=set(re.findall(r'\]\((api/[^)#\s]+)',summary.read_text(encoding='utf-8')))
+            found+=[(file,1,f'{Path(page).stem} isn\'t in the index: link api/{Path(page).name}') for page in sorted(pages)
+                    if page.startswith(api) and 'api/'+Path(page).name not in linked]
         # Each type's lines in its section's fenced blocks, over the library's pages.
         members={}
         for name,text in pages.items():
@@ -886,13 +901,13 @@ def defines_section(env,library,macro,example):
     return '\n'.join(lines)+'\n'
 
 def written(libraries=None):
-    """The API pages in the checkout, each library's api/*.md and llms-full.txt (or each of libraries'), from the checkout's root."""
+    """The API pages in the checkout, each library's api/*.md, llms-medium.txt and llms-full.txt (or each of libraries'), from the checkout's root."""
     return [p.relative_to(ROOT).as_posix() for name,d in pins.LIBRARIES.items() if libraries is None or name in libraries
-            for p in sorted((d/'api').glob('*.md'))+[f for f in [d/'llms-full.txt'] if f.is_file()]]
+            for p in sorted((d/'api').glob('*.md'))+[f for f in [d/name for name in FULL_FILES] if f.is_file()]]
 
 def owned(page,libraries):
-    """Whether a page, from the checkout's root, is in the api/ directory of one of libraries, or is its llms-full.txt."""
-    return any(page.startswith((pins.LIBRARIES[name]/'api').relative_to(ROOT).as_posix()+'/') or page==(pins.LIBRARIES[name]/'llms-full.txt').relative_to(ROOT).as_posix()
+    """Whether a page, from the checkout's root, is in the api/ directory of one of libraries, or is its llms-medium.txt or llms-full.txt."""
+    return any(page.startswith((pins.LIBRARIES[name]/'api').relative_to(ROOT).as_posix()+'/') or page in [(pins.LIBRARIES[name]/file).relative_to(ROOT).as_posix() for file in FULL_FILES]
                for name in libraries)
 
 def generate(check=False,libraries=None):
