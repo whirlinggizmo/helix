@@ -4,7 +4,7 @@
 
 *class* in [`engines/gyre/src/helix/gyre/Light3d.hx`](../src/helix/gyre/Light3d.hx), `import helix.gyre.Light3d;`, extends `Node3d`
 
-Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. It lights the layer's nodes alone. A surface is lit by every light that reaches it.
+Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. It lights the layer's nodes alone. A surface is lit by every light that reaches it, and a layer may have hundreds: what costs is how many reach each place.
 
 A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its place drawn between its last two steps.
 
@@ -20,7 +20,7 @@ var shadowStrength(default, set):Float
 ```
 
 - `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default. Its alpha is ignored.
-- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone.
+- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone. A light measured in candelas, as a glTF file's, has its candelas over π.
 - `specularIntensity`: Gets or sets the intensity of the light's reflections on shiny surfaces, 0 or more, clamped. 1 by default. At 0, the light is drawn faster, and a metal isn't lit by it, as a metal only reflects.
 - `lightMask`: Gets or sets the light layers the light lights, a bit for each of 32. Every one by default. A model is lit when one of its `Model3d.lightLayers` is among them. A light leaves out the models of the second layer, 2, with a mask of `~2`.
 - `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are cast and what they cost.

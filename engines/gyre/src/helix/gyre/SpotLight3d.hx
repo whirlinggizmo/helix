@@ -3,8 +3,7 @@ package helix.gyre;
 /** Represents a light shining in a cone from one place, such as a flashlight or a stage light.
 
 	Its position is the node's, and its direction is the node's forward direction, which is set with `transform.lookAt`. The cone is
-	full within `innerAngle` and fades to zero at `outerAngle`. The light dims with the square of the distance and fades to zero at its
-	`range`.
+	full within `innerAngle` and fades smoothly to zero at `outerAngle`. It dims with the distance as a `PointLight3d` does.
 
 	With `castsShadows`, shadows are cast within the cone out to `range`, at the cost of one depth pass. */
 class SpotLight3d extends Light3d {

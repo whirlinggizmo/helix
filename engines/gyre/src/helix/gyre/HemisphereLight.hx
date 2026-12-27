@@ -4,7 +4,7 @@ import helix.gyre.renderer.SceneLights;
 
 /** Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
 
-	Its position and rotation are ignored. Every hemisphere light in a layer lights every surface of the layer, summed. A hemisphere light that isn't visible, or is under a node that isn't, isn't summed.
+	With one color for both, it is an even ambient light. Its position and rotation are ignored. Every hemisphere light in a layer lights every surface of the layer, summed. A hemisphere light that isn't visible, or is under a node that isn't, isn't summed.
 
 	A layer without any visible light is lit by a default sun and a dim gray ambient (`DirectionalLight3d`), which a hemisphere light
 	replaces: a layer lit by a hemisphere light alone isn't lit by the default sun. */

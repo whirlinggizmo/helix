@@ -9,7 +9,8 @@
 
 1. **Read this file to the end of "How do I...".** It has the rules that name things, a whole application, and where each task is done.
 2. **Open the example nearest to the task**, from "Examples". Each is one Main.hx, with `build-web.hxml` and `build-native.hxml` to copy.
-3. **Write a first version and compile it.** A wrong name stops the build. `api/<Type>.md` has a type's members with their docs: open the one page needed.
+3. **Give the build what it requires.** Its hxml sets `-D helix-company=<name>` and `-D helix-product=<name>`, which name the saves, and a page has a `<canvas id="canvas">`.
+4. **Write a first version and compile it.** A wrong name stops the build. `api/<Type>.md` has a type's members with their docs: open the one page needed.
 
 [llms-medium.txt](llms-medium.txt) is this file with the guides. [llms-full.txt](llms-full.txt) is this file with every type's page, about 75,000 tokens.
 
@@ -76,7 +77,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **Flash the one that was hit:** its `tint`, or an `instance uniform` of a surface shader, set by `Model3d.setShaderValue`. [SHADERS.md](SHADERS.md)
 
 **The look**
-- **Light a level with torches:** a `PointLight3d` with a `range` for each. Few should have `castsShadows`: up to 4 in a layer cost least, and 16 are the most. [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx)
+- **Light a level with torches:** a `PointLight3d` with a `range` for each. A layer may have hundreds. Few should have `castsShadows`: up to 4 in a layer cost least, and 16 are the most. [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx)
 - **Make something glow:** the layer's `bloomStrength`, and light brighter than white: `Material3d.emissive` with an `emissiveIntensity` above 1. [effects](examples/effects/Main.hx)
 - **Set a mood:** the layer's `exposure`, `contrast`, `saturation` and `colorFilter`.
 - **Lay blood, a scorch or a spell's marker on the ground:** a `Decal3d`, faded by its `tint`'s alpha. [decals](examples/decals/Main.hx)
@@ -127,7 +128,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Mesh3d](api/Mesh3d.md): one mesh's data drawn with a material; `meshHandle`, `materialHandle`, `name`, `extras`, `visible`, `isNavMesh`, `hasCollider`, `createCollider`.
 - [AnimationLibrary](api/AnimationLibrary.md): a model's animations; `animationNames`, `findAnimation`, `addAnimations`.
 - [Animator3d](api/Animator3d.md): plays a model's animations; `play`, `base`, `createAnimationLayer(?bone)`, `animationLayers`, `setBoneTurn(bone, rotation)` (a bone turned over the animation, about the model's axes), `posesInSteps`.
-- [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
+- [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `time`, `duration`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
 - [BlendSpace](api/BlendSpace.md): `add(animationName, x, y, phase = 0)`; animations placed on a plane and blended by a layer's position, in step, a phase lining up clips that start on different feet (Unity's Cycle Offset) (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
 - [Material3d](api/Material3d.md): `color`, `imageHandle`, `metallic`, `roughness`, `metallicRoughnessImageHandle`, `normalImageHandle` with `normalScale`, `occlusionImageHandle` with `occlusionStrength`, `emissive`, `emissiveImageHandle`, `emissiveIntensity`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`, its uniforms `setShaderValue`, `setShaderColor` and `setShaderTexture`.
@@ -179,6 +180,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Elsewhere | Here |
 |---|---|
 | Godot's WorldEnvironment glow and adjustments, Unity's Volume with Bloom and Color Adjustments, three.js's UnrealBloomPass | `SceneLayer3d.bloomStrength`, `contrast`, `saturation`, `colorFilter`, `exposure` |
+| three.js's AmbientLight, Godot's ambient light | a `HemisphereLight` whose `skyColor` and `groundColor` are one color |
 | Godot's CharacterBody and move_and_slide, Unity's CharacterController | `Body2d`, `Body3d`, moved by `velocity` |
 | Godot's StaticBody, Unity's static collider | `Collider2d`, `Collider3d` |
 | Godot's CollisionShape3D and Shape3D, Unity's BoxCollider, SphereCollider, CapsuleCollider | a `Collider3d` of a `BoxShape`, `SphereShape` or `CapsuleShape3d`, which colliders may share |

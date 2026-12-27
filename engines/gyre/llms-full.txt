@@ -9,7 +9,8 @@
 
 1. **Read this file to the end of "How do I...".** It has the rules that name things, a whole application, and where each task is done.
 2. **Open the example nearest to the task**, from "Examples". Each is one Main.hx, with `build-web.hxml` and `build-native.hxml` to copy.
-3. **Write a first version and compile it.** A wrong name stops the build. `api/<Type>.md` has a type's members with their docs: open the one page needed.
+3. **Give the build what it requires.** Its hxml sets `-D helix-company=<name>` and `-D helix-product=<name>`, which name the saves, and a page has a `<canvas id="canvas">`.
+4. **Write a first version and compile it.** A wrong name stops the build. `api/<Type>.md` has a type's members with their docs: open the one page needed.
 
 [llms-medium.txt](llms-medium.txt) is this file with the guides. [llms-full.txt](llms-full.txt) is this file with every type's page, about 75,000 tokens.
 
@@ -76,7 +77,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **Flash the one that was hit:** its `tint`, or an `instance uniform` of a surface shader, set by `Model3d.setShaderValue`. [SHADERS.md](SHADERS.md)
 
 **The look**
-- **Light a level with torches:** a `PointLight3d` with a `range` for each. Few should have `castsShadows`: up to 4 in a layer cost least, and 16 are the most. [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx)
+- **Light a level with torches:** a `PointLight3d` with a `range` for each. A layer may have hundreds. Few should have `castsShadows`: up to 4 in a layer cost least, and 16 are the most. [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx)
 - **Make something glow:** the layer's `bloomStrength`, and light brighter than white: `Material3d.emissive` with an `emissiveIntensity` above 1. [effects](examples/effects/Main.hx)
 - **Set a mood:** the layer's `exposure`, `contrast`, `saturation` and `colorFilter`.
 - **Lay blood, a scorch or a spell's marker on the ground:** a `Decal3d`, faded by its `tint`'s alpha. [decals](examples/decals/Main.hx)
@@ -127,7 +128,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Mesh3d](api/Mesh3d.md): one mesh's data drawn with a material; `meshHandle`, `materialHandle`, `name`, `extras`, `visible`, `isNavMesh`, `hasCollider`, `createCollider`.
 - [AnimationLibrary](api/AnimationLibrary.md): a model's animations; `animationNames`, `findAnimation`, `addAnimations`.
 - [Animator3d](api/Animator3d.md): plays a model's animations; `play`, `base`, `createAnimationLayer(?bone)`, `animationLayers`, `setBoneTurn(bone, rotation)` (a bone turned over the animation, about the model's axes), `posesInSteps`.
-- [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
+- [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `time`, `duration`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
 - [BlendSpace](api/BlendSpace.md): `add(animationName, x, y, phase = 0)`; animations placed on a plane and blended by a layer's position, in step, a phase lining up clips that start on different feet (Unity's Cycle Offset) (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
 - [Material3d](api/Material3d.md): `color`, `imageHandle`, `metallic`, `roughness`, `metallicRoughnessImageHandle`, `normalImageHandle` with `normalScale`, `occlusionImageHandle` with `occlusionStrength`, `emissive`, `emissiveImageHandle`, `emissiveIntensity`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`, its uniforms `setShaderValue`, `setShaderColor` and `setShaderTexture`.
@@ -179,6 +180,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Elsewhere | Here |
 |---|---|
 | Godot's WorldEnvironment glow and adjustments, Unity's Volume with Bloom and Color Adjustments, three.js's UnrealBloomPass | `SceneLayer3d.bloomStrength`, `contrast`, `saturation`, `colorFilter`, `exposure` |
+| three.js's AmbientLight, Godot's ambient light | a `HemisphereLight` whose `skyColor` and `groundColor` are one color |
 | Godot's CharacterBody and move_and_slide, Unity's CharacterController | `Body2d`, `Body3d`, moved by `velocity` |
 | Godot's StaticBody, Unity's static collider | `Collider2d`, `Collider3d` |
 | Godot's CollisionShape3D and Shape3D, Unity's BoxCollider, SphereCollider, CapsuleCollider | a `Collider3d` of a `BoxShape`, `SphereShape` or `CapsuleShape3d`, which colliders may share |
@@ -299,6 +301,7 @@ var bone(default, null):String
 var animationName(default, null):String
 var state(default, null):PlayState
 var time(default, set):Float
+var duration(default, null):Float
 var speed(default, set):Float
 var weight(default, set):Float
 var onComplete:String -> Void
@@ -318,7 +321,8 @@ function stop(?blendSeconds:Float = 0.2):Void
 - `bone`: Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Animator3d.base`. It is changed by `setBone`.
 - `animationName`: Gets the name of the animation playing, or null when the layer is stopped. While a blend space plays, the name the blend space assigns the animation of the greatest weight.
 - `state`: Gets the layer's state.
-- `time`: Gets or sets the time in the animation, in seconds, from 0 to the animation's length, clamped. While a blend space plays, the seconds into the blend's length, its animations' lengths averaged by their weights.
+- `time`: Gets or sets the time in the animation, in seconds, from 0 to its `duration`. A time past either end is wrapped around in an animation that loops, and clamped in one that doesn't. While a blend space plays, the seconds into the blend's length.
+- `duration`: Gets the length of the animation playing, or of the last one played, in seconds, 0 before the first. While a blend space plays, its animations' lengths averaged by their weights.
 - `speed`: Gets or sets how fast the animation plays. 1 by default. At 0 the animation is stopped where it is. A negative speed is clamped to 0.
 - `weight`: Gets or sets how strongly the layer's pose replaces the pose of the layers before it, from 0 to 1, clamped. 1 by default.
 - `onComplete`: Gets or sets the function called with the animation's name when an animation that doesn't loop reaches its end, or null. Null by default.
@@ -1401,7 +1405,7 @@ var bloomEnabled:Bool
 
 Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
 
-Its position and rotation are ignored. Every hemisphere light in a layer lights every surface of the layer, summed. A hemisphere light that isn't visible, or is under a node that isn't, isn't summed.
+With one color for both, it is an even ambient light. Its position and rotation are ignored. Every hemisphere light in a layer lights every surface of the layer, summed. A hemisphere light that isn't visible, or is under a node that isn't, isn't summed.
 
 A layer without any visible light is lit by a default sun and a dim gray ambient (`DirectionalLight3d`), which a hemisphere light replaces: a layer lit by a hemisphere light alone isn't lit by the default sun.
 
@@ -1445,7 +1449,7 @@ final parallaxY:Float
 
 *class* in [`engines/gyre/src/helix/gyre/Light3d.hx`](src/helix/gyre/Light3d.hx), `import helix.gyre.Light3d;`, extends `Node3d`
 
-Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. It lights the layer's nodes alone. A surface is lit by every light that reaches it.
+Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. It lights the layer's nodes alone. A surface is lit by every light that reaches it, and a layer may have hundreds: what costs is how many reach each place.
 
 A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its place drawn between its last two steps.
 
@@ -1461,7 +1465,7 @@ var shadowStrength(default, set):Float
 ```
 
 - `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default. Its alpha is ignored.
-- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone.
+- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone. A light measured in candelas, as a glTF file's, has its candelas over π.
 - `specularIntensity`: Gets or sets the intensity of the light's reflections on shiny surfaces, 0 or more, clamped. 1 by default. At 0, the light is drawn faster, and a metal isn't lit by it, as a metal only reflects.
 - `lightMask`: Gets or sets the light layers the light lights, a bit for each of 32. Every one by default. A model is lit when one of its `Model3d.lightLayers` is among them. A light leaves out the models of the second layer, 2, with a mask of `~2`.
 - `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are cast and what they cost.
@@ -2381,7 +2385,7 @@ Specifies the state of something that plays over time: an animation layer, a par
 
 Represents a light shining every way from one place, such as a lamp or a torch.
 
-Its position is the node's. Its rotation is ignored. The light dims with the square of the distance and fades to zero at its `range`. Many lamps are drawn faster with a short `range` on each, as a surface is lit by the lamps it is within range of.
+Its position is the node's. Its rotation is ignored. The light at a distance `d` is its intensity over `d * d`, times `(1 - (d / range) ^ 4) ^ 2`, which is 0 at its `range`, as three.js has it. Many lamps are drawn faster with a short `range` on each, as a surface is lit by the lamps it is within range of.
 
 With `castsShadows`, shadows are cast every way out to `range`, drawn six ways, at up to six times a directional light's cost.
 
@@ -2993,7 +2997,7 @@ var radius(default, set):Float
 
 Represents a light shining in a cone from one place, such as a flashlight or a stage light.
 
-Its position is the node's, and its direction is the node's forward direction, which is set with `transform.lookAt`. The cone is full within `innerAngle` and fades to zero at `outerAngle`. The light dims with the square of the distance and fades to zero at its `range`.
+Its position is the node's, and its direction is the node's forward direction, which is set with `transform.lookAt`. The cone is full within `innerAngle` and fades smoothly to zero at `outerAngle`. It dims with the distance as a `PointLight3d` does.
 
 With `castsShadows`, shadows are cast within the cone out to `range`, at the cost of one depth pass.
 

@@ -13,6 +13,7 @@ var bone(default, null):String
 var animationName(default, null):String
 var state(default, null):PlayState
 var time(default, set):Float
+var duration(default, null):Float
 var speed(default, set):Float
 var weight(default, set):Float
 var onComplete:String -> Void
@@ -32,7 +33,8 @@ function stop(?blendSeconds:Float = 0.2):Void
 - `bone`: Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Animator3d.base`. It is changed by `setBone`.
 - `animationName`: Gets the name of the animation playing, or null when the layer is stopped. While a blend space plays, the name the blend space assigns the animation of the greatest weight.
 - `state`: Gets the layer's state.
-- `time`: Gets or sets the time in the animation, in seconds, from 0 to the animation's length, clamped. While a blend space plays, the seconds into the blend's length, its animations' lengths averaged by their weights.
+- `time`: Gets or sets the time in the animation, in seconds, from 0 to its `duration`. A time past either end is wrapped around in an animation that loops, and clamped in one that doesn't. While a blend space plays, the seconds into the blend's length.
+- `duration`: Gets the length of the animation playing, or of the last one played, in seconds, 0 before the first. While a blend space plays, its animations' lengths averaged by their weights.
 - `speed`: Gets or sets how fast the animation plays. 1 by default. At 0 the animation is stopped where it is. A negative speed is clamped to 0.
 - `weight`: Gets or sets how strongly the layer's pose replaces the pose of the layers before it, from 0 to 1, clamped. 1 by default.
 - `onComplete`: Gets or sets the function called with the animation's name when an animation that doesn't loop reaches its end, or null. Null by default.

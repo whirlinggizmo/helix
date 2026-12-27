@@ -29,9 +29,13 @@ class AnimationLayer3d {
 	/** Gets the layer's state. */
 	public var state(default, null):PlayState = Stopped;
 
-	/** Gets or sets the time in the animation, in seconds, from 0 to the animation's length, clamped. While a blend space plays, the
-		seconds into the blend's length, its animations' lengths averaged by their weights. */
+	/** Gets or sets the time in the animation, in seconds, from 0 to its `duration`. A time past either end is wrapped around in an animation that
+		loops, and clamped in one that doesn't. While a blend space plays, the seconds into the blend's length. */
 	public var time(default, set):Float = 0;
+
+	/** Gets the length of the animation playing, or of the last one played, in seconds, 0 before the first. While a blend space plays, its
+		animations' lengths averaged by their weights. */
+	public var duration(default, null):Float = 0;
 
 	/** Gets or sets how fast the animation plays. 1 by default. At 0 the animation is stopped where it is. A negative speed is clamped to 0. */
 	public var speed(default, set):Float = 1;
@@ -278,7 +282,6 @@ class AnimationLayer3d {
 	final skeleton:ModelSkeleton;
 	// The animation playing, or fading out after a stop, its length and whether it loops; null when the layer doesn't pose anything.
 	var current:Null<Animation3d> = null;
-	var duration = 0.;
 	var loop = true;
 	// The blend space whose animations the layer poses, while it plays and is blended out after a stop; its animations by point, their
 	// weights, the version they were found at, and the fraction of the blend's length played.
@@ -604,7 +607,7 @@ class AnimationLayer3d {
 
 	function set_time(value:Float):Float {
 		skeleton.settle();
-		time = value < 0 ? 0 : value > duration ? duration : value;
+		time = value >= 0 && value <= duration ? value : Math.isFinite(value) ? step(value, duration, loop) : 0;
 		if (space != null)
 			phase = duration > 0 ? time / duration : 0;
 		return time;

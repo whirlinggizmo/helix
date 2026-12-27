@@ -2,7 +2,8 @@ package helix.gyre;
 
 /** Represents a light shining every way from one place, such as a lamp or a torch.
 
-	Its position is the node's. Its rotation is ignored. The light dims with the square of the distance and fades to zero at its `range`.
+	Its position is the node's. Its rotation is ignored. The light at a distance `d` is its intensity over `d * d`, times
+	`(1 - (d / range) ^ 4) ^ 2`, which is 0 at its `range`, as three.js has it.
 	Many lamps are drawn faster with a short `range` on each, as a surface is lit by the lamps it is within range of.
 
 	With `castsShadows`, shadows are cast every way out to `range`, drawn six ways, at up to six times a directional light's

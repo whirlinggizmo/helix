@@ -3,7 +3,7 @@ package helix.gyre;
 import helix.gyre.renderer.SceneLights;
 
 /** Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. It lights the layer's nodes
-	alone. A surface is lit by every light that reaches it.
+	alone. A surface is lit by every light that reaches it, and a layer may have hundreds: what costs is how many reach each place.
 
 	A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its
 	place drawn between its last two steps.
@@ -24,7 +24,8 @@ class Light3d extends Node3d {
 	public var color:Int = 0xffffffff;
 
 	/** Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color:
-		under a point or spot light, 1 world unit away, and within a spot light's inner cone. */
+		under a point or spot light, 1 world unit away, and within a spot light's inner cone. A light measured in candelas, as a glTF file's, has its
+		candelas over π. */
 	public var intensity(default, set):Float = 1;
 
 	/** Gets or sets the intensity of the light's reflections on shiny surfaces, 0 or more, clamped. 1 by default. At 0, the light is
