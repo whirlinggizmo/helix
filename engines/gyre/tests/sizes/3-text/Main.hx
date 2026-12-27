@@ -7,8 +7,9 @@ import helix.gyre.UiPanel;
 
 /** An application on Gyre: one scene with a panel, an image and a label in its UI.
 	Its image is docs/trials/templates/assets/player.png. */
-@:adds("helix.gyre.UiLabel", "helix.gyre.UiText", "helix.gyre.renderer.DefaultFont", "helix.gyre.renderer.GpuFonts", "helix.gyre.renderer.Text",
-	"helix.gyre.renderer.TextLayout", "helix.services.fonts.FontData", "helix.services.fonts.Glyph")
+@:adds("helix.gyre.UiLabel", "helix.gyre.UiText", "helix.gyre.renderer.DefaultFont", "helix.gyre.renderer.GpuFonts", "helix.gyre.renderer.SharpGlyph",
+	"helix.gyre.renderer.SharpGlyphs", "helix.gyre.renderer.Text", "helix.gyre.renderer.TextLayout", "helix.services.fonts.FontData",
+	"helix.services.fonts.Glyph")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new TextScene());
