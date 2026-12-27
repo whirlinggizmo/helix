@@ -17,7 +17,7 @@ class UiButton extends UiNode {
 
 		@param text  The text drawn centered on the button. Empty for a button that displays only the nodes under it.
 		@param skin  Optional. The skin, with its four states. A flat grey rectangle is drawn when omitted.
-		@param fontHandle  Optional. The handle of the text's font. The built-in font is used when omitted. */
+		@param fontHandle  Optional. The handle of the text's font. The application's `defaultFontHandle` is used when omitted. */
 	public function new(text:String, ?skin:UiSkin, ?fontHandle:ResourceHandle<FontData>) {
 		super();
 		UiPass.install();

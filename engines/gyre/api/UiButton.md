@@ -26,7 +26,7 @@ function focus():Void
 - `new`: Creates a button.
   - `text`: The text drawn centered on the button. Empty for a button that displays only the nodes under it.
   - `skin`: Optional. The skin, with its four states. A flat grey rectangle is drawn when omitted.
-  - `fontHandle`: Optional. The handle of the text's font. The built-in font is used when omitted.
+  - `fontHandle`: Optional. The handle of the text's font. The application's `defaultFontHandle` is used when omitted.
 - `text`: Gets or sets the text drawn centered on the button.
 - `textColor`: Gets or sets the text's color, `0xAARRGGBB`. White by default.
 - `skin`: Gets or sets the skin, or null for a flat grey rectangle.

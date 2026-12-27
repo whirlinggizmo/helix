@@ -14,7 +14,10 @@ why the parts are shaped as they are.
 
 - `UiPanel` is filled with a color or drawn with a nine-slice `UiSkin`. `UiImage` draws an image, `UiImageBatch` many quads of one image,
   and `UiBar` a bar.
-- `UiLabel` draws text in the built-in font or in a baked, TrueType or distance-field font.
+- `UiLabel` draws text in the built-in font or in a baked, TrueType or distance-field font, at a `size`.
+- A TrueType or OpenType font (`Resources.loadFontData`) is sharp at any size, in a window of any size and under a 2D camera's zoom: its
+  glyphs are rasterized at the size they are drawn at, as they are first drawn. One is loaded for each typeface.
+- `Application.defaultFontHandle` is the font of text that isn't assigned one.
 - `UiButton`, `UiSlider` and `UiStick` are the controls, with the focus and their actions.
 - `UiNode.computeRectangle` returns where a node is, and `hovered` whether the pointer is over it.
 

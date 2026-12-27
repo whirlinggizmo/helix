@@ -1,0 +1,48 @@
+{
+  "what": "Labels of 10, 16, 24 and 48 design pixels in JetBrains Mono, two stems of the largest, a button, and the background, at a design of 400 by 300 fitted to 800 by 600.",
+  "printed": [
+    "the fonts: four sizes, a button and a text that turns"
+  ],
+  "points": [
+    {
+      "x": 181,
+      "y": 200,
+      "color": [
+        255,
+        255,
+        255
+      ],
+      "tolerance": 3
+    },
+    {
+      "x": 363,
+      "y": 200,
+      "color": [
+        255,
+        255,
+        255
+      ],
+      "tolerance": 3
+    },
+    {
+      "x": 50,
+      "y": 310,
+      "color": [
+        90,
+        90,
+        90
+      ],
+      "tolerance": 3
+    },
+    {
+      "x": 780,
+      "y": 20,
+      "color": [
+        29,
+        53,
+        87
+      ],
+      "tolerance": 3
+    }
+  ]
+}

@@ -13,6 +13,9 @@ class FakeFontRasterizer implements IFontRasterizer {
 	/** Whether the last rasterize requested signed distances. */
 	public var sdf(default, null) = false;
 
+	/** Whether its glyphs are as wide as the size. */
+	public var square = false;
+
 	/** The fonts open, by id. */
 	public final openFonts:Array<Int> = [];
 
@@ -63,11 +66,11 @@ class FakeFontRasterizer implements IFontRasterizer {
 	static function isFont(encoded:Bytes):Bool
 		return encoded.length == 4 && encoded.toString() == "font" || encoded.length > 4 && encoded.get(1) == 1 && encoded.get(0) == 0;
 
-	static function glyphs(size:Float, codepoints:Array<Int>):RasterFont {
+	function glyphs(size:Float, codepoints:Array<Int>):RasterFont {
 		var glyphs:Array<RasterGlyph> = [];
 		for (i in 0...codepoints.length) {
 			var found = codepoints[i] != 0x4E00,
-				w = found ? i + 1 : 0,
+				w = found ? (square ? Std.int(size) : i + 1) : 0,
 				h = found ? Std.int(size) : 0;
 			var pixels = Bytes.alloc(w * h);
 			pixels.fill(0, pixels.length, 100);

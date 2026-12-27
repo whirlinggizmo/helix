@@ -205,9 +205,16 @@ its first emitter, so an application of one kind doesn't link the other's.
 forgotten. The ribbon's triangles are computed on the CPU, a cubic curve through the records in steps of 4 degrees, and appended to a
 stream buffer, one draw a trail in the transparent or the additive step.
 
-**Text.** A `FontData`'s atlas is a GPU copy like a texture. A label is laid out when its text, font or `wrapWidth` changes, not each
+**Text.** A `FontData`'s atlas is a GPU copy like a texture. A label is laid out when its text, font, `size` or `wrapWidth` changes, not each
 frame: lines broken at line breaks and wrapped between words, aligned by `alignment`, pairs kerned, and a missing character drawn as `?`,
 then as the font's .notdef (helix-render's `TextLayout` and `GpuFont`). Its glyphs are quads of the UI's batch.
+
+**Text in a TrueType font.** A font's atlas is rasterized at the size it was loaded at, for its metrics. Its glyphs are drawn from a texture of
+their own (`SharpText`), each rasterized at its line's height in the pass's pixels, on whole pixels. The height is in steps, of a pixel up to 64, then of
+4, and of 16 past 128, up to 256. A texture isn't written inside a pass, so a glyph's first draw at a size is from the atlas,
+stretched, and it is rasterized before the next frame, 32 a frame at most. Every font shares the texture, 512 texels square, doubled up to 2048. When it is
+full at 2048, the glyphs that weren't drawn for 120 frames are removed. When all of them were, further glyphs are drawn from the atlas for
+120 frames. A text whose node is stretched is drawn from the atlas.
 
 **The Fade transition (decided).** `changeScene(next, Fade(seconds, color))` starts the fade at once. Over the first half, a quad of the color
 covers the view as the current scene plays. The scene changes once the quad is opaque and the next scene's requests are ready, the color

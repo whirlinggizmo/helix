@@ -3,7 +3,7 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Application.hx`](../src/helix/gyre/Application.hx), `import helix.gyre.Application;`
-Types of other libraries it names: [`import helix.math.Random;`](../../../libs/math/api/Random.md), [`import helix.services.assets.Assets;`](../../../libs/services/api/Assets.md), [`import helix.services.audio.AudioGroup;`](../../../libs/services/api/AudioGroup.md), [`import helix.services.config.Config;`](../../../libs/services/api/Config.md), [`import helix.services.input.Actions;`](../../../libs/services/api/Actions.md), [`import helix.services.saves.Saves;`](../../../libs/services/api/Saves.md), [`import helix.services.window.Window;`](../../../libs/services/api/Window.md).
+Types of other libraries it names: [`import helix.math.Random;`](../../../libs/math/api/Random.md), [`import helix.services.assets.Assets;`](../../../libs/services/api/Assets.md), [`import helix.services.audio.AudioGroup;`](../../../libs/services/api/AudioGroup.md), [`import helix.services.config.Config;`](../../../libs/services/api/Config.md), [`import helix.services.fonts.FontData;`](../../../libs/services/api/FontData.md), [`import helix.services.input.Actions;`](../../../libs/services/api/Actions.md), [`import helix.services.saves.Saves;`](../../../libs/services/api/Saves.md), [`import helix.services.window.Window;`](../../../libs/services/api/Window.md).
 
 
 Represents an application: its window, its loop, its services and the scene being played.
@@ -31,6 +31,7 @@ var pauseWhenUnfocused:Bool
 var failedLoadsDisplayed(get, set):Bool
 var assets(get, never):Assets
 var resources(default, null):Resources
+var defaultFontHandle(get, set):ResourceHandle<FontData>
 var masterAudio(get, never):AudioGroup
 var touched(get, never):Bool
 var pointer(get, never):Pointer
@@ -55,6 +56,7 @@ function quit():Void
 - `failedLoadsDisplayed`: Gets or sets a value indicating whether a scene's failed loads are displayed on the screen. False by default: a failed load is logged with the asset's path and the reason. When it is true, the failures of a scene that isn't entered are also listed at the top left of the window, in the built-in font, until the next `changeScene`. The list is included in an application only when the application sets this.
 - `assets`: Gets the asset service, by which an asset's bytes are read. Resources are requested from `resources` instead.
 - `resources`: Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets.
+- `defaultFontHandle`: Gets or sets the font of text that isn't assigned one, in labels, buttons and `Text2d`s, or `ResourceHandle.none` for the built-in font, the default. It is set before `run`, for every scene (`app.defaultFontHandle = app.resources.loadFontData("ui.ttf", 20)`), or at any time after. The application retains it. While it loads, that text isn't drawn.
 - `masterAudio`: Gets the group that every sound is played in, directly or through another group. Its volume and `muted` apply to every `AudioPlayer`.
 - `touched`: Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true.
 - `pointer`: Gets the pointer: the mouse, or the first finger down. It is read in `Scene.update`.

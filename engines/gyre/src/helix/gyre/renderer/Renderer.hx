@@ -59,6 +59,11 @@ class Renderer {
 	var installedImages:Null<GpuImages> = null;
 	var installedQuads:Null<QuadBatch> = null;
 	var installedFonts:Null<GpuFonts> = null;
+	// The TrueType fonts' glyphs at the sizes they are drawn at, installed by the first TrueType font (SharpText.use).
+	var sharpGlyphs:Null<SharpGlyphs> = null;
+	// The size of the viewport applied by applyWindowViewport, in the pass's pixels.
+	var viewportWidth = 1;
+	var viewportHeight = 1;
 	var installedMeshes:Null<GpuMeshes> = null;
 	var installedModelPass:Null<ModelPass> = null;
 	// The shadows' passes, installed by the first shadow drawn. It doesn't have an initial value, so an application without shadows
@@ -159,7 +164,9 @@ class Renderer {
 			right = Math.round((window.viewportX + window.viewportWidth) * across),
 			top = Math.round(window.viewportY * up),
 			bottom = Math.round((window.viewportY + window.viewportHeight) * up);
-		graphics.applyViewport(left, passHeight - bottom, right > left ? right - left : 1, bottom > top ? bottom - top : 1);
+		viewportWidth = right > left ? right - left : 1;
+		viewportHeight = bottom > top ? bottom - top : 1;
+		graphics.applyViewport(left, passHeight - bottom, viewportWidth, viewportHeight);
 	}
 
 	// The GPU copies of the images, installed by the first image drawn.

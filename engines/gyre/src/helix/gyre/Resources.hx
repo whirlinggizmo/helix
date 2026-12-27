@@ -217,18 +217,18 @@ class Resources {
 		return new ResourceHandle(request('image $path', path, (delivered, failed) -> images.load(path, delivered, failed), _ -> {}, true));
 	}
 
-	/** Requests a font from a TrueType or OpenType asset, rasterized at a size as the application runs. There is one resource for each
-		path and size. The first call includes the platform's font rasterizer in the application. A font baked ahead (`loadBmFontData`)
+	/** Requests a font from a TrueType or OpenType asset, rasterized as the application runs. Its text is sharp at any size
+		(`UiLabel.size`, `Text2d.size`) and in a window of any size, so one is loaded for each typeface. There is one resource for each path and size. The first call includes the platform's font rasterizer in the application. A font baked ahead (`loadBmFontData`)
 		doesn't.
 
 		The glyphs rasterized are printable ASCII (U+0020 to U+007E) and Latin-1's (U+00A0 to U+00FF).
 
 		@param path  The asset's path, relative to the application's directory.
-		@param size  The font's size, in design pixels.
+		@param size  The height of a line of text whose own size isn't set, from the font's ascent to its descent, in design pixels.
 		@return  The font. */
 	public function loadFontData(path:String, size:Int):ResourceHandle<FontData> {
-		var fonts = owner.useFonts();
-		return new ResourceHandle(request('font $size $path', path, (delivered, failed) -> fonts.load(path, size, CODEPOINTS, delivered, failed), _ -> {},
+		var text = helix.gyre.renderer.SharpText.use(owner);
+		return new ResourceHandle(request('font $size $path', path, (delivered, failed) -> text.load(path, size, CODEPOINTS, delivered, failed), _ -> {},
 			true));
 	}
 

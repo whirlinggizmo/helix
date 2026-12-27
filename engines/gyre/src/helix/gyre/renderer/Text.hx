@@ -9,7 +9,8 @@ import helix.services.fonts.Glyph;
 /** Text's glyphs drawn as quads of the UI's batch: a line of characters in a font at a scale, each pair kerned, a character the font lacks
 	drawn as its `?`, or else as its .notdef, and skipped when it doesn't have either. Cribbed from helix-render's `GpuFont`. A hard-edged
 	font (`FontKind.Bitmap`, the built-in font) is sampled nearest, a coverage font linearly, and a distance-field font through the
-	distance-field program. */
+	distance-field program. A TrueType font's glyphs are drawn as rasterized at their size on the screen, each on whole pixels
+	(`SharpGlyphs`), or from the font's atlas until they are. */
 @:noCompletion
 @:allow(helix.gyre)
 class Text {
@@ -82,13 +83,28 @@ class Text {
 			distance = font.kind == FontKind.Distance;
 		var atlasWidth = font.atlas.width, atlasHeight = font.atlas.height;
 		var baseline = top + font.ascent * scale, pen = left, last:Null<Glyph> = null;
+		var sharp = renderer.sharpGlyphs, unit = 0.;
+		if (sharp != null) {
+			var pixels = quads.measureView(renderer);
+			if (pixels > 0 && sharp.select(font, font.size * scale * pixels))
+				unit = sharp.texelPixels / pixels;
+		}
 		for (i in from...to) {
 			var g = glyphFor(font, line[i]);
 			if (g == null)
 				continue;
 			if (last != null)
 				pen += font.getKerning(last.codepoint, g.codepoint) * scale;
-			if (g.width > 0 && g.height > 0) {
+			var s = unit > 0 ? sharp.find(g.codepoint) : null;
+			if (s != null) {
+				if (s.width > 0) {
+					var x0 = quads.snapX(pen + s.offsetX * unit),
+						y0 = quads.snapY(baseline + s.offsetY * unit),
+						side = sharp.side;
+					quads.add(sharp.texture, Sampling.LINEAR, x0, y0, x0 + s.width * unit, y0 + s.height * unit, s.x / side, s.y / side,
+						(s.x + s.width) / side, (s.y + s.height) / side, color, opacity, false);
+				}
+			} else if (g.width > 0 && g.height > 0) {
 				var x0 = pen + g.offsetX * scale,
 					y0 = baseline + g.offsetY * scale;
 				quads.add(texture, sampling, x0, y0, x0 + g.width * scale, y0 + g.height * scale, g.x / atlasWidth, g.y / atlasHeight,

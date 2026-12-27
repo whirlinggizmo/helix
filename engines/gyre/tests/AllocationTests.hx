@@ -99,6 +99,7 @@ class AllocationTests {
 		// A baked font and a distance-field font, each a space, an "A" and a "?" on a page of one color.
 		var glyphs = 'chars count=3\nchar id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=3 page=0 chnl=15\nchar id=65 x=0 y=0 width=4 height=6 xoffset=0 yoffset=2 xadvance=5 page=0 chnl=15\n'
 			+ 'char id=63 x=4 y=0 width=3 height=6 xoffset=0 yoffset=2 xadvance=4 page=0 chnl=15\n';
+		files.files.set("ui.ttf", Bytes.ofString("font"));
 		files.files.set("solid.fnt", Bytes.ofString('common lineHeight=10 base=8 scaleW=8 scaleH=8 pages=1\npage id=0 file="solid_0.png"\n$glyphs'));
 		files.files.set("solid_0.png", Bytes.ofString("8x8 ffffffff"));
 		files.files.set("field.fnt",
@@ -138,6 +139,7 @@ class AllocationTests {
 			mouse: devices,
 			gamepads: devices,
 			touch: devices,
+			rasterizer: new FakeFontRasterizer(),
 			imageDecoder: new PaintedDecoder(),
 			saveFiles: saves,
 			sources: [new FileSystemSource(files)],
@@ -1003,22 +1005,24 @@ class AllocationTests {
 		check(clipSprites[1].frame + clipSprites[3].frame != advanced || clipSprites[1].frame != 0, "and their clips advance");
 		measured("300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet", runs(playAndDraw, FRAMES));
 		// Texts and shapes in a 2D layer under a following camera, each moving and turning in fixed steps and changed each frame: texts in
-		// the built-in font, a baked font and a distance-field font, their texts, sizes, wrap widths and colors changed, laid out again
+		// the built-in font, a baked font, a distance-field font and a TrueType font, their texts, sizes, wrap widths and colors changed, laid out again
 		// each frame; rectangles and circles filled and outlined, resized; lines with their points moved in place, mitred and bevelled,
 		// open and closed; and polygons, concave, with their points moved in place, divided again each frame, filled and outlined; then
 		// each one's bounds computed into an out.
 		var shapesScene = started(scene -> {});
 		var bakedFont = app.resources.loadBmFontData("solid.fnt"),
-			fieldFont = app.resources.loadBmFontData("field.fnt");
+			fieldFont = app.resources.loadBmFontData("field.fnt"),
+			trueTypeFont = app.resources.loadFontData("ui.ttf", 16);
 		for (_ in 0...4)
 			frame();
-		check(bakedFont.ready && fieldFont.ready, "the fonts are ready");
+		check(bakedFont.ready && fieldFont.ready && trueTypeFont.ready, "the fonts are ready");
 		var shapesLayer = shapesScene.addSceneLayer(new SceneLayer2d());
 		var shapesCarrier = shapesLayer.root.add(new Node2d());
 		var shapeNodes:Array<Node2d> = [];
 		var texts = [
 			for (i in 0...12)
-				shapesCarrier.add(new Text2d("A?", i % 3 == 0 ? helix.gyre.ResourceHandle.none : i % 3 == 1 ? bakedFont : fieldFont))
+				shapesCarrier.add(new Text2d("A?",
+					i % 4 == 0 ? helix.gyre.ResourceHandle.none : i % 4 == 1 ? bakedFont : i % 4 == 2 ? fieldFont : trueTypeFont))
 		];
 		var rectangles = [for (i in 0...12) shapesCarrier.add(new Rectangle2d(8, 6, 0xffff8000))];
 		var circles = [for (i in 0...12) shapesCarrier.add(new Circle2d(4 + i, 0xff00ff80))];
@@ -1081,13 +1085,29 @@ class AllocationTests {
 			for (node in shapeNodes)
 				node.computeBounds(bounds);
 		};
+		// A TrueType font's glyph is rasterized as it is first drawn at a size, so each text is drawn at each of its sizes in the view first.
+		var sharp:helix.gyre.renderer.SharpText = cast app.renderer.sharpGlyphs;
+		changeAndDraw();
+		for (i in 0...12)
+			if (i % 4 == 3) {
+				texts[i].transform.position.set(shapesLayer.camera.transform.position.x, shapesLayer.camera.transform.position.y);
+				texts[i].text = "A ?";
+				for (size in [0, 10 + i]) {
+					texts[i].size = size;
+					texts[i].resetInterpolation();
+					shapesFrame();
+				}
+			}
 		changeAndDraw();
 		changeAndDraw();
+		check(sharp.placed.length == 12 && sharp.requests.length == 0, 'the TrueType font\'s glyphs are rasterized (${sharp.placed.length})');
+		var rasterized = sharp.placed.length;
 		graphics.forget();
 		changeAndDraw();
 		check(graphics.drawCount > 0 && shapesLayer.drawnCount == 60, 'texts and shapes changed each frame: a frame draws them (${shapesLayer.drawnCount})');
 		measured("2D texts and shapes moving in steps and changed each frame, laid out and divided again, under a following camera",
 			runs(changeAndDraw, FRAMES));
+		check(sharp.placed.length == rasterized, 'and not again (${sharp.placed.length})');
 		// The same layer tested by `SceneLayer2d.pick` each frame at 24 places, with a sprite, a sprite of an image, an animated sprite and a sprite batch of 50
 		// turned quads added, the carrier sorting its children by y, a z index set, and the camera zoomed, turned and shaken.
 		var pickSheet = app.resources.loadSpriteSheet("hero.json"),

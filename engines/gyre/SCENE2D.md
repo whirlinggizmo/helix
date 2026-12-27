@@ -236,7 +236,7 @@ class AnimatedSprite2d extends Sprite2d {
 class Text2d extends Node2d {
 	public function new(text:String, ?fontHandle:ResourceHandle<FontData>);
 	public var text:String;
-	/** `ResourceHandle.none` for the built-in font, 20 units high. **/
+	/** `ResourceHandle.none` for the application's `defaultFontHandle`, or else the built-in font, 20 units high. **/
 	public var fontHandle:ResourceHandle<FontData>;
 	/** The height of a line from the font's ascent to its descent, in units. 0, the default, is the font's own size. **/
 	public var size:Float = 0;

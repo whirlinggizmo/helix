@@ -97,6 +97,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **Offer graphics settings:** `application.graphicsSettings`, each changed while the game runs.
 - **Place a UI that fits every window:** `anchor` and `stretch`, in design pixels. [ui](examples/ui/Main.hx), [controls](examples/controls/Main.hx)
 - **Write text:** `UiLabel` over the scene, `Text2d` in a 2D layer. [text](examples/text/Main.hx)
+- **Write it in a font:** `application.defaultFontHandle = application.resources.loadFontData("ui.ttf", 20)` before `run`, then each text's `size`. One load is sharp at every size. [fonts](examples/fonts/Main.hx)
 - **Play a sound or music:** an `AudioPlayer`, and `AudioPlayer.fromStream` for a long file.
 - **Save progress:** `application.saves`: `setInt`, `getInt` and the rest.
 - **Make downloads and memory smaller:** save models as `.gltf` files that name shared image files. Each image is then loaded once.
@@ -214,7 +215,7 @@ Each is a directory of [examples/](examples/) with one Main.hx, built for a page
 
 - **3D:** [models](examples/models/Main.hx), [skinning](examples/skinning/Main.hx), [camera](examples/camera/Main.hx), [collision3d](examples/collision3d/Main.hx), [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx), [shaders](examples/shaders/Main.hx), [decals](examples/decals/Main.hx), [particles](examples/particles/Main.hx), [transparency](examples/transparency/Main.hx), [effects](examples/effects/Main.hx), [outlines](examples/outlines/Main.hx).
 - **2D:** [sprites2d](examples/sprites2d/Main.hx), [shapes2d](examples/shapes2d/Main.hx), [tilemap2d](examples/tilemap2d/Main.hx), [collision2d](examples/collision2d/Main.hx).
-- **The UI and the application:** [ui](examples/ui/Main.hx), [text](examples/text/Main.hx), [controls](examples/controls/Main.hx), [bullets](examples/bullets/Main.hx), [scenes](examples/scenes/Main.hx), [transitions](examples/transitions/Main.hx).
+- **The UI and the application:** [ui](examples/ui/Main.hx), [text](examples/text/Main.hx), [fonts](examples/fonts/Main.hx), [controls](examples/controls/Main.hx), [bullets](examples/bullets/Main.hx), [scenes](examples/scenes/Main.hx), [transitions](examples/transitions/Main.hx).
 
 ## Optional
 
@@ -415,7 +416,7 @@ var posesInSteps(default, set):Bool
 ## Application
 
 *class* in [`engines/gyre/src/helix/gyre/Application.hx`](src/helix/gyre/Application.hx), `import helix.gyre.Application;`
-Types of other libraries it names: [`import helix.math.Random;`](../../libs/math/api/Random.md), [`import helix.services.assets.Assets;`](../../libs/services/api/Assets.md), [`import helix.services.audio.AudioGroup;`](../../libs/services/api/AudioGroup.md), [`import helix.services.config.Config;`](../../libs/services/api/Config.md), [`import helix.services.input.Actions;`](../../libs/services/api/Actions.md), [`import helix.services.saves.Saves;`](../../libs/services/api/Saves.md), [`import helix.services.window.Window;`](../../libs/services/api/Window.md).
+Types of other libraries it names: [`import helix.math.Random;`](../../libs/math/api/Random.md), [`import helix.services.assets.Assets;`](../../libs/services/api/Assets.md), [`import helix.services.audio.AudioGroup;`](../../libs/services/api/AudioGroup.md), [`import helix.services.config.Config;`](../../libs/services/api/Config.md), [`import helix.services.fonts.FontData;`](../../libs/services/api/FontData.md), [`import helix.services.input.Actions;`](../../libs/services/api/Actions.md), [`import helix.services.saves.Saves;`](../../libs/services/api/Saves.md), [`import helix.services.window.Window;`](../../libs/services/api/Window.md).
 
 
 Represents an application: its window, its loop, its services and the scene being played.
@@ -443,6 +444,7 @@ var pauseWhenUnfocused:Bool
 var failedLoadsDisplayed(get, set):Bool
 var assets(get, never):Assets
 var resources(default, null):Resources
+var defaultFontHandle(get, set):ResourceHandle<FontData>
 var masterAudio(get, never):AudioGroup
 var touched(get, never):Bool
 var pointer(get, never):Pointer
@@ -467,6 +469,7 @@ function quit():Void
 - `failedLoadsDisplayed`: Gets or sets a value indicating whether a scene's failed loads are displayed on the screen. False by default: a failed load is logged with the asset's path and the reason. When it is true, the failures of a scene that isn't entered are also listed at the top left of the window, in the built-in font, until the next `changeScene`. The list is included in an application only when the application sets this.
 - `assets`: Gets the asset service, by which an asset's bytes are read. Resources are requested from `resources` instead.
 - `resources`: Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets.
+- `defaultFontHandle`: Gets or sets the font of text that isn't assigned one, in labels, buttons and `Text2d`s, or `ResourceHandle.none` for the built-in font, the default. It is set before `run`, for every scene (`app.defaultFontHandle = app.resources.loadFontData("ui.ttf", 20)`), or at any time after. The application retains it. While it loads, that text isn't drawn.
 - `masterAudio`: Gets the group that every sound is played in, directly or through another group. Its volume and `muted` apply to every `AudioPlayer`.
 - `touched`: Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true.
 - `pointer`: Gets the pointer: the mouse, or the first finger down. It is read in `Scene.update`.
@@ -2623,9 +2626,9 @@ function loadTileMapData(path:String):ResourceHandle<TileMapData>
 - `loadImageData`: Requests an image from a PNG, JPEG, BMP, TGA or GIF asset (its first frame), uploaded as a texture.
   - `path`: The asset's path, relative to the application's directory.
   - returns: The image.
-- `loadFontData`: Requests a font from a TrueType or OpenType asset, rasterized at a size as the application runs. There is one resource for each path and size. The first call includes the platform's font rasterizer in the application. A font baked ahead (`loadBmFontData`) doesn't.
+- `loadFontData`: Requests a font from a TrueType or OpenType asset, rasterized as the application runs. Its text is sharp at any size (`UiLabel.size`, `Text2d.size`) and in a window of any size, so one is loaded for each typeface. There is one resource for each path and size. The first call includes the platform's font rasterizer in the application. A font baked ahead (`loadBmFontData`) doesn't.
   - `path`: The asset's path, relative to the application's directory.
-  - `size`: The font's size, in design pixels.
+  - `size`: The height of a line of text whose own size isn't set, from the font's ascent to its descent, in design pixels.
   - returns: The font.
 
   The glyphs rasterized are printable ASCII (U+0020 to U+007E) and Latin-1's (U+00A0 to U+00FF).
@@ -3259,7 +3262,7 @@ Represents one or more lines of text in a 2D layer: a name over a character, a d
 
 The text is laid out in a box, as a `UiLabel` is: lines are broken at line breaks and, with a wrap width, wrapped between words, a word wider than the wrap width broken between its characters, and each line placed across the box by `alignment`. A character the font lacks is drawn as its `?`. The box is placed at its anchor and turns about it, its sizes in the layer's units, which the node's scale multiplies. The text is laid out again only when its text, its font, its size or its wrap width changes, and not when it moves.
 
-The glyphs are drawn from the font's atlas, scaled by `size`, the node's scale and the camera's zoom. The built-in font's pixels stay sharp squares at any scale, a distance-field font's edges stay sharp at any scale, and a coverage font is sharpest drawn at the size it was created at. Texts of one font next to each other in the draw order are drawn in one draw, and a text outside the camera's view isn't drawn.
+The text is scaled by `size`, the node's scale and the camera's zoom. A TrueType font (`Resources.loadFontData`) is sharp at any scale, unless its node is stretched, as its glyphs are rasterized at the size they are drawn at. A distance-field font is sharp at any scale, and the built-in font's pixels stay sharp squares. Another baked font is sharpest at the size it was baked at. Texts of one font next to each other in the draw order are drawn in one draw, and a text outside the camera's view isn't drawn.
 
 The text uses its font's resource while the font is assigned, and the use ends when the text is disposed. While its font loads, the text isn't drawn and its size is 0. After the font's load failed, the text is drawn in the built-in font in magenta.
 
@@ -3279,9 +3282,9 @@ var height(get, never):Float
 
 - `new`: Creates a text.
   - `text`: The text.
-  - `fontHandle`: Optional. The font's handle, from `Resources.loadBmFontData` or `loadFontData`. A built-in font, 20 units high, is used when omitted.
+  - `fontHandle`: Optional. The font's handle, from `Resources.loadBmFontData` or `loadFontData`. The application's `defaultFontHandle` is used when omitted.
 - `text`: Gets or sets the text. A new line is started at each line break. Null is replaced by an empty string.
-- `fontHandle`: Gets or sets the font, or `ResourceHandle.none` for the built-in font. The text retains it.
+- `fontHandle`: Gets or sets the font, or `ResourceHandle.none` for the application's `defaultFontHandle`. The text retains it.
 - `size`: Gets or sets the height of a line from the font's ascent to its descent, in the layer's units. 0 by default, which draws the font at the size it was created at, and the built-in font 20 units high. A negative value is clamped to 0.
 - `color`: Gets or sets the text's color, `0xAARRGGBB`. White by default.
 - `wrapWidth`: Gets or sets the width that text is wrapped at, in the layer's units. 0 by default. At 0, text isn't wrapped. A negative value is clamped to 0.
@@ -3529,7 +3532,7 @@ function focus():Void
 - `new`: Creates a button.
   - `text`: The text drawn centered on the button. Empty for a button that displays only the nodes under it.
   - `skin`: Optional. The skin, with its four states. A flat grey rectangle is drawn when omitted.
-  - `fontHandle`: Optional. The handle of the text's font. The built-in font is used when omitted.
+  - `fontHandle`: Optional. The handle of the text's font. The application's `defaultFontHandle` is used when omitted.
 - `text`: Gets or sets the text drawn centered on the button.
 - `textColor`: Gets or sets the text's color, `0xAARRGGBB`. White by default.
 - `skin`: Gets or sets the skin, or null for a flat grey rectangle.
@@ -3665,12 +3668,13 @@ Types of other libraries it names: [`import helix.services.fonts.FontData;`](../
 
 Represents one or more lines of text. Its size follows its text, unless `wrapWidth` is set.
 
-The text is laid out again only when its text, its font or its wrap width changes. Lines are broken at line breaks and, with a wrap width, wrapped between words, and a word wider than the wrap width is broken between its characters. A character the font lacks is drawn as its `?`. The label uses its font's resource while the font is assigned. While its font loads, the label isn't drawn. After the font's load failed, the label is drawn in the built-in font in magenta, so the failure stands out.
+The text is laid out again only when its text, its font, its size or its wrap width changes. Lines are broken at line breaks and, with a wrap width, wrapped between words, and a word wider than the wrap width is broken between its characters. A character the font lacks is drawn as its `?`. The label uses its font's resource while the font is assigned. While its font loads, the label isn't drawn. After the font's load failed, the label is drawn in the built-in font in magenta, so the failure stands out.
 
 ```haxe
 function new(text:String, ?fontHandle:ResourceHandle<FontData>)
 var text(get, set):String
 var fontHandle(get, set):ResourceHandle<FontData>
+var size(get, set):Float
 var color:Int
 var wrapWidth(get, set):Float
 var alignment(default, set):Float
@@ -3678,9 +3682,10 @@ var alignment(default, set):Float
 
 - `new`: Creates a label.
   - `text`: The text.
-  - `fontHandle`: Optional. The font's handle, from `Resources.loadBmFontData` or `loadFontData`. A built-in font at 20 design pixels is used when omitted.
+  - `fontHandle`: Optional. The font's handle, from `Resources.loadBmFontData` or `loadFontData`. The application's `defaultFontHandle` is used when omitted.
 - `text`: Gets or sets the text. A new line is started at each line break.
-- `fontHandle`: Gets or sets the font.
+- `fontHandle`: Gets or sets the font, or `ResourceHandle.none` for the application's `defaultFontHandle`. The label retains it.
+- `size`: Gets or sets the height of a line from the font's ascent to its descent, in design pixels. 0 by default, which draws the font at the size it was created at, and the built-in font 20 design pixels high. A negative value is clamped to 0. A TrueType font (`Resources.loadFontData`) is sharp at any size, so one font is loaded for labels of every size.
 - `color`: Gets or sets the text's color, `0xAARRGGBB`. White by default.
 - `wrapWidth`: Gets or sets the width that text is wrapped at, in design pixels. 0 by default. At 0, text isn't wrapped.
 - `alignment`: Gets or sets where each line is placed across the label's width, from 0 to 1, clamped: 0 at the left, 0.5 centered, 1 at the right. 0 by default.

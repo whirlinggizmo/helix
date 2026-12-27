@@ -19,9 +19,9 @@ import helix.services.fonts.Glyph;
 	font lacks is drawn as its `?`. The box is placed at its anchor and turns about it, its sizes in the layer's units, which the node's
 	scale multiplies. The text is laid out again only when its text, its font, its size or its wrap width changes, and not when it moves.
 
-	The glyphs are drawn from the font's atlas, scaled by `size`, the node's scale and the camera's zoom. The built-in font's pixels stay
-	sharp squares at any scale, a distance-field font's edges stay sharp at any scale, and a coverage font is sharpest drawn at the size
-	it was created at. Texts of one font next to each other in the draw order are drawn in one draw, and a text outside the camera's
+	The text is scaled by `size`, the node's scale and the camera's zoom. A TrueType font (`Resources.loadFontData`) is sharp at any scale,
+	unless its node is stretched, as its glyphs are rasterized at the size they are drawn at. A distance-field font is sharp at any scale, and the built-in font's
+	pixels stay sharp squares. Another baked font is sharpest at the size it was baked at. Texts of one font next to each other in the draw order are drawn in one draw, and a text outside the camera's
 	view isn't drawn.
 
 	The text uses its font's resource while the font is assigned, and the use ends when the text is disposed. While its font loads, the
@@ -30,8 +30,8 @@ class Text2d extends Node2d {
 	/** Creates a text.
 
 		@param text  The text.
-		@param fontHandle  Optional. The font's handle, from `Resources.loadBmFontData` or `loadFontData`. A built-in font, 20 units high,
-			is used when omitted. */
+		@param fontHandle  Optional. The font's handle, from `Resources.loadBmFontData` or `loadFontData`. The application's
+			`defaultFontHandle` is used when omitted. */
 	public function new(text:String, ?fontHandle:ResourceHandle<FontData>) {
 		super();
 		drawsQuad = true;
@@ -43,7 +43,7 @@ class Text2d extends Node2d {
 	/** Gets or sets the text. A new line is started at each line break. Null is replaced by an empty string. */
 	public var text(default, set):String = "";
 
-	/** Gets or sets the font, or `ResourceHandle.none` for the built-in font. The text retains it. */
+	/** Gets or sets the font, or `ResourceHandle.none` for the application's `defaultFontHandle`. The text retains it. */
 	public var fontHandle(default, set):ResourceHandle<FontData> = ResourceHandle.none;
 
 	/** Gets or sets the height of a line from the font's ascent to its descent, in the layer's units. 0 by default, which draws the font
@@ -141,12 +141,10 @@ class Text2d extends Node2d {
 	function get_height():Float
 		return prepare() ? Text.heightOf(laidFont, lineCount, laidScale) : 0;
 
-	// The font drawn: the handle's once ready, the built-in font without one or after its load failed, and null while it loads.
-	function font():Null<FontData> {
-		if (fontHandle.toInt() == 0 || fontHandle.failed)
-			return DefaultFont.font();
-		return fontHandle.resource;
-	}
+	// The font drawn: its own or the application's default once ready, the built-in font without either or after the load failed, and null
+	// while it loads.
+	inline function font():Null<FontData>
+		return DefaultFont.fontOf(fontHandle);
 
 	// The box's width once laid out.
 	inline function boxWidth():Float
@@ -259,13 +257,28 @@ class Text2d extends Node2d {
 		if (!Corners2d.reaches(left, top, left + boxWidth, top + boxHeight))
 			return;
 		var quads = renderer.useQuads();
-		var builtIn = font == DefaultFont.font();
-		var texture = renderer.useFonts().texture(builtIn ? GpuFonts.BUILT_IN : fontHandle.toInt(), font);
+		var handle = DefaultFont.handleOf(fontHandle),
+			builtIn = font == DefaultFont.font();
+		var texture = renderer.useFonts().texture(builtIn ? GpuFonts.BUILT_IN : handle.toInt(), font);
 		var sampling = font.kind == FontKind.Bitmap ? Sampling.NEAREST : Sampling.LINEAR,
 			programIndex = font.kind == FontKind.Distance ? 1 : 0;
-		var drawnColor = fontHandle.toInt() != 0 && fontHandle.failed ? 0xffff00ff : color;
+		var drawnColor = handle.failed ? 0xffff00ff : color;
 		var atlasWidth = font.atlas.width, atlasHeight = font.atlas.height;
 		var lineHeight = Text.lineHeight(font, scale);
+		// The glyphs as rasterized at their size on the screen, for a TrueType font whose text isn't stretched: a texel's size in the
+		// text's units, and whether the text is upright, so each glyph is placed on whole pixels.
+		// A glyph that isn't is drawn with the clear texels around it, so its edges are filtered.
+		var sharp = renderer.sharpGlyphs, unit = 0., upright = false, edge = 0;
+		var zoom = Math.sqrt(Corners2d.a * Corners2d.a + Corners2d.b * Corners2d.b);
+		if (sharp != null && zoom > 0) {
+			var pixels = quads.measureView(renderer) * zoom;
+			var down = Math.sqrt(Corners2d.c * Corners2d.c + Corners2d.d * Corners2d.d);
+			if (pixels > 0 && Math.abs(down - zoom) <= zoom * .02 && sharp.select(font, font.size * scale * pixels)) {
+				unit = sharp.texelPixels / pixels;
+				upright = Corners2d.b == 0 && Corners2d.c == 0 && Corners2d.a > 0 && Corners2d.d > 0;
+				edge = upright && sharp.texelPixels == 1 ? 0 : 1;
+			}
+		}
 		for (line in 0...lineCount) {
 			var baseline = top + line * lineHeight + font.ascent * scale;
 			var pen = left + (boxWidth - lineWidths[line]) * alignment;
@@ -276,7 +289,25 @@ class Text2d extends Node2d {
 					continue;
 				if (last != null)
 					pen += font.getKerning(last.codepoint, g.codepoint) * scale;
-				if (g.width > 0 && g.height > 0) {
+				var s = unit > 0 ? sharp.find(g.codepoint) : null;
+				if (s != null) {
+					if (s.width > 0) {
+						var x0 = pen + s.offsetX * unit,
+							y0 = baseline + s.offsetY * unit,
+							side = sharp.side;
+						if (upright) {
+							x0 = (quads.snapX(x0 * Corners2d.a + Corners2d.tx) - Corners2d.tx) / Corners2d.a;
+							y0 = (quads.snapY(y0 * Corners2d.d + Corners2d.ty) - Corners2d.ty) / Corners2d.d;
+						}
+						Corners2d.region(quads, sharp.texture, Sampling.LINEAR, 0, x0
+							- edge * unit, y0
+							- edge * unit, x0
+							+ (s.width + edge) * unit,
+							y0
+							+ (s.height + edge) * unit, (s.x - edge) / side, (s.y - edge) / side, (s.x + s.width + edge) / side,
+							(s.y + s.height + edge) / side, drawnColor, drawnOpacity);
+					}
+				} else if (g.width > 0 && g.height > 0) {
 					var x0 = pen + g.offsetX * scale,
 						y0 = baseline + g.offsetY * scale;
 					Corners2d.region(quads, texture, sampling, programIndex, x0, y0, x0 + g.width * scale, y0 + g.height * scale, g.x / atlasWidth,

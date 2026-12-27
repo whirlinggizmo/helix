@@ -62,9 +62,9 @@ function loadTileMapData(path:String):ResourceHandle<TileMapData>
 - `loadImageData`: Requests an image from a PNG, JPEG, BMP, TGA or GIF asset (its first frame), uploaded as a texture.
   - `path`: The asset's path, relative to the application's directory.
   - returns: The image.
-- `loadFontData`: Requests a font from a TrueType or OpenType asset, rasterized at a size as the application runs. There is one resource for each path and size. The first call includes the platform's font rasterizer in the application. A font baked ahead (`loadBmFontData`) doesn't.
+- `loadFontData`: Requests a font from a TrueType or OpenType asset, rasterized as the application runs. Its text is sharp at any size (`UiLabel.size`, `Text2d.size`) and in a window of any size, so one is loaded for each typeface. There is one resource for each path and size. The first call includes the platform's font rasterizer in the application. A font baked ahead (`loadBmFontData`) doesn't.
   - `path`: The asset's path, relative to the application's directory.
-  - `size`: The font's size, in design pixels.
+  - `size`: The height of a line of text whose own size isn't set, from the font's ascent to its descent, in design pixels.
   - returns: The font.
 
   The glyphs rasterized are printable ASCII (U+0020 to U+007E) and Latin-1's (U+00A0 to U+00FF).

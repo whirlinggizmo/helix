@@ -7,9 +7,9 @@ import helix.gyre.renderer.Text;
 import helix.gyre.renderer.TextLayout;
 import helix.services.fonts.FontData;
 
-/** A label's or a button's text: its font's use counted, laid out only when its text, its font or its wrap width changes. Without a font,
-	or after the font's load failed, it is drawn in the built-in font at 20 design pixels, magenta when its font failed, so the failure
-	stands out. While its font loads, it isn't drawn and its size is unchanged. */
+/** A label's or a button's text: its font's use counted, laid out only when its text, its font, its size or its wrap width changes. Without a font
+	it is drawn in the application's default font, or else in the built-in font at 20 design pixels. After the font's load failed it is drawn in the built-in
+	font in magenta, so the failure stands out. While its font loads, it isn't drawn and its size is unchanged. */
 @:noCompletion
 @:allow(helix.gyre)
 class UiText {
@@ -17,7 +17,9 @@ class UiText {
 	var fontHandle(default, set):ResourceHandle<FontData> = ResourceHandle.none;
 	var wrapWidth(default, set):Float = 0;
 	final layout = new TextLayout();
-	// Whether the text, the font or the wrap width changed since the layout.
+	// The height of a line from the font's ascent to its descent, in design pixels, or 0 for the font's own.
+	var size(default, set):Float = 0;
+	// Whether the text, the font, the size or the wrap width changed since the layout.
 	var dirty = true;
 
 	function new(text:String) {
@@ -43,26 +45,26 @@ class UiText {
 		return value;
 	}
 
+	function set_size(value:Float):Float {
+		if (value != size)
+			dirty = true;
+		return size = value;
+	}
+
 	function set_wrapWidth(value:Float):Float {
 		if (value != wrapWidth)
 			dirty = true;
 		return wrapWidth = value;
 	}
 
-	// The font drawn: the handle's once ready, the built-in font without one or after its load failed, and null while it loads.
-	function font():Null<FontData> {
-		if (fontHandle.toInt() == 0 || fontHandle.failed)
-			return DefaultFont.font();
-		return fontHandle.resource;
-	}
-
-	// The text laid out again when it, its font, the font's data or the wrap width changed. Returns false while the font loads.
+	// The text laid out again when it, its font, the font's data, its size or the wrap width changed. Returns false while the font loads.
 	function prepare():Bool {
-		var font = font();
+		var font = DefaultFont.fontOf(fontHandle);
 		if (font == null)
 			return false;
 		if (dirty || layout.font != font) {
-			layout.layOut(font, font == DefaultFont.font() ? Text.BUILT_IN_SCALE : 1, text, wrapWidth);
+			var scale = size > 0 && font.size > 0 ? size / font.size : (font == DefaultFont.font() ? Text.BUILT_IN_SCALE : 1);
+			layout.layOut(font, scale, text, wrapWidth);
 			dirty = false;
 		}
 		return true;
@@ -80,8 +82,9 @@ class UiText {
 		if (!prepare())
 			return;
 		var font = layout.font, scale = layout.scale;
-		var key = font == DefaultFont.font() ? GpuFonts.BUILT_IN : fontHandle.toInt();
-		if (fontHandle.failed)
+		var handle = DefaultFont.handleOf(fontHandle);
+		var key = font == DefaultFont.font() ? GpuFonts.BUILT_IN : handle.toInt();
+		if (handle.failed)
 			color = 0xffff00ff;
 		var lineHeight = Text.lineHeight(font, scale);
 		for (i in 0...layout.lines.length) {

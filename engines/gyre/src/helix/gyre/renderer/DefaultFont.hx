@@ -15,6 +15,20 @@ class DefaultFont {
 	// The font, created at its first use. Without an initial value, as hxcpp resets a static's initial value after the __init__s.
 	static var created:Null<FontData>;
 
+	// The application's default font, for text without a font of its own (Application.defaultFontHandle).
+	static var assigned:ResourceHandle<FontData> = ResourceHandle.none;
+
+	// The font text is assigned: its own, or else the application's default.
+	static inline function handleOf(own:ResourceHandle<FontData>):ResourceHandle<FontData>
+		return own.toInt() != 0 ? own : assigned;
+
+	// The font text is drawn in: the one it is assigned once ready, the built-in font without one or after its load failed, and null while
+	// it loads.
+	static function fontOf(own:ResourceHandle<FontData>):Null<FontData> {
+		var handle = handleOf(own);
+		return handle.toInt() == 0 || handle.failed ? font() : handle.resource;
+	}
+
 	// The font as a FontData: hard-edged, 10 pixels from its ascent to its baseline, a pixel between lines and after each glyph.
 	static function font():FontData {
 		if (created != null)

@@ -114,6 +114,29 @@ class QuadBatch {
 		appended = 0;
 	}
 
+	// The view's left and top, and the pass's pixels a unit of it is drawn across, set by measureView.
+	var viewLeft = 0.;
+	var viewTop = 0.;
+	var unitWidth = 1.;
+	var unitHeight = 1.;
+
+	// Measures the view over the pass's viewport, for glyphs placed on its pixels. Returns the pixels a unit is drawn across, or 0 when
+	// the view is stretched.
+	function measureView(renderer:Renderer):Float {
+		unitWidth = renderer.viewportWidth * viewScaleX / 2;
+		unitHeight = renderer.viewportHeight * -viewScaleY / 2;
+		viewLeft = -(viewOffsetX + 1) / viewScaleX;
+		viewTop = (1 - viewOffsetY) / viewScaleY;
+		return Math.abs(unitWidth - unitHeight) > unitHeight * .02 ? 0 : unitHeight;
+	}
+
+	// The place nearest one across the view, or down it, whose edge is a pixel's.
+	inline function snapX(x:Float):Float
+		return Math.round((x - viewLeft) * unitWidth) / unitWidth + viewLeft;
+
+	inline function snapY(y:Float):Float
+		return Math.round((y - viewTop) * unitHeight) / unitHeight + viewTop;
+
 	// Starts the quads drawn in a view: a rectangle (from left, top, of width by height) drawn over the pass's viewport, in design pixels
 	// for the UI. A pass flushes its quads before the next begins.
 	function begin(left:Float, top:Float, width:Float, height:Float):Void {

@@ -85,6 +85,11 @@ class Application {
 	/** Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets. */
 	public var resources(default, null):Resources;
 
+	/** Gets or sets the font of text that isn't assigned one, in labels, buttons and `Text2d`s, or `ResourceHandle.none` for the built-in font, the
+		default. It is set before `run`, for every scene (`app.defaultFontHandle = app.resources.loadFontData("ui.ttf", 20)`), or at any time after.
+		The application retains it. While it loads, that text isn't drawn. */
+	public var defaultFontHandle(get, set):ResourceHandle<helix.services.fonts.FontData>;
+
 	/** Gets the group that every sound is played in, directly or through another group. Its volume and `muted` apply to every
 		`AudioPlayer`. */
 	public var masterAudio(get, never):AudioGroup;
@@ -296,6 +301,8 @@ class Application {
 	var installedAssets:Null<Assets> = null;
 	var installedImages:Null<Images> = null;
 	var installedFonts:Null<Fonts> = null;
+	// Whether the default font's use ends with the application, once one was set.
+	var defaultFontInstalled = false;
 	var installedModels:Null<Models> = null;
 	var installedAudio:Null<Audio> = null;
 	var installedSaves:Null<Saves> = null;
@@ -485,6 +492,24 @@ class Application {
 			installedImages = images;
 		}
 		return installedImages;
+	}
+
+	function get_defaultFontHandle():ResourceHandle<helix.services.fonts.FontData>
+		return helix.gyre.renderer.DefaultFont.assigned;
+
+	function set_defaultFontHandle(value:ResourceHandle<helix.services.fonts.FontData>):ResourceHandle<helix.services.fonts.FontData> {
+		var old = helix.gyre.renderer.DefaultFont.assigned;
+		if (value.toInt() == old.toInt())
+			return value;
+		if (!defaultFontInstalled) {
+			defaultFontInstalled = true;
+			// The resources are released by then, the font's with them.
+			disposals.push(() -> helix.gyre.renderer.DefaultFont.assigned = ResourceHandle.none);
+		}
+		Resources.beginObjectUse(value);
+		helix.gyre.renderer.DefaultFont.assigned = value;
+		Resources.endObjectUse(old);
+		return value;
 	}
 
 	// The fonts, rasterized by the platform's rasterizer.

@@ -97,6 +97,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **Offer graphics settings:** `application.graphicsSettings`, each changed while the game runs.
 - **Place a UI that fits every window:** `anchor` and `stretch`, in design pixels. [ui](examples/ui/Main.hx), [controls](examples/controls/Main.hx)
 - **Write text:** `UiLabel` over the scene, `Text2d` in a 2D layer. [text](examples/text/Main.hx)
+- **Write it in a font:** `application.defaultFontHandle = application.resources.loadFontData("ui.ttf", 20)` before `run`, then each text's `size`. One load is sharp at every size. [fonts](examples/fonts/Main.hx)
 - **Play a sound or music:** an `AudioPlayer`, and `AudioPlayer.fromStream` for a long file.
 - **Save progress:** `application.saves`: `setInt`, `getInt` and the rest.
 - **Make downloads and memory smaller:** save models as `.gltf` files that name shared image files. Each image is then loaded once.
@@ -214,7 +215,7 @@ Each is a directory of [examples/](examples/) with one Main.hx, built for a page
 
 - **3D:** [models](examples/models/Main.hx), [skinning](examples/skinning/Main.hx), [camera](examples/camera/Main.hx), [collision3d](examples/collision3d/Main.hx), [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx), [shaders](examples/shaders/Main.hx), [decals](examples/decals/Main.hx), [particles](examples/particles/Main.hx), [transparency](examples/transparency/Main.hx), [effects](examples/effects/Main.hx), [outlines](examples/outlines/Main.hx).
 - **2D:** [sprites2d](examples/sprites2d/Main.hx), [shapes2d](examples/shapes2d/Main.hx), [tilemap2d](examples/tilemap2d/Main.hx), [collision2d](examples/collision2d/Main.hx).
-- **The UI and the application:** [ui](examples/ui/Main.hx), [text](examples/text/Main.hx), [controls](examples/controls/Main.hx), [bullets](examples/bullets/Main.hx), [scenes](examples/scenes/Main.hx), [transitions](examples/transitions/Main.hx).
+- **The UI and the application:** [ui](examples/ui/Main.hx), [text](examples/text/Main.hx), [fonts](examples/fonts/Main.hx), [controls](examples/controls/Main.hx), [bullets](examples/bullets/Main.hx), [scenes](examples/scenes/Main.hx), [transitions](examples/transitions/Main.hx).
 
 ## Optional
 
@@ -243,7 +244,10 @@ why the parts are shaped as they are.
 
 - `UiPanel` is filled with a color or drawn with a nine-slice `UiSkin`. `UiImage` draws an image, `UiImageBatch` many quads of one image,
   and `UiBar` a bar.
-- `UiLabel` draws text in the built-in font or in a baked, TrueType or distance-field font.
+- `UiLabel` draws text in the built-in font or in a baked, TrueType or distance-field font, at a `size`.
+- A TrueType or OpenType font (`Resources.loadFontData`) is sharp at any size, in a window of any size and under a 2D camera's zoom: its
+  glyphs are rasterized at the size they are drawn at, as they are first drawn. One is loaded for each typeface.
+- `Application.defaultFontHandle` is the font of text that isn't assigned one.
 - `UiButton`, `UiSlider` and `UiStick` are the controls, with the focus and their actions.
 - `UiNode.computeRectangle` returns where a node is, and `hovered` whether the pointer is over it.
 

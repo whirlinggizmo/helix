@@ -81,6 +81,7 @@ class RendererTests {
 	static var graphics:PixelGraphics;
 	static var files:FakeFileSystem;
 	static var decoder:PaintedDecoder;
+	static var rasterizer:FakeFontRasterizer;
 
 	static function fakes(?options:ApplicationOptions):ApplicationPlatform {
 		system = new FakeSystem();
@@ -88,6 +89,7 @@ class RendererTests {
 		graphics = new PixelGraphics();
 		files = new FakeFileSystem();
 		decoder = new PaintedDecoder();
+		rasterizer = new FakeFontRasterizer();
 		var window = new FakeWindow();
 		// The design size's window, natively requested at that size, at a pixel ratio of 2.
 		window.logicalWidth = 100;
@@ -99,6 +101,9 @@ class RendererTests {
 			"a.png" => "2x2",
 			"b.png" => "4x4",
 			"bad.png" => "junk",
+			// TrueType fonts, as the fake rasterizer reads them, and a file that isn't one.
+			"ui.ttf" => "font",
+			"bad.ttf" => "junk",
 			"late.png" => "4x4 ff0000ff",
 			// A baked font: an "A" and a "?" on an opaque white page, read as coverage at 255.
 			"fonts/solid.fnt" => 'common lineHeight=10 base=8 scaleW=8 scaleH=8 pages=1\npage id=0 file="solid_0.png"\n$GLYPHS',
@@ -122,6 +127,7 @@ class RendererTests {
 			gamepads: devices,
 			touch: devices,
 			imageDecoder: decoder,
+			rasterizer: rasterizer,
 			saveFiles: saves,
 			sources: [new FileSystemSource(files)],
 			polled: [files, saves]
