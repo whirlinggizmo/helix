@@ -47,6 +47,8 @@ class Renderer {
 	// The images a layer's effects are drawn through, created at a scene's first layer with one, set by the first effect (SceneEffects.install).
 	// Without an initial value, as drawUi.
 	static var useEffects:Null<(renderer:Renderer, scene:Scene) -> Void>;
+	// The same for the first layer with an outlined model, set by the first outline (Outlines.change).
+	static var useOutlines:Null<(renderer:Renderer, scene:Scene) -> Void>;
 
 	// What the light of the 3D layer being drawn is multiplied by, and whether the layer has a bloom, for which how far past white a surface is
 	// is written (output.glsl).
@@ -115,6 +117,8 @@ class Renderer {
 					layers[i].prepare(this);
 			if (useEffects != null)
 				useEffects(this, scene);
+			if (useOutlines != null)
+				useOutlines(this, scene);
 			if (drawLayers != null)
 				drawLayers(scene);
 		}

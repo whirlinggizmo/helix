@@ -473,6 +473,25 @@ class AllocationTests {
 				layer.colorFilter = 0xffffe0c0;
 			}
 		});
+		built.set("outlined models: boxes, one behind another, in two widths, and a skinned model", scene -> {
+			var warden = app.resources.loadModelData("warden.gltf");
+			for (_ in 0...4)
+				frame();
+			var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1)),
+				stone = material(0xff808080);
+			for (i in 0...4) {
+				var model = scene.world.root.add(Model3d.fromMesh(mesh, stone));
+				model.transform.position.set(i - 2, 0, -6 - i);
+				if (i % 2 == 0) {
+					model.outlineColor = 0xffff8000;
+					model.outlineWidth = 2 + i;
+				}
+			}
+			var model = scene.world.root.add(new Model3d(warden));
+			model.transform.position.set(0, -1.5, -5);
+			model.animator.base.play("Wave");
+			model.outlineColor = 0xffffffff;
+		});
 		built.set("two 3D layers, each with lit boxes, a sprite and an emitter under a sun casting shadows, the second's camera following a box", scene -> {
 			var image = app.resources.loadImageData("sprite.png");
 			for (_ in 0...4)
@@ -647,6 +666,7 @@ class AllocationTests {
 		DECALS_SIMPLE,
 		"a scaled 3D layer of several samples, a 2D layer over it and the UI, drawn through two images",
 		"two 3D layers with a bloom and a grading, their glow's images drawn, a surface added in one",
+		"outlined models: boxes, one behind another, in two widths, and a skinned model",
 		"two 3D layers, each with lit boxes, a sprite and an emitter under a sun casting shadows, the second's camera following a box",
 		"sprites",
 		"surface shaders on models and sprites: static, skinned, shadowed, blended, mirrored, with values of their own",

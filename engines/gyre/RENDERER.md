@@ -134,6 +134,12 @@ reads the light back, undoing the tone mapping, into the first of 6 images, 256 
 each on the way back is mixed with the wider one by the radius. The glow, the color filter, the contrast and the saturation are drawn with the
 image, over the next image or the screen (`scene_effects.frag`). What this leaves out: added particles whose sum is past white glow as white.
 
+**Outlines.** A layer with an outlined model is drawn into an image too. Once it is, the outlined models are drawn again into a mask at the window's
+size, each in its color, from the parts the models' pass drew, posed as they were. With them are drawn, clear, the parts whose boxes overlap theirs
+in the view and are nearer than their farthest, which hide what is behind them. A surface shader that discards is drawn through its caster, told that it isn't in a
+shadow map. The line is then drawn over the image's rectangle around the models: each pixel outside the shapes that has one within the line's
+width, read around it in rings of 24.
+
 The hemisphere lights are summed into one sky and one ground color, written once for the layer. A scene without any light is lit by a default sun
 from above and behind the camera and a dim gray ambient through the hemisphere's term (a sky of 0.1 and a ground of 0.05 in linear
 light), as `DirectionalLight3d`'s doc states. Lit surfaces use the metallic-roughness BRDF of helix-raylib's

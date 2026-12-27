@@ -166,6 +166,7 @@ class SurfaceShaders {
 		var camera = CameraView.world;
 		ModelPass.writeVector(p, "cameraPosition", camera.m12, camera.m13, camera.m14);
 		write(pass, p, material);
+		p.blockOf("gyreShadowPass").setFloat(p.offsetOf("gyreShadowPass"), 1);
 		var bound = p.textures;
 		if (p.surfaceSlot >= 0)
 			bound[p.surfaceSlot] = pass.resolve(material, passes.runApplication);
@@ -269,6 +270,8 @@ class SurfaceShaders {
 		"gyreOutput",
 		"gyreWhole",
 		"gyreToned",
+		"gyreMask",
+		"gyreShadowPass",
 		"skyLight",
 		"groundLight",
 		"gyreDecals",

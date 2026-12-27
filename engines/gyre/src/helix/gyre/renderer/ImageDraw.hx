@@ -22,7 +22,7 @@ class ImageDraw {
 	final textures:Array<Int>;
 	final samplings:Array<Sampling>;
 
-	function new(renderer:Renderer, shader:Shader) {
+	function new(renderer:Renderer, shader:Shader, ?blend:Blend) {
 		graphics = renderer.graphics;
 		program = new Program(graphics, shader);
 		textures = [for (_ in shader.samplers) 0];
@@ -40,7 +40,7 @@ class ImageDraw {
 			],
 			primitive: Triangles,
 			indexed: false,
-			blend: Blend.OPAQUE,
+			blend: blend == null ? Blend.OPAQUE : blend,
 			colorWrite: All,
 			depthTest: Always,
 			depthWrite: false,
@@ -55,7 +55,11 @@ class ImageDraw {
 	}
 
 	// Draws over a pass of a size.
-	function draw(width:Int, height:Int):Void {
+	function draw(width:Int, height:Int):Void
+		drawAt(0, 0, width, height);
+
+	// Draws over a rectangle of a pass, in its pixels from the bottom left.
+	function drawAt(x:Int, y:Int, width:Int, height:Int):Void {
 		if (buffers[0] == 0) {
 			// The triangle's corners in clip space: the bottom left, past the right and past the top, covering the view.
 			var corners = Bytes.alloc(24);
@@ -67,7 +71,7 @@ class ImageDraw {
 			corners.setFloat(20, 3);
 			buffers[0] = graphics.createStaticBuffer(corners, 24, false);
 		}
-		graphics.applyViewport(0, 0, width, height);
+		graphics.applyViewport(x, y, width, height);
 		graphics.draw(pipeline, buffers, null, 0, 0, 3, 0, 1, textures, samplings, program.uniforms);
 		Performance.countDraw(3, 1);
 	}

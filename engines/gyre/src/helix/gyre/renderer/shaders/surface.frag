@@ -19,8 +19,10 @@
 #include <helix/gyre/renderer/shaders/output.glsl>
 #endif
 #include <helix/gyre/renderer/shaders/surface.glsl>
-#ifndef GYRE_SHADOW_PASS
 out vec4 finalColor;
+#ifdef GYRE_SHADOW_PASS
+// The color of the outlines' mask (Outlines). A shadow map doesn't have a color to write.
+uniform vec4 gyreMask;
 #endif
 #define gl_VertexID 0
 #define gl_InstanceID 0
@@ -45,5 +47,7 @@ void main() {
 #elif !defined(GYRE_SHADOW_PASS)
     vec3 light = s.albedo + s.emissive;
     finalColor = gyreWrite(gyreEncodeSrgb(clamp(light, 0.0, 1.0)), light, s.alpha);
+#else
+    finalColor = gyreMask;
 #endif
 }

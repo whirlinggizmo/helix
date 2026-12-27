@@ -1,0 +1,19 @@
+{
+  "what": "The background; the red line over the robot's head; the pillar in front of the robot, without a line, and the pillar's edge, where the line around the hand ends; the crate's yellow line and the crate inside it; the ball, its white line inside the hole, and the floor through the hole without one; the wall under the hole; and the floor below the crate. At a design of 400 by 300 fitted to 800 by 600.",
+  "printed": [
+    "the outlines: a robot behind a pillar, a crate, and a ball behind a wall with a hole"
+  ],
+  "points": [
+    {"x": 20, "y": 20, "color": [32, 48, 64], "tolerance": 3},
+    {"x": 208, "y": 176, "color": [255, 48, 48], "tolerance": 6},
+    {"x": 145, "y": 300, "color": [84, 96, 108], "tolerance": 4},
+    {"x": 125, "y": 268, "color": [84, 96, 108], "tolerance": 6},
+    {"x": 400, "y": 287, "color": [255, 208, 64], "tolerance": 4},
+    {"x": 400, "y": 330, "color": [84, 95, 108], "tolerance": 4},
+    {"x": 635, "y": 290, "color": [23, 83, 182], "tolerance": 6},
+    {"x": 600, "y": 280, "color": [255, 255, 255], "tolerance": 6},
+    {"x": 575, "y": 300, "color": [126, 141, 158], "tolerance": 5},
+    {"x": 640, "y": 380, "color": [112, 88, 63], "tolerance": 4},
+    {"x": 400, "y": 410, "color": [126, 141, 158], "tolerance": 4}
+  ]
+}

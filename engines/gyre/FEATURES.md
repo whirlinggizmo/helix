@@ -52,6 +52,12 @@ zone and bounds, fits a box and shakes.
 - `GraphicsSettings.bloomEnabled` is a player's switch for it.
 - A layer whose values are the defaults is drawn as it was, without an image or a pass more.
 
+## Outlines
+
+- A `Model3d` with an `outlineColor` has a line around its shape, `outlineWidth` design pixels wide, near the camera or far from it.
+- What is in front hides the line, so a model behind a wall isn't outlined, and one is through a hole that a surface shader cuts.
+- The line is drawn over the layer's picture, so its color stays as it was set, whatever the bloom and the grading are.
+
 ## Decals
 
 - A `Decal3d` lays a picture on the surfaces inside its box, down its y axis: blood on a floor, a crack in a wall, the marker of a spell.

@@ -144,6 +144,17 @@ class Model3d extends Node3d {
 		value. White by default. With white, the materials are drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`. */
 	public var tint:Int = 0xffffffff;
 
+	/** Gets or sets the color of the line around the model, `0xAARRGGBB`. 0 by default, whose alpha is 0: the model isn't outlined. The alpha fades
+		the line.
+
+		The line surrounds the model's shape as it is drawn, posed and cut by a surface shader, and not around each of its meshes. What is in
+		front of the model hides its line, so a model behind a wall isn't outlined. The layer's bloom and grading don't change the color. Two
+		models beside each other whose lines are as wide and as opaque have one line around both. */
+	public var outlineColor(default, set):Int = 0;
+
+	/** Gets or sets the width of the line, in design pixels, from 0 to 16, clamped. 2 by default. It is as wide near the camera as far from it. */
+	public var outlineWidth(default, set):Float = 2;
+
 	/** Gets or sets the shadow the model casts from the lights that cast shadows. `Mesh` by default. The shadows of others fall on the model
 		whatever it casts. */
 	public var castShadowType:CastShadowType = Mesh;
@@ -434,6 +445,15 @@ class Model3d extends Node3d {
 		ownMeshes.resize(0);
 		meshesMaterials.resize(0);
 	}
+
+	function set_outlineColor(value:Int):Int {
+		outlineColor = value;
+		helix.gyre.renderer.Outlines.change(this);
+		return value;
+	}
+
+	function set_outlineWidth(value:Float):Float
+		return outlineWidth = value > 0 ? value < 16 ? value : 16 : 0;
 
 	override function disposeTree():Void {
 		endMeshes();

@@ -28,10 +28,15 @@ float gyre_time() {
     return gyreTime;
 }
 
+#ifdef GYRE_SHADOW_PASS
+// 1 in a shadow map, 0 in the outlines' mask (Outlines), where a surface is cut as it is on the screen.
+uniform float gyreShadowPass;
+#endif
+
 // Whether the surface is drawn into a shadow map rather than onto the screen, so a surface cut on the screen may cast its whole shadow.
 bool gyre_in_shadow_pass() {
 #ifdef GYRE_SHADOW_PASS
-    return true;
+    return gyreShadowPass > 0.5;
 #else
     return false;
 #endif

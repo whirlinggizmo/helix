@@ -44,7 +44,7 @@ particles, dots or a sheet's pictures, lit or not (`ParticleEmitter3d`); metalli
 
 ## M5. Loot and UI
 
-Has: the UI's labels, images, panels and bars (`UiLabel`, `UiImage`, `UiPanel`, `UiBar`), and `Text2d`.
+Has: outlines (`Model3d.outlineColor`); the UI's labels, images, panels and bars (`UiLabel`, `UiImage`, `UiPanel`, `UiBar`), and `Text2d`.
 
 Needs: labels placed at a 3D place on the screen and kept apart, and an inventory grid with drag and drop.
 

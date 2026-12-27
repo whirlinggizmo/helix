@@ -48,6 +48,8 @@ static function fromModels(models:Array<Model3d>, ?skeleton:Model3d):Model3d
 var modelHandle(default, set):ResourceHandle<ModelData>
 var meshes(get, never):Array<Mesh3d>
 var tint:Int
+var outlineColor(default, set):Int
+var outlineWidth(default, set):Float
 var castShadowType:CastShadowType
 var lightLayers:Int
 var decalLayers:Int
@@ -95,6 +97,9 @@ function getShaderColor(name:String):Int
 - `modelHandle`: Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the meshes are created again, and a material or a mesh's data replaced on a mesh is discarded. Data of the same skeleton, matched by bone name, retains the animation layers, their animations playing where they are, the animations added, and the models bound to this one, so an outfit's piece is swapped without a jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is set to data of the same skeleton. The meshes exist as soon as the handle is assigned when its data is ready, and once it is ready otherwise.
 - `meshes`: Gets the model's meshes, one for each mesh in its data. The array is the model's own. It is empty until the model's data is ready.
 - `tint`: Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`, for this model alone, as `setShaderValue` sets a value. White by default. With white, the materials are drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`.
+- `outlineColor`: Gets or sets the color of the line around the model, `0xAARRGGBB`. 0 by default, whose alpha is 0: the model isn't outlined. The alpha fades the line.
+  The line surrounds the model's shape as it is drawn, posed and cut by a surface shader, and not around each of its meshes. What is in front of the model hides its line, so a model behind a wall isn't outlined. The layer's bloom and grading don't change the color. Two models beside each other whose lines are as wide and as opaque have one line around both.
+- `outlineWidth`: Gets or sets the width of the line, in design pixels, from 0 to 16, clamped. 2 by default. It is as wide near the camera as far from it.
 - `castShadowType`: Gets or sets the shadow the model casts from the lights that cast shadows. `Mesh` by default. The shadows of others fall on the model whatever it casts.
 - `lightLayers`: Gets or sets the light layers the model is in, a bit for each of 32. 1 by default: the first layer alone. A light lights the model when one of them is in its `Light3d.lightMask`. A model that a light doesn't light still casts that light's shadows.
 - `decalLayers`: Gets or sets the decal layers the model is in, a bit for each of 32. 1 by default: the first layer alone. A decal is laid on the model when one of them is in its `Decal3d.decalMask`.

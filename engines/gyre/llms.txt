@@ -74,6 +74,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **Find where the mouse is on the ground:** `camera.computeRay`, then `SceneLayer3d.pickRay` or `castRay`.
 - **Find who a blow or a blast reaches:** `SceneLayer3d.findColliders` around a place, each kind of thing in a `group` of its own.
 - **Know when something enters a place:** a `Collider3d` or a `Collider2d` with `isTrigger`, and its `onEnter`.
+- **Outline what the mouse is over:** its `outlineColor`, back to 0 as the mouse leaves. [outlines](examples/outlines/Main.hx)
 - **Flash the one that was hit:** its `tint`, or an `instance uniform` of a surface shader, set by `Model3d.setShaderValue`. [SHADERS.md](SHADERS.md)
 
 **The look**
@@ -124,7 +125,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [SceneLayer3d](api/SceneLayer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`; the picture's `exposure`, `toneMapping` ([ToneMapping](api/ToneMapping.md): `Neutral`, `None`), `bloomStrength`, `bloomThreshold`, `bloomRadius`, `contrast`, `saturation` and `colorFilter`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
 - [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
-- [Model3d](api/Model3d.md): `new Model3d(modelHandle)`, `Model3d.fromMesh` or `Model3d.fromModels` (a character's pieces, or a map's buildings, merged into one with fewer draws); `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `castShadowType` ([CastShadowType](api/CastShadowType.md): `Mesh`, `Blob`, `None`), `lightLayers`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
+- [Model3d](api/Model3d.md): `new Model3d(modelHandle)`, `Model3d.fromMesh` or `Model3d.fromModels` (a character's pieces, or a map's buildings, merged into one with fewer draws); `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `outlineColor`, `outlineWidth`, `castShadowType` ([CastShadowType](api/CastShadowType.md): `Mesh`, `Blob`, `None`), `lightLayers`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
 - [Mesh3d](api/Mesh3d.md): one mesh's data drawn with a material; `meshHandle`, `materialHandle`, `name`, `extras`, `visible`, `isNavMesh`, `hasCollider`, `createCollider`.
 - [AnimationLibrary](api/AnimationLibrary.md): a model's animations; `animationNames`, `findAnimation`, `addAnimations`.
 - [Animator3d](api/Animator3d.md): plays a model's animations; `play`, `base`, `createAnimationLayer(?bone)`, `animationLayers`, `setBoneTurn(bone, rotation)` (a bone turned over the animation, about the model's axes), `posesInSteps`.
@@ -181,6 +182,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 |---|---|
 | Godot's WorldEnvironment glow and adjustments, Unity's Volume with Bloom and Color Adjustments, three.js's UnrealBloomPass | `SceneLayer3d.bloomStrength`, `contrast`, `saturation`, `colorFilter`, `exposure` |
 | three.js's `toneMapping`, Godot's tonemap mode | `SceneLayer3d.toneMapping`: Khronos PBR Neutral, or none |
+| three.js's OutlinePass | `Model3d.outlineColor` |
 | three.js's AmbientLight, Godot's ambient light | a `HemisphereLight` whose `skyColor` and `groundColor` are one color |
 | Godot's CharacterBody and move_and_slide, Unity's CharacterController | `Body2d`, `Body3d`, moved by `velocity` |
 | Godot's StaticBody, Unity's static collider | `Collider2d`, `Collider3d` |
@@ -210,7 +212,7 @@ Rigid bodies, a modal UI node, several fingers apart from the UI's controls, and
 
 Each is a directory of [examples/](examples/) with one Main.hx, built for a page by `haxe build-web.hxml` and natively by `haxe build-native.hxml`.
 
-- **3D:** [models](examples/models/Main.hx), [skinning](examples/skinning/Main.hx), [camera](examples/camera/Main.hx), [collision3d](examples/collision3d/Main.hx), [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx), [shaders](examples/shaders/Main.hx), [decals](examples/decals/Main.hx), [particles](examples/particles/Main.hx), [transparency](examples/transparency/Main.hx), [effects](examples/effects/Main.hx).
+- **3D:** [models](examples/models/Main.hx), [skinning](examples/skinning/Main.hx), [camera](examples/camera/Main.hx), [collision3d](examples/collision3d/Main.hx), [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx), [shaders](examples/shaders/Main.hx), [decals](examples/decals/Main.hx), [particles](examples/particles/Main.hx), [transparency](examples/transparency/Main.hx), [effects](examples/effects/Main.hx), [outlines](examples/outlines/Main.hx).
 - **2D:** [sprites2d](examples/sprites2d/Main.hx), [shapes2d](examples/shapes2d/Main.hx), [tilemap2d](examples/tilemap2d/Main.hx), [collision2d](examples/collision2d/Main.hx).
 - **The UI and the application:** [ui](examples/ui/Main.hx), [text](examples/text/Main.hx), [controls](examples/controls/Main.hx), [bullets](examples/bullets/Main.hx), [scenes](examples/scenes/Main.hx), [transitions](examples/transitions/Main.hx).
 
