@@ -3,7 +3,7 @@ package helix.gyre.renderer;
 import helix.platform.IDecodedImage;
 import helix.platform.IGraphics;
 import helix.services.images.ImageData;
-import helix.services.models.ModelImage;
+import helix.services.images.EncodedImageData;
 
 /** The GPU's copies of the textures surfaces in 3D are drawn with, each created at its first draw by its resource's handle: an
 	image's with its mipmaps, computed on the CPU (`ImageData.getMipmaps`), apart from the UI's copy without them (`GpuImages`); and an
@@ -49,7 +49,7 @@ class SurfaceTextures {
 	}
 
 	// The GPU texture of a model's image's handle, created at its first draw; 0 while it is decoded again.
-	function fileTexture(handle:ResourceHandle<ModelImage>):Int {
+	function fileTexture(handle:ResourceHandle<EncodedImageData>):Int {
 		var key = handle.toInt();
 		var copy = copies.get(key);
 		if (copy != 0)

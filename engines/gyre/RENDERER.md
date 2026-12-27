@@ -243,7 +243,7 @@ both sides and places each triangle in the world.
   question 3): the scene whose code creates it retains it, and so does each model or part it's assigned to, and it is released
   with its last use. A material retains its textures and its surface shader, and both end when it is released. A
   `Model3d.fromMesh` without a material creates one, which the model alone uses.
-- **A file's images are drawn as the GPU decoded them.** A `ModelData`'s images are `ModelImage`s decoded for the GPU, not `ImageData`, so a
+- **A file's images are drawn as the GPU decoded them.** A `ModelData`'s images are `EncodedImageData`s decoded for the GPU, not `ImageData`, so a
   file's image is a resource of its own, retained by the data and by each material that draws it, and its copy is created at the first
   draw without mipmaps and disposed with the image's last use. A file's material used after the data's release still draws its image,
   and the material doesn't retain the data, which retains the material. A material's `imageHandle` is drawn with its mipmaps (`ImageData.getMipmaps`), a copy apart from the UI's.

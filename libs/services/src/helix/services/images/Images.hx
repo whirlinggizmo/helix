@@ -46,6 +46,29 @@ class Images implements IPollable {
 		};
 	}
 
+	/** Loads an image file as it is encoded, decoded for the GPU beside it, for an image that is drawn and whose pixels aren't read or changed:
+		`load` returns an image's pixels, which stay in memory.
+
+		One of `loaded` or `failed` is called once, at a later `poll`, never during this call.
+		@param path  The file, as the assets name it.
+		@param loaded  Receives the image, which the receiver disposes.
+		@param failed  Optional. Receives why it couldn't be loaded or decoded, the file named. When omitted, the failure is logged.
+		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
+	public function loadAsEncoded(path:String, loaded:EncodedImageData->Void, ?failed:String->Void):Void->Void {
+		var aborted = false, abortDecode:Null<Void->Void> = null;
+		var fail = (message:String) -> if (failed != null) failed(message) else helix.log.Log.warn(message, "images");
+		var abortLoad = assets.read(path,
+			bytes -> if (!aborted) abortDecode = decodeForGpu(bytes, image -> loaded(new EncodedImageData(path, bytes, image)),
+				message -> fail('$path: $message')),
+			fail);
+		return () -> {
+			aborted = true;
+			abortLoad();
+			if (abortDecode != null)
+				abortDecode();
+		};
+	}
+
 	/** Decodes an image contained in other bytes, such as a model's.
 
 		One of `decoded` or `failed` is called once, at a later `poll`, never during this call.

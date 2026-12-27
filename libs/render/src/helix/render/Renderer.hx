@@ -256,7 +256,7 @@ class Renderer {
 		culled, linear and repeated, and without the extensions. An OBJ file's materials are shaded `Phong` from their Ks and Ns. Meshes
 		retain their morph targets.
 
-		Each image is sent to the GPU once, moved out of the model (`ModelImage.takeDecoded`) and disposed once sent: a second
+		Each image is sent to the GPU once, moved out of the model (`EncodedImageData.takeDecoded`) and disposed once sent: a second
 		GpuModel of the same model doesn't have any textures. One GpuModel may be drawn any number of times.
 		@param model  The model, as helix-services' `Models` reads it.
 		@param colorSpace  Optional. How the file's color factors and vertex colors are read. `Auto`, the default, as the format

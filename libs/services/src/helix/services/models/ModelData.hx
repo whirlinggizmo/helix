@@ -1,5 +1,6 @@
 package helix.services.models;
 
+import helix.services.images.EncodedImageData;
 import helix.formats.gltf.GltfExtras;
 import helix.formats.gltf.GltfMaterial;
 import helix.geometry.Animation3d;
@@ -9,7 +10,7 @@ import helix.geometry.Skin3d;
 import helix.math.Matrix4;
 
 /** Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images
-	decoded for the GPU (`ModelImage`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to
+	decoded for the GPU (`EncodedImageData`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to
 	glTF materials (`materials`), and it doesn't have a skeleton, skins or animations. */
 class ModelData {
 	/** Gets the file it was read from, as the assets name it. */
@@ -76,13 +77,13 @@ class ModelData {
 	/** Gets the images, each decoded for the GPU with its file's bytes, by their index in the file; null for one that couldn't be read or
 		decoded (the failure logged). An OBJ file's are the textures its materials name, each file once, in the order they are first
 		named. */
-	public final images:Array<Null<ModelImage>>;
+	public final images:Array<Null<EncodedImageData>>;
 
 	@:allow(helix.services.models)
 	function new(path:String, meshes:Array<MeshData>, meshMaterialIndices:Array<Int>, meshSkinIndices:Array<Int>, meshBoneIndices:Array<Int>,
 			meshTransforms:Array<Matrix4>, meshNodeNames:Array<String>, meshNames:Array<String>, meshNodeExtras:Array<GltfExtras>,
 			meshExtras:Array<GltfExtras>, skeleton:Null<Skeleton3d>, skins:Array<Skin3d>, animations:Array<Animation3d>, materials:Array<GltfMaterial>,
-			images:Array<Null<ModelImage>>) {
+			images:Array<Null<EncodedImageData>>) {
 		this.path = path;
 		this.meshes = meshes;
 		this.meshMaterialIndices = meshMaterialIndices;
@@ -111,7 +112,7 @@ class ModelData {
 		return -1;
 	}
 
-	/** Frees each image's decoded image still retained (`ModelImage.dispose`): those that weren't uploaded. The meshes, materials and
+	/** Frees each image's decoded image still retained (`EncodedImageData.dispose`): those that weren't uploaded. The meshes, materials and
 		each image's `encoded` stay. */
 	public function dispose():Void {
 		for (image in images)

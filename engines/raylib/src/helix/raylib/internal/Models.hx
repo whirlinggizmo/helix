@@ -6,7 +6,7 @@ import helix.raylib.*;
 import helix.formats.gltf.GltfMaterial;
 import helix.platform.IDecodedImage;
 import helix.services.images.ImageData;
-import helix.services.models.ModelImage;
+import helix.services.images.EncodedImageData;
 import helix.raylib.modules.RMath;
 import helix.raylib.modules.RModels;
 import helix.services.models.ModelData;
@@ -502,7 +502,8 @@ class Models {
 		@param picture  The image decoded for the GPU, or null when a load retains the texture already or to decode the file now. Without
 			`derive` the texture owns it; with `derive` it stays the caller's.
 		@param derive  Optional. Produces the texture's pixels from the decoded image, as `Textures.fromEncoded` accepts it. */
-	public static function give(map:MaterialMap, key:String, image:ModelImage, format:Int, picture:Null<IDecodedImage>, ?derive:IDecodedImage->ImageData):Void {
+	public static function give(map:MaterialMap, key:String, image:EncodedImageData, format:Int, picture:Null<IDecodedImage>,
+			?derive:IDecodedImage->ImageData):Void {
 		var id = Textures.fromEncoded(key, image.encoded, picture, derive);
 		map.texture = new Texture2D(id, image.width, image.height, 1, format);
 		Textures.releaseHeld(id);

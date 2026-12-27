@@ -4,7 +4,7 @@ package helix.gyre;
 import helix.formats.gltf.GltfExtras;
 import helix.gyre.renderer.ModelPass;
 import helix.math.Vector4;
-import helix.services.models.ModelImage;
+import helix.services.images.EncodedImageData;
 import helix.services.images.ImageData;
 import helix.services.shaders.Shader;
 #end
@@ -238,7 +238,7 @@ class Material3d {
 	// a file's images are decoded for the GPU, not retained as an ImageData. ResourceHandle.none for a material without one. Retaining
 	// the image, not the file's data, permits the material to draw it after the data's release.
 	@:allow(helix.gyre)
-	var fileImageHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
+	var fileImageHandle(default, set):ResourceHandle<EncodedImageData> = ResourceHandle.none;
 
 	// Whether the file names a base color image that couldn't be read or decoded: the surfaces are drawn solid magenta.
 	@:allow(helix.gyre)
@@ -246,15 +246,15 @@ class Material3d {
 
 	// The images of the file's other textures, each drawn when the texture of its kind is ResourceHandle.none, as fileImageHandle.
 	@:allow(helix.gyre)
-	var fileMetallicRoughnessHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
+	var fileMetallicRoughnessHandle(default, set):ResourceHandle<EncodedImageData> = ResourceHandle.none;
 
 	@:allow(helix.gyre)
-	var fileNormalHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
+	var fileNormalHandle(default, set):ResourceHandle<EncodedImageData> = ResourceHandle.none;
 
 	@:allow(helix.gyre)
-	var fileOcclusionHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
+	var fileOcclusionHandle(default, set):ResourceHandle<EncodedImageData> = ResourceHandle.none;
 	@:allow(helix.gyre)
-	var fileEmissiveHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
+	var fileEmissiveHandle(default, set):ResourceHandle<EncodedImageData> = ResourceHandle.none;
 
 	// Whether it has a texture besides the base color's, its own or its file's: a lit one is then drawn through the mapped program.
 	@:allow(helix.gyre)
@@ -346,7 +346,7 @@ class Material3d {
 			Resources.endObjectUse(old);
 		}
 
-	function set_fileImageHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+	function set_fileImageHandle(value:ResourceHandle<EncodedImageData>):ResourceHandle<EncodedImageData> {
 		replaceUse(fileImageHandle, value);
 		return fileImageHandle = value;
 	}
@@ -363,7 +363,7 @@ class Material3d {
 		return value;
 	}
 
-	function set_fileMetallicRoughnessHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+	function set_fileMetallicRoughnessHandle(value:ResourceHandle<EncodedImageData>):ResourceHandle<EncodedImageData> {
 		replaceUse(fileMetallicRoughnessHandle, value);
 		fileMetallicRoughnessHandle = value;
 		findMapped();
@@ -377,7 +377,7 @@ class Material3d {
 		return value;
 	}
 
-	function set_fileNormalHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+	function set_fileNormalHandle(value:ResourceHandle<EncodedImageData>):ResourceHandle<EncodedImageData> {
 		replaceUse(fileNormalHandle, value);
 		fileNormalHandle = value;
 		findMapped();
@@ -391,7 +391,7 @@ class Material3d {
 		return value;
 	}
 
-	function set_fileOcclusionHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+	function set_fileOcclusionHandle(value:ResourceHandle<EncodedImageData>):ResourceHandle<EncodedImageData> {
 		replaceUse(fileOcclusionHandle, value);
 		fileOcclusionHandle = value;
 		findMapped();
@@ -405,7 +405,7 @@ class Material3d {
 		return value;
 	}
 
-	function set_fileEmissiveHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+	function set_fileEmissiveHandle(value:ResourceHandle<EncodedImageData>):ResourceHandle<EncodedImageData> {
 		replaceUse(fileEmissiveHandle, value);
 		fileEmissiveHandle = value;
 		findMapped();

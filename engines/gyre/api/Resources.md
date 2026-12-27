@@ -18,7 +18,7 @@ There is one resource for each path. A second request for the same path returns 
 
 A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data.
 
-A changed asset is loaded again once the assets are notified of the change (`Assets.notifyChanged`, which a page's development build calls), and its handle refers to the new data from the start of the next frame, so every object that uses it displays the new contents. The old data is retained when the new fails to load. A failed asset that is changed and then loads becomes ready. Only the requested file is watched: a change of a file that a glTF, OBJ or BMFont file names, such as its buffer, a texture or a page, isn't detected. A tile map is the exception: its tilesets' files and its images are watched with it. A stream isn't loaded again.
+A changed asset is loaded again once the assets are notified of the change (`Assets.notifyChanged`, which a page's development build calls), and its handle refers to the new data from the start of the next frame, so every object that uses it displays the new contents. The old data is retained when the new fails to load. A failed asset that is changed and then loads becomes ready. The requested file is watched, and the images a model's file names. A change of another file that a glTF, OBJ or BMFont file names, such as its buffer or a page, isn't detected. A tile map's tilesets' files and its images are watched with it. A stream isn't loaded again.
 
 ```haxe
 var pendingCount(default, null):Int
@@ -47,6 +47,8 @@ function loadTileMapData(path:String):ResourceHandle<TileMapData>
   - `path`: The asset's path, relative to the application's directory.
   - returns: The model's data's handle.
   - throws `String`: Another extension.
+
+  An image in a file of its own is shared by every model whose file names it: it is read once and has one copy on the GPU. Models that use the same images are smaller as `.gltf` files than as `.glb` files that each contain a copy.
 - `loadAnimationData`: Requests the animations of a glTF asset (`.gltf` or `.glb`), to be played by a model created from another asset (`AnimationLibrary.addAnimations`).
   - `path`: The asset's path, relative to the application's directory.
   - returns: The animations.

@@ -342,6 +342,37 @@ class ModelsTests {
 		model.dispose();
 		check(held.takeDecoded() == null, "dispose frees what wasn't returned");
 
+		// A loader of the caller's for the images in files of their own.
+		var asked:Array<String> = [], ended = 0, given:Array<helix.services.images.EncodedImageData> = [];
+		var shared:Null<ModelData> = null;
+		models.loadGltf("models/thing.gltf", m -> shared = m, (path, loaded, _) -> {
+			asked.push(path);
+			return images.loadAsEncoded(path, image -> {
+				given.push(image);
+				loaded(image);
+			}, _ -> {});
+		});
+		pump();
+		check(shared != null && asked[0] == "models/wood_grain.png" && shared.images[0] == given[0], "a loader provides the image in a file of its own");
+		check(shared.images[2] != null && shared.images[2].path == "", "and the model's own are decoded as ever");
+		shared.dispose();
+		var without:Null<ModelData> = null;
+		models.loadGltf("models/thing.gltf", m -> without = m, (_, loaded, _) -> {
+			loaded(null);
+			return () -> ended++;
+		});
+		pump();
+		check(without != null && without.images[0] == null && ended == 0, "a loader leaves an image out, its use of it the model's");
+		var stop = models.loadGltf("models/thing.gltf", _ -> throw "an aborted load called back", (path, loaded, _) -> {
+			loaded(given[0]);
+			return () -> ended++;
+		});
+		files.poll();
+		files.poll();
+		stop();
+		stop();
+		check(ended == 1, 'an aborted load ends its use of the image once ($ended)');
+
 		// A load aborted once its contained images are decoded and delivered, while the image beside it is still to arrive: what it
 		// decoded is disposed.
 		var disposer = new DisposingDecoder(),

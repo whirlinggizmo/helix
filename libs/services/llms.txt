@@ -54,7 +54,10 @@ function stop():Void
 ```haxe
 function new(decoder:IImageDecoder, assets:Assets)
 function load(path:String, loaded:ImageData -> Void, ?failed:String -> Void):() -> Void
+function loadAsEncoded(path:String, loaded:EncodedImageData -> Void, ?failed:String -> Void):() -> Void
 ```
+
+`load` returns an image's pixels. `loadAsEncoded` is for an image that is drawn and not read or changed: its pixels aren't stored.
 
 ### Fonts
 
@@ -79,8 +82,8 @@ static macro function bake(font:String, directory:String, sizes:Array<Int>, ?opt
 
 ```haxe
 function new(assets:Assets, images:Images)
-function loadGltf(path:String, loaded:ModelData -> Void, ?failed:String -> Void):() -> Void
-function loadObj(path:String, loaded:ModelData -> Void, ?failed:String -> Void):() -> Void
+function loadGltf(path:String, loaded:ModelData -> Void, ?failed:String -> Void, ?imageLoader:ModelImageLoader):() -> Void
+function loadObj(path:String, loaded:ModelData -> Void, ?failed:String -> Void, ?imageLoader:ModelImageLoader):() -> Void
 ```
 
 ### TileMaps

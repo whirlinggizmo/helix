@@ -901,7 +901,7 @@ class ModelPass {
 	}
 
 	// The texture of one of a material's maps: its own, its file's, white without either or after its load failed; 0 while it loads.
-	function map(handle:ResourceHandle<helix.services.images.ImageData>, image:ResourceHandle<helix.services.models.ModelImage>):Int {
+	function map(handle:ResourceHandle<helix.services.images.ImageData>, image:ResourceHandle<helix.services.images.EncodedImageData>):Int {
 		if (handle != ResourceHandle.none)
 			return handle.failed ? white() : handle.ready ? surfaceTextures.texture(handle) : 0;
 		return image != ResourceHandle.none ? surfaceTextures.fileTexture(image) : white();

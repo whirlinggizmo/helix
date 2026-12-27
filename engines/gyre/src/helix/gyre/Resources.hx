@@ -42,9 +42,9 @@ import helix.services.shaders.Shader;
 
 	A changed asset is loaded again once the assets are notified of the change (`Assets.notifyChanged`, which a page's development
 	build calls), and its handle refers to the new data from the start of the next frame, so every object that uses it displays the new
-	contents. The old data is retained when the new fails to load. A failed asset that is changed and then loads becomes ready. Only the
-	requested file is watched: a change of a file that a glTF, OBJ or BMFont file names, such as its buffer, a texture or a page, isn't
-	detected. A tile map is the exception: its tilesets' files and its images are watched with it. A stream isn't loaded again. */
+	contents. The old data is retained when the new fails to load. A failed asset that is changed and then loads becomes ready. The
+	requested file is watched, and the images a model's file names. A change of another file that a glTF, OBJ or BMFont file names, such as its
+	buffer or a page, isn't detected. A tile map's tilesets' files and its images are watched with it. A stream isn't loaded again. */
 class Resources {
 	// The glyphs a font is rasterized with: printable ASCII and Latin-1's.
 	static final CODEPOINTS = [for (c in 32...127) c].concat([for (c in 0xA0...0x100) c]);
@@ -95,6 +95,9 @@ class Resources {
 	/** Requests a model's data from a glTF (`.gltf` or `.glb`) or OBJ (`.obj`) asset: its meshes, textures, skeleton and animations,
 		shared by every `Model3d` created with it.
 
+		An image in a file of its own is shared by every model whose file names it: it is read once and has one copy on the GPU. Models that use the
+		same images are smaller as `.gltf` files than as `.glb` files that each contain a copy.
+
 		@param path  The asset's path, relative to the application's directory.
 		@return  The model's data's handle.
 		@throws String  Another extension. */
@@ -106,12 +109,15 @@ class Resources {
 		}
 		var models = owner.useModels();
 		installModelParts();
+		var images = modelImages.load;
 		var handle = 0;
 		// The data's meshes and materials are registered as it first arrives. Data loaded again replaces them at the poll that applies
 		// it (installModelParts).
 		var arrived = (data:ModelData, delivered:Any->Void) -> {
-			if (ResourceTable.isReleased(handle))
+			if (ResourceTable.isReleased(handle)) {
+				ModelParts.discard(this, data);
 				return;
+			}
 			// The parts marked -noimp left out first (Model3d's suffixes).
 			ModelParts.leaveOutUnimported(data);
 			if (!ResourceTable.entryOf(handle).ready)
@@ -120,8 +126,8 @@ class Resources {
 		};
 		handle = request('model $path', path,
 			(delivered,
-					failed) -> gltf ? models.loadGltf(path, data -> arrived(data, delivered),
-					failed) : models.loadObj(path, data -> arrived(data, delivered), failed),
+					failed) -> gltf ? models.loadGltf(path, data -> arrived(data, delivered), failed,
+					images) : models.loadObj(path, data -> arrived(data, delivered), failed, images),
 			model -> {
 				// A registered data's images are resources of their own, disposed as their last use ends.
 				if (!ModelParts.unregister(this, model))
@@ -129,6 +135,11 @@ class Resources {
 			}, true);
 		return new ResourceHandle(handle);
 	}
+
+	// The images the models' files name, shared by path, created by the first loadModelData. Without an initial value, so an application
+	// without models doesn't set it.
+	@:allow(helix.gyre)
+	var modelImages:Null<ModelImages>;
 
 	// Whether the replace listener of the models' data is added.
 	var modelPartsInstalled = false;
@@ -139,6 +150,8 @@ class Resources {
 		if (modelPartsInstalled)
 			return;
 		modelPartsInstalled = true;
+		modelImages = new ModelImages(this, owner.useImages(), (path, changed) -> owner.useAssets().watch(path, _ -> changed()));
+		releaseListeners.push((handle, _) -> modelImages.forget(handle.toInt()));
 		replaceListeners.push((handle, old) -> {
 			var data:Null<ModelData> = old != null && ModelParts.byData.exists(old) ? old : null;
 			if (data != null)
@@ -158,14 +171,17 @@ class Resources {
 			case _:
 				throw 'resources: loadAnimationData reads a .gltf or .glb asset, not $path';
 		}
-		// The model's images are decoded with it, and released once its animations are retained.
+		// The images the file names are left out. Those it contains are decoded with it, and released once its animations are retained.
 		var models = owner.useModels();
 		return new ResourceHandle(request('animations $path', path, (delivered, failed) -> models.loadGltf(path, model -> {
 			var skeleton = model.skeleton;
 			var animations = new AnimationData(model.animations, skeleton == null ? [] : [for (bone in skeleton.bones) bone.name]);
 			model.dispose();
 			delivered(animations);
-		}, failed), _ -> {}, true));
+		}, failed, (_, loaded, _) -> {
+			loaded(null);
+			() -> {};
+		}), _ -> {}, true));
 	}
 
 	/** Requests a sound from a WAV, Ogg Vorbis, MP3 or FLAC asset, decoded whole.

@@ -693,6 +693,96 @@ class ModelTests {
 			&& refused(() -> data.ready), "every resource is released");
 	}
 
+	// An image in a file of its own that several models' files name.
+	static function sharedImages():Void {
+		var scene = new ModelScene();
+		var one:ResourceHandle<ModelData> = ResourceHandle.none,
+			two:ResourceHandle<ModelData> = ResourceHandle.none;
+		scene.onPreload = s -> {
+			files.files.set("one/a.gltf", Bytes.ofString(gltf(2, "../tex.png")));
+			files.files.set("two/b.gltf", Bytes.ofString(gltf(2, "../one/../tex.png")));
+			one = app.resources.loadModelData("one/a.gltf");
+			two = app.resources.loadModelData("two/b.gltf");
+		};
+		started(scene);
+		var handle = ModelParts.of(one.resource).imageHandles[0];
+		var entry = ResourceTable.entryOf(handle.toInt());
+		check(handle != ResourceHandle.none && ModelParts.of(two.resource).imageHandles[0] == handle && decoder.requestCount == 1,
+			"two models that load at once have one image, by where its path leads, decoded once");
+		check(entry.uses == 4, 'each data and each material that has it uses it (${entry.uses})');
+		var third = app.resources.loadModelData("parts.gltf");
+		for (_ in 0...4)
+			frame();
+		check(ModelParts.of(third.resource).imageHandles[0] == handle && entry.uses == 6 && decoder.requestCount == 1,
+			"a model loaded later has it too, without another decode");
+		for (i => data in [one, two, third])
+			scene.world.root.add(new Model3d(data)).transform.position.set(i - 1, 0, -4);
+		drawn();
+		var textures = [
+			for (d in modelDraws())
+				imageOf(d)
+		];
+		var first = textures.filter(t -> t != textures[0]);
+		check(textures.length == 6
+			&& (first.length == 3 && first[0] == first[1] && first[1] == first[2]), 'their surfaces draw one texture ($textures)');
+
+		// Its file changed: the image replaced under its handle, for each of them.
+		files.files.set("tex.png", Bytes.ofString("8x8 ffffffff"));
+		app.assets.notifyChanged("tex.png");
+		for (_ in 0...4)
+			frame();
+		check(handle.resource.width == 8 && entry.uses == 6, "a changed image is loaded again under its handle");
+		var before = first[0];
+		drawn();
+		check(!graphics.textures.exists(before), "and its copy on the GPU replaced");
+		app.assets.notifyChanged("one/a.gltf");
+		for (_ in 0...4)
+			frame();
+		check(ModelParts.of(one.resource).imageHandles[0] == handle && entry.uses == 6 && handle.resource.width == 8,
+			'a model loaded again has the same image, its uses as they were (${entry.uses})');
+		files.files.set("one/a.gltf", Bytes.ofString(gltf(2, "../wall.png")));
+		app.assets.notifyChanged("one/a.gltf");
+		for (_ in 0...4)
+			frame();
+		check(ModelParts.of(one.resource).imageHandles[0] != handle && entry.uses == 4 && handle.resource.width == 8,
+			"one that names another image leaves the others theirs");
+
+		// The images a file of animations names are left out.
+		var decodes = decoder.requestCount;
+		files.files.set("clips.gltf", Bytes.ofString(gltf(2, "missing.png")));
+		var clips = app.resources.loadAnimationData("clips.gltf");
+		for (_ in 0...4)
+			frame();
+		check(clips.ready && decoder.requestCount == decodes, "a file of animations doesn't load the images it names");
+
+		// Released with the last that uses it, and loaded again by the next.
+		app.changeScene(new ModelScene());
+		for (_ in 0...4)
+			frame();
+		check(refused(() -> handle.ready), "the image is released with the last of its models");
+		var again = app.resources.loadModelData("two/b.gltf");
+		for (_ in 0...4)
+			frame();
+		check(ModelParts.of(again.resource).imageHandles[0].ready && decoder.requestCount == decodes + 1, "and loaded again by the next");
+
+		// An image that can't be read, requested by two at once and by one later.
+		files.files.set("c.gltf", Bytes.ofString(gltf(2, "absent.png")));
+		files.files.set("d.gltf", Bytes.ofString(gltf(2, "absent.png")));
+		var c = app.resources.loadModelData("c.gltf"),
+			d = app.resources.loadModelData("d.gltf");
+		for (_ in 0...4)
+			frame();
+		check(c.ready
+			&& d.ready
+			&& ModelParts.of(c.resource).imageHandles[0] == ResourceHandle.none, "models whose image can't be read load without it");
+		files.files.set("absent.png", Bytes.ofString("2x2"));
+		files.files.set("e.gltf", Bytes.ofString(gltf(2, "absent.png")));
+		var e = app.resources.loadModelData("e.gltf");
+		for (_ in 0...4)
+			frame();
+		check(ModelParts.of(e.resource).imageHandles[0].ready, "and the next model loads it once it is there");
+	}
+
 	static function main():Void {
 		installation();
 		materials();
@@ -701,6 +791,7 @@ class ModelTests {
 		steps();
 		replacement();
 		replacedMaterials();
+		sharedImages();
 		fileMaterialOutsideData();
 		bounds();
 		indexSort();

@@ -1,5 +1,6 @@
 package helix.services.models;
 
+import helix.services.images.EncodedImageData;
 import haxe.io.Bytes;
 import helix.formats.gltf.GltfExtras;
 import helix.formats.gltf.GltfFile;
@@ -40,7 +41,7 @@ import helix.services.images.Images;
 	It doesn't have a skeleton or animations.
 
 	Each image, contained in the model's file or in a file of its own, is decoded through `Images.decodeForGpu`, so in a page the
-	application never stores its pixels: a `ModelImage` contains the decoded image for what uploads it, and the image file's bytes
+	application never stores its pixels: an `EncodedImageData` contains the decoded image for what uploads it, and the image file's bytes
 	for decoding it again.
 
 	Its results arrive as the assets and images it reads through are polled.
@@ -70,17 +71,20 @@ class Models {
 		@param path  The file, as the assets name it.
 		@param loaded  Receives the model.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
+		@param imageLoader  Optional. Loads each image that is in a file of its own. When omitted, `Images.loadAsEncoded` does, and the image is the
+			model's alone.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function loadGltf(path:String, loaded:ModelData->Void, ?failed:String->Void):Void->Void {
+	public function loadGltf(path:String, loaded:ModelData->Void, ?failed:String->Void, ?imageLoader:ModelImageLoader):Void->Void {
+		var load = imageLoader == null ? images.loadAsEncoded : imageLoader;
 		var aborted = false, finished = false, aborts:Array<Void->Void> = [];
-		var decoded:Array<Null<ModelImage>> = [];
+		var decoded:Array<Null<EncodedImageData>> = [];
 		function fail(message:String):Void {
 			if (aborted || finished)
 				return;
 			finished = true;
 			for (abort in aborts)
 				abort();
-			disposeAll(decoded);
+			disposeAll(decoded, imageLoader != null);
 			if (failed != null)
 				failed(message);
 			else
@@ -112,7 +116,7 @@ class Models {
 				for (i in 0...list.length) {
 					var image = list[i];
 					left++;
-					var answer = (result:ModelImage) -> {
+					var answer = (result:Null<EncodedImageData>) -> {
 						decoded[i] = result;
 						done();
 					}, missing = (message:String) -> {
@@ -120,10 +124,10 @@ class Models {
 						done();
 					};
 					if (image.encoded != null)
-						aborts.push(images.decodeForGpu(image.encoded, result -> answer(new ModelImage("", image.encoded, result)),
+						aborts.push(images.decodeForGpu(image.encoded, result -> answer(new EncodedImageData("", image.encoded, result)),
 							message -> missing('$path: image $i: $message')));
 					else if (image.path != null)
-						aborts.push(loadImage(image.path, answer, missing));
+						aborts.push(load(image.path, answer, missing));
 					else
 						done();
 				}
@@ -150,12 +154,13 @@ class Models {
 				}, fail));
 		}, fail));
 		return () -> {
+			// What was delivered isn't touched: an abort after the result doesn't do anything.
+			if (aborted || finished)
+				return;
 			aborted = true;
 			for (abort in aborts)
 				abort();
-			// What was delivered isn't touched: an abort after the result doesn't do anything.
-			if (!finished)
-				disposeAll(decoded);
+			disposeAll(decoded, imageLoader != null);
 		};
 	}
 
@@ -167,17 +172,20 @@ class Models {
 		@param path  The file, as the assets name it.
 		@param loaded  Receives the model.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
+		@param imageLoader  Optional. Loads each image that is in a file of its own. When omitted, `Images.loadAsEncoded` does, and the image is the
+			model's alone.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function loadObj(path:String, loaded:ModelData->Void, ?failed:String->Void):Void->Void {
+	public function loadObj(path:String, loaded:ModelData->Void, ?failed:String->Void, ?imageLoader:ModelImageLoader):Void->Void {
+		var load = imageLoader == null ? images.loadAsEncoded : imageLoader;
 		var aborted = false, finished = false, aborts:Array<Void->Void> = [];
-		var decoded:Array<Null<ModelImage>> = [];
+		var decoded:Array<Null<EncodedImageData>> = [];
 		function fail(message:String):Void {
 			if (aborted || finished)
 				return;
 			finished = true;
 			for (abort in aborts)
 				abort();
-			disposeAll(decoded);
+			disposeAll(decoded, imageLoader != null);
 			if (failed != null)
 				failed(message);
 			else
@@ -228,7 +236,7 @@ class Models {
 				}
 				decoded.resize(imagePaths.length);
 				for (i => texture in imagePaths)
-					aborts.push(loadImage(texture, image -> {
+					aborts.push(load(texture, image -> {
 						decoded[i] = image;
 						done();
 					}, message -> {
@@ -254,35 +262,21 @@ class Models {
 			library();
 		}, fail));
 		return () -> {
+			// What was delivered isn't touched: an abort after the result doesn't do anything.
+			if (aborted || finished)
+				return;
 			aborted = true;
 			for (abort in aborts)
 				abort();
-			// What was delivered isn't touched: an abort after the result doesn't do anything.
-			if (!finished)
-				disposeAll(decoded);
+			disposeAll(decoded, imageLoader != null);
 		};
 	}
 
-	// An image in a file of its own: read through the assets and decoded for the GPU, as one contained in the model is. A failure names
-	// the file.
-	function loadImage(path:String, loaded:ModelImage->Void, failed:String->Void):Void->Void {
-		var aborted = false, abortDecode:Null<Void->Void> = null;
-		var abortLoad = assets.read(path,
-			bytes -> if (!aborted) abortDecode = images.decodeForGpu(bytes, image -> loaded(new ModelImage(path, bytes, image)),
-				message -> failed('$path: $message')),
-			failed);
-		return () -> {
-			aborted = true;
-			abortLoad();
-			if (abortDecode != null)
-				abortDecode();
-		};
-	}
-
-	// Frees the decoded images of a load that won't deliver them.
-	static function disposeAll(decoded:Array<Null<ModelImage>>):Void {
+	// Frees the decoded images of a load that won't deliver them, but for those in files of their own when a loader of the caller's has
+	// them.
+	static function disposeAll(decoded:Array<Null<EncodedImageData>>, loaders:Bool):Void {
 		for (image in decoded)
-			if (image != null)
+			if (image != null && !(loaders && image.path != ""))
 				image.dispose();
 	}
 

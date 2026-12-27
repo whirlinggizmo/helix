@@ -3,7 +3,7 @@ package helix.gyre;
 import helix.formats.gltf.GltfExtras;
 import helix.geometry.MeshData;
 import helix.services.models.ModelData;
-import helix.services.models.ModelImage;
+import helix.services.images.EncodedImageData;
 
 /** A model's data's meshes, images and materials, each a resource of its own retained by the data, so the models created with the data
 	share them and a part's mesh or material is replaced on one model alone. Registered as the data arrives, and the data's uses end
@@ -25,7 +25,7 @@ class ModelParts {
 	// The handle of each of the file's materials, by its index in the data's materials.
 	final materialHandles:Array<ResourceHandle<Material3d>> = [];
 	// The handle of each of the file's images, by its index in the data's images; ResourceHandle.none for an image that couldn't be read.
-	final imageHandles:Array<ResourceHandle<ModelImage>> = [];
+	final imageHandles:Array<ResourceHandle<EncodedImageData>> = [];
 	// The material of the meshes without one, created when the first such mesh is registered; ResourceHandle.none until then.
 	var defaultMaterial:ResourceHandle<Material3d> = ResourceHandle.none;
 	// Changed each time the data's parts change, so a model created with the data creates its parts again.
@@ -55,7 +55,7 @@ class ModelParts {
 		byData.set(data, parts);
 		parts.readNames(data);
 		for (image in data.images)
-			parts.imageHandles.push(createImage(resources, image));
+			parts.imageHandles.push(handleFor(resources, image));
 		for (i in 0...data.materials.length)
 			parts.materialHandles.push(new ResourceHandle(resources.createOwned(parts.material(data, i, null), release)));
 		for (i in 0...data.meshes.length) {
@@ -101,15 +101,17 @@ class ModelParts {
 		// The images: each replaced under its handle, before the materials refer to them.
 		for (i in 0...data.images.length) {
 			var image = data.images[i];
-			var handle:ResourceHandle<ModelImage> = i < parts.imageHandles.length ? parts.imageHandles[i] : ResourceHandle.none;
-			if (handle != ResourceHandle.none && image != null)
+			var handle:ResourceHandle<EncodedImageData> = i < parts.imageHandles.length ? parts.imageHandles[i] : ResourceHandle.none;
+			// An image of the file's own replaces another. A shared one is another resource, or the same with one more use, which the data had.
+			if (handle != ResourceHandle.none && handle.resource.path == "" && image != null && image.path == "")
 				resources.replaceCreated(handle.toInt(), image);
 			else {
-				resources.endUse(handle);
+				var next = handleFor(resources, image);
 				if (i < parts.imageHandles.length)
-					parts.imageHandles[i] = createImage(resources, image);
+					parts.imageHandles[i] = next;
 				else
-					parts.imageHandles.push(createImage(resources, image));
+					parts.imageHandles.push(next);
+				resources.endUse(handle);
 			}
 		}
 		while (parts.imageHandles.length > data.images.length)
@@ -239,7 +241,7 @@ class ModelParts {
 	}
 
 	// The handle of the file's image, by its index, or ResourceHandle.none for one the file doesn't have or that couldn't be read.
-	function imageOf(index:Int):ResourceHandle<ModelImage>
+	function imageOf(index:Int):ResourceHandle<EncodedImageData>
 		return index >= 0 && index < imageHandles.length ? imageHandles[index] : ResourceHandle.none;
 
 	// The material of a mesh: the file's, or the data's default for a mesh without one.
@@ -275,8 +277,20 @@ class ModelParts {
 
 	// A file's image registered as a resource the data retains, its decoded image disposed with it; ResourceHandle.none for an image
 	// that couldn't be read.
-	static function createImage(resources:Resources, image:Null<ModelImage>):ResourceHandle<ModelImage>
-		return image == null ? ResourceHandle.none : new ResourceHandle(resources.createOwned(image, i -> (i : ModelImage).dispose()));
+	static function handleFor(resources:Resources, image:Null<EncodedImageData>):ResourceHandle<EncodedImageData> {
+		if (image == null)
+			return ResourceHandle.none;
+		// One in a file of its own is shared, its use begun as the model's load requested it (ModelImages).
+		var shared = resources.modelImages.handleOf(image);
+		return shared != ResourceHandle.none ? shared : new ResourceHandle(resources.createOwned(image, i -> (i : EncodedImageData).dispose()));
+	}
+
+	// Data that isn't used as it arrives: its images' uses ended, or the images disposed.
+	static function discard(resources:Resources, data:ModelData):Void
+		for (image in data.images) {
+			var handle = handleFor(resources, image);
+			resources.endUse(handle);
+		}
 
 	// A linear factor of 0 to 1 encoded to sRGB, as a channel of 0 to 255.
 	static function encoded(value:Float):Int

@@ -18,6 +18,7 @@ images.load("player.png", image -> texture = graphics.createTexture(image.width,
 ```haxe
 function new(decoder:IImageDecoder, assets:Assets)
 function load(path:String, loaded:ImageData -> Void, ?failed:String -> Void):() -> Void
+function loadAsEncoded(path:String, loaded:EncodedImageData -> Void, ?failed:String -> Void):() -> Void
 function decode(encoded:haxe.io.Bytes, decoded:ImageData -> Void, ?failed:String -> Void):() -> Void
 function decodeForGpu(encoded:haxe.io.Bytes, decoded:IDecodedImage -> Void, ?failed:String -> Void):() -> Void
 function poll():Void
@@ -31,6 +32,13 @@ function dispose():Void
   - `path`: The file, as the assets name it.
   - `loaded`: Receives the image.
   - `failed`: Optional. Receives why it couldn't be loaded or decoded. When omitted, the failure is logged.
+  - returns: A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything.
+
+  One of `loaded` or `failed` is called once, at a later `poll`, never during this call.
+- `loadAsEncoded`: Loads an image file as it is encoded, decoded for the GPU beside it, for an image that is drawn and whose pixels aren't read or changed: `load` returns an image's pixels, which stay in memory.
+  - `path`: The file, as the assets name it.
+  - `loaded`: Receives the image, which the receiver disposes.
+  - `failed`: Optional. Receives why it couldn't be loaded or decoded, the file named. When omitted, the failure is logged.
   - returns: A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything.
 
   One of `loaded` or `failed` is called once, at a later `poll`, never during this call.

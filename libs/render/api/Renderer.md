@@ -113,7 +113,7 @@ function dispose():Void
 
   An image that is null (one the model couldn't read) doesn't produce a texture, and a material naming it draws without it. A mesh without a material in the file receives one more material, white, at the end of `materials`. Each texture's `colorSpace` is set from the slot it occupies. Where helix-formats' `GltfMaterial` provides them, its alpha mode, cutoff and double-sidedness become `blend`, `alphaCutoff` and `cull`, its textures' samplers their `sampling`, its texture transform `textureTransform`, and its KHR_materials_clearcoat, sheen, specular, ior and emissive_strength values the material's; otherwise opaque, uncut, back faces culled, linear and repeated, and without the extensions. An OBJ file's materials are shaded `Phong` from their Ks and Ns. Meshes retain their morph targets.
 
-  Each image is sent to the GPU once, moved out of the model (`ModelImage.takeDecoded`) and disposed once sent: a second GpuModel of the same model doesn't have any textures. One GpuModel may be drawn any number of times.
+  Each image is sent to the GPU once, moved out of the model (`EncodedImageData.takeDecoded`) and disposed once sent: a second GpuModel of the same model doesn't have any textures. One GpuModel may be drawn any number of times.
 - `createModelMipmapped`: Uploads a model as `createModel` does, its textures created with mipmaps (`createTextureMipmapped`, from each image's pixels), as three.js creates them.
   - `model`: The model, as helix-services' `Models` reads it.
   - `colorSpace`: Optional. How the file's color factors and vertex colors are read, as `createModel` accepts it; `Auto` by default.

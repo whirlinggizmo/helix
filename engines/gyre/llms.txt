@@ -52,7 +52,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`, `graphicsSettings`.
 - [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`.
-- [GraphicsSettings](api/GraphicsSettings.md): `resolutionScale`, `msaaSampleCount` (antialiasing), `shadowMapSize`, `shadowFilter`, `decalQuality` ([DecalQuality](api/DecalQuality.md): `None`, `Simple`, `Full`), `bloomEnabled`, each changed while the application runs.
+- [GraphicsSettings](api/GraphicsSettings.md): `resolutionScale`, `msaaSampleCount` (antialiasing), `shadowMapSize`, `shadowFilter` ([ShadowFilter](api/ShadowFilter.md): `Hard`, `Soft`, `Softer`), `decalQuality` ([DecalQuality](api/DecalQuality.md): `None`, `Simple`, `Full`), `bloomEnabled`, each changed while the application runs.
 - [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
 - [SceneTransition](api/SceneTransition.md): `Cut`, or `Fade(seconds, color)`.
 - [Pointer](api/Pointer.md): the mouse or the first finger: `x`, `y` in design pixels, `down`, `pressed`, `released`, `overUi`.
@@ -61,7 +61,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## Resources
 
-- [Resources](api/Resources.md): `loadModelData`, `loadAnimationData`, `loadImageData`, `loadAudioData`, `loadAudioStream`, `loadFontData`, `loadBmFontData`, `loadTextData`, `loadSpriteSheet`, `loadTileMapData`; `createMeshData`, `createMaterial3d`, `createShader`, `createSpriteSheet`; `release`.
+- [Resources](api/Resources.md): `loadModelData`, `loadAnimationData`, `loadImageData`, `loadAudioData`, `loadAudioStream`, `loadFontData`, `loadBmFontData`, `loadTextData`, `loadSpriteSheet`, `loadTileMapData`; `createMeshData`, `createImageData`, `createAudioData`, `createMaterial3d`, `cloneMaterial3d`, `createShader`, `createSpriteSheet`; `release`, `pendingCount`. Models whose `.gltf` files name one image file share the image.
 - [ResourceHandle](api/ResourceHandle.md): `ready`, `failed`, `resource`, `none`.
 - [AnimationData](api/AnimationData.md) (`animations`, `findAnimation`), [TextData](api/TextData.md): resources read from a file.
 - [SpriteSheet](api/SpriteSheet.md): cells and clips, from Aseprite's JSON or cut in code.
@@ -71,19 +71,19 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [SceneLayer3d](api/SceneLayer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`; the picture's `exposure`, `bloomStrength`, `bloomThreshold`, `bloomRadius`, `contrast`, `saturation` and `colorFilter`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
 - [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
-- [Model3d](api/Model3d.md): `new Model3d(modelHandle)`, `Model3d.fromMesh` or `Model3d.fromModels` (a character's pieces, or a map's buildings, merged into one with fewer draws); `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
+- [Model3d](api/Model3d.md): `new Model3d(modelHandle)`, `Model3d.fromMesh` or `Model3d.fromModels` (a character's pieces, or a map's buildings, merged into one with fewer draws); `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `castShadowType` ([CastShadowType](api/CastShadowType.md): `Mesh`, `Blob`, `None`), `lightLayers`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
 - [Mesh3d](api/Mesh3d.md): one mesh's data drawn with a material; `meshHandle`, `materialHandle`, `name`, `extras`, `visible`, `isNavMesh`, `hasCollider`, `createCollider`.
 - [AnimationLibrary](api/AnimationLibrary.md): a model's animations; `animationNames`, `findAnimation`, `addAnimations`.
 - [Animator3d](api/Animator3d.md): plays a model's animations; `play`, `base`, `createAnimationLayer(?bone)`, `animationLayers`, `setBoneTurn(bone, rotation)` (a bone turned over the animation, about the model's axes), `posesInSteps`.
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)` (a name or the part after its last `|`), `playBlendSpace`, `setBlendPosition`, `setBone`, `weight`, `speed`, `onComplete`, `onEvent(eventName, animationName)`.
 - [BlendSpace](api/BlendSpace.md): `add(animationName, x, y, phase = 0)`; animations placed on a plane and blended by a layer's position, in step, a phase lining up clips that start on different feet (Unity's Cycle Offset) (Godot's BlendSpace2D, Unity's 2D blend tree). Events are the animation's: helix-geometry's `Animation3d.addEvent`, on the loaded data.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
-- [Material3d](api/Material3d.md): `color`, `imageHandle`, `metallic`, `roughness`, `metallicRoughnessImageHandle`, `normalImageHandle`, `occlusionImageHandle`, `emissive`, `emissiveImageHandle`, `emissiveIntensity`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`, its uniforms `setShaderValue`, `setShaderColor` and `setShaderTexture`.
+- [Material3d](api/Material3d.md): `color`, `imageHandle`, `metallic`, `roughness`, `metallicRoughnessImageHandle`, `normalImageHandle` with `normalScale`, `occlusionImageHandle` with `occlusionStrength`, `emissive`, `emissiveImageHandle`, `emissiveIntensity`, `lit`, `blend`; a surface shader through `Material3d.compileSurface`, its uniforms `setShaderValue`, `setShaderColor` and `setShaderTexture`.
 - [BlendMode](api/BlendMode.md): `Opaque`, `Alpha`, `Add`.
 - [Sprite3d](api/Sprite3d.md): an image facing the camera.
 - [Decal3d](api/Decal3d.md): a picture laid on the surfaces in its box, down its y axis: `imageHandle`, `width`, `height`, `depth`, `tint` (its alpha fades it), `normalImageHandle`, `roughness`, `emissive`, `decalMask` (with `Model3d.decalLayers`).
-- [Light3d](api/Light3d.md): `color`, `intensity`, `specularIntensity`, `castsShadows`, `shadowStrength`, `lightMask`, shared by [DirectionalLight3d](api/DirectionalLight3d.md), [PointLight3d](api/PointLight3d.md) and [SpotLight3d](api/SpotLight3d.md). [HemisphereLight](api/HemisphereLight.md): sky and ground colors.
-- [ParticleEmitter3d](api/ParticleEmitter3d.md): `rate`, `burst`, `minLifetime` and `maxLifetime`, `minSpeed` and `maxSpeed`, `size` and `endScale`, `color` and `endColor`, `imageHandle` with `columnCount`, `rowCount`, `firstFrame`, `frameCount` and `frameOrder`, `lit`, `drag`, `fadeIn`, `stretchSeconds`, `advance`, one draw an emitter.
+- [Light3d](api/Light3d.md): `color`, `intensity`, `specularIntensity`, `castsShadows`, `shadowStrength`, `lightMask`, shared by [DirectionalLight3d](api/DirectionalLight3d.md) (`shadowDistance`), [PointLight3d](api/PointLight3d.md) (`range`) and [SpotLight3d](api/SpotLight3d.md) (`range`, `innerAngle`, `outerAngle`). [HemisphereLight](api/HemisphereLight.md): `skyColor` and `groundColor`.
+- [ParticleEmitter3d](api/ParticleEmitter3d.md): `rate`, `burst`, `minLifetime` and `maxLifetime`, `minSpeed` and `maxSpeed`, `spread`, `size`, `sizeVariation` and `endScale`, `angleVariation`, `color` and `endColor`, `imageHandle` with `columnCount`, `rowCount`, `firstFrame`, `frameCount` and `frameOrder` ([ParticleFrameOrder](api/ParticleFrameOrder.md): `OverLifetime`, `Random`), `lit`, `drag`, `fadeIn`, `stretchSeconds`, `advance`, one draw an emitter.
 - [Trail3d](api/Trail3d.md): the ribbon a moving edge leaves, such as a sword's: `emitting`, `lifetime`, `color`, `endColor`, `clear`.
 
 ## 2D

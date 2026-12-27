@@ -37,6 +37,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Glyph](Glyph.md): Represents one of a font's glyphs: where it is on the atlas, where it is located from the pen, and how far it moves the pen.
   - [Kerning](Kerning.md): Represents a kerning pair of a font: how far the pen moves when one character follows another, beyond the first's advance.
 - `helix.services.images`
+  - [EncodedImageData](EncodedImageData.md):  Represents an image as its file has it, encoded, and ready to be uploaded to the GPU: for an image that is drawn, whose pixels an application doesn't read or change.
   - [ImageData](ImageData.md):  Represents an image in memory: its size and its pixels, 8-bit RGBA.
   - [ImageFilter](ImageFilter.md): Specifies how `ImageData.resize` produces the pixels between the source's pixels.
   - [Images](Images.md):  Provides images by path: each file located through the assets, decoded off the main thread where the platform can, into pixels.
@@ -61,8 +62,8 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [VirtualStickBase](VirtualStickBase.md): Specifies where a virtual stick's base is placed.
   - [VirtualStickOptions](VirtualStickOptions.md):  Represents how one stick of a `VirtualGamepad` starts.
 - `helix.services.models`
-  - [ModelData](ModelData.md):  Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images decoded for the GPU (`ModelImage`).
-  - [ModelImage](ModelImage.md):  Represents one of a model's images: its file's bytes, and the image decoded for the GPU from them.
+  - [ModelData](ModelData.md):  Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images decoded for the GPU (`EncodedImageData`).
+  - [ModelImageLoader](ModelImageLoader.md): Loads an image that a model's file names, for `Models.loadGltf` and `Models.loadObj`: an engine's own, by which the models that name one file share its image.
   - [Models](Models.md): Provides 3D models by path: a glTF 2.0 file (.gltf or .glb) or a Wavefront OBJ file (.obj) read through the assets, with the files it names (a glTF file's buffers and images, an OBJ file's material libraries and their textures) included and its images decoded for the GPU, as one `ModelData`.
 - `helix.services.saves`
   - [Saves](Saves.md):  Provides small values a game stores between runs, by key, in one file.

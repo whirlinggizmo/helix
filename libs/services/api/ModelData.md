@@ -6,7 +6,7 @@
 Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../formats/api/GltfExtras.md), [`import helix.formats.gltf.GltfMaterial;`](../../formats/api/GltfMaterial.md), [`import helix.geometry.Animation3d;`](../../geometry/api/Animation3d.md), [`import helix.geometry.MeshData;`](../../geometry/api/MeshData.md), [`import helix.geometry.Skeleton3d;`](../../geometry/api/Skeleton3d.md), [`import helix.geometry.Skin3d;`](../../geometry/api/Skin3d.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
 
 
-Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images decoded for the GPU (`ModelImage`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to glTF materials (`materials`), and it doesn't have a skeleton, skins or animations.
+Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images decoded for the GPU (`EncodedImageData`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to glTF materials (`materials`), and it doesn't have a skeleton, skins or animations.
 
 ```haxe
 final path:String
@@ -23,7 +23,7 @@ final skeleton:Null<Skeleton3d>
 final skins:Array<Skin3d>
 final animations:Array<Animation3d>
 final materials:Array<GltfMaterial>
-final images:Array<Null<ModelImage>>
+final images:Array<Null<EncodedImageData>>
 function findAnimation(name:String):Int
 function dispose():Void
 ```
@@ -47,4 +47,4 @@ function dispose():Void
 - `findAnimation`: Returns the index of the first animation of a name.
   - `name`: The name.
   - returns: Its index in `animations`, or -1 when there isn't one.
-- `dispose`: Frees each image's decoded image still retained (`ModelImage.dispose`): those that weren't uploaded. The meshes, materials and each image's `encoded` stay.
+- `dispose`: Frees each image's decoded image still retained (`EncodedImageData.dispose`): those that weren't uploaded. The meshes, materials and each image's `encoded` stay.

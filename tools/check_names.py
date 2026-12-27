@@ -44,7 +44,7 @@ NEUTRAL = {}
 _TEXT = 'drawn in 2D and on a surface in 3D alike'
 _MODEL = "a model file's data: a kind would be read as its images' kind"
 PLAIN = {'FontData': _TEXT, 'GpuFont': _TEXT, 'Glyph': _TEXT, 'Kerning': _TEXT, 'TextLayout': _TEXT, 'TextAlign': _TEXT,
-         'ModelData': _MODEL, 'ModelImage': _MODEL, 'GpuModel': _MODEL}
+         'ModelData': _MODEL, 'GpuModel': _MODEL}
 # What a helix-services loader returns from a file without the `Data` ending (rule 10), each with its reason.
 STAGE_EXCEPTIONS = {'helix.services.shaders.Shader': "a compiled program, not a file's contents",
                     'helix.services.shaders.ShaderVariants': "a shader's compiled programs, not a file's contents",

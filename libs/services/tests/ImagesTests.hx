@@ -74,6 +74,29 @@ class ImagesTests {
 		forGpu.dispose();
 		check(gpuBad == "not an image", "bytes that won't decode for the GPU fail");
 
+		// A file as it is encoded, decoded for the GPU beside it.
+		var kept:helix.services.images.EncodedImageData = null, keptWhy = [];
+		var abortKept = images.loadAsEncoded("hero.png", image -> kept = image);
+		check(kept == null, "a file loaded as encoded isn't called back during the call");
+		images.loadAsEncoded("bad.png", _ -> {}, message -> keptWhy.push(message));
+		images.loadAsEncoded("none.png", _ -> {}, message -> keptWhy.push(message));
+		var abortTile = images.loadAsEncoded("tiles.png", _ -> throw "an aborted load called back");
+		files.poll();
+		abortTile();
+		pump();
+		check(kept != null && kept.path == "hero.png" && kept.width == 4 && kept.height == 2 && kept.encoded.toString() == "4x2",
+			"loaded as encoded: its path, its size and its file's bytes");
+		abortKept();
+		var once = kept.takeDecoded();
+		check(once != null && once.width == 4 && kept.takeDecoded() == null, "and the image decoded for the GPU, returned once");
+		once.dispose();
+		var pixels:ImageData = null;
+		images.decode(kept.encoded, image -> pixels = image);
+		pump();
+		check(pixels != null && pixels.pixels.length == 32, "whose bytes are decoded to pixels");
+		check(keptWhy.length == 2 && keptWhy.join("|").indexOf("bad.png") >= 0 && keptWhy.join("|").indexOf("none.png") >= 0,
+			"a file that won't decode, and one not found, fail by name");
+
 		var late:ImageData = null;
 		images.load("hero.png", image -> late = image);
 		images.dispose();

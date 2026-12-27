@@ -141,7 +141,7 @@ were discarded.
   `Vector2` and `Vector3` count components, `Matrix3` and `Matrix4` rows. Only what covers both kinds, or isn't of either kind, retains a
   plain name: a file format, a type both kinds use, which is neutral and lives outside them in the package of its own domain. A font,
   its glyphs and laid-out text are drawn in 2D and on a surface in 3D alike (`FontData`, `Glyph`, `TextLayout`, `GpuFont`), and a
-  model, the data read from a model file, is plain too (`ModelData`, `ModelImage`, `GpuModel`): a kind on it would be read as the kind
+  model, the data read from a model file, is plain too (`ModelData`, `GpuModel`): a kind on it would be read as the kind
   of its images. An engine's model placed in a scene is of a kind (Gyre's `Model3d`). A service is named for its field, plural, without
   a kind (`Models`, `Fonts`). A call that loads a resource is `load` with the type's whole name
   (`loadModelData`, `loadFontData`). `tools/check_names.py` checks it, its lists of the plain ones each giving the reason.
@@ -149,7 +149,7 @@ were discarded.
   in the singular with `Data` after it, without a kind: `ImageData`, `FontData`, `ModelData`, `AudioData`. `Data` marks the stage in
   memory: a resource's contents, decoded from a file or generated, before anything is prepared for the GPU or placed in a scene. A
   resource of that stage that a scene places is named so too (`MeshData`, which Gyre's `Mesh3d` draws). What the data contains
-  otherwise is named for itself (`Skeleton3d`, `Animation3d`, `Glyph`, `Kerning`, `ModelImage`), and so is one playing of a sound
+  otherwise is named for itself (`Skeleton3d`, `Animation3d`, `Glyph`, `Kerning`), and so is one playing of a sound
   (`Voice`). The GPU's copy of a type that also exists in memory has the prefix `Gpu` (`GpuFont`, `GpuModel`, `GpuMesh`). A type that
   exists on the GPU alone doesn't have the prefix (`Texture2d`, `Shader`). Two exceptions are recorded. A `Shader` is a compiled
   program, not a file's contents. An `AudioStream` is read from its file as it plays (`Audio.stream`), so it isn't in memory. The

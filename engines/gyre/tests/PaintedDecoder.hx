@@ -8,6 +8,9 @@ class PaintedDecoder implements IImageDecoder {
 	/** Gets or sets whether the decodes wait: while true, a poll doesn't deliver any. */
 	public var hold = false;
 
+	/** Gets how many decodes were requested. */
+	public var requestCount(default, null) = 0;
+
 	final pending:Array<Void->Void> = [];
 
 	/** Creates the decoder. */
@@ -17,6 +20,7 @@ class PaintedDecoder implements IImageDecoder {
 	public function decode(encoded:Bytes, decoded:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void {
 		var size = ~/^(\d+)x(\d+)((?: [0-9a-fA-F]{8})*)$/;
 		var text = encoded.toString();
+		requestCount++;
 		pending.push(() -> if (size.match(text)) {
 			var w = Std.parseInt(size.matched(1)),
 				h = Std.parseInt(size.matched(2));

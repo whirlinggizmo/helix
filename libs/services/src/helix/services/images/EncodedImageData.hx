@@ -1,18 +1,19 @@
-package helix.services.models;
+package helix.services.images;
 
 import haxe.io.Bytes;
 import helix.platform.IDecodedImage;
 
-/** Represents one of a model's images: its file's bytes, and the image decoded for the GPU from them.
+/** Represents an image as its file has it, encoded, and ready to be uploaded to the GPU: for an image that is drawn, whose pixels an application
+	doesn't read or change. `ImageData` is an image's pixels.
 
-	`Models` decodes each image through `Images.decodeForGpu`, so an application draws it without storing its pixels. What uploads it
-	receives the decoded image once (`takeDecoded`) and disposes it once sent. `encoded` stays with the model, so the image can be
-	decoded again (`Images.decodeForGpu`), as a texture lost with the GPU's context is. */
-class ModelImage {
-	/** Gets the path of the image's own file, as the assets name it, or "" for an image contained in the model's file. */
+	`Images.loadAsEncoded` loads one, and a model's images are these (`ModelData.images`). It has the image decoded for the GPU too, which what uploads
+	it receives once (`takeDecoded`) and disposes once sent, so an application never stores its pixels. `encoded` stays, for `Images.decodeForGpu` to
+	decode it again, as a texture lost with the GPU's context is, for `Images.decode` to return its pixels, or to write to a file. */
+class EncodedImageData {
+	/** Gets the path of the image's own file, as the assets name it, or "" for an image contained in another file, such as a model's. */
 	public final path:String;
 
-	/** Gets the image file's bytes: the file at `path`, or the model's bytes containing the image (a glTF buffer view, or a `data:` URI
+	/** Gets the image file's bytes: the file at `path`, or the bytes that contain the image (a model's glTF buffer view, or a `data:` URI
 		decoded). `Images.decodeForGpu` decodes them again. */
 	public final encoded:Bytes;
 
@@ -24,6 +25,7 @@ class ModelImage {
 
 	var decoded:Null<IDecodedImage>;
 
+	@:allow(helix.services.images)
 	@:allow(helix.services.models)
 	function new(path:String, encoded:Bytes, decoded:IDecodedImage) {
 		this.path = path;
