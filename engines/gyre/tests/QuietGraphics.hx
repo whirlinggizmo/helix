@@ -54,7 +54,7 @@ class QuietGraphics implements IGraphics {
 	public function forget():Void
 		drawCount = 0;
 
-	public function createTextureFromImage(image:IDecodedImage):Int
+	public function createTextureFromImage(image:IDecodedImage, mipmapped:Bool = false):Int
 		return next++;
 
 	public function createTexture(width:Int, height:Int, levels:Array<Bytes>, format:TextureFormat = Rgba8):Int

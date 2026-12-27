@@ -231,8 +231,8 @@ enum Event {
 
 `IGraphics`: resources, passes and one draw. The adapter isn't aware of any program or layout of its caller's.
 
-- Textures: `createTexture(width, height, levels, format)`, `createTextureFromImage(image)` (a `IDecodedImage` as it is, one level of
-  Rgba8: in a page the browser's bitmap without premultiplying or color conversion, so its texels are the file's as the native decoder
+- Textures: `createTexture(width, height, levels, format)`, `createTextureFromImage(image, mipmapped)` (a `IDecodedImage` as it is,
+  Rgba8, its mipmaps computed by the GPU when they are requested: in a page the browser's bitmap without premultiplying or color conversion, so its texels are the file's as the native decoder
   reads them) (2D, with its mip levels), `createCubeTexture`, `createDataTexture` (floats read texel by texel), `updateTexture(handle, x,
   y, width, height, data)` (a rectangle of a texture's top level, RGBA8 or half floats, outside a pass, the passes before it reading the
   old texels; a data texture whole, at any time; sokol writes through GL directly, SDL_GPU copies in the frame's command buffer,

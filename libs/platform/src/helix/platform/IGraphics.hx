@@ -34,14 +34,17 @@ interface IGraphics {
 		@throws String  A size of 0 or less, an empty `levels`, a level of the wrong size, or a format this GPU cannot sample. */
 	public function createTexture(width:Int, height:Int, levels:Array<Bytes>, format:TextureFormat = Rgba8):Int;
 
-	/** Uploads a decoded image (`IImageDecoder.decodeForGpu`) as a texture of one level, format Rgba8.
+	/** Uploads a decoded image (`IImageDecoder.decodeForGpu`) as a texture, format Rgba8.
 
 		In a page the browser's decoded image is uploaded to the GPU as it is, without premultiplying or color conversion, so the texels
 		are the file's as the native decoder reads them. The image is still the caller's to dispose.
 		@param image  The decoded image.
+		@param mipmapped  Optional. Whether the texture has mipmaps, which the GPU computes from the image, down to 1 by 1; defaults to
+			false. Each averages the texels of the last as they are stored, their alpha apart from their color. GPUs may round them
+			differently.
 		@return  The texture's handle.
 		@throws String  A disposed image. */
-	public function createTextureFromImage(image:IDecodedImage):Int;
+	public function createTextureFromImage(image:IDecodedImage, mipmapped:Bool = false):Int;
 
 	/** Uploads a cubemap.
 

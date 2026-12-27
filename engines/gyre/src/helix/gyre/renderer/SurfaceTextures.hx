@@ -7,7 +7,7 @@ import helix.services.images.EncodedImageData;
 
 /** The GPU's copies of the textures surfaces in 3D are drawn with, each created at its first draw by its resource's handle: an
 	image's with its mipmaps, computed on the CPU (`ImageData.getMipmaps`), apart from the UI's copy without them (`GpuImages`); and an
-	image read from a model's file, from the image decoded for the GPU, which is then disposed. A copy is disposed when its resource is
+	image read from a model's file, from the image decoded for the GPU, which is then disposed, its mipmaps computed by the GPU. A copy is disposed when its resource is
 	replaced or released: a file's image is a resource its data and its materials retain, so a material used after its data's
 	release still draws it. After a lost context, every copy is created again at its next draw, and a file's image is decoded again
 	first, the surfaces using it not drawn until it is. */
@@ -16,7 +16,7 @@ import helix.services.images.EncodedImageData;
 class SurfaceTextures {
 	final graphics:IGraphics;
 	final application:Application;
-	// The GPU texture of each image's handle: an ImageData's with its mipmaps, a model's image's without; 0 for one without a copy.
+	// The GPU texture of each image's handle: each with its mipmaps; 0 for one without a copy.
 	final copies = new HandleValues();
 	// The model's images decoded again after a lost context, by their handles: the decodes in flight, by their aborts, and the images
 	// decoded.
@@ -73,7 +73,7 @@ class SurfaceTextures {
 				}));
 			return 0;
 		}
-		var created = graphics.createTextureFromImage(picture);
+		var created = graphics.createTextureFromImage(picture, true);
 		picture.dispose();
 		copies.set(key, created);
 		return created;

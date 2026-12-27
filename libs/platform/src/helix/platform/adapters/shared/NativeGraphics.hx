@@ -57,8 +57,12 @@ abstract class NativeGraphics implements IGraphics {
 		return valid(GraphicsHandle.TEXTURE, GraphicsDeviceBridge.texture(width, height, pointer(packed), packed.length, levels.length, format));
 	}
 
-	public function createTextureFromImage(image:helix.platform.IDecodedImage):Int
-		return createTexture(image.width, image.height, [image.pixels()]);
+	public function createTextureFromImage(image:helix.platform.IDecodedImage, mipmapped:Bool = false):Int {
+		var pixels = image.pixels();
+		return mipmapped ? valid(GraphicsHandle.TEXTURE,
+			GraphicsDeviceBridge.mipmappedTexture(image.width, image.height, pointer(pixels),
+				pixels.length)) : createTexture(image.width, image.height, [pixels]);
+	}
 
 	public function createCubeTexture(size:Int, levels:Array<Bytes>, format:TextureFormat):Int {
 		if (levels.length == 0 || !canSample(format))

@@ -46,16 +46,18 @@ static uint32_t held_handle(int kind,uint32_t id,double bytes){const uint32_t ha
 #define GL_PACK_ALIGNMENT 0x0D05
 #endif
 __declspec(dllimport) void __stdcall glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *pixels);
-/* The uniform setters and the generic attribute sokol never calls, loaded the first time a program is created. */
+/* The uniform setters, the generic attribute and the mipmaps' generation, which sokol never calls, loaded the first time one is required. */
 __declspec(dllimport) PROC __stdcall wglGetProcAddress(LPCSTR name);
 typedef void (APIENTRY *helix_uniform_uiv)(GLint location,GLsizei count,const GLuint *value);
 typedef void (APIENTRY *helix_uniform_matrix)(GLint location,GLsizei count,GLboolean transpose,const GLfloat *value);
 typedef void (APIENTRY *helix_attrib4fv)(GLuint index,const GLfloat *value);
+typedef void (APIENTRY *helix_generate_mipmap)(GLenum target);
 typedef void (APIENTRY *helix_active_uniform)(GLuint program,GLuint index,GLsizei size,GLsizei *length,GLint *count,GLenum *type,GLchar *name);
 static helix_uniform_uiv helix_glUniform1uiv,helix_glUniform2uiv,helix_glUniform3uiv,helix_glUniform4uiv;
 static helix_uniform_matrix helix_glUniformMatrix2fv,helix_glUniformMatrix3fv;
 static helix_attrib4fv helix_glVertexAttrib4fv;
 static helix_active_uniform helix_glGetActiveUniform;
+static helix_generate_mipmap helix_glGenerateMipmap;
 #define glUniform1uiv helix_glUniform1uiv
 #define glUniform2uiv helix_glUniform2uiv
 #define glUniform3uiv helix_glUniform3uiv
@@ -64,6 +66,7 @@ static helix_active_uniform helix_glGetActiveUniform;
 #define glUniformMatrix3fv helix_glUniformMatrix3fv
 #define glVertexAttrib4fv helix_glVertexAttrib4fv
 #define glGetActiveUniform helix_glGetActiveUniform
+#define glGenerateMipmap helix_glGenerateMipmap
 #ifndef GL_ACTIVE_UNIFORMS
 #define GL_ACTIVE_UNIFORMS 0x8B86
 #endif
@@ -73,6 +76,7 @@ static void load_gl(void){
  helix_glUniform3uiv=(helix_uniform_uiv)wglGetProcAddress("glUniform3uiv");helix_glUniform4uiv=(helix_uniform_uiv)wglGetProcAddress("glUniform4uiv");
  helix_glUniformMatrix2fv=(helix_uniform_matrix)wglGetProcAddress("glUniformMatrix2fv");helix_glUniformMatrix3fv=(helix_uniform_matrix)wglGetProcAddress("glUniformMatrix3fv");
  helix_glGetActiveUniform=(helix_active_uniform)wglGetProcAddress("glGetActiveUniform");
+ helix_glGenerateMipmap=(helix_generate_mipmap)wglGetProcAddress("glGenerateMipmap");
  helix_glVertexAttrib4fv=(helix_attrib4fv)wglGetProcAddress("glVertexAttrib4fv");
 }
 #else
@@ -246,6 +250,27 @@ uint32_t helix_texture(int w,int h,const void *data,int bytes,int levels,int for
  sg_image image=sg_make_image(&(sg_image_desc){.width=w,.height=h,.num_mipmaps=levels,.pixel_format=format_of(format),.data={data,offset}});
  if(sg_query_image_state(image)!=SG_RESOURCESTATE_VALID)return 0;
  return held_handle(TEXTURE_IDS,sg_make_view(&(sg_view_desc){.texture.image=image}).id,(double)bytes);
+}
+/* An RGBA8 texture from its top level, its others, down to 1 x 1, computed by GL (sokol doesn't have a call for it): created without data,
+   which only an image that can be drawn into may be, and written through GL directly. It may be called inside a pass, so the texture
+   bound is bound again after. */
+#ifndef GL_TEXTURE_BINDING_2D
+#define GL_TEXTURE_BINDING_2D 0x8069
+#endif
+uint32_t helix_mipmapped_texture(int w,int h,const void *data,int bytes){
+ if(w<=0||h<=0||w>16384||h>16384||!data||(size_t)bytes!=level_bytes(0,w,h))return 0;
+ load_gl();
+ int levels=1;double total=(double)w*h*4;
+ for(int lw=w,lh=h;lw>1||lh>1;levels++){lw=lw>1?lw/2:1;lh=lh>1?lh/2:1;total+=(double)lw*lh*4;}
+ sg_image image=sg_make_image(&(sg_image_desc){.usage.color_attachment=true,.width=w,.height=h,.num_mipmaps=levels,
+  .pixel_format=SG_PIXELFORMAT_RGBA8,.sample_count=1,.label="helix-mipmapped-texture"});
+ if(sg_query_image_state(image)!=SG_RESOURCESTATE_VALID){sg_destroy_image(image);return 0;}
+ const sg_gl_image_info info=sg_gl_query_image_info(image);
+ GLint before=0;glGetIntegerv(GL_TEXTURE_BINDING_2D,&before);
+ glBindTexture(GL_TEXTURE_2D,info.tex[info.active_slot]);glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+ glTexSubImage2D(GL_TEXTURE_2D,0,0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,data);glGenerateMipmap(GL_TEXTURE_2D);
+ glBindTexture(GL_TEXTURE_2D,(GLuint)before);
+ return held_handle(TEXTURE_IDS,sg_make_view(&(sg_view_desc){.texture.image=image}).id,total);
 }
 /* A cube of size, levels mip levels of format, each its six faces (+X, -X, +Y, -Y, +Z, -Z) one after another, the levels packed one after
    another in data. */

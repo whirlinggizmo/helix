@@ -7,6 +7,7 @@ package helix.platform.adapters.shared;
 @:noCompletion
 extern class GraphicsDeviceBridge {
 	@:native("helix_texture") static function texture(w:Int, h:Int, data:cpp.RawPointer<cpp.UInt8>, bytes:Int, levels:Int, format:Int):Int;
+	@:native("helix_mipmapped_texture") static function mipmappedTexture(w:Int, h:Int, data:cpp.RawPointer<cpp.UInt8>, bytes:Int):Int;
 	@:native("helix_cube_texture") static function cubeTexture(size:Int, data:cpp.RawPointer<cpp.UInt8>, bytes:Int, levels:Int, format:Int):Int;
 	@:native("helix_data_texture") static function dataTexture(w:Int, h:Int):Int;
 	@:native("helix_update_texture") static function updateTexture(texture:Int, x:Int, y:Int, w:Int, h:Int, data:cpp.RawPointer<cpp.UInt8>, bytes:Int):Int;

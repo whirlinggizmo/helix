@@ -306,6 +306,46 @@ static uint32_t sampled(int w,int h,int faces,const void *data,int bytes,int lev
  return take_texture(slot,PLAIN,w,h);
 }
 uint32_t helix_texture(int w,int h,const void *data,int bytes,int levels,int format){return sampled(w,h,1,data,bytes,levels,format);}
+/* Computes the mipmaps of a w x h texture of levels. SDL's Vulkan backend (3.4.18) halves a side to 0 where it should stop at 1, so the
+   levels past a texture's shorter side aren't written: each is drawn here into a texture of its size and copied, as a texture isn't
+   sampled while one of its levels is drawn into. */
+static int compute_mipmaps(SDL_GPUCommandBuffer *cmd,SDL_GPUTexture *texture,int w,int h,int levels){
+ if(levels>1)SDL_GenerateMipmapsForGPUTexture(cmd,texture);
+ for(int level=1;level<levels;level++){
+  if(w>>level&&h>>level)continue;
+  const Uint32 lw=(Uint32)SDL_max(w>>level,1),lh=(Uint32)SDL_max(h>>level,1);
+  SDL_GPUTexture *drawn=SDL_CreateGPUTexture(device,&(SDL_GPUTextureCreateInfo){.type=SDL_GPU_TEXTURETYPE_2D,.format=format_of(0),
+   .usage=SDL_GPU_TEXTUREUSAGE_SAMPLER|SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,.width=lw,.height=lh,.layer_count_or_depth=1,.num_levels=1});
+  if(!drawn)return 0;
+  SDL_BlitGPUTexture(cmd,&(SDL_GPUBlitInfo){.source={.texture=texture,.mip_level=(Uint32)level-1,.w=(Uint32)SDL_max(w>>(level-1),1),
+   .h=(Uint32)SDL_max(h>>(level-1),1)},.destination={.texture=drawn,.w=lw,.h=lh},.load_op=SDL_GPU_LOADOP_DONT_CARE,.filter=SDL_GPU_FILTER_LINEAR});
+  SDL_GPUCopyPass *copy=SDL_BeginGPUCopyPass(cmd);
+  SDL_CopyGPUTextureToTexture(copy,&(SDL_GPUTextureLocation){.texture=drawn},&(SDL_GPUTextureLocation){.texture=texture,.mip_level=(Uint32)level},lw,lh,1,false);
+  SDL_EndGPUCopyPass(copy);
+  /* Released once the GPU has used it. */
+  SDL_ReleaseGPUTexture(device,drawn);
+ }
+ return 1;
+}
+/* An RGBA8 texture from its top level, its others, down to 1 x 1, computed by the GPU, which draws into each (its color target usage). */
+uint32_t helix_mipmapped_texture(int w,int h,const void *data,int bytes){
+ const int slot=free_texture_slot();
+ if(slot<0||w<=0||h<=0||w>16384||h>16384||!data||(size_t)bytes!=level_bytes(0,w,h))return 0;
+ int levels=1;double total=(double)bytes;
+ for(int lw=w,lh=h;lw>1||lh>1;levels++){lw=lw>1?lw/2:1;lh=lh>1?lh/2:1;total+=(double)lw*lh*4;}
+ SDL_GPUTexture *texture=SDL_CreateGPUTexture(device,&(SDL_GPUTextureCreateInfo){.type=SDL_GPU_TEXTURETYPE_2D,.format=format_of(0),
+  .usage=SDL_GPU_TEXTUREUSAGE_SAMPLER|SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,.width=(Uint32)w,.height=(Uint32)h,.layer_count_or_depth=1,.num_levels=(Uint32)levels});
+ if(!texture)return 0;
+ SDL_GPUCommandBuffer *cmd=SDL_AcquireGPUCommandBuffer(device);
+ if(!cmd){SDL_ReleaseGPUTexture(device,texture);return 0;}
+ if(!upload_staged(cmd,data,(size_t)bytes,&(Upload){.bytes=(Uint32)bytes,.texture=texture,.width=(Uint32)w,.height=(Uint32)h},1)){
+  SDL_CancelGPUCommandBuffer(cmd);SDL_ReleaseGPUTexture(device,texture);return 0;
+ }
+ if(!compute_mipmaps(cmd,texture,w,h,levels)){SDL_CancelGPUCommandBuffer(cmd);SDL_ReleaseGPUTexture(device,texture);return 0;}
+ if(!SDL_SubmitGPUCommandBuffer(cmd)){SDL_ReleaseGPUTexture(device,texture);return 0;}
+ textures[slot].texture=texture;textures[slot].layers=1;textures[slot].format=0;textures[slot].bytes=total;
+ return take_texture(slot,PLAIN,w,h);
+}
 uint32_t helix_cube_texture(int size,const void *data,int bytes,int levels,int format){return sampled(size,size,6,data,bytes,levels,format);}
 
 static SDL_GPUTexture *data_version(int w,int h){

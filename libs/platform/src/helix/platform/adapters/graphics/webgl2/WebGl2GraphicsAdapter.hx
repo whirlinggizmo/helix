@@ -491,10 +491,10 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		return id;
 	}
 
-	public function createTextureFromImage(image:IDecodedImage):Int {
+	public function createTextureFromImage(image:IDecodedImage, mipmapped:Bool = false):Int {
 		var bitmap = image.bitmapHandle == 0 ? null : helix.platform.adapters.shared.dom.DomImages.get(image.bitmapHandle);
 		if (bitmap == null)
-			return createTexture(image.width, image.height, [image.pixels()]);
+			return withMipmaps(createTexture(image.width, image.height, [image.pixels()]), mipmapped);
 		var tex = gl.createTexture();
 		bindToChange(WebGL2RenderingContext.TEXTURE_2D, tex);
 		// The file's texels as they are: the bitmap was decoded without premultiplying or color conversion, and the upload doesn't
@@ -513,6 +513,21 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			format: Rgba8,
 			levels: 1
 		};
+		return withMipmaps(id, mipmapped);
+	}
+
+	// The texture just created, still bound, with its mipmaps computed when it is mipmapped.
+	function withMipmaps(id:Int, mipmapped:Bool):Int {
+		if (!mipmapped)
+			return id;
+		var p = plainTextures[id],
+			side = p.width > p.height ? p.width : p.height;
+		while (side > 1) {
+			side >>= 1;
+			p.levels++;
+		}
+		gl.texParameteri(WebGL2RenderingContext.TEXTURE_2D, WebGL2RenderingContext.TEXTURE_MAX_LEVEL, p.levels - 1);
+		gl.generateMipmap(WebGL2RenderingContext.TEXTURE_2D);
 		return id;
 	}
 

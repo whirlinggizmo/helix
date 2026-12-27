@@ -45,7 +45,7 @@ typedef Case = {
 	multisampling chosen apart from their depth (one sample with depth, the screen's, without depth and with the most, a count rounded
 	down to the most and a negative one refused) on a window requesting 4 samples, a target's depth texture sampled after its pass
 	(refused in it, with more than one sample, disposed alone and read back), textures read
-	back, instances placed by a mat4 vertex input, mipmaps under each mipmap filter, a render target drawn to the screen, `gl_FragCoord.y` and `dFdy` counted from the image's bottom in a target stored either way and on the screen, viewport and scissor in a target and on the screen, a data texture's floats read
+	back, instances placed by a mat4 vertex input, mipmaps under each mipmap filter and those the GPU computes, a render target drawn to the screen, `gl_FragCoord.y` and `dFdy` counted from the image's bottom in a target stored either way and on the screen, viewport and scissor in a target and on the screen, a data texture's floats read
 	texel by texel, a cubemap's six faces, a texture array drawn into and sampled by layer and level (and what its calls refuse), textures, a block and its members named as GLSL's functions, declared textures left unbound reading clear, the GPU bytes counted (`textureBytes` and
 	`bufferBytes`: a texture's mipmaps, a cubemap, a data texture, a render target's samples and depth (a depth texture too), a shadow map, a texture array, a static and a
 	stream buffer, each added as created and removed as freed), and, in a page, the context lost and restored: frames executed while it
@@ -225,6 +225,8 @@ class GraphicsTests {
 		}
 		// A 4 x 4 texture and its two mipmaps: 64, 16 and 4 bytes.
 		var mipmapped = added("a texture with mipmaps", true, 84, graphics.createTexture(4, 4, [Bytes.alloc(64), Bytes.alloc(16), Bytes.alloc(4)]));
+		var computed = added("a texture whose mipmaps the GPU computes", true, 84,
+			graphics.createTextureFromImage(new helix.platform.adapters.shared.PixelsImage(4, 4, Bytes.alloc(64)), true));
 		var cube = added("a cubemap", true, 2 * 2 * 4 * 6, graphics.createCubeTexture(2, [Bytes.alloc(2 * 2 * 4 * 6)], Rgba8));
 		var data = added("a data texture", true, 2 * 3 * 16, graphics.createDataTexture(2, 3));
 		// 4 samples requested, rounded down to the most the GPU draws RGBA8 with: the texture, its samples, and its depth a sample.
@@ -243,11 +245,12 @@ class GraphicsTests {
 		var fixed = added("a static buffer", false, 64, graphics.createStaticBuffer(Bytes.alloc(64), 64, false));
 		// With SDL_GPU, the stream buffers are written in one buffer for them all, counted as it grows.
 		var stream = added("a stream buffer", false, #if sdl_gpu 0 #else 256 #end, graphics.createBuffer(256));
-		for (t in [mipmapped, cube, data, target, plain, sampledDepth, shadow, array])
+		for (t in [mipmapped, computed, cube, data, target, plain, sampledDepth, shadow, array])
 			graphics.disposeTexture(t);
 		graphics.disposeBuffer(fixed);
 		graphics.disposeBuffer(stream);
 		check(graphics.textureBytes == textures
+			- 84
 			- 84
 			- 96
 			- 96
@@ -737,6 +740,12 @@ class GraphicsTests {
 		];
 		var mipmapped = graphics.createTexture(8, 8, levels);
 		textures.push(mipmapped);
+		// 8 x 8, its columns black and white by turns, so each mipmap the GPU computes is gray; and 5 x 3, every texel (64, 128, 192, 255).
+		var striped = graphics.createTextureFromImage(new helix.platform.adapters.shared.PixelsImage(8, 8,
+			rgbaTexels([for (i in 0...64) i % 2 == 0 ? 0x000000ff : 0xffffffff])), true);
+		textures.push(striped);
+		var odd = graphics.createTextureFromImage(new helix.platform.adapters.shared.PixelsImage(5, 3, rgbaTexels([for (_ in 0...15) 0x4080c0ff])), true);
+		textures.push(odd);
 		// 2 x 2, rows top first: red, green, then blue, white.
 		var checker = texture2d(2, 2, [0xff0000ff, 0x00ff00ff, 0x0000ffff, 0xffffffff]);
 		// One texel a face: +X red, -X green, +Y blue, -Y yellow, +Z magenta, -Z cyan.
@@ -1766,6 +1775,29 @@ class GraphicsTests {
 					var at = (14 * p.width + 13) * 4;
 					GraphicsTests.check(p.bytes.get(at) <= 2 && Math.abs(p.bytes.get(at + 1) + p.bytes.get(at + 2) - 255) <= 4,
 						'at 13,14: ${[for (i in 0...3) p.bytes.get(at + i)]}, expected green and blue blended');
+				}
+			},
+			{
+				name: "mipmaps the GPU computes",
+				// The stripes' top level alone, then their levels 1 to 3, each gray; and the last level of a size that doesn't halve evenly.
+				before: into(0, 0, 0, 1, () -> {
+					graphics.applyViewport(0, 0, 8, 8);
+					draw(sampled, uvQuad, 6, [striped], [new Sampling(Nearest, Clamp, Clamp, None)]);
+					for (i => size in [4, 2, 1]) {
+						graphics.applyViewport(8 + i * 2, 0, size, size);
+						draw(sampled, uvQuad, 6, [striped], [new Sampling(Nearest, Clamp, Clamp, Nearest)]);
+					}
+					graphics.applyViewport(14, 0, 1, 1);
+					draw(sampled, uvQuad, 6, [odd], [new Sampling(Nearest, Clamp, Clamp, Nearest)]);
+				}),
+				target: target,
+				check: p -> {
+					p.expect(2, 12, [0, 0, 0, 1], 0);
+					p.expect(3, 12, [1, 1, 1, 1], 0);
+					p.expect(8, 15, [.5, .5, .5, 1], 2);
+					p.expect(10, 15, [.5, .5, .5, 1], 2);
+					p.expect(12, 15, [.5, .5, .5, 1], 2);
+					p.expect(14, 15, [64 / 255, 128 / 255, 192 / 255, 1], 2);
 				}
 			},
 			{

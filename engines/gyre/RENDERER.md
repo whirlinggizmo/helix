@@ -252,7 +252,7 @@ both sides and places each triangle in the world.
   `Model3d.fromMesh` without a material creates one, which the model alone uses.
 - **A file's images are drawn as the GPU decoded them.** A `ModelData`'s images are `EncodedImageData`s decoded for the GPU, not `ImageData`, so a
   file's image is a resource of its own, retained by the data and by each material that draws it, and its copy is created at the first
-  draw without mipmaps and disposed with the image's last use. A file's material used after the data's release still draws its image,
+  draw, its mipmaps computed by the GPU (`createTextureFromImage`'s `mipmapped`), and disposed with the image's last use. A file's material used after the data's release still draws its image,
   and the material doesn't retain the data, which retains the material. A material's `imageHandle` is drawn with its mipmaps (`ImageData.getMipmaps`), a copy apart from the UI's.
 - **A file's meshes and materials receive handles.** `Mesh3d.meshHandle` is a `ResourceHandle<MeshData>` and
   `Mesh3d.materialHandle` a `ResourceHandle<Material3d>`, so `Resources` registers each mesh and material of a `ModelData` as a
@@ -338,9 +338,9 @@ fits of the three kinds of light with `shadows.glsl`, `pbr.glsl`, the particles'
    GPU's; WebGL2, sokol_gfx and SDL_GPU each have one. Cons: a format in three adapters and the platform's tests, and mipmaps computed
    on the CPU must be averaged in linear light (`ImageData.getMipmaps` gains a mode); helix-raylib wouldn't use it, as raylib blends in
    sRGB. Meanwhile: decoded in the fragment stage, as helix-raylib's PBR shader does.
-2. **Mipmaps generated on the GPU** (`generateMipmaps(texture)`). Pros: a large texture's levels don't occupy the CPU at its first
-   draw. Cons: sokol_gfx doesn't have it (written over GL in the adapter), the levels differ by driver, which the pixel tests notice, and it is
-   a convenience the platform's principles leave to the layer above. Meanwhile: `ImageData.getMipmaps` at the first draw.
+2. **Mipmaps computed on the GPU:** present, `createTextureFromImage`'s `mipmapped`, which a file's images are drawn with. A page would
+   otherwise read each image back from the browser to resize it. Its cost: the levels differ slightly by GPU, and are averaged in stored
+   values with alpha apart, where `ImageData.getMipmaps` weights them by alpha.
 3. **A uniform block shared by a pass's draws.** Pros: the camera and the lights are written once a pass, not with each draw. Cons:
    SDL_GPU pushes uniforms with each draw, so it would be emulated there, and instancing reduces Gyre's draws. Recommended against
    until the game rung's draw count is measured. Meanwhile: the block's bytes are passed with each draw.
@@ -426,5 +426,5 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
    `Application.failedLoadsDisplayed`: decided.
 9. **The Fade's timing:** decided. The fade starts at `changeScene`, and the scene changes once the color covers the view and the next
    scene is ready.
-10. **The platform changes:** decided. The sRGB format is proposed once step 5 measures the shader's decode. The GPU mipmaps and the
-    shared uniform block are proposed later.
+10. **The platform changes:** decided. The sRGB format is proposed once step 5 measures the shader's decode. The
+    shared uniform block is proposed later.

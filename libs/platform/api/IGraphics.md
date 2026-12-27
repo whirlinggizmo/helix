@@ -16,7 +16,7 @@ A call that cannot be performed throws before it has any effect.
 
 ```haxe
 function createTexture(width:Int, height:Int, levels:Array<haxe.io.Bytes>, ?format:TextureFormat = Rgba8):Int
-function createTextureFromImage(image:IDecodedImage):Int
+function createTextureFromImage(image:IDecodedImage, ?mipmapped:Bool = false):Int
 function createCubeTexture(size:Int, levels:Array<haxe.io.Bytes>, format:TextureFormat):Int
 function createDataTexture(width:Int, height:Int):Int
 function updateTexture(handle:Int, x:Int, y:Int, width:Int, height:Int, data:haxe.io.Bytes):Void
@@ -67,8 +67,9 @@ function dispose():Void
   - throws `String`: A size of 0 or less, an empty `levels`, a level of the wrong size, or a format this GPU cannot sample.
 
   Each draw chooses how the texture is sampled (`Sampling`).
-- `createTextureFromImage`: Uploads a decoded image (`IImageDecoder.decodeForGpu`) as a texture of one level, format Rgba8.
+- `createTextureFromImage`: Uploads a decoded image (`IImageDecoder.decodeForGpu`) as a texture, format Rgba8.
   - `image`: The decoded image.
+  - `mipmapped`: Optional. Whether the texture has mipmaps, which the GPU computes from the image, down to 1 by 1; defaults to false. Each averages the texels of the last as they are stored, their alpha apart from their color. GPUs may round them differently.
   - returns: The texture's handle.
   - throws `String`: A disposed image.
 

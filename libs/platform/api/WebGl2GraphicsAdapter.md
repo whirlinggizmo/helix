@@ -16,7 +16,7 @@ var msaaSampleCount(get, never):Int
 var maxMsaaSampleCount(get, never):Int
 var device(get, never):GraphicsDevice
 function createTexture(width:Int, height:Int, levels:Array<haxe.io.Bytes>, ?format:TextureFormat = Rgba8):Int
-function createTextureFromImage(image:IDecodedImage):Int
+function createTextureFromImage(image:IDecodedImage, ?mipmapped:Bool = false):Int
 function createDataTexture(width:Int, height:Int):Int
 function updateTexture(handle:Int, x:Int, y:Int, width:Int, height:Int, data:haxe.io.Bytes):Void
 function createCubeTexture(size:Int, levels:Array<haxe.io.Bytes>, format:TextureFormat):Int
