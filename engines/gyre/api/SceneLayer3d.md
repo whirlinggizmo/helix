@@ -44,7 +44,7 @@ function castRay(ray:Ray3d, maxDistance:Float, ?mask:Int = -1, ?out:ColliderHit3
 - `camera`: Gets the camera the layer's nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the origin, facing down the -z axis.
 - `exposure`: Gets or sets how bright the layer's light is drawn, from -16 to 16, clamped. 0 by default. Each step of 1 doubles it, and each of -1 halves it. A surface that isn't lit is drawn at its own color.
 - `bloomStrength`: Gets or sets how strong the glow around the layer's bright colors is. 0 by default: they don't glow.
-  A color glows by how much its brightest channel is past `bloomThreshold`. A surface's light may be many times brighter than white, close to a lamp or where a surface shader emits it. What is blended by alpha, and particles and trails in any blend, count as white at most. `GraphicsSettings.bloomEnabled` turns the glow off for a player.
+  A color glows by how much its brightest channel is past `bloomThreshold`. A surface's light may be many times brighter than white, close to a lamp or where it emits light (`Material3d.emissiveIntensity`). What is blended by alpha, and particles and trails in any blend, count as white at most. `GraphicsSettings.bloomEnabled` turns the glow off for a player.
 
   The bloom, the contrast, the saturation and the color filter change the picture of this layer with the layers under it and the scene's background. The layers over it and the UI aren't changed.
 - `bloomThreshold`: Gets or sets how bright a color's brightest channel must be to glow, in linear light after the exposure. 1 by default, which is white.

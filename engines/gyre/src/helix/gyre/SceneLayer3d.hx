@@ -50,7 +50,7 @@ class SceneLayer3d extends SceneLayer {
 	/** Gets or sets how strong the glow around the layer's bright colors is. 0 by default: they don't glow.
 
 		A color glows by how much its brightest channel is past `bloomThreshold`. A surface's light may be many times brighter than white, close to
-		a lamp or where a surface shader emits it. What is blended by alpha, and particles and trails in any blend, count as white at most.
+		a lamp or where it emits light (`Material3d.emissiveIntensity`). What is blended by alpha, and particles and trails in any blend, count as white at most.
 		`GraphicsSettings.bloomEnabled` turns the glow off for a player.
 
 		The bloom, the contrast, the saturation and the color filter change the picture of this layer with the layers under it and the

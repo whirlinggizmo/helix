@@ -220,6 +220,7 @@ class ModelParts {
 		material.roughness = m.roughness;
 		var e = m.emissiveFactor;
 		material.emissive = 0xff000000 | encoded(e[0]) << 16 | encoded(e[1]) << 8 | encoded(e[2]);
+		material.emissiveIntensity = m.emissiveStrength;
 		material.lit = !m.unlit;
 		material.extras = m.extras;
 		var index = m.baseColorImageIndex;

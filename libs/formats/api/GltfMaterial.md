@@ -21,6 +21,7 @@ final normalScale:Float
 final occlusionImageIndex:Int
 final occlusionStrength:Float
 final emissiveFactor:Array<Float>
+final emissiveStrength:Float
 final emissiveImageIndex:Int
 final unlit:Bool
 final alphaMode:String
@@ -40,6 +41,7 @@ final extras:GltfExtras
 - `occlusionImageIndex`: Gets the index of the occlusion image in `GltfFile.images`, or -1 when there isn't one: how much light reaches each point, in its red channel.
 - `occlusionStrength`: Gets how much the occlusion image darkens, 0 (not at all) to 1. Defaults to 1.
 - `emissiveFactor`: Gets the emissive factor: red, green and blue, each 0 to 1, multiplying the emissive image. Defaults to 0, 0, 0.
+- `emissiveStrength`: Gets what the emissive factor and image are multiplied by, 0 or more, the `KHR_materials_emissive_strength` extension: a Blender material's emission strength. Above 1, the light may be brighter than white. Defaults to 1.
 - `emissiveImageIndex`: Gets the index of the emissive image in `GltfFile.images`, or -1 when there isn't one.
 - `unlit`: Gets whether the material is unlit, the `KHR_materials_unlit` extension: its base color is what it displays, and the rest is unused.
 - `alphaMode`: Gets how the base color's alpha is read, glTF's `alphaMode`: `OPAQUE` (alpha ignored), `MASK` (cut out below `alphaCutoff`) or `BLEND` (blended). Defaults to `OPAQUE`.

@@ -253,6 +253,7 @@ class ModelMerge {
 			&& a.metallic == b.metallic
 			&& a.roughness == b.roughness
 			&& a.emissive == b.emissive
+			&& a.emissiveIntensity == b.emissiveIntensity
 			&& (a.blendState > 0 ? a.blendState : 0) == (b.blendState > 0 ? b.blendState : 0)
 				&& a.imageHandle == b.imageHandle
 				&& a.fileImageHandle == b.fileImageHandle

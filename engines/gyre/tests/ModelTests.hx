@@ -167,7 +167,11 @@ class ModelTests {
 			],
 			meshes: meshes,
 			materials: ([
-				{pbrMetallicRoughness: {baseColorFactor: [1, 0, 0, 1], metallicFactor: 0.25, roughnessFactor: 0.5}},
+				{
+					pbrMetallicRoughness: {baseColorFactor: [1, 0, 0, 1], metallicFactor: 0.25, roughnessFactor: 0.5},
+					emissiveFactor: [0, 0, 1],
+					extensions: {KHR_materials_emissive_strength: {emissiveStrength: 3}}
+				},
 				{pbrMetallicRoughness: {baseColorTexture: {index: 0}}}
 			] : Array<Dynamic>),
 			textures: [{source: 0}],
@@ -324,6 +328,7 @@ class ModelTests {
 			"the models created with one file's data share its meshes and materials");
 		var red = a.meshes[0].materialHandle.resource;
 		check(red.color == 0xffff0000 && near(red.metallic, .25) && near(red.roughness, .5), "a file's material is read from the file");
+		check(red.emissive == 0xff0000ff && red.emissiveIntensity == 3, "with its emission and how strong it is");
 		check(a.meshes[1].materialHandle.resource.fileImageHandle.ready, "a file's material retains its image");
 		var other = app.resources.createMaterial3d();
 		a.meshes[0].materialHandle = other;

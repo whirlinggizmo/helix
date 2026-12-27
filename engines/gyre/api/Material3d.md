@@ -57,6 +57,7 @@ var normalScale(default, set):Float
 var occlusionImageHandle(default, set):ResourceHandle<ImageData>
 var occlusionStrength(default, set):Float
 var emissive:Int
+var emissiveIntensity(default, set):Float
 var lit:Bool
 var blend(default, set):BlendMode
 var extras(default, null):GltfExtras
@@ -84,6 +85,7 @@ function getShaderTexture(name:String):ResourceHandle<ImageData>
 - `occlusionImageHandle`: Gets or sets the image of how much of the surrounding light reaches each point, or `ResourceHandle.none`, which is the default. Its red channel darkens the `HemisphereLight`'s light in creases, and doesn't change the other lights.
 - `occlusionStrength`: Gets or sets how much the occlusion image darkens, from 0 (not at all) to 1, clamped. 1 by default.
 - `emissive`: Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB` in sRGB. Black by default. Added to a lit surface's light, and ignored when `lit` is false.
+- `emissiveIntensity`: Gets or sets what the emitted color is multiplied by, 0 or more, clamped. 1 by default. Above 1, the surface may be brighter than white, and it glows in a layer with a bloom (`SceneLayer3d.bloomStrength`). It doesn't light the surfaces around it. A glTF file's material has its own (`KHR_materials_emissive_strength`), a Blender material's emission strength.
 - `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color times its image, without the lights or the tone mapping.
 - `blend`: Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
   An `Alpha` or `Add` surface is drawn after the opaque ones, depth tested against them without writing the depth. `Alpha` surfaces are drawn back to front with the sprites, each by the middle of its box, so the halves of two crossing surfaces aren't sorted against each other. `Add` surfaces are drawn last. Models of one mesh and one material next to each other in that order are one instanced draw.

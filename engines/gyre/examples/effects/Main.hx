@@ -1,7 +1,6 @@
 import helix.geometry.MeshData;
 import helix.gyre.Application;
 import helix.gyre.HemisphereLight;
-import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.Scene;
@@ -52,15 +51,16 @@ class EffectsScene extends Scene {
 		grey.resource.color = 0xff606060;
 		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromPlane(20, 20, 1, 1)), grey));
 
-		var glow = Material3d.compileSurface("shaders/glow.glsl");
-		var blue = resources.createMaterial3d(resources.createShader(glow));
-		blue.resource.color = 0xff4080ff;
-		blue.resource.setShaderValue("brightness", 5);
+		var blue = resources.createMaterial3d();
+		blue.resource.color = 0xff000000;
+		blue.resource.emissive = 0xff4080ff;
+		blue.resource.emissiveIntensity = 5;
 		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromSphere(.7, 32, 24)), blue)).transform.position.set(0, .9, 0);
 
-		var orange = resources.createMaterial3d(blue.resource.shaderHandle);
-		orange.resource.color = 0xffff8020;
-		orange.resource.setShaderValue("brightness", 3);
+		var orange = resources.createMaterial3d();
+		orange.resource.color = 0xff000000;
+		orange.resource.emissive = 0xffff8020;
+		orange.resource.emissiveIntensity = 3;
 		var post = resources.createMeshData(MeshData.fromBox(.12, .8, .12));
 		for (i in 0...POSTS) {
 			var turn = i * 2 * Math.PI / POSTS;
@@ -79,10 +79,11 @@ class EffectsScene extends Scene {
 		plain.resource.lit = false;
 		world.root.add(Model3d.fromMesh(box, plain)).transform.position.set(4, .7, 0);
 
-		var green = resources.createMaterial3d(blue.resource.shaderHandle);
-		green.resource.color = 0xc020c040;
+		var green = resources.createMaterial3d();
+		green.resource.color = 0xc0000000;
+		green.resource.emissive = 0xff20c040;
+		green.resource.emissiveIntensity = 4;
 		green.resource.blend = Add;
-		green.resource.setShaderValue("brightness", 4);
 		world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(1.6, 1, .05)), green)).transform.position.set(0, .6, 4);
 
 		world.root.add(new HemisphereLight()).intensity = .3;

@@ -171,6 +171,7 @@ class ModelMergeTests {
 			m -> m.roughness = .5,
 			m -> m.metallic = 1,
 			m -> m.emissive = 0xffff0000,
+			m -> m.emissiveIntensity = 2,
 			m -> m.lit = false,
 			m -> m.blend = Alpha,
 			m -> m.normalImageHandle = SkinningTests.app.resources.createImageData(helix.services.images.ImageData.filled(1, 1, 0xff8080ff)),

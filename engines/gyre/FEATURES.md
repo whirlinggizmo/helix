@@ -45,7 +45,8 @@ zone and bounds, fits a box and shakes.
 
 - A `SceneLayer3d` has an `exposure`, a bloom (`bloomStrength`, `bloomThreshold`, `bloomRadius`), a `contrast`, a `saturation` and a
   `colorFilter`. Each changes the picture of its layer and those under it, and the UI is drawn over it as it is.
-- What is brighter than `bloomThreshold` glows: a surface close to a lamp, or one whose surface shader emits more than white. A surface blended by
+- What is brighter than `bloomThreshold` glows: a surface close to a lamp, or one that emits more than white (`Material3d.emissiveIntensity`, or a surface
+  shader). A surface blended by
   alpha, a particle and a trail count as white at most.
 - `GraphicsSettings.bloomEnabled` is a player's switch for it.
 - A layer whose values are the defaults is drawn as it was, without an image or a pass more.

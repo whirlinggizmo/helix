@@ -15,7 +15,7 @@ import helix.math.Transform3d;
 	Accessors of every component type are read, normalized integers scaled to 0..1 or -1..1; one without a buffer view is zeros, and a
 	sparse accessor throws. Positions and normals are in each mesh's own units: the nodes' transforms aren't applied. Skins and animations
 	are read as the file has them, as `meshes` are; morph targets, cameras, texture samplers and the extensions but `KHR_materials_unlit`
-	(`GltfMaterial.unlit`) are not read yet.
+	(`GltfMaterial.unlit`) and `KHR_materials_emissive_strength` (`GltfMaterial.emissiveStrength`) are not read yet.
 
 	```haxe
 	var model = GltfFile.read(bytes, "models/ship.gltf");
@@ -138,7 +138,8 @@ class GltfFile {
 				new GltfMaterial(text(m, "name"), pbr != null, numbers(field(pbr, "baseColorFactor"), [1, 1, 1, 1]), image(field(pbr, "baseColorTexture")),
 					number(pbr, "metallicFactor", 1), number(pbr, "roughnessFactor", 1), image(field(pbr, "metallicRoughnessTexture")),
 					image(field(m, "normalTexture")), number(field(m, "normalTexture"), "scale", 1), image(field(m, "occlusionTexture")),
-					number(field(m, "occlusionTexture"), "strength", 1), numbers(field(m, "emissiveFactor"), [0, 0, 0]), image(field(m, "emissiveTexture")),
+					number(field(m, "occlusionTexture"), "strength", 1), numbers(field(m, "emissiveFactor"), [0, 0, 0]),
+					number(field(field(m, "extensions"), "KHR_materials_emissive_strength"), "emissiveStrength", 1), image(field(m, "emissiveTexture")),
 					field(field(m, "extensions"), "KHR_materials_unlit") != null, field(m, "alphaMode") == null ? "OPAQUE" : text(m, "alphaMode"),
 					number(m, "alphaCutoff", 0.5), GltfExtras.read(m));
 			}

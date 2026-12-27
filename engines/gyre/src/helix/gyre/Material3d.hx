@@ -127,6 +127,11 @@ class Material3d {
 		surface's light, and ignored when `lit` is false. */
 	public var emissive:Int = 0xff000000;
 
+	/** Gets or sets what the emitted color is multiplied by, 0 or more, clamped. 1 by default. Above 1, the surface may be brighter than white, and it
+		glows in a layer with a bloom (`SceneLayer3d.bloomStrength`). It doesn't light the surfaces around it. A glTF file's material has
+		its own (`KHR_materials_emissive_strength`), a Blender material's emission strength. */
+	public var emissiveIntensity(default, set):Float = 1;
+
 	/** Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is
 		drawn at its color times its image, without the lights or the tone mapping. */
 	public var lit:Bool = true;
@@ -271,6 +276,7 @@ class Material3d {
 		other.occlusionImageHandle = occlusionImageHandle;
 		other.occlusionStrength = occlusionStrength;
 		other.emissive = emissive;
+		other.emissiveIntensity = emissiveIntensity;
 		other.lit = lit;
 		// Written without the setter: the blend's installation is the original's.
 		@:bypassAccessor other.blend = blend;
@@ -391,6 +397,9 @@ class Material3d {
 
 	function set_normalScale(value:Float):Float
 		return normalScale = value > 0 && value < Math.POSITIVE_INFINITY ? value : 0;
+
+	function set_emissiveIntensity(value:Float):Float
+		return emissiveIntensity = value > 0 ? value : 0;
 
 	function set_occlusionStrength(value:Float):Float
 		return occlusionStrength = value > 0 ? (value < 1 ? value : 1) : 0;

@@ -44,6 +44,10 @@ class GltfMaterial {
 	/** Gets the emissive factor: red, green and blue, each 0 to 1, multiplying the emissive image. Defaults to 0, 0, 0. */
 	public final emissiveFactor:Array<Float>;
 
+	/** Gets what the emissive factor and image are multiplied by, 0 or more, the `KHR_materials_emissive_strength` extension: a Blender
+		material's emission strength. Above 1, the light may be brighter than white. Defaults to 1. */
+	public final emissiveStrength:Float;
+
 	/** Gets the index of the emissive image in `GltfFile.images`, or -1 when there isn't one. */
 	public final emissiveImageIndex:Int;
 
@@ -64,7 +68,7 @@ class GltfMaterial {
 	@:allow(helix.formats.gltf)
 	function new(name:String, hasPbrMetallicRoughness:Bool, baseColorFactor:Array<Float>, baseColorImageIndex:Int, metallic:Float, roughness:Float,
 			metallicRoughnessImageIndex:Int, normalImageIndex:Int, normalScale:Float, occlusionImageIndex:Int, occlusionStrength:Float,
-			emissiveFactor:Array<Float>, emissiveImageIndex:Int, unlit:Bool, alphaMode:String, alphaCutoff:Float, extras:GltfExtras) {
+			emissiveFactor:Array<Float>, emissiveStrength:Float, emissiveImageIndex:Int, unlit:Bool, alphaMode:String, alphaCutoff:Float, extras:GltfExtras) {
 		this.extras = extras;
 		this.name = name;
 		this.unlit = unlit;
@@ -81,6 +85,7 @@ class GltfMaterial {
 		this.occlusionImageIndex = occlusionImageIndex;
 		this.occlusionStrength = occlusionStrength;
 		this.emissiveFactor = emissiveFactor;
+		this.emissiveStrength = emissiveStrength;
 		this.emissiveImageIndex = emissiveImageIndex;
 	}
 }

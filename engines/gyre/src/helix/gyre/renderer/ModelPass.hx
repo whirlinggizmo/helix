@@ -670,8 +670,9 @@ class ModelPass {
 			if (p.normalSlot >= 0)
 				writeMaps(p, material);
 			if (program == LIT) {
-				var e = material.emissive;
-				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff), linear((e >> 8) & 0xff), linear(e & 0xff));
+				var e = material.emissive,
+					intensity = material.emissiveIntensity;
+				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff) * intensity, linear((e >> 8) & 0xff) * intensity, linear(e & 0xff) * intensity);
 				if (writeLights == null || !writeLights(this, p))
 					writeSun(p, cameraWorld);
 				var layers = partLayers[lead],

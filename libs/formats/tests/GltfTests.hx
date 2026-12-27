@@ -182,7 +182,7 @@ class GltfTests {
 				"samplers":[{"input":8,"output":9},{"input":8,"output":10,"interpolation":"STEP"}]},{"channels":[],"samplers":[]}],
 			"meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"TANGENT":4,"TEXCOORD_0":3,"JOINTS_0":5,"WEIGHTS_0":6},"indices":2},
 				{"attributes":{"POSITION":0},"mode":1}]}],
-			"materials":[{"emissiveFactor":[1,1,0],"emissiveTexture":{"index":0},"normalTexture":{"index":1,"scale":0.5}},
+			"materials":[{"extensions":{"KHR_materials_emissive_strength":{"emissiveStrength":4.5}},"emissiveFactor":[1,1,0],"emissiveTexture":{"index":0},"normalTexture":{"index":1,"scale":0.5}},
 				{"pbrMetallicRoughness":{"metallicRoughnessTexture":{"index":0}},"occlusionTexture":{"index":0,"strength":0.25}}],
 			"textures":[{"source":0},{}],
 			"images":[{"uri":"data:image/png;base64,${haxe.crypto.Base64.encode(png)}"}],
@@ -255,6 +255,8 @@ class GltfTests {
 			".gltf: a material's defaults");
 		check(material.emissiveImageIndex == 0 && same(material.emissiveFactor, [1, 1, 0]) && material.normalImageIndex == -1,
 			".gltf: emission; a texture without a source doesn't name an image");
+		check(material.emissiveStrength == 4.5
+			&& model.materials[1].emissiveStrength == 1, ".gltf: KHR_materials_emissive_strength, 1 by default");
 		check(!material.hasPbrMetallicRoughness && material.metallicRoughnessImageIndex == -1 && material.occlusionImageIndex == -1,
 			".gltf: without a pbrMetallicRoughness block or a metallic-roughness or occlusion image");
 		var pbr = model.materials[1];

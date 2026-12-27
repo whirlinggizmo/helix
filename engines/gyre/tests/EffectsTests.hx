@@ -244,12 +244,32 @@ class EffectsTests {
 		check(values(p, "gyreOutput") == "1,0,1,0", "and one blended by alpha writes its alpha");
 	}
 
+	static function emission():Void {
+		var scene = started();
+		var layer = boxes(scene);
+		var handle = app.resources.createMaterial3d(),
+			bright = handle.resource;
+		check(bright.emissiveIntensity == 1, "an emitted color's intensity is 1 by default");
+		bright.emissive = 0xffff0000;
+		bright.emissiveIntensity = 4;
+		for (box in layer.root.children)
+			if (Std.isOfType(box, Model3d))
+				(cast box : Model3d).materialHandle = handle;
+		drawn();
+		var p = app.renderer.installedModelPass.litProgram;
+		check(values(p, "surfaceEmissive") == "4,0,0,0", 'it multiplies the color in linear light (${values(p, "surfaceEmissive")})');
+		check(app.resources.cloneMaterial3d(handle).resource.emissiveIntensity == 4, "a clone has it");
+		bright.emissiveIntensity = Math.NaN;
+		check(bright.emissiveIntensity == 0, "one that isn't a number is clamped");
+	}
+
 	static function main():Void {
 		defaults();
 		grading();
 		bloom();
 		layers();
 		blends();
+		emission();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

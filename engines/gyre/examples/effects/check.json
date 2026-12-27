@@ -5,16 +5,16 @@
   ],
   "points": [
     {"x": 100, "y": 560, "color": [7, 25, 35], "tolerance": 3},
-    {"x": 400, "y": 276, "color": [200, 223, 240], "tolerance": 4},
-    {"x": 400, "y": 226, "color": [23, 67, 122], "tolerance": 8},
-    {"x": 400, "y": 205, "color": [14, 37, 65], "tolerance": 6},
-    {"x": 320, "y": 275, "color": [255, 196, 122], "tolerance": 5},
+    {"x": 400, "y": 276, "color": [198, 222, 240], "tolerance": 4},
+    {"x": 400, "y": 226, "color": [22, 65, 119], "tolerance": 8},
+    {"x": 400, "y": 205, "color": [13, 36, 64], "tolerance": 6},
+    {"x": 320, "y": 275, "color": [255, 191, 115], "tolerance": 5},
     {"x": 150, "y": 248, "color": [255, 255, 236], "tolerance": 3},
     {"x": 150, "y": 224, "color": [90, 88, 86], "tolerance": 8},
     {"x": 150, "y": 190, "color": [31, 39, 45], "tolerance": 6},
     {"x": 650, "y": 290, "color": [255, 255, 236], "tolerance": 3},
     {"x": 650, "y": 225, "color": [7, 25, 35], "tolerance": 4},
-    {"x": 400, "y": 440, "color": [70, 244, 152], "tolerance": 5},
-    {"x": 400, "y": 480, "color": [0, 65, 42], "tolerance": 8}
+    {"x": 400, "y": 440, "color": [69, 243, 149], "tolerance": 5},
+    {"x": 400, "y": 480, "color": [0, 64, 41], "tolerance": 8}
   ]
 }
