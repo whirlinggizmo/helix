@@ -5,7 +5,7 @@ import helix.math.Matrix4;
 
 /** The lights of a layer and the table its lit draws read them from: the walk collects each visible light at its drawn world matrix, and
 	the layer's first lit draw writes them into a data texture with a list for each cell of the camera's view, so each pixel is lit by
-	every light that reaches it (`lights.glsl`). The hemisphere lights are summed into one sky and one ground color.
+	every light that reaches it, or by the brightest up to `GraphicsSettings.maxLightsPerPixel` (`lights.glsl`). The hemisphere lights are summed into one sky and one ground color.
 
 	The view is divided into `ACROSS` by `UP` by `DEEP` cells. The slices of the depth cover the depths the point and spot lights reach,
 	each deeper than the one before by one ratio. A light is listed in each cell its sphere touches: a point light's its range, a spot
@@ -71,6 +71,16 @@ class SceneLights {
 	static final cellCounts:Array<Int> = [for (_ in 0...CELLS) 0];
 	static final cellNexts:Array<Int> = [for (_ in 0...CELLS) 0];
 	static final depths:Array<Float> = [for (_ in 0...DEEP + 1) 0.];
+	// The most lights a cell lists, 0 for all, and what choosing them reads: a record of RANKED values for each light, by its index in the
+	// table (its place in the camera's space, its brightness, 1 over its range squared, and CASTS when it casts shadows, or 0); half the
+	// view's width and height a unit of depth; and how bright each light retained in a cell is there.
+	static inline final RANKED = 6;
+	static inline final CASTS = 1e9;
+	static var most = 0;
+	static final ranked:Array<Float> = [];
+	static var halfWidth = 0.;
+	static var halfHeight = 0.;
+	static final brightnesses:Array<Float> = [];
 	// The depth's logarithm's scale and offset in slices, as lights.glsl reads them.
 	static var sliceScale = 0.;
 	static var sliceOffset = 0.;
@@ -176,8 +186,10 @@ class SceneLights {
 	}
 
 	// The table built for the camera a layer is drawn by, from the lights collected: the lights written, listed by cell, and the lists.
-	static function build(camera:Camera3d):Void {
+	static function build(camera:Camera3d, settings:Null<helix.gyre.GraphicsSettings>):Void {
 		built = frame;
+		var limit = settings != null ? settings.maxLightsPerPixel : null;
+		most = limit != null ? limit : 0;
 		order();
 		tabled = directionalCount + placedCount > 0 || sun >= 0 && values[sun * LIGHT_VALUES + 14] > 0;
 		entryCount = 0;
@@ -239,19 +251,19 @@ class SceneLights {
 			projection = camera.drawnProjection;
 		var first = directionalCount, last = first + placedCount;
 		// The depths the lights reach, within the camera's.
-		var least = camera.far, most = camera.near;
+		var least = camera.far, farthest = camera.near;
 		for (i in first...last) {
 			sphere(written[i] * LIGHT_VALUES);
 			var depth = view.m3 * sphereX + view.m7 * sphereY + view.m11 * sphereZ + view.m15;
 			if (depth + sphereRadius < camera.near || depth - sphereRadius > camera.far)
 				continue;
 			least = Math.min(least, depth - sphereRadius);
-			most = Math.max(most, depth + sphereRadius);
+			farthest = Math.max(farthest, depth + sphereRadius);
 		}
-		most = clamp(most, camera.near, camera.far);
-		var start = clamp(least, Math.max(most * FIRST_SLICE, camera.near), most);
+		farthest = clamp(farthest, camera.near, camera.far);
+		var start = clamp(least, Math.max(farthest * FIRST_SLICE, camera.near), farthest);
 		// The first slice starts at the camera, and the last one reaches past the farthest light.
-		var ratio = Math.pow(most / start * 1.001, 1 / DEEP);
+		var ratio = Math.pow(farthest / start * 1.001, 1 / DEEP);
 		sliceScale = 1 / Math.log(ratio);
 		sliceOffset = -Math.log(start) * sliceScale;
 		depths[0] = 0;
@@ -259,19 +271,38 @@ class SceneLights {
 			depths[z] = start * Math.pow(ratio, z);
 		for (cell in 0...CELLS)
 			cellCounts[cell] = 0;
-		// Half the view's width and height a unit of depth.
-		var halfWidth = 1 / projection.m0, halfHeight = 1 / projection.m5;
+		halfWidth = 1 / projection.m0;
+		halfHeight = 1 / projection.m5;
 		for (i in first...last) {
 			sphere(written[i] * LIGHT_VALUES);
 			var x = (view.m0 * sphereX + view.m4 * sphereY + view.m8 * sphereZ + view.m12) * halfWidth,
 				y = (view.m1 * sphereX + view.m5 * sphereY + view.m9 * sphereZ + view.m13) * halfHeight,
 				depth = view.m3 * sphereX + view.m7 * sphereY + view.m11 * sphereZ + view.m15;
-			listSphere(i, x, y, depth, sphereRadius, halfWidth, halfHeight);
+			listSphere(i, x, y, depth, sphereRadius);
+			if (most > 0)
+				rank(i, view);
 		}
 	}
 
+	// A light's record written for choosing a cell's brightest lights, by its index in the table.
+	static function rank(light:Int, view:Matrix4):Void {
+		var from = written[light] * LIGHT_VALUES, at = light * RANKED;
+		var x = values[from + 1],
+			y = values[from + 2],
+			z = values[from + 3],
+			range = values[from + 11];
+		while (ranked.length < at + RANKED)
+			ranked.push(0);
+		ranked[at] = (view.m0 * x + view.m4 * y + view.m8 * z + view.m12) * halfWidth;
+		ranked[at + 1] = (view.m1 * x + view.m5 * y + view.m9 * z + view.m13) * halfHeight;
+		ranked[at + 2] = view.m3 * x + view.m7 * y + view.m11 * z + view.m15;
+		ranked[at + 3] = values[from + 7] + values[from + 8] + values[from + 9];
+		ranked[at + 4] = 1 / (range * range);
+		ranked[at + 5] = values[from + 14] > 0 ? CASTS : 0;
+	}
+
 	// A light of the table listed in each cell a sphere touches: each cell tested by its box around its corners.
-	static function listSphere(light:Int, x:Float, y:Float, depth:Float, radius:Float, halfWidth:Float, halfHeight:Float):Void {
+	static function listSphere(light:Int, x:Float, y:Float, depth:Float, radius:Float):Void {
 		for (k in 0...DEEP) {
 			var near = depths[k], far = depths[k + 1];
 			if (far < depth - radius || near > depth + radius)
@@ -402,6 +433,73 @@ class SceneLights {
 			put(at + cellNexts[cell], entryLights[entry]);
 			cellNexts[cell]++;
 		}
+		if (most > 0)
+			shorten();
+	}
+
+	// The lists longer than the most lights shortened to their cell's brightest.
+	static function shorten():Void {
+		while (brightnesses.length < most)
+			brightnesses.push(0);
+		var cell = 0;
+		for (k in 0...DEEP)
+			for (j in 0...UP)
+				for (i in 0...ACROSS) {
+					if (cellCounts[cell] > most)
+						shortenCell(cell, i, j, k);
+					cell++;
+				}
+	}
+
+	// A cell's list shortened to its brightest lights, which stay in order. A light's brightness is as lights.glsl dims it, at the cell's
+	// nearest point to it, and a light that casts shadows is brighter than any that doesn't.
+	static function shortenCell(cell:Int, i:Int, j:Int, k:Int):Void {
+		var near = depths[k], far = depths[k + 1];
+		var west = (i * 2 / ACROSS - 1) * halfWidth,
+			east = ((i + 1) * 2 / ACROSS - 1) * halfWidth,
+			below = (j * 2 / UP - 1) * halfHeight,
+			above = ((j + 1) * 2 / UP - 1) * halfHeight;
+		west *= west < 0 ? far : near;
+		east *= east < 0 ? near : far;
+		below *= below < 0 ? far : near;
+		above *= above < 0 ? near : far;
+		var end = firstEntry * 4 + cellNexts[cell],
+			start = end - cellCounts[cell];
+		var retained = 0, weakest = 0, least = 0.;
+		for (entry in start...end) {
+			var light = Std.int(floatAt(entry)), at = light * RANKED;
+			var dx = outside(ranked[at], west, east),
+				dy = outside(ranked[at + 1], below, above),
+				dz = outside(ranked[at + 2], near, far);
+			var distance2 = dx * dx + dy * dy + dz * dz,
+				share = distance2 * ranked[at + 4];
+			var fade = share < 1 ? 1 - share * share : 0.;
+			// A light in the cell or beside it isn't brighter without limit.
+			var brightness = ranked[at + 5] + ranked[at + 3] * fade * fade / (distance2 > .01 ? distance2 : .01);
+			var to = retained;
+			if (retained == most) {
+				if (brightness <= least)
+					continue;
+				to--;
+				for (n in weakest...to) {
+					put(start + n, floatAt(start + n + 1));
+					brightnesses[n] = brightnesses[n + 1];
+				}
+			} else
+				retained++;
+			put(start + to, light);
+			brightnesses[to] = brightness;
+			if (retained == most) {
+				weakest = 0;
+				least = brightnesses[0];
+				for (n in 1...most)
+					if (brightnesses[n] < least) {
+						least = brightnesses[n];
+						weakest = n;
+					}
+			}
+		}
+		put(firstCell * 4 + cell * 2 + 1, most);
 	}
 
 	static inline function clamp(value:Float, least:Float, most:Float):Float
@@ -421,7 +519,7 @@ class SceneLights {
 		if (lightCount == 0 && hemisphereCount == 0)
 			return false;
 		if (built != frame) {
-			build(pass.camera);
+			build(pass.camera, pass.application.installedGraphicsSettings);
 			if (tabled)
 				pass.uploadLights(table, rows);
 		}

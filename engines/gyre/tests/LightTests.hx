@@ -34,7 +34,7 @@ class LightScene extends LayeredScene {
 	collection installed by the first light; the lights' defaults and clamps; a lit material drawn through the lit program and an unlit
 	one through the unlit program; the default sun and its ambient in a scene without any light, and the scene's own lights alone in a
 	scene with a light; a directional light's direction and color in linear
-	light; every light that reaches a point in the cell's list there, for lights of each kind around a turned camera; the lights with a
+	light; every light that reaches a point in the cell's list there, for lights of each kind around a turned camera, and the brightest alone under a limit; the lights with a
 	specular intensity listed first; the hemisphere lights summed; a run many lights reach drawn once; a light that isn't visible left out; a light
 	disposed, which doesn't light any more; a light moved in fixed steps lighting from its drawn place; and a file's linear factors encoded to sRGB. */
 @:access(helix.gyre)
@@ -383,6 +383,48 @@ class LightTests {
 		check(inLists / points < 121 / 6, 'a list is a small part of the lights (${inLists / points} of 121 on average)');
 	}
 
+	// A cell many lights reach, limited to its brightest: checked at a box that 12 lamps of different intensities light.
+	static function limits():Void {
+		var scene = new LightScene();
+		started(scene);
+		box(scene, 0, 0, -10);
+		scene.world.root.add(new DirectionalLight3d());
+		var lamps = [
+			for (i in 0...12) {
+				var lamp = scene.world.root.add(new PointLight3d());
+				lamp.transform.position.set(0, 3, -10);
+				lamp.range = 8;
+				// The brightest in the middle of the tree's order: 2, 4 ... 12, 11, 9 ... 1.
+				lamp.intensity = i < 6 ? (i + 1) * 2 : (12 - i) * 2 - 1;
+				lamp;
+			}
+		];
+		// A spot light that doesn't reach the box, which the table has before the lamps.
+		var far = scene.world.root.add(new SpotLight3d());
+		far.transform.position.set(30, 3, -60);
+		var at = () -> listed(drawn()[0], 0, .5, -10).join(",");
+		check(at() == "0,2,3,4,5,6,7,8,9,10,11,12,13", 'without a limit, the sun and every lamp light the box (${at()})');
+		var settings = app.graphicsSettings;
+		settings.maxLightsPerPixel = 12;
+		check(at() == "0,2,3,4,5,6,7,8,9,10,11,12,13", 'a limit the lamps are within leaves every one (${at()})');
+		settings.maxLightsPerPixel = 4;
+		check(at() == "0,6,7,8,9", 'the sun and the 4 brightest light it, in order (${at()})');
+		settings.maxLightsPerPixel = 1;
+		check(at() == "0,7", 'the brightest alone (${at()})');
+		lamps[5].transform.position.set(0, 7.5, -10);
+		check(at() == "0,8", 'a light farther away is dimmer there (${at()})');
+		settings.maxLightsPerPixel = 2;
+		lamps[11].castsShadows = true;
+		// The lamp with shadows is first in the table, before the spot light.
+		// The draws of its shadows are first.
+		var draws = drawn(), draw = draws[draws.length - 1];
+		var shadowed = LightReadings.listed(draw, app.renderer.installedModelPass.shadowedPrograms[0], 0, .5, -10).join(",");
+		check(shadowed == "0,1,9", 'a dim lamp that casts shadows is retained before the others ($shadowed)');
+		lamps[11].castsShadows = false;
+		settings.maxLightsPerPixel = null;
+		check(listed(drawn()[0], 0, .5, -10).length == 13, "and without a limit again, every one");
+	}
+
 	static function runs():Void {
 		var scene = new LightScene();
 		started(scene);
@@ -480,6 +522,7 @@ class LightTests {
 		directional();
 		table();
 		cells();
+		limits();
 		runs();
 		layers();
 		steps();

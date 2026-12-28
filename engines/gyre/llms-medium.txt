@@ -107,7 +107,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`, `graphicsSettings`.
 - [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`.
-- [GraphicsSettings](api/GraphicsSettings.md): `resolutionScale`, `msaaSampleCount` (antialiasing), `shadowMapSize`, `shadowFilter` ([ShadowFilter](api/ShadowFilter.md): `Hard`, `Soft`, `Softer`), `decalQuality` ([DecalQuality](api/DecalQuality.md): `None`, `Simple`, `Full`), `bloomEnabled`, each changed while the application runs.
+- [GraphicsSettings](api/GraphicsSettings.md): `resolutionScale`, `msaaSampleCount` (antialiasing), `shadowMapSize`, `shadowFilter` ([ShadowFilter](api/ShadowFilter.md): `Hard`, `Soft`, `Softer`), `maxLightsPerPixel`, `decalQuality` ([DecalQuality](api/DecalQuality.md): `None`, `Simple`, `Full`), `bloomEnabled`, each changed while the application runs.
 - [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
 - [SceneTransition](api/SceneTransition.md): `Cut`, or `Fade(seconds, color)`.
 - [Pointer](api/Pointer.md): the mouse or the first finger: `x`, `y` in design pixels, `down`, `pressed`, `released`, `overUi`.
@@ -270,7 +270,8 @@ zone and bounds, fits a box and shakes.
 ## Lights and shadows
 
 - `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` light their layer. A surface is lit by every light that
-  reaches it. A layer without a light has a default sun and a dim ambient light.
+  reaches it. `GraphicsSettings.maxLightsPerPixel` limits its point and spot lights to the brightest. A layer without a light has a
+  default sun and a dim ambient light.
 - Up to 16 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones. A directional light casts in a
   square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their `range`.
 

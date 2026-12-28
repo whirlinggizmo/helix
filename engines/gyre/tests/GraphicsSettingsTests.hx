@@ -131,6 +131,7 @@ class GraphicsSettingsTests {
 		var settings = app.graphicsSettings;
 		check(settings.resolutionScale == 1 && settings.msaaSampleCount == 1 && settings.shadowMapSize == 2048 && settings.shadowFilter == Soft,
 			"the settings' defaults");
+		check(settings.maxLightsPerPixel == null, "every light that reaches a pixel lights it by default");
 		check(app.renderer.drawLayers == null, "reading the settings doesn't install the images");
 		settings.resolutionScale = 1;
 		settings.msaaSampleCount = 1;
@@ -147,6 +148,12 @@ class GraphicsSettingsTests {
 		check(settings.shadowMapSize == 256, "the shadow map's size is clamped to 256 or more");
 		settings.shadowMapSize = 10000;
 		check(settings.shadowMapSize == 4096, "and to 4096 or less");
+		settings.maxLightsPerPixel = 0;
+		check(settings.maxLightsPerPixel == 1, "the most lights a pixel is lit by is clamped to 1 or more");
+		settings.maxLightsPerPixel = 8;
+		check(settings.maxLightsPerPixel == 8, "a number of lights is retained");
+		settings.maxLightsPerPixel = null;
+		check(settings.maxLightsPerPixel == null, "and null is, for every light");
 	}
 
 	static function images():Void {

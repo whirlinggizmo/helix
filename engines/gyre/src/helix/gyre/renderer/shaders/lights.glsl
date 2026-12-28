@@ -1,4 +1,5 @@
-// Gyre's lights, for a fragment stage: every light of the layer that reaches a pixel, read from the light table, the hemisphere lights
+// Gyre's lights, for a fragment stage: every light of the layer that reaches a pixel, or the brightest up to
+// GraphicsSettings.maxLightsPerPixel, read from the light table, the hemisphere lights
 // summed, and the camera's position, written by the models' pass.
 //
 // The first directional light, the sun, is in uniforms, as most scenes have one and it lights every pixel: the direction toward it and its

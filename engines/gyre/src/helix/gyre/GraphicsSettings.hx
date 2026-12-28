@@ -14,6 +14,7 @@ import helix.gyre.renderer.SceneImages;
 	graphics.msaaSampleCount = 4;
 	graphics.shadowMapSize = 1024;
 	graphics.shadowFilter = Soft;
+	graphics.maxLightsPerPixel = 8;
 	graphics.decalQuality = Simple;
 	graphics.bloomEnabled = false;
 	``` */
@@ -45,6 +46,13 @@ class GraphicsSettings {
 	/** Gets or sets how soft the edges of the shadows are. `Soft` by default. */
 	public var shadowFilter:ShadowFilter = Soft;
 
+	/** Gets or sets the most point and spot lights a pixel is lit by, 1 or more, clamped, or null for every light that reaches
+		it. Null by default. Past this number, the brightest lights there are retained, those that cast shadows before the others.
+
+		A lower number is drawn faster where many lights overlap, and the lights left out can leave visible edges on a surface.
+		Directional and hemisphere lights aren't counted. */
+	public var maxLightsPerPixel(default, set):Null<Int> = null;
+
 	/** Gets or sets how decals (`Decal3d`) are drawn. `Full` by default. */
 	public var decalQuality:DecalQuality = Full;
 
@@ -69,6 +77,9 @@ class GraphicsSettings {
 
 	function set_shadowMapSize(value:Int):Int
 		return shadowMapSize = value > 256 ? value < 4096 ? value : 4096 : 256;
+
+	function set_maxLightsPerPixel(value:Null<Int>):Null<Int>
+		return maxLightsPerPixel = value != null && value < 1 ? 1 : value;
 
 	// The layers drawn into images from the first setting that requires them, their images created again at the next frame.
 	function apply():Void

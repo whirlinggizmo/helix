@@ -21,6 +21,7 @@ class EmitterLight {
 	static function light(draws:EmitterDraws, p:Program):Void {
 		var pass = draws.renderer.useModelPass(),
 			camera = EmitterDraws.layer.camera;
+		pass.application = EmitterDraws.layer.scene.owner;
 		pass.camera = camera;
 		pass.viewProjection = camera.drawnViewProjection;
 		pass.cameraWorld = CameraView.world;

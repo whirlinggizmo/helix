@@ -453,6 +453,15 @@ class AllocationTests {
 				lamp.castsShadows = true;
 			}
 		});
+		built.set("20 lamps over boxes, a pixel lit by 4", scene -> {
+			app.graphicsSettings.maxLightsPerPixel = 4;
+			var mesh = app.resources.createMeshData(MeshData.fromBox(1, 1, 1)),
+				stone = material(0xff808080);
+			for (i in 0...12)
+				box(scene, mesh, stone, i - 6, -1, -8);
+			for (i in 0...20)
+				scene.world.root.add(new PointLight3d()).transform.position.set(i % 5 - 2, 1, -8);
+		});
 		built.set("a scaled 3D layer of several samples, a 2D layer over it and the UI, drawn through two images", scene -> {
 			app.graphicsSettings.resolutionScale = .5;
 			app.graphicsSettings.msaaSampleCount = 4;

@@ -14,6 +14,7 @@ graphics.resolutionScale = .75;
 graphics.msaaSampleCount = 4;
 graphics.shadowMapSize = 1024;
 graphics.shadowFilter = Soft;
+graphics.maxLightsPerPixel = 8;
 graphics.decalQuality = Simple;
 graphics.bloomEnabled = false;
 ```
@@ -23,6 +24,7 @@ var resolutionScale(default, set):Float
 var msaaSampleCount(default, set):Int
 var shadowMapSize(default, set):Int
 var shadowFilter:ShadowFilter
+var maxLightsPerPixel(default, set):Null<Int>
 var decalQuality:DecalQuality
 var bloomEnabled:Bool
 ```
@@ -32,5 +34,7 @@ var bloomEnabled:Bool
 - `msaaSampleCount`: Gets or sets the number of samples a pixel of the layers is drawn with, by which the edges of their shapes are smoothed: 1, 2, 4 or 8. Another number is rounded down to one of them, and a number this GPU doesn't draw to the largest it does. 1 by default: the edges aren't smoothed. The UI is drawn with 1 sample.
 - `shadowMapSize`: Gets or sets the width and height of each shadow map, in texels, from 256 to 4096, clamped. 2048 by default. A larger map draws sharper shadows. Each light that casts shadows has a map of 4 bytes a texel on the GPU, 16 MB at 2048. A point light's shadows are a third as sharp as a spot light's, as the six ways it shines share its map.
 - `shadowFilter`: Gets or sets how soft the edges of the shadows are. `Soft` by default.
+- `maxLightsPerPixel`: Gets or sets the most point and spot lights a pixel is lit by, 1 or more, clamped, or null for every light that reaches it. Null by default. Past this number, the brightest lights there are retained, those that cast shadows before the others.
+  A lower number is drawn faster where many lights overlap, and the lights left out can leave visible edges on a surface. Directional and hemisphere lights aren't counted.
 - `decalQuality`: Gets or sets how decals (`Decal3d`) are drawn. `Full` by default.
 - `bloomEnabled`: Gets or sets a value indicating whether the layers' bright colors glow, as each layer states (`SceneLayer3d.bloomStrength`). True by default.

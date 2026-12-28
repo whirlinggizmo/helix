@@ -290,6 +290,8 @@ class ModelPass {
 	var camera:Null<Camera3d> = null;
 	var viewProjection:Null<Matrix4> = null;
 	var cameraWorld:Null<Matrix4> = null;
+	// The application the layer is in.
+	var application:Null<helix.gyre.Application> = null;
 	// The light table's data texture (SceneLights) and its rows, 0 until the first light, and those a larger one replaced, disposed at
 	// the next frame's start.
 	var lightTexture = 0;
@@ -454,6 +456,7 @@ class ModelPass {
 		}
 		if (addSprites != null)
 			addSprites(this, layer);
+		this.application = application;
 		this.camera = camera;
 		viewProjection = camera.drawnViewProjection;
 		cameraWorld = CameraView.world;
