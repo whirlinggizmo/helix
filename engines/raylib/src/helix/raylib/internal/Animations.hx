@@ -606,18 +606,29 @@ class Animations {
 		var translation = pose.translation,
 			rotation = pose.rotation,
 			scale = pose.scale;
-		Matrix4.fromScale(scale.x, scale.y, scale.z, scaled);
-		Matrix4.fromQuaternion(rotation.x, rotation.y, rotation.z, rotation.w, rotated);
-		Matrix4.compose(scaled, rotated, current);
-		Matrix4.fromTranslation(translation.x, translation.y, translation.z, scaled);
-		Matrix4.compose(current, scaled, rotated);
-		Matrix4.compose(inverseBind(model, boneIndex), rotated, model.boneMatrices[boneIndex]);
+		// The scale, then the rotation, then the translation, written at once: composing the scale's matrix with the rotation's
+		// multiplies each column of the rotation by its axis's scale, and composing that with the translation's sets the translation's
+		// column, the other numbers multiplied by 1 or added to 0, so the numbers are the same as the three matrices composed.
+		var sx = scale.x, sy = scale.y, sz = scale.z;
+		// The rotation's matrix has 0 in m3, m7, m11 and the translation's column, and 1 in m15.
+		var r = Matrix4.fromQuaternion(rotation.x, rotation.y, rotation.z, rotation.w, local);
+		r.m0 = sx * r.m0;
+		r.m1 = sx * r.m1;
+		r.m2 = sx * r.m2;
+		r.m4 = sy * r.m4;
+		r.m5 = sy * r.m5;
+		r.m6 = sy * r.m6;
+		r.m8 = sz * r.m8;
+		r.m9 = sz * r.m9;
+		r.m10 = sz * r.m10;
+		r.m12 = translation.x;
+		r.m13 = translation.y;
+		r.m14 = translation.z;
+		Matrix4.compose(inverseBind(model, boneIndex), local, model.boneMatrices[boneIndex]);
 	}
 
-	// What setPose works in.
-	static final scaled = new Matrix4();
-	static final rotated = new Matrix4();
-	static final current = new Matrix4();
+	// The bone's pose as a matrix, which setPose works in.
+	static final local = new Matrix4();
 
 	// A bone's bind pose's matrix inverted, stored on the model with the ten numbers it was computed from, and computed again only when
 	// they change.

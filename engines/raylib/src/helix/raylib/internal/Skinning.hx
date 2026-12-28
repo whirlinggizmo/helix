@@ -234,9 +234,16 @@ class Skinning {
 				rows = MathTools.max(rows, chunk.rows * 2);
 			chunks.push(chunk = new Chunk(Runtime.graphics.createDataTexture(256, rows), rows));
 		}
+		#if js
+		// The bytes' own floats, written as setFloat writes them on the little-endian machines a page runs on, without its call a number.
+		var data = chunk.floats, at = chunk.used * 16;
+		for (i in 0...floats.length)
+			data[at + i] = floats[i];
+		#else
 		var data = chunk.bytes, at = chunk.used * 64;
 		for (i in 0...floats.length)
 			data.setFloat(at + i * 4, floats[i]);
+		#end
 		writtenStamp = pose.stamp;
 		writtenOffset = chunk.used;
 		chunk.used += n;
@@ -367,6 +374,11 @@ private class Chunk {
 	/** What is uploaded to it each frame it is drawn from. */
 	public final bytes:Bytes;
 
+	#if js
+	/** The bytes as floats. */
+	public final floats:js.lib.Float32Array;
+	#end
+
 	/** The bones written to it this frame. */
 	public var used = 0;
 
@@ -375,5 +387,8 @@ private class Chunk {
 		this.handle = handle;
 		this.rows = rows;
 		bytes = Bytes.alloc(256 * rows * 16);
+		#if js
+		floats = new js.lib.Float32Array(bytes.getData());
+		#end
 	}
 }

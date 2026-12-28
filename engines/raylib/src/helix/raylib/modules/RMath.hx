@@ -1545,9 +1545,17 @@ class RMath {
 	// The matrix Vector3Unproject inverts, reused.
 	static final unprojection = new Matrix4();
 
-	// A number as C's float stores it.
+	// A number as C's float stores it: rounded to single precision by the target's own conversion where it has one, as FPHelper's
+	// conversion through a buffer rounds it, which costs a call and a buffer's write and read on JS.
 	static inline function f32(x:Float):Float {
+		#if js
+		return js.lib.Math.fround(x);
+		#elseif cpp
+		var single:cpp.Float32 = x;
+		return single;
+		#else
 		return haxe.io.FPHelper.i32ToFloat(haxe.io.FPHelper.floatToI32(x));
+		#end
 	}
 
 	// C's fminf and fmaxf, which return the number when the other is NaN, where Math.min and Math.max return NaN.
