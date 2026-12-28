@@ -16,7 +16,8 @@ that counts and indices indicate they are (7), and that what a service loads fro
   6. A method is never named has: whether something is there names what it looks for (`saves.hasKey`, `config.hasOption`).
   7. A public field, property or parameter of a whole number (Int, or an array of them) whose doc comment calls it an index ends in
      Index, or Indices for an array, but for a mesh's vertex indices, `indices`; one whose doc comment calls it a number of things
-     ("the number of", "how many") ends in Count, or Counts for an array. Read through the compiler: Haxe's XML description of every
+     ("the number of", "how many") ends in Count, or Counts for an array, or is named for what each is counted for
+     (`maxLightsPerPixel`). Read through the compiler: Haxe's XML description of every
      library on both targets (tools/gen_apidoc.py's), each member's doc comment and each parameter's @param, so a name the doc
      comment doesn't call an index or a count isn't judged. helix-raylib, helix-jolt and helix-box2d are omitted: their names are raylib's, Jolt's and Box2D's (DECISIONS 24, 87, 88).
   8. A kind ends a name: a public type isn't named with 2d or 3d before another word (`TextureRegion2d`, not `Texture2dRegion`). A
@@ -80,6 +81,8 @@ HAS_METHOD = re.compile(r'\bfunction\s+has\s*\(')
 # out, not that it contains indices.
 INDEX_DOC = re.compile(r'(?<!by )\b(index|indices)\b(?! buffer)', re.I)
 COUNT_DOC = re.compile(r'^(gets (or sets )?)?((the )?((largest|smallest) )?number of|how many)\b(?! bytes)', re.I)
+# A count for each of something, named as a plural, Per and the thing (rule 7): `maxLightsPerPixel`, `unitsPerEm`.
+PER_NAME = re.compile(r'[a-z]sPer[A-Z][A-Za-z]*$')
 # Packages omitted from rule 7, each with its reason.
 UNJUDGED = {'helix.raylib': "raylib's names (DECISIONS 24)", 'helix.jolt': "Jolt's names, as JoltPhysics.js has them (DECISIONS 87)",
              'helix.box2d': "Box2D's C names (DECISIONS 88)"}
@@ -102,8 +105,8 @@ def named_wrongly(name, kind, doc):
     """Why a whole number's name breaks rule 7, by what its doc comment calls it, or None."""
     doc = ' '.join(doc.split())
     if COUNT_DOC.search(doc):
-        if kind == 'one' and not name.endswith('Count'):
-            return 'a count: name it ...Count'
+        if kind == 'one' and not name.endswith('Count') and not PER_NAME.search(name):
+            return 'a count: name it ...Count, or ...sPer... for a count for each of something'
         if kind == 'many' and not name.endswith('Counts'):
             return 'counts: name it ...Counts'
     elif INDEX_DOC.search(doc):
