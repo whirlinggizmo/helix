@@ -394,6 +394,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		passTexture = passDepth = 0;
 		written = [];
 		frameFences.resize(0);
+		frameTimes.resize(0);
+		limited = false;
 		for (id in [for (id in textures.keys()) if (plainTextures.exists(id) || cubes.exists(id)) id]) {
 			textures.remove(id);
 			plainTextures.remove(id);
@@ -1789,32 +1791,71 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		written = [];
 	}
 
-	// The fences of the last frames presented, the oldest first, at most UNFINISHED_FRAMES, and when the last was presented, in
-	// milliseconds. The GPU finishes frames in order, so that many are unfinished while the oldest one's fence hasn't passed. Two frames
-	// slow a phone's GPU, which works on more than one at a time, and more are frames drawn from older input: about eight waiting stopped
-	// a UHD 630 for 300 ms at a time.
+	// The fences of the frames presented that the GPU hasn't finished, the oldest first, when each was presented, and when the last was, in
+	// milliseconds.
 	final frameFences:Array<js.html.webgl.Sync> = [];
+	final frameTimes:Array<Float> = [];
 	var presentedAt = 0.;
+	// Whether canBeginFrame limits the unfinished frames, and when a frame was last seen to be over PROMPT_FRAME old before the GPU finished
+	// it. A limit from the first frame slows a phone that has just enough time for each: a frame it isn't ready for waits for the display's
+	// next refresh. Without any, the frames an overloaded GPU is behind add up: about eight waiting stopped a UHD 630 for 300 ms at a time.
+	var limited = false;
+	var lateAt = 0.;
 
 	static inline final UNFINISHED_FRAMES = 3;
-	// The longest a frame is delayed, in milliseconds, for a GPU whose fences don't pass.
+	// How old an unfinished frame is as the limit begins, and how old each is at most, for how long, before the limit ends, in
+	// milliseconds. Three frames of a GPU that draws 30 a second are 100 old.
+	static inline final LATE_FRAME = 250;
+	static inline final PROMPT_FRAME = 100;
+	static inline final PROMPT_TIME = 1000;
+	// The longest a frame is delayed, in milliseconds, for a GPU whose fences don't pass, and the most fences retained for one.
 	static inline final LONGEST_WAIT = 1000;
+	static inline final MOST_FENCES = 64;
 
 	public function present():Void {
 		if (gone())
 			return;
-		if (frameFences.length == UNFINISHED_FRAMES)
-			gl.deleteSync(frameFences.shift());
+		var now = js.Browser.window.performance.now();
+		readFences(now);
+		if (frameFences.length == MOST_FENCES)
+			dropFence();
 		frameFences.push(gl.fenceSync(WebGL2RenderingContext.SYNC_GPU_COMMANDS_COMPLETE, 0));
+		frameTimes.push(now);
 		gl.flush();
-		presentedAt = js.Browser.window.performance.now();
+		presentedAt = now;
 	}
 
-	public function canBeginFrame():Bool
-		return frameFences.length < UNFINISHED_FRAMES
-			|| gone()
-			|| gl.getSyncParameter(frameFences[0], WebGL2RenderingContext.SYNC_STATUS) != WebGL2RenderingContext.UNSIGNALED
-			|| js.Browser.window.performance.now() - presentedAt > LONGEST_WAIT;
+	public function canBeginFrame():Bool {
+		if (gone())
+			return true;
+		var now = js.Browser.window.performance.now();
+		readFences(now);
+		return !limited || frameFences.length < UNFINISHED_FRAMES || now - presentedAt > LONGEST_WAIT;
+	}
+
+	// Drops the fences that have passed, the GPU finishing frames in order, and begins or ends the limit by how old the frames are.
+	function readFences(now:Float):Void {
+		while (frameFences.length > 0
+			&& gl.getSyncParameter(frameFences[0], WebGL2RenderingContext.SYNC_STATUS) != WebGL2RenderingContext.UNSIGNALED) {
+			if (now - frameTimes[0] > PROMPT_FRAME)
+				lateAt = now;
+			dropFence();
+		}
+		if (frameFences.length > 0) {
+			var age = now - frameTimes[0];
+			if (age > PROMPT_FRAME)
+				lateAt = now;
+			if (age > LATE_FRAME)
+				limited = true;
+		}
+		if (limited && now - lateAt > PROMPT_TIME)
+			limited = false;
+	}
+
+	function dropFence():Void {
+		gl.deleteSync(frameFences.shift());
+		frameTimes.shift();
+	}
 
 	public function readPixels(handle:Int, read:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void {
 		if (handle != 0)
@@ -1942,6 +1983,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		for (made in frameFences)
 			gl.deleteSync(made);
 		frameFences.resize(0);
+		frameTimes.resize(0);
+		limited = false;
 		if (reading != null)
 			gl.deleteFramebuffer(reading);
 		reading = null;

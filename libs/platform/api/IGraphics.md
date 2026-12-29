@@ -288,7 +288,7 @@ function dispose():Void
 - `canBeginFrame`: Returns whether the GPU is ready for another frame.
   - returns: True when a frame can begin.
 
-  In a page, this is false while the GPU hasn't finished the last three frames presented, for a second at most. A page that skips its frame then responds sooner, as fewer frames wait on the GPU. Natively it is always true, as `present` waits instead.
+  In a page, this is false while the GPU is far behind: once it hasn't finished a frame within 250 ms, it has at most three to finish at a time, until it finishes each within 100 ms for a second. A page that skips its frame then responds sooner, as fewer frames wait on the GPU. It is never false for more than a second. Natively it is always true, as `present` waits instead.
 - `readPixels`: Reads a texture, a render target, or the frame just ended, back from the GPU.
   - `handle`: An RGBA8 `createTexture` texture (its top level), an RGBA8 render target, or 0 for the frame `endFrame` just ended.
   - `read`: Receives the pixels and their width and height. The pixels are `width * height * 4` bytes of RGBA8, with rows top first: a texture's or render target's as it is stored, its first row first, so a target stored bottom row first reads bottom row first.

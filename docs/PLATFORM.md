@@ -319,8 +319,10 @@ enum Event {
 owner's loop. Between the two the frame can still be read back (`readPixels(0)`), and the owner can perform work in the time the display
 would otherwise be waited for. GL natively swaps through the window's surface (`surface.h`), SDL_GPU presents its swapchain, and in a
 page `present` sends the frame's work to the GPU with a fence after it and doesn't wait, since the browser presents when the frame's
-callback returns. A browser offers a page frames whether or not the GPU has finished those before, so `canBeginFrame()` is false while
-the last three are unfinished, for a second at most, and the owner's loop skips the frame; natively it is always true. A native window whose vsync is off
+callback returns. A browser offers a page frames whether or not the GPU has finished those before, so `canBeginFrame()` limits an
+overloaded GPU to three unfinished frames, and the owner's loop skips a frame while it is false. The limit begins once a frame is
+unfinished after 250 ms, ends once each is finished within 100 ms for a second, and delays a frame for a second at most. Natively it is
+always true. A native window whose vsync is off
 (opened with `Sdl3WindowAdapterOptions.vsync` false, or `IWindow.vsync` set false) presents at once and doesn't wait for anything, and
 the frame may tear: GL swaps with interval 0, set as the context is created and as the property changes, and SDL_GPU presents
 IMMEDIATE, or MAILBOX where the window doesn't have IMMEDIATE, or VSYNC where it doesn't have either, set as it claims the window and
