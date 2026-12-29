@@ -302,7 +302,7 @@ class ParticleEmitter2d extends Node2d {
 	public var capacity(default, null):Int;
 	public var particleCount(default, null):Int;
 	public var state(default, null):PlayState;
-	public var rate:Float = 20;
+	public var particlesPerSecond:Float = 20;
 	public var minLifetime:Float = 1;
 	public var maxLifetime:Float = 1;
 	/** In the layer's units a second; the node's scale doesn't change them. **/

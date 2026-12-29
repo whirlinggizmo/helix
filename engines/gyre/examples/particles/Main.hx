@@ -54,7 +54,7 @@ class ParticlesScene extends Scene {
 		// A fountain of sparks, added, falling back under gravity.
 		var fountain = world.root.add(new ParticleEmitter3d(400));
 		fountain.transform.position.set(-3, .1, -1);
-		fountain.rate = 200;
+		fountain.particlesPerSecond = 200;
 		fountain.minSpeed = 4;
 		fountain.maxSpeed = 5;
 		fountain.spread = .25;
@@ -66,7 +66,7 @@ class ParticlesScene extends Scene {
 		// Smoke, blended by its alpha, rising slowly and fading.
 		var smoke = world.root.add(new ParticleEmitter3d(120));
 		smoke.transform.position.set(4.6, .2, -4);
-		smoke.rate = 30;
+		smoke.particlesPerSecond = 30;
 		smoke.minLifetime = smoke.maxLifetime = 3;
 		smoke.minSpeed = .8;
 		smoke.maxSpeed = 1.2;
@@ -83,7 +83,7 @@ class ParticlesScene extends Scene {
 		ball = world.root.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromSphere(.3, 16, 12)), white));
 		ball.transform.position.set(0, height, -3);
 		embers = world.root.add(new ParticleEmitter3d(300));
-		embers.rate = 0;
+		embers.particlesPerSecond = 0;
 		embers.spread = Math.PI / 2;
 		embers.minSpeed = 1;
 		embers.maxSpeed = 3;
@@ -135,7 +135,7 @@ class ParticlesScene extends Scene {
 	// An emitter of still particles of a blend, a size and a color, which emits by its bursts alone.
 	function marker(blend:helix.gyre.BlendMode, size:Float, color:Int):ParticleEmitter3d {
 		var e = world.root.add(new ParticleEmitter3d(4));
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		e.minSpeed = e.maxSpeed = 0;
 		e.minLifetime = e.maxLifetime = 1000;
 		e.size = size;

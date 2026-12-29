@@ -82,7 +82,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **Make something glow:** the layer's `bloomStrength`, and light brighter than white: `Material3d.emissive` with an `emissiveIntensity` above 1. [effects](examples/effects/Main.hx)
 - **Set a mood:** the layer's `exposure`, `contrast`, `saturation` and `colorFilter`.
 - **Lay blood, a scorch or a spell's marker on the ground:** a `Decal3d`, faded by its `tint`'s alpha. [decals](examples/decals/Main.hx)
-- **Draw smoke, sparks or dust:** a `ParticleEmitter3d`, with `rate` or `burst`. Smoke lit by the scene: `lit`. [particles](examples/particles/Main.hx)
+- **Draw smoke, sparks or dust:** a `ParticleEmitter3d`, with `particlesPerSecond` or `burst`. Smoke lit by the scene: `lit`. [particles](examples/particles/Main.hx)
 - **Dissolve, paint or sway a surface:** a surface shader, one GLSL file. [SHADERS.md](SHADERS.md), [shaders](examples/shaders/Main.hx)
 - **Draw glass, or a health bar over a head:** `Material3d.blend`, and two `Sprite3d` nodes. [transparency](examples/transparency/Main.hx)
 
@@ -138,7 +138,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Sprite3d](api/Sprite3d.md): an image facing the camera.
 - [Decal3d](api/Decal3d.md): a picture laid on the surfaces in its box, down its y axis: `imageHandle`, `width`, `height`, `depth`, `tint` (its alpha fades it), `normalImageHandle`, `roughness`, `emissive`, `decalMask` (with `Model3d.decalLayers`).
 - [Light3d](api/Light3d.md): `color`, `intensity`, `specularIntensity`, `castsShadows`, `shadowStrength`, `lightMask`, shared by [DirectionalLight3d](api/DirectionalLight3d.md) (`shadowDistance`), [PointLight3d](api/PointLight3d.md) (`range`) and [SpotLight3d](api/SpotLight3d.md) (`range`, `innerAngle`, `outerAngle`). [HemisphereLight](api/HemisphereLight.md): `skyColor` and `groundColor`.
-- [ParticleEmitter3d](api/ParticleEmitter3d.md): `rate`, `burst`, `minLifetime` and `maxLifetime`, `minSpeed` and `maxSpeed`, `spread`, `size`, `sizeVariation` and `endScale`, `angleVariation`, `color` and `endColor`, `imageHandle` with `columnCount`, `rowCount`, `firstFrame`, `frameCount` and `frameOrder` ([ParticleFrameOrder](api/ParticleFrameOrder.md): `OverLifetime`, `Random`), `lit`, `drag`, `fadeIn`, `stretchSeconds`, `advance`, one draw an emitter.
+- [ParticleEmitter3d](api/ParticleEmitter3d.md): `particlesPerSecond`, `burst`, `minLifetime` and `maxLifetime`, `minSpeed` and `maxSpeed`, `spread`, `size`, `sizeVariation` and `endScale`, `angleVariation`, `color` and `endColor`, `imageHandle` with `columnCount`, `rowCount`, `firstFrame`, `frameCount` and `frameOrder` ([ParticleFrameOrder](api/ParticleFrameOrder.md): `OverLifetime`, `Random`), `lit`, `drag`, `fadeIn`, `stretchSeconds`, `advance`, one draw an emitter.
 - [Trail3d](api/Trail3d.md): the ribbon a moving edge leaves, such as a sword's: `emitting`, `lifetime`, `color`, `endColor`, `clear`.
 
 ## 2D

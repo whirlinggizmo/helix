@@ -368,7 +368,7 @@ class AllocationTests {
 			for (i in 0...300) {
 				var emitter = scene.world.root.add(new ParticleEmitter3d(4));
 				emitter.transform.position.set((i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
-				emitter.rate = 60;
+				emitter.particlesPerSecond = 60;
 				emitter.minLifetime = emitter.maxLifetime = 100;
 			}
 		});
@@ -379,7 +379,7 @@ class AllocationTests {
 			for (i in 0...20) {
 				var emitter = scene.world.root.add(new ParticleEmitter3d(50));
 				emitter.transform.position.set(i * .2 - 2, 0, -8);
-				emitter.rate = 60;
+				emitter.particlesPerSecond = 60;
 				emitter.imageHandle = image;
 				emitter.columnCount = emitter.rowCount = 2;
 				emitter.frameCount = 3;
@@ -577,7 +577,7 @@ class AllocationTests {
 		built.set("particle emitters: added, by alpha, opaque and under gravity", scene -> {
 			var sparks = scene.world.root.add(new ParticleEmitter3d(500));
 			sparks.transform.position.set(-1, 0, -6);
-			sparks.rate = 300;
+			sparks.particlesPerSecond = 300;
 			var smoke = scene.world.root.add(new ParticleEmitter3d(200));
 			smoke.transform.position.set(1, 0, -8);
 			smoke.blend = Alpha;
@@ -586,7 +586,7 @@ class AllocationTests {
 			grit.transform.position.set(0, 1, -5);
 			grit.blend = Opaque;
 			grit.gravity = -9.8;
-			grit.rate = 60;
+			grit.particlesPerSecond = 60;
 		});
 		built.set("UI image batches drawn from their copies: plain, tinted and turned, and added", scene -> {
 			var image = app.resources.loadImageData("sprite.png");
@@ -705,7 +705,7 @@ class AllocationTests {
 		// spread along its way.
 		var burstScene = started(scene -> {});
 		var bursts = burstScene.world.root.add(new ParticleEmitter3d(1000));
-		bursts.rate = 200;
+		bursts.particlesPerSecond = 200;
 		bursts.transform.position.set(0, 0, -5);
 		var burstFrame = advancedFrame(burstScene);
 		var step = 0;
@@ -1214,18 +1214,18 @@ class AllocationTests {
 		var trails = [
 			for (i in 0...3) {
 				var trail = particlesCarrier.add(new ParticleEmitter2d(300));
-				trail.rate = 200;
+				trail.particlesPerSecond = 200;
 				trail.transform.position.set(20 + i * 30, 40);
 				trail;
 			}
 		];
 		var sparks = particlesLayer.root.add(new ParticleEmitter2d(500, particleImage));
-		sparks.rate = 0;
+		sparks.particlesPerSecond = 0;
 		sparks.blend = Alpha;
 		sparks.gravity = 200;
 		sparks.spread = Math.PI;
 		var blocks = particlesLayer.root.add(new ParticleEmitter2d(100));
-		blocks.rate = 0;
+		blocks.particlesPerSecond = 0;
 		blocks.blend = Opaque;
 		particlesLayer.camera.follow(trails[1], 0, 0);
 		particlesLayer.camera.transform.rotation = .2;

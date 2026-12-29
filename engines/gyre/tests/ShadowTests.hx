@@ -477,7 +477,7 @@ class ShadowTests {
 		sprite.materialHandle = app.resources.createMaterial3d();
 		var sparks = scene.world.root.add(new helix.gyre.ParticleEmitter3d(8));
 		sparks.transform.position.set(0, 1, -5);
-		sparks.rate = 60;
+		sparks.particlesPerSecond = 60;
 		for (_ in 0...3)
 			drawn();
 		var pass = app.renderer.installedModelPass;

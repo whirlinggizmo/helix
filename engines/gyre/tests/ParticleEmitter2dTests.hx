@@ -69,7 +69,7 @@ class ParticleEmitter2dTests {
 	static function emitter(scene:Scene2d, capacity:Int, x:Float, y:Float):ParticleEmitter2d {
 		var e = scene.world.root.add(new ParticleEmitter2d(capacity));
 		e.transform.position.set(x, y);
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		return e;
 	}
 
@@ -128,18 +128,18 @@ class ParticleEmitter2dTests {
 		check(SceneWalk.collectEmitter == null, "and not the 3D particles");
 		e.dispose();
 		e = new ParticleEmitter2d(20);
-		check(e.capacity == 20 && e.state == Playing && e.rate == 20 && e.minLifetime == 1 && e.maxLifetime == 1 && e.endScale == 1 && e.minSpeed == 50
-			&& e.maxSpeed == 100,
+		check(e.capacity == 20 && e.state == Playing && e.particlesPerSecond == 20 && e.minLifetime == 1 && e.maxLifetime == 1 && e.endScale == 1
+			&& e.minSpeed == 50 && e.maxSpeed == 100,
 			"an emitter's defaults: playing, 20 a second, a second each, 50 to 100 units a second");
 		check(near(e.spread, Math.PI / 4) && e.size == 6 && e.color == 0xffffffff && e.endColor == 0x00ffffff && e.blend == Add && e.gravity == 0
 			&& e.imageHandle.toInt() == 0,
 			"the rest of the defaults: a quarter of pi, 6 units, white fading to clear, added, without gravity or an image");
-		e.rate = -1;
+		e.particlesPerSecond = -1;
 		e.minLifetime = e.maxLifetime = -2;
 		e.spread = 4;
 		e.size = -1;
-		check(e.rate == 0 && e.minLifetime == 0 && e.maxLifetime == 0 && near(e.spread, Math.PI) && e.size == 0,
-			"rate, lifetime and size clamp to 0, spread to pi");
+		check(e.particlesPerSecond == 0 && e.minLifetime == 0 && e.maxLifetime == 0 && near(e.spread, Math.PI) && e.size == 0,
+			"particles a second, lifetime and size clamp to 0, spread to pi");
 		e.spread = -1;
 		check(e.spread == 0, "spread clamps to 0");
 		check(new ParticleEmitter2d(0).capacity == 1 && new ParticleEmitter2d(-5).capacity == 1, "the capacity clamps to 1");
@@ -148,7 +148,7 @@ class ParticleEmitter2dTests {
 		var space = scene.addSceneLayer(new SceneLayer3d());
 		space.visible = false;
 		var deep = space.root.add(new ParticleEmitter3d(10));
-		deep.rate = 0;
+		deep.particlesPerSecond = 0;
 		check(SceneWalk.collectEmitter != null, "a 3D emitter after a 2D one installs the 3D particles");
 		var flatClock = flat.clock, deepClock = deep.clock;
 		frame();
@@ -198,7 +198,7 @@ class ParticleEmitter2dTests {
 		check(within, "a particle starts within a quarter of pi of the emitter's up direction, upward on the screen");
 		check(speeds, "a particle starts at 50 to 100 units a second, lasts a second and is white");
 		// The births of a frame spread over its time: at 600 a second, ten a frame a sixtieth of a second apart.
-		e.rate = 600;
+		e.particlesPerSecond = 600;
 		frame();
 		var times = [for (k in 0...10) slot(e, e.span - 10 + k, Emitters2d.BORN)];
 		var even = true;
@@ -212,7 +212,7 @@ class ParticleEmitter2dTests {
 		var xs = [for (k in 0...10) slot(e, e.span - 10 + k, Emitters2d.X)];
 		check(near(xs[0], 51) && near(xs[4], 55) && near(xs[9], 60), 'a moving emitter\'s births are spread along its way ($xs)');
 		// The particles stay on their paths when the emitter moves.
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		var before = placeX(e, 0);
 		e.transform.position.x = 90;
 		drawn();
@@ -226,7 +226,7 @@ class ParticleEmitter2dTests {
 		started(s -> {
 			parent = s.world.root.add(new Node2d());
 			e = parent.add(new ParticleEmitter2d(50));
-			e.rate = 0;
+			e.particlesPerSecond = 0;
 			e.spread = 0;
 			e.minSpeed = e.maxSpeed = 50;
 		});
@@ -253,13 +253,13 @@ class ParticleEmitter2dTests {
 		// Through the rate, the direction is read from where the emitter is drawn.
 		e.transform.scale.set(1, 1);
 		e.transform.rotation = -Math.PI / 2;
-		e.rate = 600;
+		e.particlesPerSecond = 600;
 		frame();
 		k = e.span - 1;
 		check(near(slot(e, k, Emitters2d.VX), -50, 1e-6) && near(slot(e, k, Emitters2d.VY), 0, 1e-6),
 			"the rate's particles start along the drawn up direction");
 		// The spread: an angle either side of the up direction, uniform, every direction at pi.
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		e.transform.rotation = 0;
 		e.spread = Math.PI / 6;
 		e.burst(40, 0, 0);
@@ -302,12 +302,12 @@ class ParticleEmitter2dTests {
 			parent = s.world.root.add(new Node2d());
 			parent.transform.position.set(30, 30);
 			e = parent.add(new ParticleEmitter2d(10));
-			e.rate = 0;
+			e.particlesPerSecond = 0;
 			e.minSpeed = e.maxSpeed = 0;
 			e.minLifetime = e.maxLifetime = 1000;
 		});
 		frame();
-		check(e.particleCount == 0, "an emitter at rate 0 doesn't emit");
+		check(e.particleCount == 0, "an emitter at 0 particles a second doesn't emit");
 		e.burst(4, 10, 20, 0xffff8000);
 		check(e.particleCount == 4, "a burst's particles are alive at once");
 		drawn();
@@ -329,7 +329,7 @@ class ParticleEmitter2dTests {
 		var scene = started(s -> {
 			parent = s.world.root.add(new Node2d());
 			e = parent.add(new ParticleEmitter2d(10));
-			e.rate = 0;
+			e.particlesPerSecond = 0;
 			e.minSpeed = e.maxSpeed = 0;
 			e.minLifetime = e.maxLifetime = 1000;
 			e.size = 8;
@@ -425,7 +425,7 @@ class ParticleEmitter2dTests {
 			wide = s.world.root.add(new ParticleEmitter2d(10, image));
 			failed = s.world.root.add(new ParticleEmitter2d(10, RendererTests.app.resources.loadImageData("bad.png")));
 			for (e in [wide, failed]) {
-				e.rate = 0;
+				e.particlesPerSecond = 0;
 				e.minSpeed = e.maxSpeed = 0;
 				e.minLifetime = e.maxLifetime = 1000;
 				e.endColor = e.color;
@@ -446,7 +446,7 @@ class ParticleEmitter2dTests {
 		check(at(70, 40) == 0xffff00ff && at(74, 44) == 0xffff00ff && at(76, 40) == BACKGROUND, "a failed image's particles are magenta squares");
 		RendererTests.decoder.hold = true;
 		loading = scene.world.root.add(new ParticleEmitter2d(10, RendererTests.app.resources.loadImageData("b.png")));
-		loading.rate = 0;
+		loading.particlesPerSecond = 0;
 		loading.minSpeed = loading.maxSpeed = 0;
 		loading.burst(1, 50, 60);
 		drawn();
@@ -460,7 +460,7 @@ class ParticleEmitter2dTests {
 		// A changed asset and a lost context: the particles draw the new copies.
 		RendererTests.files.files.set("late.png", Bytes.ofString("4x4 ff0000ff"));
 		var late = scene.world.root.add(new ParticleEmitter2d(10, RendererTests.app.resources.loadImageData("late.png")));
-		late.rate = 0;
+		late.particlesPerSecond = 0;
 		late.minSpeed = late.maxSpeed = 0;
 		late.minLifetime = late.maxLifetime = 1000;
 		late.endColor = late.color;
@@ -478,7 +478,7 @@ class ParticleEmitter2dTests {
 		drawn();
 		check(late.drawnTexture != first && at(50, 20) == 0xff00ff00, "after a hot reload the particles draw the new image's copy");
 		var dotEmitter = scene.world.root.add(new ParticleEmitter2d(4));
-		dotEmitter.rate = 0;
+		dotEmitter.particlesPerSecond = 0;
 		dotEmitter.burst(1, 50, 50);
 		drawn();
 		var dot = Emitters2d.dotTexture;
@@ -508,7 +508,7 @@ class ParticleEmitter2dTests {
 			b = s.world.root.add(new Sprite2d(image));
 			a.transform.position.set(20, 20);
 			b.transform.position.set(80, 20);
-			e.rate = 0;
+			e.particlesPerSecond = 0;
 			e.minSpeed = e.maxSpeed = 0;
 			e.minLifetime = e.maxLifetime = 1000;
 		});
@@ -562,7 +562,7 @@ class ParticleEmitter2dTests {
 		var e:ParticleEmitter2d = null;
 		var scene = started(s -> {
 			e = s.world.root.add(new ParticleEmitter2d(10));
-			e.rate = 0;
+			e.particlesPerSecond = 0;
 			e.minSpeed = e.maxSpeed = 0;
 			e.minLifetime = e.maxLifetime = 1000;
 		});
@@ -588,7 +588,7 @@ class ParticleEmitter2dTests {
 			ground = s.world.root.add(new Rectangle2d(100, 20));
 			ground.transform.position.set(50, 60);
 			e = s.world.root.add(new ParticleEmitter2d(10));
-			e.rate = 0;
+			e.particlesPerSecond = 0;
 			e.minSpeed = e.maxSpeed = 0;
 			e.size = 30;
 			e.minLifetime = e.maxLifetime = 1000;

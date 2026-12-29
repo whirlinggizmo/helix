@@ -128,17 +128,17 @@ class ParticleTests {
 		var e = emitter(scene, 20, 0, 0, -5);
 		check(SceneWalk.collectEmitter != null && Application.advanceEmitters != null && BlendedPass.drawEmitters != null,
 			"the first emitter installs the particles");
-		check(e.capacity == 20 && e.state == Playing && e.rate == 20 && e.minLifetime == 1 && e.maxLifetime == 1 && e.endScale == 1 && e.minSpeed == 1
-			&& e.maxSpeed == 2,
+		check(e.capacity == 20 && e.state == Playing && e.particlesPerSecond == 20 && e.minLifetime == 1 && e.maxLifetime == 1 && e.endScale == 1
+			&& e.minSpeed == 1 && e.maxSpeed == 2,
 			"an emitter's defaults: playing, 20 a second, a second each, 1 to 2 units a second");
 		check(near(e.spread, Math.PI / 4) && near(e.size, .1) && e.color == 0xffffffff && e.endColor == 0x00ffffff && e.blend == Add && e.gravity == 0,
 			"the rest of the defaults: a quarter of pi, 0.1 units, white fading to clear, added");
-		e.rate = -1;
+		e.particlesPerSecond = -1;
 		e.minLifetime = e.maxLifetime = -2;
 		e.spread = 4;
 		e.size = -1;
-		check(e.rate == 0 && e.minLifetime == 0 && e.maxLifetime == 0 && near(e.spread, Math.PI) && e.size == 0,
-			"rate, lifetime and size clamp to 0, spread to pi");
+		check(e.particlesPerSecond == 0 && e.minLifetime == 0 && e.maxLifetime == 0 && near(e.spread, Math.PI) && e.size == 0,
+			"particles a second, lifetime and size clamp to 0, spread to pi");
 		e.spread = -1;
 		check(e.spread == 0, "spread clamps to 0");
 		check(new ParticleEmitter3d(0).capacity == 1, "the capacity clamps to 1");
@@ -175,7 +175,7 @@ class ParticleTests {
 			check(near(record(e, slot, 0), 0) && near(record(e, slot, 2), -5), "a particle starts at the emitter");
 		}
 		// The births of a frame spread over its time: at 600 a second, ten a frame a sixtieth of a second apart.
-		e.rate = 600;
+		e.particlesPerSecond = 600;
 		drawn();
 		check([for (line in log) if (line.indexOf('update ${e.records} ') == 0) line].length == 1, "the records are uploaded once in a frame with births");
 		var times = [
@@ -196,7 +196,7 @@ class ParticleTests {
 		];
 		check(near(xs[0], .1) && near(xs[4], .5) && near(xs[9], 1), 'a moving emitter\'s births are spread along its way ($xs)');
 		// The records aren't uploaded in a frame without a birth.
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		frame();
 		drawn();
 		check([for (line in log) if (line.indexOf('update ${e.records} ') == 0) line].length == 0, "the records aren't uploaded without a birth");
@@ -206,9 +206,9 @@ class ParticleTests {
 	static function bursts():Void {
 		var scene = started();
 		var e = emitter(scene, 10, 0, 0, -5);
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		frame();
-		check(e.particleCount == 0, "an emitter at rate 0 doesn't emit");
+		check(e.particleCount == 0, "an emitter at 0 particles a second doesn't emit");
 		e.burst(4, 1, 2, -6, 0xffff8000);
 		check(e.particleCount == 4, "a burst's particles are alive at once");
 		drawn();
@@ -218,7 +218,7 @@ class ParticleTests {
 		e.burst(15, 0, 0, -5);
 		check(e.particleCount == 10 && e.span == 10, "past the capacity, the oldest particles are replaced");
 		var turned = emitter(scene, 50, 0, 0, -5);
-		turned.rate = 0;
+		turned.particlesPerSecond = 0;
 		turned.spread = 0;
 		helix.math.Quaternion.fromAxisAngle(0, 0, 1, -Math.PI / 2, turned.transform.rotation);
 		turned.burst(1, 0, 0, -5);
@@ -232,7 +232,7 @@ class ParticleTests {
 			smoke = emitter(scene, 10, 0, 0, -8),
 			sparks = emitter(scene, 10, 0, 0, -4);
 		for (e in [glow, smoke, sparks]) {
-			e.rate = 0;
+			e.particlesPerSecond = 0;
 			e.minSpeed = e.maxSpeed = 0;
 		}
 		smoke.blend = Alpha;
@@ -258,7 +258,7 @@ class ParticleTests {
 	static function culling():Void {
 		var scene = started();
 		var e = emitter(scene, 10, 0, 0, 5);
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		e.burst(3, 0, 0, 5);
 		drawn();
 		check(particleDraws.length == 0, "particles behind the camera aren't drawn");
@@ -266,7 +266,7 @@ class ParticleTests {
 		drawn();
 		check(particleDraws.length == 1 && particleDraws[0].instanceCount == 4, "an emitter with a particle in view draws all of its particles");
 		var empty = emitter(scene, 10, 0, 0, -5);
-		empty.rate = 0;
+		empty.particlesPerSecond = 0;
 		drawn();
 		check(particleDraws.length == 1, "an emitter without particles isn't drawn");
 	}
@@ -326,7 +326,7 @@ class ParticleTests {
 	static function boundsAndRebase():Void {
 		var scene = started();
 		var e = emitter(scene, 10, 0, 0, -5);
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		e.minSpeed = e.maxSpeed = 0;
 		e.gravity = -10;
 		e.minLifetime = e.maxLifetime = 5;
@@ -349,7 +349,7 @@ class ParticleTests {
 	static function lifetimesAndScale():Void {
 		var scene = started();
 		var e = emitter(scene, 200, 0, 0, -5);
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		e.minSpeed = e.maxSpeed = 0;
 		e.minLifetime = 2;
 		e.maxLifetime = 4;
@@ -387,7 +387,7 @@ class ParticleTests {
 	static function variation():Void {
 		var scene = started();
 		var e = emitter(scene, 100, 0, 0, -5);
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		e.minSpeed = e.maxSpeed = 0;
 		check(e.sizeVariation == 0 && e.angleVariation == 0 && e.drag == 0 && e.fadeIn == 0 && e.stretchSeconds == 0 && !e.lit && e.columnCount == 1
 			&& e.rowCount == 1 && e.firstFrame == 0 && e.frameCount == null && e.frameOrder == OverLifetime && e.imageHandle == ResourceHandle.none,
@@ -407,7 +407,7 @@ class ParticleTests {
 		plain.random.seed = 7;
 		varied.sizeVariation = .5;
 		for (one in [plain, varied]) {
-			one.rate = 0;
+			one.particlesPerSecond = 0;
 			one.burst(1, 0, 0, -5);
 		}
 		check([for (i in 0...8) plain.recordBytes.getFloat(i * 4)].join(",") == [for (i in 0...8) varied.recordBytes.getFloat(i * 4)].join(","),
@@ -449,7 +449,7 @@ class ParticleTests {
 	static function motion():Void {
 		var scene = started();
 		var e = emitter(scene, 1, 0, 0, -5);
-		e.rate = e.spread = 0;
+		e.particlesPerSecond = e.spread = 0;
 		e.minSpeed = e.maxSpeed = 4;
 		e.minLifetime = e.maxLifetime = 10;
 		e.gravity = -9.8;
@@ -478,7 +478,7 @@ class ParticleTests {
 	static function pictures():Void {
 		var scene = started();
 		var e = emitter(scene, 4, 0, 0, -5);
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		var sheet = app.resources.createImageData(helix.services.images.ImageData.filled(64, 32, 0xffffffff));
 		e.imageHandle = sheet;
 		e.columnCount = 4;
@@ -522,7 +522,7 @@ class ParticleTests {
 		var scene = started();
 		check(EmitterDraws.lightProgram == null, "the lit particles aren't installed before an emitter is lit");
 		var e = emitter(scene, 4, 0, 0, -5);
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		e.lit = true;
 		e.burst(1, 0, 0, -5);
 		drawn();
@@ -558,7 +558,7 @@ class ParticleTests {
 	static function lifetimeOfRecords():Void {
 		var scene = started();
 		var e = emitter(scene, 10, 0, 0, -5);
-		e.rate = 0;
+		e.particlesPerSecond = 0;
 		e.burst(2, 0, 0, -5);
 		drawn();
 		var texture = e.records;

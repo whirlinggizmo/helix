@@ -126,9 +126,9 @@ class Emitters2d {
 		}
 		if (seconds > 0) {
 			var fromX = e.lastX, fromY = e.lastY, start = e.clock;
-			if (e.state == Playing && e.rate > 0) {
+			if (e.state == Playing && e.particlesPerSecond > 0) {
 				// More births than a billion an advance are a billion, as all but the newest are skipped anyway.
-				var births = e.rate * seconds;
+				var births = e.particlesPerSecond * seconds;
 				e.owed += births < 1e9 ? births : 1e9;
 				var owed = Math.ffloor(e.owed);
 				e.owed -= owed;

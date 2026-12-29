@@ -69,7 +69,7 @@ class ShapesScene extends Scene {
 
 		var sparks = root.add(new ParticleEmitter2d(200));
 		sparks.transform.position.set(260, 150);
-		sparks.rate = 60;
+		sparks.particlesPerSecond = 60;
 		sparks.minSpeed = 40;
 		sparks.maxSpeed = 80;
 		sparks.spread = Math.PI / 6;
@@ -81,7 +81,7 @@ class ShapesScene extends Scene {
 
 		// Still particles: emitted once, without a speed, lasting a million seconds in one color.
 		var stars = root.add(new ParticleEmitter2d(3));
-		stars.rate = 0;
+		stars.particlesPerSecond = 0;
 		stars.minSpeed = stars.maxSpeed = 0;
 		stars.minLifetime = stars.maxLifetime = 1000000;
 		stars.endColor = stars.color;

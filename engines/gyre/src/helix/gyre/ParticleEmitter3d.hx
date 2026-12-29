@@ -45,8 +45,8 @@ class ParticleEmitter3d extends Node3d {
 	/** Gets the count of particles alive. */
 	public var particleCount(default, null):Int = 0;
 
-	/** Gets the emitter's state. It is `Playing` once created, and while particles are emitted at `rate`. A burst is emitted in
-		every state. */
+	/** Gets the emitter's state. It is `Playing` once created, and while particles are emitted at `particlesPerSecond`. A burst is
+		emitted in every state. */
 	public var state(default, null):PlayState = Playing;
 
 	/** Gets or sets how many particles are emitted a second while playing, 0 or more, clamped. 20 by default. At 0, particles are
@@ -54,7 +54,7 @@ class ParticleEmitter3d extends Node3d {
 
 		The particles of a frame are emitted evenly over the frame's time, along the way the emitter moved in it, so a moving emitter
 		leaves a trail. */
-	public var rate(default, set):Float = 20;
+	public var particlesPerSecond(default, set):Float = 20;
 
 	/** Gets or sets the least a particle lasts, in seconds, 0 or more, clamped. 1 by default. Each particle lasts a time between the least
 		and the most, as they are set when it is emitted. */
@@ -146,9 +146,9 @@ class ParticleEmitter3d extends Node3d {
 		particles. `Opaque` particles are squares of their color, drawn before the blended surfaces. */
 	public var blend:BlendMode = Add;
 
-	/** Emits particles at once, at a point in the world, in every state. An emitter of bursts alone has a `rate` of 0.
+	/** Emits particles at once, at a point in the world, in every state. An emitter of bursts alone has a `particlesPerSecond` of 0.
 
-		The particles start in the cone around the emitter's up direction, as the rate's particles do.
+		The particles start in the cone around the emitter's up direction, as those emitted while playing do.
 
 		@param count  The count of particles to emit. A count past `capacity` emits `capacity` particles.
 		@param x  The point's x, in world units.
@@ -177,7 +177,7 @@ class ParticleEmitter3d extends Node3d {
 		}
 	}
 
-	/** Starts emitting at `rate`. The particles alive continue. */
+	/** Starts emitting at `particlesPerSecond`. The particles alive continue. */
 	public function play():Void {
 		if (!refused("play"))
 			state = Playing;
@@ -203,8 +203,8 @@ class ParticleEmitter3d extends Node3d {
 		Emitters.clear(this);
 	}
 
-	function set_rate(value:Float):Float
-		return rate = value > 0 ? value : 0;
+	function set_particlesPerSecond(value:Float):Float
+		return particlesPerSecond = value > 0 ? value : 0;
 
 	function set_minLifetime(value:Float):Float
 		return minLifetime = value > 0 ? value : 0;
