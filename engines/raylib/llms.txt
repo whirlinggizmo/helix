@@ -55,6 +55,7 @@ class Main {
 - In a page, a function calling `EndDrawing`, `WaitTime`, a file call (`LoadFileText`, `SaveFileText`), a clipboard call, a screen read (`LoadImageFromScreen`) or `TakeScreenshot` is built as an async function and awaited. So is each function calling one. The application doesn't write anything for this. Natively the same calls block.
 - These can't wait, and a call there fails the build: a function used as a value (a callback, a lambda stored and passed on), a constructor, a variable's initial value, a function an interface declares, and an override of a function that doesn't wait. A callback sets a variable instead, and the loop acts on it, as below.
 - `emscripten_set_main_loop` is unsupported. The `while (!WindowShouldClose())` loop runs in a page.
+- In a page, `EndDrawing` draws the frame and awaits the next `requestAnimationFrame` callback, and the next frame's work runs after that callback returns. A timer wrapping `requestAnimationFrame`'s callback, as a benchmark harness does, reads about 0 ms a frame. A frame's main-thread time is measured from the callback's start to the page's next `requestAnimationFrame` call.
 
 ## Loading
 

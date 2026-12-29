@@ -53,6 +53,10 @@ These can't wait, and a call there is unsupported:
 
 In a page, a function that waits gives the page's own JavaScript calling it a promise.
 
+In a page, `EndDrawing` draws the frame and awaits the next `requestAnimationFrame` callback, and the next frame's work runs after that
+callback returns. A timer wrapping `requestAnimationFrame`'s callback, as a benchmark harness does, reads about 0 ms a frame. A frame's
+main-thread time is measured from the callback's start to the page's next `requestAnimationFrame` call.
+
 ## Using it
 
 ```
