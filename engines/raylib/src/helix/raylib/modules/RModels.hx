@@ -981,17 +981,9 @@ class RModels {
 	static final groups:Array<Int> = [];
 	static final part:Array<Matrix> = [];
 
-	// Draws instances in one draw: their transforms in a buffer retired once the frame is drawn.
+	// Draws instances in one draw: their transforms in the frame's stream buffer for the draw, which is retained from frame to frame.
 	static function drawInstances(mesh:Mesh, material:Material, shader:Shader, transforms:Array<Matrix>, count:Int):Void {
-		var bytes = haxe.io.Bytes.alloc(count * 64);
-		var numbers = [];
-		for (i in 0...count) {
-			transforms[i].toArray(numbers);
-			for (k in 0...16)
-				bytes.setFloat((i * 16 + k) * 4, numbers[k]);
-		}
-		var buffer = Runtime.graphics.createStaticBuffer(bytes, bytes.length, false);
-		Runtime.frame.retire(buffer);
+		var buffer = Runtime.frame.storeInstances(transforms, count);
 		drawMesh(mesh, material, new Matrix4(), WHITE, buffer, count, transforms, shader);
 	}
 

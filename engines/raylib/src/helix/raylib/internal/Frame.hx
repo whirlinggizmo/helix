@@ -1,5 +1,6 @@
 package helix.raylib.internal;
 
+import helix.math.MathTools;
 import helix.math.Matrix4;
 import haxe.io.Bytes;
 import helix.platform.Blend;
@@ -105,6 +106,12 @@ class Frame {
 	// The quad sprites are instances of: four corner numbers as a vertex buffer, and its six indices; 0 until a sprite is drawn.
 	var spriteQuad = 0;
 	var spriteIndices = 0;
+	// The instanced draws' transforms (storeInstances): a stream buffer for each instanced draw of a frame, the frame's first draw's the
+	// first, retained from frame to frame and created again larger when a draw requires more; how many this frame has used.
+	final instanceBuffers:Array<InstanceBuffer> = [];
+	var instanceBufferCount = 0;
+	// A transform's 16 numbers, as storeInstances reads them.
+	final instanceNumbers:Array<Float> = [];
 
 	/** Returns the sprite shader (`Defaults.spriteShader`): set by `Sprites.register` as a module adding quads starts, null in an
 		application that doesn't add any, which then doesn't link the shader or the sprite path. It doesn't have an initial value, so
@@ -325,6 +332,7 @@ class Frame {
 
 	// After a frame is drawn: the recorded draws discarded, the screen's pass alone.
 	function reset():Void {
+		instanceBufferCount = 0;
 		snapshotCount = 0;
 		drawCount = 0;
 		intCount = 0;
@@ -1300,8 +1308,8 @@ class Frame {
 		@param diffuse  The diffuse color, 0 to 1 each.
 		@param textures  The texture at each of the program's slots: a GPU handle (0 for white), or -1 for the program's own
 			(`SetShaderValueTexture`'s).
-		@param instances  Optional. The instances' transforms, a static buffer of 16 floats each, column by column, fed to the program's
-			mat4 attribute; 0 for one instance, the attribute fed GL's default.
+		@param instances  Optional. The instances' transforms, a buffer of 16 floats each, column by column (`storeInstances`), fed to
+			the program's mat4 attribute; 0 for one instance, the attribute fed GL's default.
 		@param instanceCount  Optional. How many instances; defaults to 1. */
 	public function mesh(mesh:helix.raylib.Mesh, p:Program, model:Matrix4, diffuse:Array<Float>, textures:Array<Int>, instances:Int = 0,
 			instanceCount:Int = 1):Void {
@@ -1685,6 +1693,39 @@ class Frame {
 	final drawSamplings:Array<helix.platform.Sampling> = [];
 	final ownBuffers:Array<Int> = [0, 0];
 
+	/** Stores instances' transforms for an instanced draw this frame, 16 floats each, column by column, in the stream buffer of the
+		frame's instanced draws that is the draw's own. The buffer is uploaded with the frame's vertices and retained for the next frame's
+		draw in the same turn.
+
+		@param transforms  The instances' transforms.
+		@param count  How many instances, from the first.
+		@return  The stream buffer, its records from the first. */
+	public function storeInstances(transforms:Array<helix.raylib.Matrix>, count:Int):Int {
+		var bytes = count * 64;
+		var own = instanceBufferCount < instanceBuffers.length ? instanceBuffers[instanceBufferCount] : null;
+		if (own == null || own.capacity < bytes) {
+			// The buffer the turn had is read by the frames before alone, drawn already.
+			if (own != null && own.handle != 0)
+				graphics.disposeBuffer(own.handle);
+			own = instanceBuffers[instanceBufferCount] = new InstanceBuffer(MathTools.max(INSTANCE_BYTES, bytes));
+		}
+		instanceBufferCount++;
+		// A buffer retired by a draw part way through the frame (FrameReads.freeBuffers) is created again for the draws after it.
+		if (own.handle == 0)
+			own.handle = graphics.createBuffer(own.capacity);
+		var numbers = instanceNumbers, data = own.data;
+		for (i in 0...count) {
+			transforms[i].toArray(numbers);
+			for (k in 0...16)
+				data.setFloat((i * 16 + k) * 4, numbers[k]);
+		}
+		own.used = bytes;
+		return own.handle;
+	}
+
+	// The smallest instance buffer, in bytes: 64 transforms.
+	static inline final INSTANCE_BYTES = 64 * 64;
+
 	/** Frees a buffer once the frame is drawn, as draws requested already may read it.
 
 		@param buffer  The buffer. */
@@ -1739,6 +1780,11 @@ class Frame {
 			}
 			graphics.updateBuffer(spriteBuffer, spriteData, bytes);
 		}
+		for (i in 0...instanceBufferCount) {
+			var own = instanceBuffers[i];
+			if (own.handle != 0)
+				graphics.updateBuffer(own.handle, own.data, own.used);
+		}
 	}
 
 	/** Frees the buffers, the white texture and the default and sprite programs. */
@@ -1746,10 +1792,35 @@ class Frame {
 		for (b in [buffer, constants, quadIndices, spriteBuffer, spriteQuad, spriteIndices].concat(retired))
 			if (b != 0)
 				graphics.disposeBuffer(b);
+		for (own in instanceBuffers)
+			if (own.handle != 0)
+				graphics.disposeBuffer(own.handle);
+		instanceBuffers.resize(0);
 		graphics.disposeTexture(white);
 		defaultProgram.dispose();
 		if (spriteProgram != null)
 			spriteProgram.dispose();
+	}
+}
+
+/** The stream buffer of one of a frame's instanced draws (`Frame.storeInstances`), and the bytes it is written from. */
+private class InstanceBuffer {
+	/** The stream buffer, 0 until created. */
+	public var handle = 0;
+
+	/** Its capacity, in bytes. */
+	public final capacity:Int;
+
+	/** What is uploaded to it each frame it is drawn from. */
+	public final data:Bytes;
+
+	/** The bytes written to it this frame. */
+	public var used = 0;
+
+	/** Creates an instance buffer's bytes, of a capacity in bytes. */
+	public function new(capacity:Int) {
+		this.capacity = capacity;
+		data = Bytes.alloc(capacity);
 	}
 }
 
@@ -2055,6 +2126,11 @@ class FrameReads {
 			frame.retire(frame.spriteBuffer);
 			frame.spriteBuffer = frame.spriteCapacity = 0;
 		}
+		for (own in frame.instanceBuffers)
+			if (own.handle != 0) {
+				frame.retire(own.handle);
+				own.handle = 0;
+			}
 	}
 
 	// Counts the frame's passes, those drawn part way, for the debug stats (RDebug.tally, which counts the frame's passes as it is drawn),
