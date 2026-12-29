@@ -313,7 +313,7 @@ would otherwise be waited for. GL natively swaps through the window's surface (`
 page `present` sends the frame's work to the GPU with a fence after it and doesn't wait, since the browser presents when the frame's
 callback returns. A browser offers a page frames whether or not the GPU has finished those before, so `canBeginFrame()` limits an
 overloaded GPU to three unfinished frames, and the owner's loop skips a frame while it is false. The limit begins once a frame is
-unfinished after 250 ms, ends once each is finished within 100 ms for a second, and delays a frame for a second at most. Natively it is
+unfinished after 250 ms (seen once frames are 25 ms apart on average, as the fence that tells costs a phone several milliseconds a frame), ends once each is finished within 100 ms for a second, and delays a frame for a second at most. Natively it is
 always true. A native window opened without vsync
 (`Sdl3WindowAdapterOptions.vsync`) presents at once and doesn't wait for anything, and the frame may tear: GL swaps with interval 0,
 SDL_GPU presents IMMEDIATE, or MAILBOX where the window doesn't have IMMEDIATE, or VSYNC where it doesn't have either. A page always

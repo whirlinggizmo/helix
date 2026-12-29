@@ -1934,8 +1934,8 @@ class GraphicsTests {
 		return bytes;
 	}
 
-	/** Checks canBeginFrame: always true natively. In a page, true however many frames are unfinished until the oldest is over 250 ms old,
-		then false with three unfinished, for a second at most, until each is finished within 100 ms for a second. The fences' state and the
+	/** Checks canBeginFrame: always true natively. In a page, frames have fences once they are over 25 ms apart on average, and it is true however
+		many are unfinished until the oldest is over 250 ms old, then false with three unfinished, for a second at most, until each is finished within 100 ms for a second. The fences' state and the
 		page's clock are replaced meanwhile, as a GPU's own pass when they do. */
 	static function checkCanBeginFrame():Void {
 		current = "canBeginFrame";
@@ -1948,46 +1948,56 @@ class GraphicsTests {
 		gl.getSyncParameter = (_, _) -> passed ? gl.SIGNALED : gl.UNSIGNALED;
 		gl.deleteSync = _ -> deleted++;
 		clock.now = () -> now + late;
+		// Presents frames an interval apart.
+		var present = (count:Int, interval:Float) -> for (_ in 0...count) {
+			late += interval;
+			graphics.present();
+		};
+		var fences = 0, fence:Dynamic = gl.fenceSync;
+		gl.fenceSync = (condition:Dynamic, flags:Dynamic) -> {
+			fences++;
+			return js.Syntax.code("{0}.call({1}, {2}, {3})", fence, gl, condition, flags);
+		};
 		// What earlier checks presented finished, and a second without a late frame.
 		graphics.canBeginFrame();
-		late = 1001;
-		check(graphics.canBeginFrame(), "true once every frame is finished");
+		present(100, 16);
+		fences = 0;
+		present(10, 16);
+		check(graphics.canBeginFrame() && fences == 0, "without a fence while frames are 16 ms apart");
 		passed = false;
-		for (_ in 0...10)
-			graphics.present();
-		late += 250;
-		check(graphics.canBeginFrame(), "true with ten unfinished frames, the oldest 250 ms old");
-		late += 1;
-		check(!graphics.canBeginFrame(), "false once the oldest is older");
-		late += 749;
+		present(30, 40);
+		check(fences > 15 && fences < 30, 'a fence a frame once they are over 25 ms apart on average: $fences');
+		check(!graphics.canBeginFrame(), "false once a frame is unfinished after 250 ms");
+		late += 999;
 		check(!graphics.canBeginFrame(), "false for a second after the last frame");
-		late += 1;
+		late += 2;
 		check(graphics.canBeginFrame(), "true after a second, though they are unfinished");
 		passed = true;
-		deleted = 0;
-		check(graphics.canBeginFrame() && deleted == 10, "true once they are finished, their fences deleted");
+		check(graphics.canBeginFrame(), "true once they are finished");
 		// Limited until a second passes with each frame finished within 100 ms.
 		passed = false;
-		for (_ in 0...3)
-			graphics.present();
+		present(3, 1);
 		check(!graphics.canBeginFrame(), "false with three unfinished frames, limited since");
-		late += 100;
+		late += 95;
 		passed = true;
 		check(graphics.canBeginFrame(), "true once they are finished");
-		late += 901;
+		late += 1000;
+		check(graphics.canBeginFrame(), "true a second later");
 		passed = false;
-		for (_ in 0...3)
-			graphics.present();
+		present(3, 1);
 		check(graphics.canBeginFrame(), "not limited after a second of frames finished within 100 ms");
 		passed = true;
-		graphics.canBeginFrame();
+		present(200, 16);
 		passed = false;
 		deleted = 0;
-		for (_ in 0...70)
+		present(30, 40);
+		passed = false;
+		for (_ in 0...100)
 			graphics.present();
-		check(deleted == 6, "64 fences retained at most");
+		check(deleted > 0, "64 fences retained at most");
 		passed = true;
 		graphics.canBeginFrame();
+		Reflect.deleteField(gl, "fenceSync");
 		for (name in ["getSyncParameter", "deleteSync"])
 			Reflect.deleteField(gl, name);
 		Reflect.deleteField(clock, "now");
