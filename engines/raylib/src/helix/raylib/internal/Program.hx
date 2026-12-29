@@ -64,6 +64,10 @@ class Program {
 		for a shader that doesn't declare any, null until looked for. */
 	public var lightFields:Null<Array<Null<ShaderUniform>>>;
 
+	/** The values `SceneLights` last wrote into the program's `lights`, a record of each slot, so a slot is written only when they
+		change; null until written, and again once the application writes a uniform (`write`). */
+	public var lightsWritten:Null<Array<Float>> = null;
+
 	/** The uniforms of a material's values each draw writes (`Surfaces`), determined by its first draw once they're written; empty for a
 		shader that doesn't declare any, null until looked for. */
 	public var surfaceFields:Null<Array<Null<ShaderUniform>>>;
@@ -211,6 +215,8 @@ class Program {
 		if (location < 0 || location >= locations.length || locations[location].uniform == null)
 			return;
 		var l = locations[location];
+		// A uniform of lights may be written here: SceneLights writes each of its slots again at the next lit draw.
+		lightsWritten = null;
 		put(l.uniform, numbers, l.elementIndex);
 		written[location] = numbers;
 		for (t in twins)

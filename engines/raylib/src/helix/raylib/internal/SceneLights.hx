@@ -305,9 +305,22 @@ class SceneLights {
 	// Chooses the lights reaching the draw's bounds most, best first, ties in the order created; returns how many reach them.
 	static function choose():Int {
 		var n = 0;
+		var x0 = box[0], y0 = box[1], z0 = box[2], x1 = box[3], y1 = box[4], z1 = box[5];
 		for (light in lights) {
 			if (!light.enabled)
 				continue;
+			// A point or spot light whose range ends before the bounds' nearest point scores 0 (score), and is passed over before its
+			// score is worked out: most of a scene's lamps are out of most draws' reach.
+			var type = light.type, range = light.range;
+			if (range > 0 && (type == helix.raylib.extras.Lighting.LIGHT_POINT || type == SPOT)) {
+				var position = light.position;
+				var px = position.x, py = position.y, pz = position.z;
+				var nx = MathTools.clamp(px, x0, x1) - px,
+					ny = MathTools.clamp(py, y0, y1) - py,
+					nz = MathTools.clamp(pz, z0, z1) - pz;
+				if (nx * nx + ny * ny + nz * nz >= range * range)
+					continue;
+			}
 			var s = score(light);
 			if (s <= 0)
 				continue;
@@ -400,46 +413,95 @@ class SceneLights {
 		@param light  The light.
 		@param inner  true for the inner angle, false for the outer. */
 	public static function coneCosine(light:helix.raylib.extras.Light, inner:Bool):Float {
+		// Worked out again only when the angles change: every lit draw reads the cosines of each light it is lit by.
+		if (light.innerAngle != light.coneInnerAngle || light.outerAngle != light.coneOuterAngle) {
+			light.coneInnerAngle = light.innerAngle;
+			light.coneOuterAngle = light.outerAngle;
+			light.innerCosine = cosineOf(light, true);
+			light.outerCosine = cosineOf(light, false);
+		}
+		return inner ? light.innerCosine : light.outerCosine;
+	}
+
+	static function cosineOf(light:helix.raylib.extras.Light, inner:Bool):Float {
 		var outer = light.outerAngle > 0 ? (light.outerAngle < 89.9 ? light.outerAngle : 89.9) : 0;
 		var angle = inner && light.innerAngle < outer ? light.innerAngle : outer;
 		return Math.cos((angle > 0 ? angle : 0) * Math.PI / 180);
 	}
 
-	// Writes the draw's lights into a program's lights, its others off, and the shadows they cast.
+	// A slot's record in a program's lightsWritten: whether it is on (1) or off (0), then the values written into its fields.
+	static inline final RECORD = 15;
+
+	// Writes the draw's lights into a program's lights, its others off, and the shadows they cast. A slot is written only when what it
+	// receives differs from what the program's lightsWritten records was written last, so the program's values are the same as when
+	// every slot is written.
 	static function write(p:Program, f:Array<Null<ShaderUniform>>, n:Int):Void {
 		if (receiving != null)
 			receiving(p);
 		var values = p.values;
 		var slots = f[0].elementCount < DRAW_LIGHTS ? f[0].elementCount : DRAW_LIGHTS;
+		var last = p.lightsWritten;
+		if (last == null) {
+			last = p.lightsWritten = [for (_ in 0...DRAW_LIGHTS * RECORD) Math.NaN];
+		}
 		for (i in 0...slots) {
+			var at = i * RECORD;
 			if (i >= n) {
-				values.writeInt(f[0], 0, i);
+				if (last[at] != 0) {
+					values.writeInt(f[0], 0, i);
+					last[at] = 0;
+				}
 				continue;
 			}
 			var light = chosen[i];
+			var position = light.position,
+				target = light.target,
+				c:Int = cast light.color;
+			// The chosen lights' intensities are over 0 (score).
+			var range = light.range > 0 ? light.range : 0.,
+				intensity = light.intensity;
+			var inner = coneCosine(light, true),
+				outer = coneCosine(light, false);
+			if (last[at] == 1 && last[at + 1] == light.type && last[at + 2] == position.x && last[at + 3] == position.y && last[at + 4] == position.z
+				&& last[at + 5] == target.x && last[at + 6] == target.y && last[at + 7] == target.z && last[at + 8] == c && last[at + 9] == range
+				&& last[at + 10] == intensity && last[at + 11] == inner && last[at + 12] == outer && last[at + 13] == light.shadowIndex)
+				continue;
+			last[at] = 1;
+			last[at + 1] = light.type;
+			last[at + 2] = position.x;
+			last[at + 3] = position.y;
+			last[at + 4] = position.z;
+			last[at + 5] = target.x;
+			last[at + 6] = target.y;
+			last[at + 7] = target.z;
+			last[at + 8] = c;
+			last[at + 9] = range;
+			last[at + 10] = intensity;
+			last[at + 11] = inner;
+			last[at + 12] = outer;
+			last[at + 13] = light.shadowIndex;
 			values.writeInt(f[0], 1, i);
 			if (f[1] != null)
 				values.writeInt(f[1], light.type, i);
 			if (f[2] != null)
-				values.writeVector3(f[2], light.position.x, light.position.y, light.position.z, i);
+				values.writeVector3(f[2], position.x, position.y, position.z, i);
 			if (f[3] != null)
-				values.writeVector3(f[3], light.target.x, light.target.y, light.target.z, i);
+				values.writeVector3(f[3], target.x, target.y, target.z, i);
 			if (f[4] != null) {
-				var c = light.color;
+				var color = light.color;
 				if (f[4].type.componentCount == 4)
-					values.writeVector(f[4], c.r / 255, c.g / 255, c.b / 255, c.a / 255, i);
+					values.writeVector(f[4], color.r / 255, color.g / 255, color.b / 255, color.a / 255, i);
 				else
-					values.writeVector3(f[4], c.r / 255, c.g / 255, c.b / 255, i);
+					values.writeVector3(f[4], color.r / 255, color.g / 255, color.b / 255, i);
 			}
-			// The chosen lights' intensities are over 0 (score).
 			if (f[5] != null)
-				values.writeFloat(f[5], light.range > 0 ? light.range : 0, i);
+				values.writeFloat(f[5], range, i);
 			if (f[6] != null)
-				values.writeFloat(f[6], light.intensity, i);
+				values.writeFloat(f[6], intensity, i);
 			if (f[7] != null)
-				values.writeFloat(f[7], coneCosine(light, true), i);
+				values.writeFloat(f[7], inner, i);
 			if (f[8] != null)
-				values.writeFloat(f[8], coneCosine(light, false), i);
+				values.writeFloat(f[8], outer, i);
 			if (f[9] != null)
 				values.writeInt(f[9], light.shadowIndex, i);
 		}

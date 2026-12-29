@@ -71,6 +71,16 @@ class Light {
 	@:allow(helix.raylib)
 	var shadowIndex = 0;
 
+	// The cone's cosines (SceneLights.coneCosine) and the angles they were worked out from, worked out again when the angles change.
+	@:allow(helix.raylib)
+	var coneInnerAngle = Math.NaN;
+	@:allow(helix.raylib)
+	var coneOuterAngle = Math.NaN;
+	@:allow(helix.raylib)
+	var innerCosine = 1.;
+	@:allow(helix.raylib)
+	var outerCosine = 1.;
+
 	/** Creates a light that is off, each of rlights' fields 0, as C's `Light light = { 0 }`. See `CreateLight` for creating a light of
 		the scene. */
 	public function new() {}
