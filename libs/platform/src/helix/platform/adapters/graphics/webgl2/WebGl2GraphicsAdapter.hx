@@ -1801,8 +1801,12 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	// next refresh. Without any, the frames an overloaded GPU is behind add up: about eight waiting stopped a UHD 630 for 300 ms at a time.
 	var limited = false;
 	var lateAt = 0.;
+	// The mean time between frames presented, the last ones counting most, in milliseconds. A frame has a fence only while it is over SLOW_FRAME, as
+	// one each frame costs a phone's frame several milliseconds.
+	var meanInterval = 0.;
 
 	static inline final UNFINISHED_FRAMES = 3;
+	static inline final SLOW_FRAME = 25;
 	// How old an unfinished frame is as the limit begins, and how old each is at most, for how long, before the limit ends, in
 	// milliseconds. Three frames of a GPU that draws 30 a second are 100 old.
 	static inline final LATE_FRAME = 250;
@@ -1816,13 +1820,17 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		if (gone())
 			return;
 		var now = js.Browser.window.performance.now();
+		// A stop, such as a hidden page's, counts as one late frame.
+		meanInterval += (Math.min(now - presentedAt, LATE_FRAME) - meanInterval) / 10;
+		presentedAt = now;
 		readFences(now);
+		if (!limited && meanInterval <= SLOW_FRAME)
+			return;
 		if (frameFences.length == MOST_FENCES)
 			dropFence();
 		frameFences.push(gl.fenceSync(WebGL2RenderingContext.SYNC_GPU_COMMANDS_COMPLETE, 0));
 		frameTimes.push(now);
 		gl.flush();
-		presentedAt = now;
 	}
 
 	public function canBeginFrame():Bool {
