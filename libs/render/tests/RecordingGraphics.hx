@@ -251,6 +251,9 @@ class RecordingGraphics implements IGraphics {
 
 	public function present():Void {}
 
+	public function canBeginFrame():Bool
+		return true;
+
 	public function readPixels(handle:Int, read:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void
 		failed("pixels aren't available here");
 

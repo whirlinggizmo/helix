@@ -227,6 +227,12 @@ class CountingGraphics implements IGraphics {
 
 	public function present():Void {}
 
+	/** How many of the next calls of canBeginFrame return false. */
+	public var behind = 0;
+
+	public function canBeginFrame():Bool
+		return --behind < 0;
+
 	public function readPixels(handle:Int, read:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void {}
 
 	public function dispose():Void {}

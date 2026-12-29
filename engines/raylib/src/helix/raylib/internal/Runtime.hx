@@ -1013,6 +1013,11 @@ class Runtime {
 						return;
 					}
 				}
+				// A frame offered while the GPU is behind is skipped.
+				if (graphics != null && !graphics.canBeginFrame()) {
+					requestFrame(frame);
+					return;
+				}
 				// A frame the target rate doesn't have room for is skipped, with a millisecond's slack for the display's jitter.
 				var now = system.getTime();
 				var frameTarget = time.targetDelta;

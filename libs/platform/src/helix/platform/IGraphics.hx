@@ -381,9 +381,16 @@ interface IGraphics {
 
 	/** Displays the frame that `endFrame` submitted, and waits for the display's refresh.
 
-		Natively the wait paces the caller's loop. In a page it doesn't do anything, because the browser displays the frame when the
-		frame's callback returns. */
+		Natively the wait paces the caller's loop. In a page it sends the frame's work to the GPU and doesn't wait, because the browser
+		displays the frame when the frame's callback returns. */
 	public function present():Void;
+
+	/** Returns whether the GPU is ready for another frame.
+
+		In a page, this is false while the GPU hasn't finished the last three frames presented, for a second at most. A page that skips its
+		frame then responds sooner, as fewer frames wait on the GPU. Natively it is always true, as `present` waits instead.
+		@return  True when a frame can begin. */
+	public function canBeginFrame():Bool;
 
 	/** Reads a texture, a render target, or the frame just ended, back from the GPU.
 

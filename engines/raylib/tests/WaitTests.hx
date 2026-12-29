@@ -60,7 +60,19 @@ class WaitTests {
 		var first:Dynamic = WaitShapes.doWhile(2);
 		check(Std.isOfType(first, js.lib.Promise) && WaitShapes.log.join(",") == "0",
 			'in a page a function that waits returns at its first wait: ${WaitShapes.log}');
-		(first : js.lib.Promise<Int>).then(_ -> (WaitShapes.all() : Dynamic)).then(report, error -> {
+		(first : js.lib.Promise<Int>).then(_ -> {
+			// Two frames offered while the GPU is behind are skipped, and the third ends the wait.
+			var offered = 0, request = Runtime.requestFrame;
+			Runtime.requestFrame = f -> {
+				offered++;
+				request(f);
+			};
+			graphics.behind = 2;
+			return Runtime.frameWait().then(_ -> {
+				check(offered == 3, 'EndDrawing\'s wait skips the frames the GPU isn\'t ready for: $offered');
+				Runtime.requestFrame = request;
+			});
+		}).then(_ -> (WaitShapes.all() : Dynamic)).then(report, error -> {
 			js.Syntax.code("console.log({0})", Std.string(error));
 			js.Syntax.code("process.exit(1)");
 		});

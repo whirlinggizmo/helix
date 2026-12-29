@@ -38,7 +38,7 @@ class Main {
 		system = new helix.platform.adapters.system.dom.DomSystemAdapter();
 		setup();
 		var frame:Float->Void = null;
-		frame = _ -> if (tick()) js.Browser.window.requestAnimationFrame(frame) else dispose();
+		frame = _ -> if (!graphics.canBeginFrame() || tick()) js.Browser.window.requestAnimationFrame(frame) else dispose();
 		js.Browser.window.requestAnimationFrame(frame);
 		#else
 		#if sdl_gpu
