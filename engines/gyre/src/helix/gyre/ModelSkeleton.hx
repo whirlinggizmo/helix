@@ -738,11 +738,15 @@ class ModelSkeleton {
 	function createBoneNode(bone:String):Null<Node3d> {
 		refresh();
 		var index = findBone(bone);
-		if (index < 0)
-			return null;
+		return index < 0 ? null : followBone(index);
+	}
+
+	// A node following a bone by its index, added under the model and named for the bone.
+	function followBone(index:Int):Node3d {
+		refresh();
 		placeNodes = placeBoneNodes;
 		var node = model.add(new Node3d());
-		node.name = bone;
+		node.name = skeleton.bones[index].name;
 		boneNodes.push(node);
 		boneNodeBones.push(index);
 		Transform3d.fromMatrix(boneWorld(index), node.transform);

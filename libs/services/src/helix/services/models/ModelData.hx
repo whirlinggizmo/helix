@@ -38,6 +38,9 @@ class ModelData {
 		skinned meshes by their nodes anyway, as raylib does. An OBJ file's are identities. */
 	public final meshTransforms:Array<Matrix4>;
 
+	/** Gets the index of each mesh's node in `nodes`, beside it in `meshes`; -1 for a mesh of an OBJ file that isn't in an object. */
+	public final meshNodeIndices:Array<Int>;
+
 	/** Gets the name of each mesh's node, beside it in `meshes`: empty for a node without one. An OBJ file's are its objects' names
 		(`ObjPart.objectName`). */
 	public final meshNodeNames:Array<String>;
@@ -52,6 +55,10 @@ class ModelData {
 	/** Gets the custom properties of the file's mesh each mesh is a primitive of (`GltfMesh.extras`), beside it in `meshes`. An OBJ
 		file's are empty. */
 	public final meshExtras:Array<GltfExtras>;
+
+	/** Gets the nodes of the file's scene, parents first, those without a mesh included. An OBJ file's are its objects, each at the
+		model's origin. */
+	public final nodes:Array<ModelNode>;
 
 	/** Gets the skeleton its skinned meshes follow: every node any of the file's skins names as a joint, and the nodes above them, each a
 		bone (its node's name, its parent, its node's own transform at rest), parents first; null for a model without skins. */
@@ -81,19 +88,21 @@ class ModelData {
 
 	@:allow(helix.services.models)
 	function new(path:String, meshes:Array<MeshData>, meshMaterialIndices:Array<Int>, meshSkinIndices:Array<Int>, meshBoneIndices:Array<Int>,
-			meshTransforms:Array<Matrix4>, meshNodeNames:Array<String>, meshNames:Array<String>, meshNodeExtras:Array<GltfExtras>,
-			meshExtras:Array<GltfExtras>, skeleton:Null<Skeleton3d>, skins:Array<Skin3d>, animations:Array<Animation3d>, materials:Array<GltfMaterial>,
-			images:Array<Null<EncodedImageData>>) {
+			meshTransforms:Array<Matrix4>, meshNodeIndices:Array<Int>, meshNodeNames:Array<String>, meshNames:Array<String>, meshNodeExtras:Array<GltfExtras>,
+			meshExtras:Array<GltfExtras>, nodes:Array<ModelNode>, skeleton:Null<Skeleton3d>, skins:Array<Skin3d>, animations:Array<Animation3d>,
+			materials:Array<GltfMaterial>, images:Array<Null<EncodedImageData>>) {
 		this.path = path;
 		this.meshes = meshes;
 		this.meshMaterialIndices = meshMaterialIndices;
 		this.meshSkinIndices = meshSkinIndices;
 		this.meshBoneIndices = meshBoneIndices;
 		this.meshTransforms = meshTransforms;
+		this.meshNodeIndices = meshNodeIndices;
 		this.meshNodeNames = meshNodeNames;
 		this.meshNames = meshNames;
 		this.meshNodeExtras = meshNodeExtras;
 		this.meshExtras = meshExtras;
+		this.nodes = nodes;
 		this.skeleton = skeleton;
 		this.skins = skins;
 		this.animations = animations;

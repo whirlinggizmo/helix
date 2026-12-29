@@ -65,6 +65,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **Move it with keys or a stick, against walls and up steps:** `application.actions.bind` and `computeVector`, then a `Body3d`'s `velocity` in `fixedUpdate`. [collision3d](examples/collision3d/Main.hx)
 - **Run one way and look another:** a `BlendSpace` of the runs, `playBlendSpace` and `setBlendPosition`.
 - **Attack on the upper body while the legs run:** `animator.createAnimationLayer(bone)`. The moment the blow lands: an event of the animation, `onEvent`.
+- **Open a chest's lid, or turn one part of a model:** `model.findFileNode("Lid").transform.pitch(-1.8)`, the name being the file's node's. About a hinge that is another node: `lid.transform.orbit(...)`. A socket's node, such as `grip_r` under a hand, follows its bone.
 - **Put a sword in a hand, or a light on it:** `model.createBoneNode("hand_r").add(...)`. The arc it leaves: a `Trail3d` under the same node.
 - **Send a monster to a place around the walls and the others:** a `NavigationMesh3d` of the level, and a `NavigationAgent3d`'s `goTo`.
 - **Follow it with the camera:** `camera.follow(node, x, y, z)`. [camera](examples/camera/Main.hx)
@@ -126,7 +127,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [SceneLayer3d](api/SceneLayer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`; the picture's `exposure`, `toneMapping` ([ToneMapping](api/ToneMapping.md): `Neutral`, `None`), `bloomStrength`, `bloomThreshold`, `bloomRadius`, `contrast`, `saturation` and `colorFilter`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
 - [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
-- [Model3d](api/Model3d.md): `new Model3d(modelHandle)`, `Model3d.fromMesh` or `Model3d.fromModels` (a character's pieces, or a map's buildings, merged into one with fewer draws); `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `outlineColor`, `outlineWidth`, `castShadowType` ([CastShadowType](api/CastShadowType.md): `Mesh`, `Blob`, `None`), `lightLayers`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
+- [Model3d](api/Model3d.md): `new Model3d(modelHandle)`, `Model3d.fromMesh` or `Model3d.fromModels` (a character's pieces, or a map's buildings, merged into one with fewer draws); `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `findFileNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `outlineColor`, `outlineWidth`, `castShadowType` ([CastShadowType](api/CastShadowType.md): `Mesh`, `Blob`, `None`), `lightLayers`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
 - [Mesh3d](api/Mesh3d.md): one mesh's data drawn with a material; `meshHandle`, `materialHandle`, `name`, `extras`, `visible`, `isNavMesh`, `hasCollider`, `createCollider`.
 - [AnimationLibrary](api/AnimationLibrary.md): a model's animations; `animationNames`, `findAnimation`, `addAnimations`.
 - [Animator3d](api/Animator3d.md): plays a model's animations; `play`, `base`, `createAnimationLayer(?bone)`, `animationLayers`, `setBoneTurn(bone, rotation)` (a bone turned over the animation, about the model's axes), `posesInSteps`.
@@ -1742,6 +1743,7 @@ var animations(get, never):AnimationLibrary
 var animator(get, never):Animator3d
 function bindSkeleton(owner:Model3d):Bool
 function createBoneNode(bone:String):Node3d
+function findFileNode(name:String):Null<Node3d>
 function createBoneColliders(?minSize:Float = 0, ?out:Array<Collider3d>):Array<Collider3d>
 function createMeshColliders(?out:Array<Collider3d>):Array<Collider3d>
 function computeBoneWorld(bone:String, ?out:Matrix4):Matrix4
@@ -1796,6 +1798,17 @@ function getShaderColor(name:String):Int
 - `createBoneNode`: Creates a node that follows a bone, for a node of the application's own in a hand, such as a light. Nodes added under it follow the bone through every animation. A weapon file of the same skeleton is bound with `bindSkeleton` instead.
   - `bone`: The bone's name.
   - returns: The node, a child of the model named for the bone, or null when the skeleton doesn't contain the bone or the model's data isn't ready.
+- `findFileNode`: Returns the model's node for a node of its file, such as a chest's lid, a door, or the socket for a sword in a hand. Moving it moves its meshes and the file's nodes under it, for this model alone, and hiding it hides them. A node under a bone follows the bone through every animation, as `createBoneNode`'s does.
+  - `name`: The node's name in the file, or an OBJ file's object's.
+  - returns: The node, the file's first of that name, or null when the file doesn't have it, it is a bone, or the model's data isn't ready.
+
+  ```haxe
+  var lid = chest.findFileNode("Lid");
+  lid.transform.pitch(-1.8);
+  hero.findFileNode("grip_r").add(sword);
+  ```
+
+  The node is created at the first call, at its place in the file, under a node for each one above it there. Every call returns the same one. When the model's data changes, the node moves the new data's node of that name. A skinned mesh is moved by its bones alone. A collider of `createMeshColliders` doesn't follow the node, and a model merged by `fromModels` doesn't have any.
 - `createBoneColliders`: Creates a collider for each bone that moves vertices, a box fitted to the vertices it moves the most, in the bone's own axes, on a node that follows the bone (`createBoneNode`): a robot's arm, a character's shin. They follow the model's pose, so a punch pushes the bodies in its way. Set `Animator3d.posesInSteps` so the pose they follow is the fixed step's.
   - `minSize`: Optional. The least size of each box's sides, in the model's units: 0 by default. A side whose vertices lie in one plane is a hundredth of the box's largest side at least.
   - `out`: Optional. The array written to. It is emptied first. Created when omitted.

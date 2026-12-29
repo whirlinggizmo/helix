@@ -64,6 +64,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
 - `helix.services.models`
   - [ModelData](ModelData.md):  Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images decoded for the GPU (`EncodedImageData`).
   - [ModelImageLoader](ModelImageLoader.md): Loads an image that a model's file names, for `Models.loadGltf` and `Models.loadObj`: an engine's own, by which the models that name one file share its image.
+  - [ModelNode](ModelNode.md):  Represents a node of a model's file (`ModelData.nodes`): its name, its parent, and where it is at rest.
   - [Models](Models.md): Provides 3D models by path: a glTF 2.0 file (.gltf or .glb) or a Wavefront OBJ file (.obj) read through the assets, with the files it names (a glTF file's buffers and images, an OBJ file's material libraries and their textures) included and its images decoded for the GPU, as one `ModelData`.
 - `helix.services.saves`
   - [Saves](Saves.md):  Provides small values a game stores between runs, by key, in one file.

@@ -167,8 +167,8 @@ class ModelMerge {
 			}
 		],
 			[for (_ in groups) -1], [for (group in groups) group.follows ? 0 : -1], [for (_ in groups) -1], [for (_ in groups) new Matrix4()],
-			[for (group in groups) group.lead.nameOf(marks)], [for (_ in groups) ""], [for (group in groups) group.lead.extrasOf()],
-			[for (_ in groups) GltfExtras.empty], target, skins, source == null ? [] : source.animations, [], []);
+			[for (_ in groups) -1], [for (group in groups) group.lead.nameOf(marks)], [for (_ in groups) ""], [for (group in groups) group.lead.extrasOf()],
+			[for (_ in groups) GltfExtras.empty], [], target, skins, source == null ? [] : source.animations, [], []);
 		ModelParts.registerMerged(registry, data, materials);
 		return data;
 	}

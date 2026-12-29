@@ -322,6 +322,19 @@ class AllocationTests {
 				}
 			}
 		});
+		built.set("models with a part moved by its file's node, posed or not, casting shadows", scene -> {
+			var warden = app.resources.loadModelData("warden.gltf");
+			for (_ in 0...4)
+				frame();
+			for (i in 0...2) {
+				var model = scene.world.root.add(new Model3d(warden));
+				model.transform.position.set(i * 2 - 1, -1, -6);
+				model.findFileNode("Sword").transform.position.x += .25;
+				if (i == 0)
+					model.animator.base.play("Wave");
+			}
+			scene.world.root.add(new DirectionalLight3d()).castsShadows = true;
+		});
 		built.set("a skinned model bound to an owner since disposed", scene -> {
 			var warden = app.resources.loadModelData("warden.gltf");
 			for (_ in 0...4)

@@ -65,6 +65,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **Move it with keys or a stick, against walls and up steps:** `application.actions.bind` and `computeVector`, then a `Body3d`'s `velocity` in `fixedUpdate`. [collision3d](examples/collision3d/Main.hx)
 - **Run one way and look another:** a `BlendSpace` of the runs, `playBlendSpace` and `setBlendPosition`.
 - **Attack on the upper body while the legs run:** `animator.createAnimationLayer(bone)`. The moment the blow lands: an event of the animation, `onEvent`.
+- **Open a chest's lid, or turn one part of a model:** `model.findFileNode("Lid").transform.pitch(-1.8)`, the name being the file's node's. About a hinge that is another node: `lid.transform.orbit(...)`. A socket's node, such as `grip_r` under a hand, follows its bone.
 - **Put a sword in a hand, or a light on it:** `model.createBoneNode("hand_r").add(...)`. The arc it leaves: a `Trail3d` under the same node.
 - **Send a monster to a place around the walls and the others:** a `NavigationMesh3d` of the level, and a `NavigationAgent3d`'s `goTo`.
 - **Follow it with the camera:** `camera.follow(node, x, y, z)`. [camera](examples/camera/Main.hx)
@@ -126,7 +127,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [SceneLayer3d](api/SceneLayer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`; the picture's `exposure`, `toneMapping` ([ToneMapping](api/ToneMapping.md): `Neutral`, `None`), `bloomStrength`, `bloomThreshold`, `bloomRadius`, `contrast`, `saturation` and `colorFilter`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
 - [Performance](api/Performance.md): `app.performance`, the last frame's milliseconds for each part and its counts; `computeAverage` for a HUD.
-- [Model3d](api/Model3d.md): `new Model3d(modelHandle)`, `Model3d.fromMesh` or `Model3d.fromModels` (a character's pieces, or a map's buildings, merged into one with fewer draws); `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `outlineColor`, `outlineWidth`, `castShadowType` ([CastShadowType](api/CastShadowType.md): `Mesh`, `Blob`, `None`), `lightLayers`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
+- [Model3d](api/Model3d.md): `new Model3d(modelHandle)`, `Model3d.fromMesh` or `Model3d.fromModels` (a character's pieces, or a map's buildings, merged into one with fewer draws); `meshes`, `skeleton`, `animations`, `animator`, `tint`, `materialHandle`, `bindSkeleton`, `createBoneNode`, `findFileNode`, `computeBoneWorld`, `createBoneColliders`, `createMeshColliders`, `outlineColor`, `outlineWidth`, `castShadowType` ([CastShadowType](api/CastShadowType.md): `Mesh`, `Blob`, `None`), `lightLayers`, `setShaderValue`, `setShaderColor`. Name endings (`-col`, `-noimp`, ...) and Blender's custom properties mark meshes; `Model3d` lists them.
 - [Mesh3d](api/Mesh3d.md): one mesh's data drawn with a material; `meshHandle`, `materialHandle`, `name`, `extras`, `visible`, `isNavMesh`, `hasCollider`, `createCollider`.
 - [AnimationLibrary](api/AnimationLibrary.md): a model's animations; `animationNames`, `findAnimation`, `addAnimations`.
 - [Animator3d](api/Animator3d.md): plays a model's animations; `play`, `base`, `createAnimationLayer(?bone)`, `animationLayers`, `setBoneTurn(bone, rotation)` (a bone turned over the animation, about the model's axes), `posesInSteps`.
@@ -307,6 +308,8 @@ zone and bounds, fits a box and shakes.
   another (`addAnimations`).
 - It follows another model's skeleton with `bindSkeleton`, and is merged from a character's pieces with `Model3d.fromModels`.
 - It has nodes on its bones (`createBoneNode`, `computeBoneWorld`).
+- A part of it is moved on its own, with a skeleton or without one: `findFileNode` finds a node of its file by name, such as a chest's lid,
+  a door, or the socket for a sword in a hand.
 - An animation's track is still when each value of its keys is within a ten-thousandth of the track's largest value from its first key's. The
   model retains a still track's first value, and evaluates only the tracks that move. The models of one file share that preparation.
 - While one layer plays alone at full weight, without a mask or a blend, its animation's pose is the model's, and only the bones that

@@ -616,6 +616,11 @@ class ShadowPasses {
 				if (texture == 0)
 					continue;
 				var partWorld = world, bone = -1;
+				if (!posed && model.placer != null) {
+					partWorld = model.placer.place(index, world, true);
+					if (partWorld == null)
+						continue;
+				}
 				var placed:Aabb3d;
 				if (posed) {
 					var kind = pass.poseKinds[index];
@@ -633,7 +638,7 @@ class ShadowPasses {
 						placed = kind & ModelPass.COVERED != 0
 							&& pass.coarse == ModelPass.COARSE_INSIDE ? pass.coarseBox : pass.placePosed(model, copy, placing, partWorld, world, index);
 				} else
-					placed = pass.placeBox(copy.bounds, world);
+					placed = pass.placeBox(copy.bounds, partWorld);
 				if (blob) {
 					ballBox.union(placed, ballBox);
 					continue;

@@ -204,6 +204,35 @@ class Model3d extends Node3d {
 		return refused("createBoneNode") ? null : useSkeleton().createBoneNode(bone);
 	}
 
+	/** Returns the model's node for a node of its file, such as a chest's lid, a door, or the socket for a sword in a hand. Moving it
+		moves its meshes and the file's nodes under it, for this model alone, and hiding it hides them. A node under a bone follows the bone
+		through every animation, as `createBoneNode`'s does.
+
+		```haxe
+		var lid = chest.findFileNode("Lid");
+		lid.transform.pitch(-1.8);
+		hero.findFileNode("grip_r").add(sword);
+		```
+
+		The node is created at the first call, at its place in the file, under a node for each one above it there. Every call returns the
+		same one. When the model's data changes, the node moves the new data's node of that name. A skinned mesh is moved by its bones
+		alone. A collider of `createMeshColliders` doesn't follow the node, and a model merged by `fromModels` doesn't have any.
+
+		@param name  The node's name in the file, or an OBJ file's object's.
+		@return  The node, the file's first of that name, or null when the file doesn't have it, it is a bone, or the model's data isn't
+			ready. */
+	public function findFileNode(name:String):Null<Node3d> {
+		if (refused("findFileNode"))
+			return null;
+		if (placer == null)
+			placer = new ModelNodes(this);
+		return (cast placer : ModelNodes).find(name);
+	}
+
+	// Places the meshes that the file's nodes move, created by the first findFileNode. Without an initial value, as posing.
+	@:allow(helix.gyre)
+	var placer:Null<MeshPlacer>;
+
 	/** Creates a collider for each bone that moves vertices, a box fitted to the vertices it moves the most, in the bone's own axes, on
 		a node that follows the bone (`createBoneNode`): a robot's arm, a character's shin. They follow the model's pose, so a punch
 		pushes the bodies in its way. Set `Animator3d.posesInSteps` so the pose they follow is the fixed step's.
@@ -475,6 +504,16 @@ class Model3d extends Node3d {
 				continue;
 			if (posing != null && posedBounds != null)
 				posedMesh = index;
+			if (placer != null) {
+				var placed = placer.place(index, world, false);
+				if (placed == null)
+					continue;
+				if (placed != world) {
+					addBox(bounds, placed, box);
+					drawn = true;
+					continue;
+				}
+			}
 			if (posing == null || posedBounds == null || !posedBounds(this, world, box))
 				addBox(bounds, world, box);
 			drawn = true;

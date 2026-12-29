@@ -49,7 +49,7 @@ class ModelsTests {
 			nodes: ([
 				{name: "armature", translation: [0, 0, 5], children: [1, 3]},
 				{name: "hip", translation: [0, 1, 0], children: [2]},
-				{name: "knee", translation: [0, 1, 0]},
+				{name: "knee", translation: [0, 1, 0], children: [5]},
 				{
 					name: "body",
 					extras: {speed: 3},
@@ -57,7 +57,8 @@ class ModelsTests {
 					skin: 0,
 					translation: [7, 0, 0]
 				},
-				{name: "lamp"}
+				{name: "lamp"},
+				{name: "socket", translation: [0, 0, 2]}
 			] : Array<Dynamic>),
 			skins: [{joints: [2, 1]}],
 			meshes: [
@@ -159,6 +160,14 @@ class ModelsTests {
 			"without a skeleton; identity transforms");
 		check(house.meshNodeNames.join(",") == ",,," && house.meshNames.join(",") == ",a,b,b",
 			'each mesh\'s object\'s and group\'s names: ${house.meshNodeNames}, ${house.meshNames}');
+		check(house.nodes.length == 0
+			&& house.meshNodeIndices.join(",") == "-1,-1,-1,-1", "an OBJ file without objects doesn't have nodes");
+		files.files.set("objs/two.obj", Bytes.ofString("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\no box\ng a\nf 1 2 3\ng b\nf 1 2 3\no lid\nf 1 2 3\n"));
+		var two:ModelData = null;
+		models.loadObj("objs/two.obj", m -> two = m, e -> throw e);
+		pump();
+		check([for (n in two.nodes) n.name].join(",") == "box,lid" && two.meshNodeIndices.join(",") == "-1,0,0,1",
+			'an OBJ file\'s objects are its nodes: ${two.meshNodeIndices}');
 		check(house.meshNodeExtras.length == 4 && house.meshExtras[0].names.length == 0, "an OBJ file's extras: empty");
 		var quad = house.meshes[1];
 		check(quad.vertexCount == 4 && quad.indices.join(",") == "0,1,2,0,2,3", "a quad: a vertex a corner, two triangles indexing them");
@@ -405,6 +414,13 @@ class ModelsTests {
 		check(bones.length == 3 && bones[0].name == "armature" && bones[0].parentIndex == -1 && bones[1].name == "hip" && bones[1].parentIndex == 0
 			&& bones[2].name == "knee" && bones[2].parentIndex == 1,
 			"the skeleton: its joints and the node above them, parents first");
+		var nodes = rigged.nodes;
+		check([for (n in nodes) n.name].join(",") == "armature,hip,knee,socket,body,lamp"
+			&& [for (n in nodes) n.parentIndex].join(",") == "-1,0,1,2,0,-1",
+			"the scene's nodes, parents first, those without a mesh too");
+		check([for (n in nodes) n.boneIndex].join(",") == "0,1,2,-1,-1,-1", "each node's bone, -1 for one below a joint that isn't one");
+		check(near(nodes[3].rest.position.z, 2) && near(nodes[4].rest.position.x, 7), "each node at rest relative to its parent");
+		check(rigged.meshNodeIndices.join(",") == "4", "each mesh's node");
 		check(near(bones[0].rest.position.z, 5) && near(bones[2].rest.position.y, 1), "each bone at rest its node's own transform");
 		check(rigged.skins.length == 1
 			&& rigged.skins[0].boneIndices.join(",") == "2,1", "the skin's joints as the skeleton's bones, in its order");

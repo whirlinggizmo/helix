@@ -203,6 +203,11 @@ class Pick3d {
 			if (bounds == null || state == NOT_DRAWN)
 				continue;
 			var matrix = world, blended = false;
+			if (model.placer != null) {
+				matrix = model.placer.place(index, world, true);
+				if (matrix == null)
+					continue;
+			}
 			if (pass != null) {
 				var kind = pass.poseKinds[index];
 				var placing = kind & ModelPass.PLACING;

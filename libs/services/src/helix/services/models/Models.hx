@@ -107,8 +107,9 @@ class Models {
 					return;
 				}
 				finished = true;
-				loaded(new ModelData(path, found.meshes, found.materials, found.skins, found.bones, found.transforms, found.nodeNames, found.meshNames,
-					found.nodeExtras, found.meshExtras, found.skeleton, found.madeSkins, found.animations, file.materials, decoded));
+				loaded(new ModelData(path, found.meshes, found.materials, found.skins, found.bones, found.transforms, found.nodeIndices, found.nodeNames,
+					found.meshNames, found.nodeExtras, found.meshExtras, found.nodes, found.skeleton, found.madeSkins, found.animations, file.materials,
+					decoded));
 			}
 			function decode():Void {
 				var list = file.images;
@@ -224,15 +225,22 @@ class Models {
 					if (--waiting > 0 || aborted || finished)
 						return;
 					finished = true;
-					var meshes = [], indices = [], nodeNames = [], meshNames = [];
+					var meshes = [], indices = [], nodeNames = [], meshNames = [], nodeIndices = [], nodes = [];
+					var nodeOf = new Map<String, Int>();
 					for (part in file.computeParts(true)) {
 						meshes.push(objMesh(file, part.cornerIndices));
 						indices.push(part.materialIndex);
+						if (part.objectName != "" && !nodeOf.exists(part.objectName)) {
+							nodeOf.set(part.objectName, nodes.length);
+							nodes.push(new ModelNode(part.objectName, -1, -1, new Transform3d()));
+						}
+						nodeIndices.push(part.objectName == "" ? -1 : nodeOf.get(part.objectName));
 						nodeNames.push(part.objectName);
 						meshNames.push(part.groupName);
 					}
-					loaded(new ModelData(path, meshes, indices, [for (_ in meshes) -1], [for (_ in meshes) -1], [for (_ in meshes) new Matrix4()], nodeNames,
-						meshNames, [for (_ in meshes) GltfExtras.empty], [for (_ in meshes) GltfExtras.empty], null, [], [], made, decoded));
+					loaded(new ModelData(path, meshes, indices, [for (_ in meshes) -1], [for (_ in meshes) -1], [for (_ in meshes) new Matrix4()],
+						nodeIndices, nodeNames, meshNames, [for (_ in meshes) GltfExtras.empty], [for (_ in meshes) GltfExtras.empty], nodes, null, [], [],
+						made, decoded));
 				}
 				decoded.resize(imagePaths.length);
 				for (i => texture in imagePaths)
@@ -358,10 +366,11 @@ class Models {
 
 	// What a model has: the scene's meshes, each node's transform, after its parents', in its positions, normals and tangents (a
 	// mirroring one turning its triangles round, as glTF has it), a skinned mesh's remaining unchanged; triangles alone; each one's
-	// material, skin, bone, node's transform, node's and mesh's names and extras; and the skeleton, its skins and its animations.
+	// material, skin, bone, node's transform, node, node's and mesh's names and extras; the scene's nodes; and the skeleton, its skins and
+	// its animations.
 	static function contents(file:GltfFile, path:String) {
-		var meshes = [], materials = [], skins = [], meshBones = [], transforms = [], nodeNames = [], meshNames = [], nodeExtras = [], meshExtras = [],
-			all = file.meshes, nodes = file.nodes;
+		var meshes = [], materials = [], skins = [], meshBones = [], transforms = [], nodeIndices = [], nodeNames = [], meshNames = [], nodeExtras = [],
+			meshExtras = [], madeNodes = [], all = file.meshes, nodes = file.nodes;
 		// The skeleton: every joint and the nodes above it, parents first, in the scene's order.
 		var fileSkins = file.skins,
 			wanted = new Map<Int, Bool>(),
@@ -378,7 +387,7 @@ class Models {
 				}
 			}
 		var bones = [], boneOf = new Map<Int, Int>();
-		function visit(index:Int, parent:Matrix4, bone:Int):Void {
+		function visit(index:Int, parent:Matrix4, bone:Int, above:Int):Void {
 			var node = nodes[index];
 			var world = Matrix4.compose(node.transform, parent);
 			if (wanted.exists(index)) {
@@ -386,6 +395,8 @@ class Models {
 				bones.push(new Bone3d(node.name, bone, new Transform3d().copyFrom(node.local)));
 				bone = bones.length - 1;
 			}
+			var made = madeNodes.length;
+			madeNodes.push(new ModelNode(node.name, above, boneOf.exists(index) ? bone : -1, new Transform3d().copyFrom(node.local)));
 			if (node.meshIndex >= 0)
 				for (primitive in all[node.meshIndex].primitives)
 					if (primitive.mode == 4) {
@@ -406,16 +417,17 @@ class Models {
 						skins.push(skinned ? node.skinIndex : -1);
 						meshBones.push(skinned ? -1 : bone);
 						transforms.push(world);
+						nodeIndices.push(made);
 						nodeNames.push(node.name);
 						meshNames.push(all[node.meshIndex].name);
 						nodeExtras.push(node.extras);
 						meshExtras.push(all[node.meshIndex].extras);
 					}
 			for (child in node.childIndices)
-				visit(child, world, bone);
+				visit(child, world, bone, made);
 		}
 		for (root in file.sceneNodeIndices)
-			visit(root, new Matrix4(), -1);
+			visit(root, new Matrix4(), -1, -1);
 		var skeleton = bones.length > 0 ? new Skeleton3d(bones) : null;
 		var madeSkins = [
 			for (skin in fileSkins)
@@ -453,10 +465,12 @@ class Models {
 			skins: skins,
 			bones: meshBones,
 			transforms: transforms,
+			nodeIndices: nodeIndices,
 			nodeNames: nodeNames,
 			meshNames: meshNames,
 			nodeExtras: nodeExtras,
 			meshExtras: meshExtras,
+			nodes: madeNodes,
 			skeleton: skeleton,
 			madeSkins: madeSkins,
 			animations: animations

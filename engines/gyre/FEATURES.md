@@ -77,6 +77,8 @@ zone and bounds, fits a box and shakes.
   another (`addAnimations`).
 - It follows another model's skeleton with `bindSkeleton`, and is merged from a character's pieces with `Model3d.fromModels`.
 - It has nodes on its bones (`createBoneNode`, `computeBoneWorld`).
+- A part of it is moved on its own, with a skeleton or without one: `findFileNode` finds a node of its file by name, such as a chest's lid,
+  a door, or the socket for a sword in a hand.
 - An animation's track is still when each value of its keys is within a ten-thousandth of the track's largest value from its first key's. The
   model retains a still track's first value, and evaluates only the tracks that move. The models of one file share that preparation.
 - While one layer plays alone at full weight, without a mask or a blend, its animation's pose is the model's, and only the bones that

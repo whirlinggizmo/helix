@@ -59,6 +59,7 @@ var animations(get, never):AnimationLibrary
 var animator(get, never):Animator3d
 function bindSkeleton(owner:Model3d):Bool
 function createBoneNode(bone:String):Node3d
+function findFileNode(name:String):Null<Node3d>
 function createBoneColliders(?minSize:Float = 0, ?out:Array<Collider3d>):Array<Collider3d>
 function createMeshColliders(?out:Array<Collider3d>):Array<Collider3d>
 function computeBoneWorld(bone:String, ?out:Matrix4):Matrix4
@@ -113,6 +114,17 @@ function getShaderColor(name:String):Int
 - `createBoneNode`: Creates a node that follows a bone, for a node of the application's own in a hand, such as a light. Nodes added under it follow the bone through every animation. A weapon file of the same skeleton is bound with `bindSkeleton` instead.
   - `bone`: The bone's name.
   - returns: The node, a child of the model named for the bone, or null when the skeleton doesn't contain the bone or the model's data isn't ready.
+- `findFileNode`: Returns the model's node for a node of its file, such as a chest's lid, a door, or the socket for a sword in a hand. Moving it moves its meshes and the file's nodes under it, for this model alone, and hiding it hides them. A node under a bone follows the bone through every animation, as `createBoneNode`'s does.
+  - `name`: The node's name in the file, or an OBJ file's object's.
+  - returns: The node, the file's first of that name, or null when the file doesn't have it, it is a bone, or the model's data isn't ready.
+
+  ```haxe
+  var lid = chest.findFileNode("Lid");
+  lid.transform.pitch(-1.8);
+  hero.findFileNode("grip_r").add(sword);
+  ```
+
+  The node is created at the first call, at its place in the file, under a node for each one above it there. Every call returns the same one. When the model's data changes, the node moves the new data's node of that name. A skinned mesh is moved by its bones alone. A collider of `createMeshColliders` doesn't follow the node, and a model merged by `fromModels` doesn't have any.
 - `createBoneColliders`: Creates a collider for each bone that moves vertices, a box fitted to the vertices it moves the most, in the bone's own axes, on a node that follows the bone (`createBoneNode`): a robot's arm, a character's shin. They follow the model's pose, so a punch pushes the bodies in its way. Set `Animator3d.posesInSteps` so the pose they follow is the fixed step's.
   - `minSize`: Optional. The least size of each box's sides, in the model's units: 0 by default. A side whose vertices lie in one plane is a hundredth of the box's largest side at least.
   - `out`: Optional. The array written to. It is emptied first. Created when omitted.

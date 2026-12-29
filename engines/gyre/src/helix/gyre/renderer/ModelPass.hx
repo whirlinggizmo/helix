@@ -422,6 +422,11 @@ class ModelPass {
 				if (material == null)
 					continue;
 				var partWorld = world, bone = -1, placing = PLACED_MODEL;
+				if (!posed && model.placer != null) {
+					partWorld = model.placer.place(index, world, true);
+					if (partWorld == null)
+						continue;
+				}
 				var placed:Aabb3d;
 				if (posed) {
 					var kind = poseKinds[index];
@@ -439,7 +444,7 @@ class ModelPass {
 							continue;
 					}
 				} else {
-					placed = placeBox(copy.bounds, world);
+					placed = placeBox(copy.bounds, partWorld);
 					if (!frustum.intersectsBounds(placed))
 						continue;
 				}

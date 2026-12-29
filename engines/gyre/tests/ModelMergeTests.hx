@@ -122,7 +122,7 @@ class ModelMergeTests {
 		var rest = new Transform3d();
 		rest.position.set(0, height, 0);
 		var bind = Matrix4.fromTranslation(0, -height, 0);
-		var data = @:privateAccess new ModelData("", [], [], [], [], [], [], [], [], [], new Skeleton3d([new Bone3d("Root", -1, rest)]),
+		var data = @:privateAccess new ModelData("", [], [], [], [], [], [], [], [], [], [], [], new Skeleton3d([new Bone3d("Root", -1, rest)]),
 			[new Skin3d("", [0], [bind])], [], [], []);
 		var resources = SkinningTests.app.resources;
 		helix.gyre.ModelParts.registerMerged(resources, data, []);

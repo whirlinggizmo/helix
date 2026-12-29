@@ -204,6 +204,7 @@ class ModelParts {
 				data.meshSkinIndices.splice(i, 1);
 				data.meshBoneIndices.splice(i, 1);
 				data.meshTransforms.splice(i, 1);
+				data.meshNodeIndices.splice(i, 1);
 				data.meshNodeNames.splice(i, 1);
 				data.meshNames.splice(i, 1);
 				data.meshNodeExtras.splice(i, 1);

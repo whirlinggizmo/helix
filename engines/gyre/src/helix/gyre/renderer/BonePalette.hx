@@ -87,6 +87,15 @@ class BonePalette {
 			kinds[index] = ModelPass.PLACED_MODEL;
 			worlds[index] = world;
 			bones[index] = -1;
+			if (model.placer != null) {
+				var placed = model.placer.place(index, world, true);
+				if (placed == null)
+					copies[index] = null;
+				else if (placed != world) {
+					kinds[index] = ModelPass.PLACED_BONE;
+					worlds[index] = placed;
+				}
+			}
 		}
 		skeleton.refresh();
 		if (skeleton.skeleton == null)
@@ -119,6 +128,9 @@ class BonePalette {
 				continue;
 			var joint = joints[index];
 			if (joint == UNSKINNED) {
+				// Placed by its file's node already.
+				if (kinds[index] == ModelPass.PLACED_BONE)
+					continue;
 				var placed = skeleton.placePart(index, world);
 				if (placed != null) {
 					kinds[index] = ModelPass.PLACED_BONE;

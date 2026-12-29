@@ -15,10 +15,12 @@ final meshMaterialIndices:Array<Int>
 final meshSkinIndices:Array<Int>
 final meshBoneIndices:Array<Int>
 final meshTransforms:Array<Matrix4>
+final meshNodeIndices:Array<Int>
 final meshNodeNames:Array<String>
 final meshNames:Array<String>
 final meshNodeExtras:Array<GltfExtras>
 final meshExtras:Array<GltfExtras>
+final nodes:Array<ModelNode>
 final skeleton:Null<Skeleton3d>
 final skins:Array<Skin3d>
 final animations:Array<Animation3d>
@@ -34,10 +36,12 @@ function dispose():Void
 - `meshSkinIndices`: Gets the index of each mesh's skin in `skins`, beside it in `meshes`; -1 for a mesh without one.
 - `meshBoneIndices`: Gets the index of the bone in `skeleton` that each mesh's node is under, or is, beside it in `meshes`, such as a sword's in a hand; -1 for a skinned mesh, whose skin names its bones, and for one that isn't under a bone.
 - `meshTransforms`: Gets each mesh's node's transform in the model, beside it in `meshes`. A mesh without a skin has it in its vertices already; a skinned one hasn't, and doesn't require it: its skin's matrices place it in the model. It is retained for an engine that places skinned meshes by their nodes anyway, as raylib does. An OBJ file's are identities.
+- `meshNodeIndices`: Gets the index of each mesh's node in `nodes`, beside it in `meshes`; -1 for a mesh of an OBJ file that isn't in an object.
 - `meshNodeNames`: Gets the name of each mesh's node, beside it in `meshes`: empty for a node without one. An OBJ file's are its objects' names (`ObjPart.objectName`).
 - `meshNames`: Gets the name of the file's mesh each mesh is a primitive of, beside it in `meshes`: empty for a mesh without one. An OBJ file's are its groups' names (`ObjPart.groupName`).
 - `meshNodeExtras`: Gets the custom properties of each mesh's node (`GltfNode.extras`), beside it in `meshes`. An OBJ file's are empty.
 - `meshExtras`: Gets the custom properties of the file's mesh each mesh is a primitive of (`GltfMesh.extras`), beside it in `meshes`. An OBJ file's are empty.
+- `nodes`: Gets the nodes of the file's scene, parents first, those without a mesh included. An OBJ file's are its objects, each at the model's origin.
 - `skeleton`: Gets the skeleton its skinned meshes follow: every node any of the file's skins names as a joint, and the nodes above them, each a bone (its node's name, its parent, its node's own transform at rest), parents first; null for a model without skins.
 - `skins`: Gets the skins, as the file has them, their bones the skeleton's.
 - `animations`: Gets the animations of the skeleton's bones, each the file's animation's channels that move them (translation, rotation, scale); a channel moving another node, or morph weights, is omitted. Empty without a skeleton.
