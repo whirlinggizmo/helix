@@ -42,8 +42,8 @@ class SceneEffects {
 			return;
 		Renderer.useEffects = use;
 		SceneImages.hasEffects = hasEffects;
-		SceneImages.prepareEffects = (renderer, target, layer) -> installed.prepare(target, layer);
-		SceneImages.drawEffects = (renderer, target, layer) -> installed.draw(target, layer);
+		SceneImages.prepareEffects = (renderer, layer) -> installed.prepare(SceneImages.hookTarget, layer);
+		SceneImages.drawEffects = (renderer, layer) -> installed.draw(SceneImages.hookTarget, layer);
 	}
 
 	// Before a frame's images: whether each layer glows, and the images and the effects created at the first layer with any.

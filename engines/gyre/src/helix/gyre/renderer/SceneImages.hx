@@ -19,8 +19,10 @@ class SceneImages {
 	// The effects' hooks, set by the first (SceneEffects.install): whether a layer has any this frame, what is drawn from a layer's
 	// finished image before its effects, and an image drawn with them. Without initial values, as Renderer.drawUi.
 	static var hasEffects:Null<(layer:SceneLayer) -> Bool>;
-	static var prepareEffects:Null<(renderer:Renderer, target:Int, layer:SceneLayer) -> Void>;
-	static var drawEffects:Null<(renderer:Renderer, target:Int, layer:SceneLayer) -> Void>;
+	static var prepareEffects:Null<(renderer:Renderer, layer:SceneLayer) -> Void>;
+	static var drawEffects:Null<(renderer:Renderer, layer:SceneLayer) -> Void>;
+	// The image passed to both, as hxcpp boxes an integer past 255 passed through a function value.
+	static var hookTarget = 0;
 
 	// The outlines' hooks, set by the first (Outlines.change): whether a layer has any this frame, their masks drawn once its image is, and their
 	// lines drawn over the image. Without initial values, as hasEffects.
@@ -149,8 +151,10 @@ class SceneImages {
 		graphics.endTargetPass();
 		shown = targets[i];
 		shownLayer = effected;
-		if (effected != null)
-			prepareEffects(renderer, shown, effected);
+		if (effected != null) {
+			hookTarget = shown;
+			prepareEffects(renderer, effected);
+		}
 		shownOutlined = outlined;
 		if (outlined)
 			prepareOutlines(renderer, scene.sceneLayers[to - 1]);
@@ -162,9 +166,10 @@ class SceneImages {
 	function drawImage():Void {
 		if (shown == 0)
 			return;
-		if (shownLayer != null)
-			drawEffects(renderer, shown, shownLayer);
-		else {
+		if (shownLayer != null) {
+			hookTarget = shown;
+			drawEffects(renderer, shownLayer);
+		} else {
 			image.textures[0] = shown;
 			image.draw(renderer.passWidth, renderer.passHeight);
 		}

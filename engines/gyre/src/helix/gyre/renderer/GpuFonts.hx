@@ -14,7 +14,9 @@ class GpuFonts {
 
 	final graphics:IGraphics;
 	// The GPU texture of each font's atlas, by its handle.
-	final copies = new Map<Int, Int>();
+	final copies = new HandleValues();
+	// The GPU texture of the built-in font's atlas, 0 until its first draw.
+	var builtIn = 0;
 
 	function new(graphics:IGraphics, resources:Resources) {
 		this.graphics = graphics;
@@ -24,26 +26,28 @@ class GpuFonts {
 
 	// The GPU texture of a font's atlas by its key, created at its first draw.
 	function texture(key:Int, font:FontData):Int {
-		var copy = copies.get(key);
-		if (copy != null)
+		var copy = key == BUILT_IN ? builtIn : copies.get(key);
+		if (copy != 0)
 			return copy;
 		var atlas = font.atlas;
 		var created = graphics.createTexture(atlas.width, atlas.height, [atlas.pixels]);
-		copies.set(key, created);
+		if (key == BUILT_IN)
+			builtIn = created;
+		else
+			copies.set(key, created);
 		return created;
 	}
 
-	// The copy of a key disposed, created again at its next draw.
-	function forget(key:Int):Void {
-		var copy = copies.get(key);
-		if (copy == null)
-			return;
-		copies.remove(key);
-		graphics.disposeTexture(copy);
+	// The copy of a handle's font disposed, created again at its next draw.
+	function forget(handle:Int):Void {
+		var copy = copies.remove(handle);
+		if (copy != 0)
+			graphics.disposeTexture(copy);
 	}
 
 	// After a lost context: the platform has disposed every texture, and each copy is created again at its next draw.
 	function restored():Void {
 		copies.clear();
+		builtIn = 0;
 	}
 }
