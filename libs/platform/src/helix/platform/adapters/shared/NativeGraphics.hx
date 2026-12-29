@@ -378,6 +378,9 @@ abstract class NativeGraphics implements IGraphics {
 	public function present():Void
 		GraphicsDeviceBridge.present();
 
+	public function canBeginFrame():Bool
+		return true;
+
 	public function readPixels(handle:Int, read:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void {
 		var texture = textureOrNone(handle, "Invalid texture to read");
 		var width = GraphicsDeviceBridge.readWidth(texture),

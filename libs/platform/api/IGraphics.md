@@ -54,6 +54,7 @@ function resetScissor():Void
 function draw(pipeline:Int, buffers:Array<Int>, bufferOffsets:Null<Array<Int>>, indexBuffer:Int, firstElementIndex:Int, elementCount:Int, firstInstanceIndex:Int, instanceCount:Int, textures:Array<Int>, samplings:Array<Sampling>, uniforms:Array<Null<haxe.io.Bytes>>):Void
 function endFrame():Void
 function present():Void
+function canBeginFrame():Bool
 function readPixels(handle:Int, read:(pixels:haxe.io.Bytes, width:Int, height:Int) -> Void, failed:String -> Void):Void
 function dispose():Void
 ```
@@ -283,7 +284,11 @@ function dispose():Void
 
   `present` displays the frame. Between the two calls, the frame can be read back with `readPixels(0)`, and the caller can perform other work.
 - `present`: Displays the frame that `endFrame` submitted, and waits for the display's refresh.
-  Natively the wait paces the caller's loop. In a page it doesn't do anything, because the browser displays the frame when the frame's callback returns.
+  Natively the wait paces the caller's loop. In a page it sends the frame's work to the GPU and doesn't wait, because the browser displays the frame when the frame's callback returns.
+- `canBeginFrame`: Returns whether the GPU is ready for another frame.
+  - returns: True when a frame can begin.
+
+  In a page, this is false while the GPU hasn't finished the last three frames presented, for a second at most. A page that skips its frame then responds sooner, as fewer frames wait on the GPU. Natively it is always true, as `present` waits instead.
 - `readPixels`: Reads a texture, a render target, or the frame just ended, back from the GPU.
   - `handle`: An RGBA8 `createTexture` texture (its top level), an RGBA8 render target, or 0 for the frame `endFrame` just ended.
   - `read`: Receives the pixels and their width and height. The pixels are `width * height * 4` bytes of RGBA8, with rows top first: a texture's or render target's as it is stored, its first row first, so a target stored bottom row first reads bottom row first.

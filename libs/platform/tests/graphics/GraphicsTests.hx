@@ -100,7 +100,7 @@ class GraphicsTests {
 		system = new helix.platform.adapters.system.dom.DomSystemAdapter();
 		setup();
 		var frame:Float->Void = null;
-		frame = _ -> if (tick()) js.Browser.window.requestAnimationFrame(frame) else finish();
+		frame = _ -> if (!graphics.canBeginFrame() || tick()) js.Browser.window.requestAnimationFrame(frame) else finish();
 		js.Browser.window.requestAnimationFrame(frame);
 		#else
 		#if sdl_gpu
@@ -2155,8 +2155,43 @@ class GraphicsTests {
 		return bytes;
 	}
 
+	/** Checks canBeginFrame: always true natively, and in a page false while the last three frames' fences haven't passed, for a second at
+		most. The fences' state and the page's clock are replaced meanwhile, as a GPU's own pass when they do. */
+	static function checkCanBeginFrame():Void {
+		current = "canBeginFrame";
+		#if js
+		var gl:Dynamic = (cast js.Browser.document.getElementById("canvas") : js.html.CanvasElement).getContext("webgl2");
+		var clock:Dynamic = js.Browser.window.performance;
+		var passed = false, late = 0.;
+		var deleted = 0;
+		var now = js.Browser.window.performance.now();
+		gl.getSyncParameter = (_, _) -> passed ? gl.SIGNALED : gl.UNSIGNALED;
+		gl.deleteSync = _ -> deleted++;
+		clock.now = () -> now + late;
+		for (_ in 0...3)
+			graphics.present();
+		check(!graphics.canBeginFrame(), "false with three unfinished frames");
+		var before = deleted;
+		graphics.present();
+		check(deleted == before + 1, "a fourth frame's fence replaces the oldest");
+		late = 1000;
+		check(!graphics.canBeginFrame(), "false for a second");
+		late = 1001;
+		check(graphics.canBeginFrame(), "true after a second, though they are unfinished");
+		late = 0;
+		passed = true;
+		check(graphics.canBeginFrame(), "true once the oldest is finished");
+		for (name in ["getSyncParameter", "deleteSync"])
+			Reflect.deleteField(gl, name);
+		Reflect.deleteField(clock, "now");
+		#else
+		check(graphics.canBeginFrame(), "true natively");
+		#end
+	}
+
 	/** Frees what setup created, reports the result and closes the window where the application owns one. */
 	static function finish():Void {
+		checkCanBeginFrame();
 		for (p in pipelines)
 			graphics.disposePipeline(p);
 		for (s in shaders)

@@ -393,6 +393,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		drawing = null;
 		passTexture = passDepth = 0;
 		written = [];
+		frameFences.resize(0);
 		for (id in [for (id in textures.keys()) if (plainTextures.exists(id) || cubes.exists(id)) id]) {
 			textures.remove(id);
 			plainTextures.remove(id);
@@ -1788,7 +1789,32 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		written = [];
 	}
 
-	public function present():Void {}
+	// The fences of the last frames presented, the oldest first, at most UNFINISHED_FRAMES, and when the last was presented, in
+	// milliseconds. The GPU finishes frames in order, so that many are unfinished while the oldest one's fence hasn't passed. Two frames
+	// slow a phone's GPU, which works on more than one at a time, and more are frames drawn from older input: about eight waiting stopped
+	// a UHD 630 for 300 ms at a time.
+	final frameFences:Array<js.html.webgl.Sync> = [];
+	var presentedAt = 0.;
+
+	static inline final UNFINISHED_FRAMES = 3;
+	// The longest a frame is delayed, in milliseconds, for a GPU whose fences don't pass.
+	static inline final LONGEST_WAIT = 1000;
+
+	public function present():Void {
+		if (gone())
+			return;
+		if (frameFences.length == UNFINISHED_FRAMES)
+			gl.deleteSync(frameFences.shift());
+		frameFences.push(gl.fenceSync(WebGL2RenderingContext.SYNC_GPU_COMMANDS_COMPLETE, 0));
+		gl.flush();
+		presentedAt = js.Browser.window.performance.now();
+	}
+
+	public function canBeginFrame():Bool
+		return frameFences.length < UNFINISHED_FRAMES
+			|| gone()
+			|| gl.getSyncParameter(frameFences[0], WebGL2RenderingContext.SYNC_STATUS) != WebGL2RenderingContext.UNSIGNALED
+			|| js.Browser.window.performance.now() - presentedAt > LONGEST_WAIT;
 
 	public function readPixels(handle:Int, read:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void {
 		if (handle != 0)
@@ -1913,6 +1939,9 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		if (comparison != null)
 			gl.deleteSampler(comparison);
 		comparison = null;
+		for (made in frameFences)
+			gl.deleteSync(made);
+		frameFences.resize(0);
 		if (reading != null)
 			gl.deleteFramebuffer(reading);
 		reading = null;

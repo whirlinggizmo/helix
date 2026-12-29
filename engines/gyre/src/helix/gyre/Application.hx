@@ -149,7 +149,8 @@ class Application {
 		start(first);
 		#if js
 		var step:Float->Void = null;
-		step = _ -> if (frame()) js.Browser.window.requestAnimationFrame(step) else drain();
+		// A frame the browser offers while the GPU is behind is skipped.
+		step = _ -> if (!platform.graphics.canBeginFrame() || frame()) js.Browser.window.requestAnimationFrame(step) else drain();
 		// A page's frames stop while its tab is hidden: the frame that delivers the window's hiding is executed at once, so the voices
 		// are stopped.
 		js.Browser.document.addEventListener("visibilitychange", () -> if (js.Browser.document.hidden && !ended) {

@@ -14,7 +14,7 @@
 
 ## A frame
 
-The application owns the loop: `requestAnimationFrame` in a page, a `while` loop natively. Each frame polls the events, walks them, then draws the screen's pass and presents it.
+The application owns the loop: `requestAnimationFrame` in a page, a `while` loop natively. Each frame polls the events, walks them, then draws the screen's pass and presents it. A page skips a frame while `canBeginFrame` is false, the GPU being behind.
 
 ```haxe
 static function main() {
@@ -25,7 +25,7 @@ static function main() {
 	graphics = new WebGl2GraphicsAdapter({canvasId: "canvas"});
 	keyboard = new DomKeyboardAdapter({events: domEvents});
 	function frame(_:Float)
-		if (tick())
+		if (!graphics.canBeginFrame() || tick())
 			js.Browser.window.requestAnimationFrame(frame);
 	js.Browser.window.requestAnimationFrame(frame);
 	#else
@@ -88,6 +88,7 @@ function beginFrame(width:Int, height:Int, clearColor:Int):Void
 function draw(pipeline:Int, buffers:Array<Int>, bufferOffsets:Null<Array<Int>>, indexBuffer:Int, firstElementIndex:Int, elementCount:Int, firstInstanceIndex:Int, instanceCount:Int, textures:Array<Int>, samplings:Array<Sampling>, uniforms:Array<Null<haxe.io.Bytes>>):Void
 function endFrame():Void
 function present():Void
+function canBeginFrame():Bool
 ```
 
 - A shader is GLSL 450, a `.vert` and a `.frag` file, compiled as the application builds: `graphics.createShader(ShaderCompiler.compile("triangle.vert", "triangle.frag"))`, with `helix.platform.tools.ShaderCompiler`. The same `ShaderSource` is accepted by every graphics adapter.
