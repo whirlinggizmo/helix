@@ -3,7 +3,7 @@ package helix.gyre.renderer;
 import helix.gyre.Performance;
 import helix.services.shaders.Shader;
 
-/** The surface shaders: each compiled by `Material3d.compileSurface` into twelve programs (`SurfaceCompiler`), registered here by the
+/** The surface shaders: each compiled by `Material3d.compileSurface` into twelve programs, and four more that read a light volume (`SurfaceCompiler`), registered here by the
 	first, which is the shader `compileSurface` returns: lit, unlit, lit skinned, unlit skinned, the shadows' caster, the skinned caster,
 	lit through the shadows, lit skinned through the shadows, and those two with decals laid on them. A file that leaves its vertices where they are and its pixels drawn doesn't have the two
 	casters (null), and its surfaces cast through `ShadowPasses`' own.
@@ -20,7 +20,7 @@ import helix.services.shaders.Shader;
 @:noCompletion
 @:allow(helix.gyre)
 class SurfaceShaders {
-	// The programs, by their index in a surface shader's twelve.
+	// The programs, by their index.
 	static inline final LIT = 0;
 	static inline final UNLIT = 1;
 	static inline final LIT_SKINNED = 2;
@@ -33,18 +33,42 @@ class SurfaceShaders {
 	static inline final DECALED_SKINNED = 9;
 	static inline final FEW_SHADOWED = 10;
 	static inline final FEW_SHADOWED_SKINNED = 11;
-	static inline final PROGRAMS = 12;
+	// The lit programs that read a light volume's cells: for few casting lights, and with decals, which is drawn for more casting lights too. The
+	// last is null for a shader with every texture it can have.
+	static inline final VOLUME_FEW = 12;
+	static inline final VOLUME_DECALED = 14;
+	static inline final PROGRAMS = 16;
 
-	// Each surface shader's twelve, by its first; and its instance uniforms' names and sizes in floats, in their order in a record's
+	// The programs that read a light volume, by the shader's path, each created at its first use, and the paths by the shaders' first. An application
+	// that doesn't use LightVolume3d doesn't link the programs (SurfaceCompiler.addVolumes).
+	static final volumes = new Map<String, Void->Array<Null<Shader>>>();
+	static final paths = new haxe.ds.ObjectMap<Shader, String>();
+
+	static function addVolumes(path:String, create:Void->Array<Null<Shader>>):Bool {
+		volumes.set(path, create);
+		return true;
+	}
+
+	// A surface shader's programs' shaders, with those that read a light volume, added at the first draw in one.
+	static function volumeSet(shader:Shader):Null<Array<Null<Shader>>> {
+		var set = sets.get(shader);
+		if (set != null && set.length == VOLUME_FEW)
+			for (added in volumes.get(paths.get(shader))())
+				set.push(added);
+		return set;
+	}
+
+	// Each surface shader's programs' shaders, by its first; and its instance uniforms' names and sizes in floats, in their order in a record's
 	// instance values.
 	static final sets = new haxe.ds.ObjectMap<Shader, Array<Null<Shader>>>();
 	static final instanceNames = new haxe.ds.ObjectMap<Shader, Array<String>>();
 	static final instanceSizes = new haxe.ds.ObjectMap<Shader, Array<Int>>();
 
-	// A surface shader's twelve programs' shaders registered with its instance uniforms; returns the first, which stands for them.
+	// A surface shader's programs' shaders registered with its instance uniforms; returns the first, which stands for them.
 	// Inserted by compileSurface.
-	static function register(shaders:Array<Null<Shader>>, names:Array<String>, sizes:Array<Int>):Shader {
+	static function register(path:String, shaders:Array<Null<Shader>>, names:Array<String>, sizes:Array<Int>):Shader {
 		sets.set(shaders[0], shaders);
+		paths.set(shaders[0], path);
 		instanceNames.set(shaders[0], names);
 		instanceSizes.set(shaders[0], sizes);
 		return shaders[0];
@@ -56,11 +80,12 @@ class SurfaceShaders {
 
 	// Installs the surface shaders in an application's renderer and the models' pass, called by each createShader.
 	static function install(application:Application):Void {
-		ModelPass.surfaceProgram = program;
+		ModelPass.surfaceProgram = (pass, material) -> program(pass, material, pass.hookKind);
 		ModelPass.writeSurface = write;
 		ModelPass.readInstance = readInstance;
 		ModelPass.surfaceCasters = drawCasters;
 		ModelPass.castsBySurface = castsItself;
+		ModelPass.readsVolume = (pass, material) -> readsVolume(material, pass.hookKind);
 		var renderer = application.renderer;
 		if (renderer.installedSurfaces == null) {
 			var surfaces = new SurfaceShaders(renderer, application);
@@ -73,8 +98,19 @@ class SurfaceShaders {
 	// through the shadows while a light of the layer casts, one for few casting lights and one for more, and with DECALED the ones with decals laid on them.
 	static function program(pass:ModelPass, material:Material3d, kind:Int):Program {
 		var skinned = kind & ModelPass.SKINNED != 0;
-		var index = kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (kind & ModelPass.DECALED != 0 ? (skinned ? DECALED_SKINNED : DECALED) : ModelPass.shadows == ModelPass.FEW_SHADOWS ? (skinned ? FEW_SHADOWED_SKINNED : FEW_SHADOWED) : ModelPass.shadows == ModelPass.MANY_SHADOWS ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
+		var index = kind & ModelPass.IN_VOLUME != 0 ? volumeIndex(kind) : kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (kind & ModelPass.DECALED != 0 ? (skinned ? DECALED_SKINNED : DECALED) : ModelPass.shadows == ModelPass.FEW_SHADOWS ? (skinned ? FEW_SHADOWED_SKINNED : FEW_SHADOWED) : ModelPass.shadows == ModelPass.MANY_SHADOWS ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
 		return pass.renderer.installedSurfaces.use(material.shaderHandle.toInt(), material.shaderHandle.resource, index);
+	}
+
+	// The program of a kind that reads a light volume.
+	static function volumeIndex(kind:Int):Int
+		return (kind & ModelPass.DECALED != 0 || ModelPass.shadows == ModelPass.MANY_SHADOWS ? VOLUME_DECALED : VOLUME_FEW)
+			+ (kind & ModelPass.SKINNED != 0 ? 1 : 0);
+
+	// Whether a material's surface shader has the program of a kind that reads a light volume.
+	static function readsVolume(material:Material3d, kind:Int):Bool {
+		var set = volumeSet(material.shaderHandle.resource);
+		return set != null && set[volumeIndex(kind)] != null;
 	}
 
 	// Whether a material's surface shader has casters of its own: one whose file moves a vertex or discards.
@@ -266,6 +302,10 @@ class SurfaceShaders {
 		"lightViewY",
 		"lightViewW",
 		"lightSlices",
+		"lightVolumeCorner",
+		"lightVolumeCells",
+		"lightVolumeTiles",
+		"lightVolumeLights",
 		"gyreCasters",
 		"gyreOutput",
 		"gyreWhole",
@@ -288,6 +328,7 @@ class SurfaceShaders {
 		"surfaceEmission",
 		"bonePalette",
 		"lightTable",
+		"lightVolume",
 		"shadowMap",
 		"gyreDecalPictures"
 	];

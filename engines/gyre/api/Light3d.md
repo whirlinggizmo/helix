@@ -17,6 +17,7 @@ var specularIntensity(default, set):Float
 var lightMask:Int
 var castsShadows(default, set):Bool
 var shadowStrength(default, set):Float
+var baked:Bool
 ```
 
 - `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default. Its alpha is ignored.
@@ -26,3 +27,4 @@ var shadowStrength(default, set):Float
 - `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are cast and what they cost.
   The shadows are cast by the models' opaque surfaces and fall on the lit surfaces, blended ones included. A surface blended by `Alpha` or `Add`, and a `Sprite3d`, doesn't cast.
 - `shadowStrength`: Gets or sets how dark the light's shadows are, from 0 to 1, clamped. 1 by default: the light doesn't reach what it is hidden from. At 0, its shadows aren't drawn. Moved over a fraction of a second, it fades the shadows of a light in or out.
+- `baked`: Gets or sets a value indicating whether a light volume's bake includes the light, which then doesn't light what is inside the volume itself. False by default. A directional light, and one with a `lightMask`, isn't baked. See `LightVolume3d`.

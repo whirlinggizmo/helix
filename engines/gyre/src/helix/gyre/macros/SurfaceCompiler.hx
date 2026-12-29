@@ -64,6 +64,10 @@ class SurfaceCompiler {
 		"lightViewY",
 		"lightViewW",
 		"lightSlices",
+		"lightVolumeCorner",
+		"lightVolumeCells",
+		"lightVolumeTiles",
+		"lightVolumeLights",
 		"gyreCasters",
 		"gyreOutput",
 		"gyreWhole",
@@ -77,7 +81,8 @@ class SurfaceCompiler {
 		"gyreVertexTexture"
 	];
 
-	/** The most textures a file declares: those the adapters bind, 12, less the 9 of Gyre's a program has at most. */
+	/** The most textures a file declares: those the adapters bind, 12, less the 9 of Gyre's a program has at most. A light volume's
+		cells are a tenth in the last program alone, which a file with this many doesn't have (LAST_VOLUME). */
 	static inline final MOST_TEXTURES = 3;
 
 	/** The programs: each one's name in its file's path, and its defines. */
@@ -93,7 +98,29 @@ class SurfaceCompiler {
 		{name: "lit_decals", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_DECALS"]},
 		{name: "lit_decals_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_DECALS", "GYRE_SKINNED"]},
 		{name: "lit_few_shadowed", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_FEW_SHADOWS"]},
-		{name: "lit_few_shadowed_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_FEW_SHADOWS", "GYRE_SKINNED"]}
+		{name: "lit_few_shadowed_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_FEW_SHADOWS", "GYRE_SKINNED"]},
+		{name: "lit_volume_few", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_FEW_SHADOWS", "GYRE_LIGHT_VOLUME"]},
+		{
+			name: "lit_volume_few_skinned",
+			defines: [
+				"GYRE_LIT",
+				"GYRE_RECEIVES_SHADOWS",
+				"GYRE_FEW_SHADOWS",
+				"GYRE_LIGHT_VOLUME",
+				"GYRE_SKINNED"
+			]
+		},
+		{name: "lit_volume_decals", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_DECALS", "GYRE_LIGHT_VOLUME"]},
+		{
+			name: "lit_volume_decals_skinned",
+			defines: [
+				"GYRE_LIT",
+				"GYRE_RECEIVES_SHADOWS",
+				"GYRE_DECALS",
+				"GYRE_LIGHT_VOLUME",
+				"GYRE_SKINNED"
+			]
+		}
 	];
 
 	/** The expression of `Material3d.compileSurface(path)`: the programs' shaders registered as one surface shader, the first
@@ -131,21 +158,49 @@ class SurfaceCompiler {
 		var plain = !hook
 			&& !discards(file.name, vertexText(CASTER), fragmentTemplate, reading(CASTER, "HELIX_FRAGMENT").text, first.assignment);
 		var asset = Path.withoutExtension(path);
+		var texture = ~/\buniform\s+sampler2D\b/g;
+		var full = texture.split(reading(LAST_VOLUME, "HELIX_FRAGMENT").text).length > MOST_TEXTURES;
 		var shaders = [
 			for (i => program in PROGRAMS)
-				plain && program.defines.indexOf("GYRE_SHADOW_PASS") >= 0 ? macro null : Shader.makeExpr({name: file.name, text: vertexText(i)},
-				{name: file.name, text: fragmentText(i)}, {
-					defines: hook ? program.defines.concat(["GYRE_VERTEX_HOOK"]) : program.defines,
-					check: check.bind(path),
-					file: '$asset.${program.name}.shader'
-				}, pos)
-		];
+				plain
+			&& program.defines.indexOf("GYRE_SHADOW_PASS") >= 0
+			|| full
+			&& i == LAST_VOLUME ? macro null : Shader.makeExpr({name: file.name, text: vertexText(i)}, {name: file.name, text: fragmentText(i)}, {
+				defines: hook ? program.defines.concat(["GYRE_VERTEX_HOOK"]) : program.defines,
+				check: check.bind(path),
+				file: '$asset.${program.name}.shader'
+			}, pos)];
 		var names = first.names, sizes = first.sizes;
-		return macro @:pos(pos) @:privateAccess helix.gyre.renderer.SurfaceShaders.register([$a{shaders}], $v{names}, $v{sizes});
+		addVolumes(path, shaders.splice(FIRST_VOLUME, shaders.length), pos);
+		return macro @:pos(pos) @:privateAccess helix.gyre.renderer.SurfaceShaders.register($v{path}, [$a{shaders}], $v{names}, $v{sizes});
+	}
+
+	// The programs that read a light volume registered by a class of their own, whose one field dead code elimination leaves out unless
+	// the application links the light volumes.
+	static function addVolumes(path:String, shaders:Array<Expr>, pos:Position):Void {
+		var name = "Volumes_" + haxe.crypto.Md5.encode(path);
+		var type = 'helix.gyre.renderer.$name';
+		try {
+			Context.getType(type);
+			return;
+		} catch (_:Dynamic) {}
+		var made = macro class $name {
+			@:ifFeature("helix.gyre.renderer.LightVolumes.install")
+			static var added:Bool = @:privateAccess helix.gyre.renderer.SurfaceShaders.addVolumes($v{path}, () -> [$a{shaders}]);
+		};
+		made.pack = ["helix", "gyre", "renderer"];
+		made.pos = pos;
+		made.meta = [{name: ":noCompletion", pos: pos}];
+		Context.defineType(made);
+		Context.getType(type);
 	}
 
 	// The caster's place in PROGRAMS.
 	static inline final CASTER = 4;
+	// The place of the skinned program with decals and a light volume.
+	static inline final LAST_VOLUME = 15;
+	// The place of the first program that reads a light volume. They are compiled into an application that uses LightVolume3d alone.
+	static inline final FIRST_VOLUME = 12;
 
 	// A reading's instance uniforms as a file declares them, for a message.
 	static function declared(reading:InstanceReading):String

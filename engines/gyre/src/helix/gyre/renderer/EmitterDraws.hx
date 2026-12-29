@@ -31,6 +31,12 @@ class EmitterDraws {
 	static var findPicture:Null<(draws:EmitterDraws, e:ParticleEmitter3d) -> Void>;
 	static var createLit:Null<Void->Shader>;
 	static var lightProgram:Null<(draws:EmitterDraws, p:Program) -> Void>;
+	// The light volumes' hooks (LightVolumes.install): a lit emitter placed at a world matrix noted as inside or outside them; whether the emitter
+	// drawn now, at its world matrix, is in one, which is then written into its program; and that program's shader. Without initial values, as those.
+	static var noteLit:Null<(world:Matrix4) -> Void>;
+	static var inVolume:Null<(world:Matrix4) -> Bool>;
+	static var writeVolume:Null<(draws:EmitterDraws, p:Program) -> Void>;
+	static var createVolumeLit:Null<Void->Shader>;
 
 	// The layer whose emitters are drawn.
 	static var layer:Null<SceneLayer3d> = null;
@@ -56,8 +62,12 @@ class EmitterDraws {
 	}
 
 	// An emitter placed by the walk.
-	static function collect(node:helix.gyre.Node3d, world:Matrix4):Void
-		placed[placedCount++] = cast node;
+	static function collect(node:helix.gyre.Node3d, world:Matrix4):Void {
+		var emitter:ParticleEmitter3d = cast node;
+		placed[placedCount++] = emitter;
+		if (noteLit != null && emitter.lit)
+			noteLit(world);
+	}
 
 	// The emitters forgotten after the blended pass, or as a walk that isn't drawn is replaced.
 	static function end():Void {
@@ -125,6 +135,8 @@ class EmitterDraws {
 	// The program of the particles at their own colors and the lit ones', each created at its first draw.
 	var plain:Null<EmitterProgram> = null;
 	var lit:Null<EmitterProgram> = null;
+	// The program of the lit particles in a light volume.
+	var volumeLit:Null<EmitterProgram> = null;
 	// The quad's four corner numbers and its six indices, and the particles' numbers from 0 (each instance's), as many as the largest
 	// capacity drawn; 0 until the first draw and after a lost context. A smaller numbers' buffer a larger one replaced is disposed at
 	// the next frame's start.
@@ -137,6 +149,8 @@ class EmitterDraws {
 	final buffers = [0, 0];
 	// The GPU texture of the emitter's image, set by findPicture, as hxcpp boxes an integer past 255 returned through a function value.
 	var picture = 0;
+	// The emitter drawn now, read by the light volumes' hook.
+	var drawn:Null<ParticleEmitter3d> = null;
 
 	function new(renderer:Renderer) {
 		this.renderer = renderer;
@@ -165,7 +179,10 @@ class EmitterDraws {
 	// An emitter's particles drawn: its records uploaded when they changed, its uniforms written, then one instanced draw from its
 	// oldest particle to its newest.
 	function drawEmitter(e:ParticleEmitter3d):Void {
-		var own = useProgram(e.lit), p = own.program;
+		drawn = e;
+		var inside = e.lit && inVolume != null && inVolume(e.drawnWorld);
+		var own = inside ? useVolumeProgram() : useProgram(e.lit),
+			p = own.program;
 		var width = Emitters.recordWidth(e.capacity),
 			rows = Emitters.recordRows(e.capacity);
 		if (e.records == 0 || e.recordsGraphics != graphics) {
@@ -207,6 +224,8 @@ class EmitterDraws {
 		}
 		if (e.lit) {
 			lightProgram(this, p);
+			if (inside)
+				writeVolume(this, p);
 			ModelPass.writeFour(p, "gyreOutput", renderer.exposure, 0, 0, 0);
 		}
 		var state = switch e.blend {
@@ -228,6 +247,12 @@ class EmitterDraws {
 		if (plain == null)
 			plain = new EmitterProgram(new Program(graphics, shader()));
 		return plain;
+	}
+
+	function useVolumeProgram():EmitterProgram {
+		if (volumeLit == null)
+			volumeLit = new EmitterProgram(new Program(graphics, createVolumeLit()));
+		return volumeLit;
 	}
 
 	// The quad's corners and indices, created at the first draw, and the particles' numbers, created again for a larger capacity.

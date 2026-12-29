@@ -80,6 +80,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 **The look**
 - **Light a level with torches:** a `PointLight3d` with a `range` for each. A layer may have hundreds. Few should have `castsShadows`: up to 4 in a layer cost least, and 16 are the most. [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx)
+- **Light a level with hundreds of still lights:** set each one's `baked`, add a `LightVolume3d` larger than the level, and call its `bake(completed)` behind the loading screen. Leave a light that moves live. [LightVolume3d](api/LightVolume3d.md)
 - **Make something glow:** the layer's `bloomStrength`, and light brighter than white: `Material3d.emissive` with an `emissiveIntensity` above 1. [effects](examples/effects/Main.hx)
 - **Set a mood:** the layer's `exposure`, `contrast`, `saturation` and `colorFilter`.
 - **Lay blood, a scorch or a spell's marker on the ground:** a `Decal3d`, faded by its `tint`'s alpha. [decals](examples/decals/Main.hx)
@@ -138,7 +139,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [BlendMode](api/BlendMode.md): `Opaque`, `Alpha`, `Add`.
 - [Sprite3d](api/Sprite3d.md): an image facing the camera.
 - [Decal3d](api/Decal3d.md): a picture laid on the surfaces in its box, down its y axis: `imageHandle`, `width`, `height`, `depth`, `tint` (its alpha fades it), `normalImageHandle`, `roughness`, `emissive`, `decalMask` (with `Model3d.decalLayers`).
-- [Light3d](api/Light3d.md): `color`, `intensity`, `specularIntensity`, `castsShadows`, `shadowStrength`, `lightMask`, shared by [DirectionalLight3d](api/DirectionalLight3d.md) (`shadowDistance`), [PointLight3d](api/PointLight3d.md) (`range`) and [SpotLight3d](api/SpotLight3d.md) (`range`, `innerAngle`, `outerAngle`). [HemisphereLight](api/HemisphereLight.md): `skyColor` and `groundColor`.
+- [Light3d](api/Light3d.md): `color`, `intensity`, `specularIntensity`, `castsShadows`, `shadowStrength`, `lightMask`, `baked`, shared by [DirectionalLight3d](api/DirectionalLight3d.md) (`shadowDistance`), [PointLight3d](api/PointLight3d.md) (`range`) and [SpotLight3d](api/SpotLight3d.md) (`range`, `innerAngle`, `outerAngle`). [HemisphereLight](api/HemisphereLight.md): `skyColor` and `groundColor`.
+- [LightVolume3d](api/LightVolume3d.md): `new(width, height, depth, ?cellSize)`, `bake(?completed)`: a box lit by the lights that are `baked`.
 - [ParticleEmitter3d](api/ParticleEmitter3d.md): `particlesPerSecond`, `burst`, `minLifetime` and `maxLifetime`, `minSpeed` and `maxSpeed`, `spread`, `size`, `sizeVariation` and `endScale`, `angleVariation`, `color` and `endColor`, `imageHandle` with `columnCount`, `rowCount`, `firstFrame`, `frameCount` and `frameOrder` ([ParticleFrameOrder](api/ParticleFrameOrder.md): `OverLifetime`, `Random`), `lit`, `drag`, `fadeIn`, `stretchSeconds`, `advance`, one draw an emitter.
 - [Trail3d](api/Trail3d.md): the ribbon a moving edge leaves, such as a sword's: `emitting`, `lifetime`, `color`, `endColor`, `clear`.
 
@@ -273,6 +275,8 @@ zone and bounds, fits a box and shakes.
 - `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` light their layer. A surface is lit by every light that
   reaches it. `GraphicsSettings.maxLightsPerPixel` limits its point and spot lights to the brightest. A layer without a light has a
   default sun and a dim ambient light.
+- A `LightVolume3d` lights a box with the lights in it that are `baked`: `bake` computes their light into cells over a few frames, blocked by the
+  models that cast shadows, and hundreds of them then cost about what one does. They light surfaces and lit particles without reflections.
 - Up to 16 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones. A directional light casts in a
   square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their `range`.
 

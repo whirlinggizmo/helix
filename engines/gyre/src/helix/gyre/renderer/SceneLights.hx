@@ -41,8 +41,8 @@ class SceneLights {
 	// The values collected for each light of the frame, LIGHT_VALUES of them by its index in the tree's order: its kind, its
 	// place (3), the direction it shines (3), its color in linear light times its intensity (3), its brightness, its range (0 for a
 	// directional light), a spot light's inner and outer cosines, its shadows' caster's index plus 1 (0 without shadows), its
-	// specular intensity, and its light mask.
-	static inline final LIGHT_VALUES = 17;
+	// specular intensity, its light mask, and 1 when it is baked into a light volume, or 0.
+	static inline final LIGHT_VALUES = 18;
 	static final values:Array<Float> = [];
 	static var lightCount = 0;
 	// The hemisphere lights summed: the sky's and the ground's colors in linear light, and how many were summed.
@@ -65,6 +65,10 @@ class SceneLights {
 	static var directionalCount = 0;
 	static var placedCount = 0;
 	static var firstPoint = 0;
+	// The first baked spot light and the first baked point light of the table, each at the end of its group (lights.glsl). They are written
+	// only when a surface or an emitter is outside every light volume.
+	static var firstBakedSpot = 0;
+	static var firstBakedPoint = 0;
 	static final entryCells:Array<Int> = [];
 	static final entryLights:Array<Int> = [];
 	static var entryCount = 0;
@@ -74,6 +78,7 @@ class SceneLights {
 	// The most lights a cell lists, 0 for all, and what choosing them reads: a record of RANKED values for each light, by its index in the
 	// table (its place in the camera's space, its brightness, 1 over its range squared, and CASTS when it casts shadows, or 0); half the
 	// view's width and height a unit of depth; and how bright each light retained in a cell is there.
+	// A baked light has -CASTS.
 	static inline final RANKED = 6;
 	static inline final CASTS = 1e9;
 	static var most = 0;
@@ -108,6 +113,13 @@ class SceneLights {
 	// The casters' rows written into a program that reads them as uniforms. Set with collectCaster.
 	static var writeFew:Null<Program->Void>;
 
+	// The light volumes' hooks, set by the first bake (LightVolumes.install): the volumes of the layer walked found, as its lights start; whether a
+	// light is baked into one of them; and whether something drawn is outside every one, and so is lit by the baked lights themselves.
+	// Without initial values, as the walk's hooks.
+	static var startVolumes:Null<Void->Void>;
+	static var isBaked:Null<helix.gyre.Light3d->Bool>;
+	static var readsBaked:Null<Void->Bool>;
+
 	// Installs the lights' collection in the walk and their table in the models' pass, called by each light as it is created.
 	static function install():Void {
 		if (SceneWalk.collectLight == null) {
@@ -122,6 +134,8 @@ class SceneLights {
 		lightCount = 0;
 		hemisphereCount = 0;
 		frame++;
+		if (startVolumes != null)
+			startVolumes();
 		for (k in 0...3)
 			sky[k] = ground[k] = 0;
 	}
@@ -172,7 +186,9 @@ class SceneLights {
 			values[at + 12] = Math.cos(spot.innerAngle);
 			values[at + 13] = Math.cos(spot.outerAngle);
 		}
-		values[at + 14] = light.castsShadows && light.shadowStrength > 0 && collectCaster != null ? collectCaster(light) : 0;
+		var baked = light.baked && isBaked != null && isBaked(light);
+		values[at + 17] = baked ? 1 : 0;
+		values[at + 14] = !baked && light.castsShadows && light.shadowStrength > 0 && collectCaster != null ? collectCaster(light) : 0;
 		values[at + 15] = light.specularIntensity;
 		values[at + 16] = light.lightMask;
 		lightCount++;
@@ -214,22 +230,29 @@ class SceneLights {
 	}
 
 	// The sun found, and the lights the table contains ordered: the other directional ones, the spot lights and the point lights with shadows, then the point
-	// lights without shadows, those with a specular intensity first.
+	// lights without shadows, those with a specular intensity first. The baked ones are last among the spot lights and among the point
+	// lights, or left out while everything drawn is in a light volume.
 	static function order():Void {
 		var n = 0;
 		sun = -1;
 		casterCount = 0;
+		var bakedRead = readsBaked != null && readsBaked();
 		for (light in 0...lightCount)
 			if (values[light * LIGHT_VALUES + 14] > 0)
 				casterCount++;
-		for (pass in 0...4) {
+		for (pass in 0...6) {
 			for (light in 0...lightCount) {
 				var at = light * LIGHT_VALUES;
 				if (values[at + 10] <= 0)
 					continue;
 				var group = values[at] == DIRECTIONAL ? 0 : values[at] == SPOT
 					|| values[at + 14] > 0
-					|| values[at + 16] != -1 ? 1 : values[at + 15] > 0 ? 2 : 3;
+					|| values[at + 16] != -1 ? 1 : values[at + 15] > 0 ? 3 : 4;
+				if (values[at + 17] > 0) {
+					if (!bakedRead)
+						continue;
+					group = values[at] == SPOT ? 2 : 5;
+				}
 				if (group != pass)
 					continue;
 				if (group == 0 && sun < 0)
@@ -240,7 +263,11 @@ class SceneLights {
 			if (pass == 0)
 				directionalCount = n;
 			else if (pass == 1)
+				firstBakedSpot = n;
+			else if (pass == 2)
 				firstPoint = n;
+			else if (pass == 4)
+				firstBakedPoint = n;
 		}
 		placedCount = n - directionalCount;
 	}
@@ -298,7 +325,7 @@ class SceneLights {
 		ranked[at + 2] = view.m3 * x + view.m7 * y + view.m11 * z + view.m15;
 		ranked[at + 3] = values[from + 7] + values[from + 8] + values[from + 9];
 		ranked[at + 4] = 1 / (range * range);
-		ranked[at + 5] = values[from + 14] > 0 ? CASTS : 0;
+		ranked[at + 5] = values[from + 17] > 0 ? -CASTS : values[from + 14] > 0 ? CASTS : 0;
 	}
 
 	// A light of the table listed in each cell a sphere touches: each cell tested by its box around its corners.
@@ -452,7 +479,7 @@ class SceneLights {
 	}
 
 	// A cell's list shortened to its brightest lights, which stay in order. A light's brightness is as lights.glsl dims it, at the cell's
-	// nearest point to it, and a light that casts shadows is brighter than any that doesn't.
+	// nearest point to it, and a light that casts shadows is brighter than any that doesn't. A baked one is darker than any that isn't, as it lights what is outside the light volumes alone.
 	static function shortenCell(cell:Int, i:Int, j:Int, k:Int):Void {
 		var near = depths[k], far = depths[k + 1];
 		var west = (i * 2 / ACROSS - 1) * halfWidth,
@@ -543,8 +570,10 @@ class SceneLights {
 		ModelPass.writeFour(p, "lightViewW", m.m3, m.m7, m.m11, m.m15);
 		ModelPass.writeFour(p, "lightSlices", sliceScale, sliceOffset, casterCount > MOST_LOOKED_UP ? 2 : (entryCount > 0 ? 1 : 0) + casterCount / 16,
 			firstCaster);
-		if (p.castersPlace != null)
+		if (p.castersPlace != null && writeFew != null)
 			writeFew(p);
+		if (p.volumeSlot >= 0)
+			ModelPass.writeFour(p, "lightVolumeLights", firstBakedSpot, firstBakedPoint, 0, 0);
 		ModelPass.writeVector(p, "skyLight", sky[0], sky[1], sky[2]);
 		ModelPass.writeVector(p, "groundLight", ground[0], ground[1], ground[2]);
 		return true;

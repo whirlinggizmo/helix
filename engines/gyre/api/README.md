@@ -42,6 +42,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [HemisphereLight](HemisphereLight.md): Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
   - [ImageLayer2d](ImageLayer2d.md):  Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
   - [Light3d](Light3d.md): Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`.
+  - [LightVolume3d](LightVolume3d.md): Lights a box of its layer with lights baked into it, so that many of them cost what one does: a hall's torches, a street's lamps.
   - [Line2d](Line2d.md):  Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
   - [Material3d](Material3d.md):  Represents how a surface is shaded: its color, its metallic and rough values, its images, or a surface shader the application provides.
   - [Mesh3d](Mesh3d.md):  Represents one mesh of a `Model3d`: a mesh's data drawn with a material, placed where its file places it.

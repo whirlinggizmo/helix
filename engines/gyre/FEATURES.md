@@ -42,6 +42,8 @@ zone and bounds, fits a box and shakes.
 - `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` light their layer. A surface is lit by every light that
   reaches it. `GraphicsSettings.maxLightsPerPixel` limits its point and spot lights to the brightest. A layer without a light has a
   default sun and a dim ambient light.
+- A `LightVolume3d` lights a box with the lights in it that are `baked`: `bake` computes their light into cells over a few frames, blocked by the
+  models that cast shadows, and hundreds of them then cost about what one does. They light surfaces and lit particles without reflections.
 - Up to 16 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones. A directional light casts in a
   square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their `range`.
 

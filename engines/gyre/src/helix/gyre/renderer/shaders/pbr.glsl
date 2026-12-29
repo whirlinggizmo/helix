@@ -39,6 +39,12 @@ vec4 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
     vec3 f0 = mix(vec3(0.04), baseColor, metallic);
     vec3 diffuseColor = baseColor * (1.0 - metallic);
     vec3 color = gyreHemisphere(n) * (diffuseColor + f0) * occlusion;
+#ifdef GYRE_LIGHT_VOLUME
+    // The baked lights: a metal is lit as if it were rough, since they don't have highlights.
+    bool baked = gyreInVolume(position);
+    if (baked)
+        color += gyreBakedLight(position, n) * baseColor;
+#endif
     // The sun.
     if (sunColor.r + sunColor.g + sunColor.b > 0.0 && gyreLightsLayers(lightLayers.xy)) {
         vec3 irradiance = sunColor.rgb * clamp(dot(n, sunDirection.xyz), 0.0, 1.0);
@@ -55,6 +61,10 @@ vec4 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
         int index = i < 0 ? i + directional : gyreLightEntry(list.x + i);
         if (index >= points)
             break;
+#ifdef GYRE_LIGHT_VOLUME
+        if (baked && index >= int(lightVolumeLights.x))
+            continue;
+#endif
         GyreLight light = gyreReadLight(index, position);
         vec3 irradiance = light.color * clamp(dot(n, light.toward), 0.0, 1.0);
 #ifdef GYRE_LIGHT_SHADOWS
@@ -69,6 +79,10 @@ vec4 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
         if ((entry & 3) == 0)
             entries = gyreLightEntries(entry);
         int at = gyreLightEntryIn(entries, entry) * GYRE_LIGHT_TEXELS;
+#ifdef GYRE_LIGHT_VOLUME
+        if (baked && at >= int(lightVolumeLights.y) * GYRE_LIGHT_TEXELS)
+            break;
+#endif
         vec4 place = gyreLightTexel(at);
         vec3 to = place.xyz - position;
         float d2 = dot(to, to), share = d2 * place.w, facing = dot(n, to);

@@ -248,7 +248,8 @@ class Outlines {
 		pass.meshesUpload(copy);
 		var p:Program, pipeline:Int, textures = noTextures, samplings = noSamplings;
 		if (kind & ModelPass.SURFACE_SHADER != 0 && ModelPass.castsBySurface(material)) {
-			p = ModelPass.surfaceProgram(pass, material, ModelPass.CASTER + (skinned ? ModelPass.SKINNED : 0));
+			pass.hookKind = ModelPass.CASTER + (skinned ? ModelPass.SKINNED : 0);
+			p = ModelPass.surfaceProgram(pass, material);
 			var slot = mirrored ? 4 : 1;
 			if (p.pipelines[slot] == 0)
 				p.pipelines[slot] = pass.createPipeline(p, true, ModelPass.OPAQUE, mirrored, skinned, false);

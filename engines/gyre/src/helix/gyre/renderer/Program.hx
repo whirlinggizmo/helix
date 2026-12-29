@@ -36,6 +36,10 @@ class Program {
 	// The slot of a lit program's light table (lights.glsl), -1 for an unlit one, and the walk whose lights were last written into its
 	// uniforms (SceneLights), 0 once the default sun was.
 	var lightSlot = -1;
+	// The slot of the light volume's cells of a lit program drawn in one (lights.glsl), -1 for the others, and the texture of the volume last
+	// written into its uniforms (LightVolumes).
+	var volumeSlot = -1;
+	var volumeTexture = 0;
 	// The casters' rows a program of few shadows reads (shadows.glsl), or null.
 	var castersPlace:Null<UniformPlace> = null;
 	var lightFrame = 0;
@@ -71,6 +75,7 @@ class Program {
 		paletteSlot = slotOf("bonePalette");
 		shadowSlot = slotOf("shadowMap");
 		lightSlot = slotOf("lightTable");
+		volumeSlot = slotOf("lightVolume");
 		metallicRoughnessSlot = slotOf("surfaceMetallicRoughness");
 		normalSlot = slotOf("surfaceNormal");
 		occlusionSlot = slotOf("surfaceOcclusion");
@@ -80,6 +85,8 @@ class Program {
 			castersPlace = placeOf("gyreCasters");
 		textures = [for (_ in shader.samplers) 0];
 		samplings = [for (_ in shader.samplers) ModelPass.SURFACE];
+		if (volumeSlot >= 0)
+			samplings[volumeSlot] = new helix.platform.Sampling(Linear, Clamp, Clamp, Nearest);
 		if (decalSlot >= 0)
 			samplings[decalSlot] = new helix.platform.Sampling(Linear, Clamp, Clamp, Linear);
 		pipelines = [for (_ in 0...6) 0];

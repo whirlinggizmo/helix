@@ -148,6 +148,49 @@ GyreLight gyreReadLight(int index, vec3 position) {
     return light;
 }
 
+#ifdef GYRE_LIGHT_VOLUME
+// The light volume the surface is in (LightVolumes): the light baked into its cells, two texels each, in linear light. The first is the light that
+// arrives, its color times its strength, and the second the directions it comes from, each times its light's three channels added up. A
+// slice of the cells across x and z is a tile, the slices from the bottom up along rows of tiles, and the second texels' tiles are the texture's
+// other half. A texel is read filtered within its slice, and two slices are blended.
+uniform highp sampler2D lightVolume;
+// xyz: the least corner of the box; w: the cells a unit of the world is.
+uniform vec4 lightVolumeCorner;
+// xyz: how many cells are across, up and deep.
+uniform vec4 lightVolumeCells;
+// x: how many tiles are in a row, and y: 1 over it; zw: 1 over the texture's size.
+uniform vec4 lightVolumeTiles;
+// The baked lights in the table, which light a point outside the box alone: x: the first spot light, those up to the point lights
+// (lightCounts.y) being baked; y: the first point light, those after it being baked.
+uniform vec4 lightVolumeLights;
+
+bool gyreInVolume(vec3 position) {
+    vec3 at = (position - lightVolumeCorner.xyz) * lightVolumeCorner.w;
+    return all(greaterThanEqual(at, vec3(0.0))) && all(lessThanEqual(at, lightVolumeCells.xyz));
+}
+
+// The light baked at a point, and the directions it comes from, their average's length 1 when it comes from one side. The point is moved along a normal by half a cell, off the cells behind the surface.
+void gyreReadVolume(vec3 position, vec3 normal, out vec3 color, out vec3 toward) {
+    vec3 at = (position - lightVolumeCorner.xyz) * lightVolumeCorner.w + normal * 0.5;
+    vec2 across = clamp(at.xz, vec2(0.5), lightVolumeCells.xz - 0.5);
+    float up = clamp(at.y - 0.5, 0.0, lightVolumeCells.y - 1.0), low = floor(up);
+    vec2 slices = vec2(low, min(low + 1.0, lightVolumeCells.y - 1.0)), rows = floor((slices + 0.5) * lightVolumeTiles.y);
+    vec2 columns = slices - rows * lightVolumeTiles.x;
+    vec4 places = vec4(columns.x, rows.x, columns.y, rows.y) * lightVolumeCells.xzxz + across.xyxy;
+    places *= lightVolumeTiles.zwzw;
+    color = mix(textureLod(lightVolume, places.xy, 0.0).rgb, textureLod(lightVolume, places.zw, 0.0).rgb, up - low);
+    places.yw += 0.5;
+    toward = mix(textureLod(lightVolume, places.xy, 0.0).rgb, textureLod(lightVolume, places.zw, 0.0).rgb, up - low) / max(color.r + color.g + color.b, 1e-6);
+}
+
+// The light baked at a point as it reaches a surface: what comes from one side by the angle to it, and the rest from all around.
+vec3 gyreBakedLight(vec3 position, vec3 normal) {
+    vec3 color, toward;
+    gyreReadVolume(position, normal, color, toward);
+    return color * (0.25 * max(1.0 - length(toward), 0.0) + max(dot(normal, toward), 0.0));
+}
+#endif
+
 // The hemisphere lights' sum at a normal: the sky's color facing up, the ground's facing down.
 vec3 gyreHemisphere(vec3 normal) {
     return mix(groundLight.rgb, skyLight.rgb, 0.5 * normal.y + 0.5);

@@ -72,8 +72,10 @@ class ModelPass {
 	// A part with decals laid on it at DecalQuality.Full adds DECALED, so it is drawn after the others, through the decaled program
 	// or its surface shader's, in runs of one set of decals.
 	static inline final DECALED = 256;
+	// A lit part in a light volume adds IN_VOLUME, so it is drawn through a program that reads the volume's cells, in runs of one volume.
+	static inline final IN_VOLUME = 512;
 	// The bits of a part's sort key its program's key occupies, above its material's and its mesh's ranks.
-	static inline final PROGRAM_BITS = 9;
+	static inline final PROGRAM_BITS = 10;
 	// How a posed model's part is placed (poseModel), its kind & PLACING: at the model's world matrix; at its bone's posed
 	// place; a rigid skinned part at its joint's skin matrix, drawn as a part that isn't skinned; a skinned part blending its joints, drawn through the bone palette. A part the model's box covers adds
 	// COVERED.
@@ -140,12 +142,21 @@ class ModelPass {
 	static var decaledProgram:Null<(pass:ModelPass, skinned:Bool) -> Program>;
 	static var writeDecals:Null<(pass:ModelPass, p:Program) -> Void>;
 	static var drawDecals:Null<(pass:ModelPass, layer:SceneLayer3d) -> Void>;
+	// The light volumes' hooks, set by the first bake (LightVolumes.install): the volume a lit part, at hookPart, is in, written into partVolumes, 0 for
+	// one outside each; the program such a part is drawn through, by its key, hookKind; and a volume, at hookPart, written into such a program and its cells
+	// bound. Without initial values, as writeLights.
+	static var placeInVolume:Null<(pass:ModelPass) -> Void>;
+	static var volumeProgram:Null<(pass:ModelPass) -> Program>;
+	static var writeVolume:Null<(pass:ModelPass, p:Program) -> Void>;
+	// Whether a material's surface shader has a program of a kind, hookKind, that reads a light volume, as each does but one with every texture it can have,
+	// skinned with decals. Set by the first surface shader, as surfaceProgram.
+	static var readsVolume:Null<(pass:ModelPass, material:Material3d) -> Bool>;
 	// The surface shaders' hooks, set by the first surface shader (SurfaceShaders.install): a material's surface shader's program of a
-	// kind (LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), created at its first draw with its own pipelines' table and textures;
+	// kind, hookKind (LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), created at its first draw with its own pipelines' table and textures;
 	// what a draw of it writes besides the material's colors: the seconds played and the material's values; and a part's instance
 	// values of the shader's instance uniforms, written into instanceFloats (a model's, its skeleton's owner's, the material's, or 0).
 	// Without initial values, as writeLights.
-	static var surfaceProgram:Null<(pass:ModelPass, material:Material3d, kind:Int) -> Program>;
+	static var surfaceProgram:Null<(pass:ModelPass, material:Material3d) -> Program>;
 	static var writeSurface:Null<(pass:ModelPass, p:Program, material:Material3d) -> Void>;
 	static var readInstance:Null<(material:Material3d, model:Null<Model3d>) -> Void>;
 	// The instance values readInstance wrote last, the four floats of a record.
@@ -275,6 +286,8 @@ class ModelPass {
 	final partLayers:Array<Int> = [];
 	// Each part's set of decals (Decals), 0 without any.
 	final partDecals:Array<Int> = [];
+	// Each part's light volume (LightVolumes), 0 outside each.
+	final partVolumes:Array<Int> = [];
 	final programKeys:Array<Int> = [];
 	final materialKeys:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
@@ -314,6 +327,8 @@ class ModelPass {
 	// The index of the part passed to a hook (blendPart, boxPart), as hxcpp boxes an integer past 255 passed through a function value. It
 	// is set before its hook is called, so it doesn't have an initial value.
 	var hookPart:Int;
+	// The kind of program passed to a hook (surfaceProgram, volumeProgram, readsVolume), a part's sort key or CASTER, as hookPart.
+	var hookKind:Int;
 
 	// How a surface's texture is sampled: filtered linearly between its mipmaps, repeated past its edges.
 	static inline final SURFACE:Sampling = new Sampling(Linear, Repeat, Repeat);
@@ -520,6 +535,13 @@ class ModelPass {
 			if (partDecals[count] > 0)
 				programKeys[count] += DECALED;
 		}
+		partVolumes[count] = 0;
+		if (placeInVolume != null && material.lit && texture != failedTexture) {
+			hookPart = count;
+			placeInVolume(this);
+			if (partVolumes[count] > 0)
+				programKeys[count] += IN_VOLUME;
+		}
 		if (blend > OPAQUE && blendPart != null) {
 			hookPart = count;
 			blendPart(this, blend == ADD);
@@ -641,8 +663,9 @@ class ModelPass {
 			var kind = programKeys[lead];
 			var program = kind & PROGRAM;
 			var copy = copies[lead], material = materials[lead];
-			var q = kind & SURFACE_SHADER != 0 ? surfaceProgram(this, material,
-				kind & (PROGRAM | SKINNED | DECALED)) : kind & DECALED != 0 ? decaledProgram(this,
+			hookKind = kind;
+			var q = kind & SURFACE_SHADER != 0 ? surfaceProgram(this,
+				material) : kind & IN_VOLUME != 0 ? volumeProgram(this) : kind & DECALED != 0 ? decaledProgram(this,
 					kind & SKINNED != 0) : program == LIT
 				&& shadows != NO_SHADOWS ? useShadowedProgram(kind) : kind & MAPPED != 0 ? useMappedProgram(kind & SKINNED != 0) : null;
 			if (kind != current || q != null && q != p) {
@@ -692,10 +715,16 @@ class ModelPass {
 				// A decaled program reads the shadows whether or not they are installed.
 				if (p.shadowSlot >= 0 && receiveShadows != null)
 					receiveShadows(this, p);
+				if (kind & IN_VOLUME != 0) {
+					hookPart = partVolumes[lead];
+					writeVolume(this, p);
+				}
 				if (kind & DECALED != 0) {
 					hookPart = partDecals[lead];
 					writeDecals(this, p);
-				}
+				} else if (p.decalSlot >= 0)
+					// A program with decals drawn in a light volume for its many casting lights.
+					p.blockOf("gyreDecalCount").setFloat(p.offsetOf("gyreDecalCount"), 0);
 			}
 			if (skinned) {
 				skinBuffers[0] = copy.vertexBuffer;
@@ -719,7 +748,7 @@ class ModelPass {
 		}
 	}
 
-	// The end of the run of one program, one material, one mesh and one set of decals that starts at an index of order.
+	// The end of the run of one program, one material, one mesh, one set of decals and one light volume that starts at an index of order.
 	function runEnd(first:Int, count:Int):Int {
 		var lead = order[first];
 		var last = first + 1;
@@ -728,7 +757,8 @@ class ModelPass {
 			&& materialKeys[order[last]] == materialKeys[lead]
 			&& meshKeys[order[last]] == meshKeys[lead]
 			&& (programKeys[lead] & LAYERED == 0 || partLayers[order[last]] == partLayers[lead])
-			&& partDecals[order[last]] == partDecals[lead])
+			&& partDecals[order[last]] == partDecals[lead]
+			&& partVolumes[order[last]] == partVolumes[lead])
 			last++;
 		return last;
 	}

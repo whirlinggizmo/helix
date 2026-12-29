@@ -335,6 +335,23 @@ class AllocationTests {
 			}
 			scene.world.root.add(new DirectionalLight3d()).castsShadows = true;
 		});
+		built.set("models in a light volume, and one outside it, lit by baked lights", scene -> {
+			var robot = app.resources.loadModelData("warden.gltf");
+			for (_ in 0...4)
+				frame();
+			for (i in 0...3)
+				scene.world.root.add(new Model3d(robot)).transform.position.set(i * 2 - 1, -1, -6);
+			for (i in 0...4) {
+				var lamp = scene.world.root.add(new PointLight3d());
+				lamp.transform.position.set(i - 2, 1, -6);
+				lamp.baked = true;
+			}
+			var volume = scene.world.root.add(new helix.gyre.LightVolume3d(4, 4, 4));
+			volume.transform.position.set(0, 0, -6);
+			volume.bake();
+			while (volume.baking != null)
+				frame();
+		});
 		built.set("a skinned model bound to an owner since disposed", scene -> {
 			var warden = app.resources.loadModelData("warden.gltf");
 			for (_ in 0...4)
@@ -672,6 +689,7 @@ class AllocationTests {
 		"a file's lit model and its image",
 		"models of several materials, sorted",
 		"a ring of posts under twelve lamps",
+		"models in a light volume, and one outside it, lit by baked lights",
 		"blended models, by alpha and added",
 		"skinned models, layered, blended from one animation to another, bound, with a node on a bone",
 		"a skinned model bound to an owner since disposed",

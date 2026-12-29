@@ -47,6 +47,14 @@ class Light3d extends Node3d {
 		At 0, its shadows aren't drawn. Moved over a fraction of a second, it fades the shadows of a light in or out. */
 	public var shadowStrength(default, set):Float = 1;
 
+	/** Gets or sets a value indicating whether a light volume's bake includes the light, which then doesn't light what is inside the volume
+		itself. False by default. A directional light, and one with a `lightMask`, isn't baked. See `LightVolume3d`. */
+	public var baked:Bool = false;
+
+	// The light volumes whose last bakes include the light (LightVolumes), null until the first.
+	@:allow(helix.gyre)
+	var volumes:Null<Array<LightVolume3d>>;
+
 	function set_shadowStrength(value:Float):Float
 		return shadowStrength = value > 0 ? value < 1 ? value : 1 : 0;
 

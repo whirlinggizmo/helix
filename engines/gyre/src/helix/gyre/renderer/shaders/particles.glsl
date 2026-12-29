@@ -38,8 +38,22 @@ vec3 gyrePuffLight(vec3 position) {
         light += 0.5 * sunColor.rgb;
     ivec2 list = gyreLightList(position);
     int directional = int(lightCounts.x);
-    for (int i = -directional; i < list.y; i++)
-        light += 0.5 * gyreReadLight(i < 0 ? i + directional : gyreLightEntry(list.x + i), position).color;
+#ifdef GYRE_LIGHT_VOLUME
+    bool baked = gyreInVolume(position);
+    if (baked) {
+        vec3 color, toward;
+        gyreReadVolume(position, vec3(0.0), color, toward);
+        light += 0.5 * color;
+    }
+#endif
+    for (int i = -directional; i < list.y; i++) {
+        int index = i < 0 ? i + directional : gyreLightEntry(list.x + i);
+#ifdef GYRE_LIGHT_VOLUME
+        if (baked && (index >= int(lightVolumeLights.y) || index >= int(lightVolumeLights.x) && index < int(lightCounts.y)))
+            continue;
+#endif
+        light += 0.5 * gyreReadLight(index, position).color;
+    }
     light *= gyreOutput.x;
     return gyreEncodeSrgb(light / max(1.0, max(light.r, max(light.g, light.b))));
 }

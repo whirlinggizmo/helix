@@ -71,7 +71,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    culling its skinned parts at once, a model bound to another's skeleton, the nodes on
    bones), the shadows (up to 16 casting lights a layer, layers of one shadow map, the casters' depth passes and the lit programs' shadowed
    twins), and the particles (each emitter's births on the CPU, written once into a data texture of records, and one instanced draw an
-   emitter computing each particle from its age), and the surface shaders (an application's file compiled into twelve programs while it
+   emitter computing each particle from its age), and the surface shaders (an application's file compiled into twelve programs, and four more for the light volumes, while it
    builds, the material's values written into each draw and the models' instance values into each record, a sprite with a material drawn as a square of the models'
    pass, and the programs replaced in place in a development build), the decals (laid on a surface in its program, or cut from
    its triangles and multiplied over it), the bloom and the grading (read from a layer's image and drawn with it), and the picking (`SceneLayer3d.pick` and `pickRay`, the parts the pass draws
