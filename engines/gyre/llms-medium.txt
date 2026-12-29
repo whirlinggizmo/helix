@@ -98,6 +98,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **Pause, with a menu that still moves:** `scene.paused`, and `processMode` set to `Always` on what goes on.
 - **Offer graphics settings:** `application.graphicsSettings`, each changed while the game runs.
 - **Place a UI that fits every window:** `anchor` and `stretch`, in design pixels. [ui](examples/ui/Main.hx), [controls](examples/controls/Main.hx)
+- **Show an item's model in an inventory, or the hero beside it:** a `UiModel3d`, with `live` for one that moves. [inventory](examples/inventory/Main.hx)
 - **Write text:** `UiLabel` over the scene, `Text2d` in a 2D layer. [text](examples/text/Main.hx)
 - **Write it in a font:** `application.defaultFontHandle = application.resources.loadFontData("ui.ttf", 20)` before `run`, then each text's `size`. One load is sharp at every size. [fonts](examples/fonts/Main.hx)
 - **Play a sound or music:** an `AudioPlayer`, and `AudioPlayer.fromStream` for a long file.
@@ -172,6 +173,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [UiNode](api/UiNode.md): `anchor`, `stretch`, `x`, `y`, `width`, `height`, `opacity`, `hovered`, `computeRectangle`. [UiAnchor](api/UiAnchor.md), [UiStretch](api/UiStretch.md).
 - [UiPanel](api/UiPanel.md), [UiLabel](api/UiLabel.md), [UiImage](api/UiImage.md), [UiBar](api/UiBar.md): drawn.
+- [UiModel3d](api/UiModel3d.md): `new UiModel3d(modelHandle)`: a 3D model in the UI: `model`, `layer` (its own lights and camera), `live`, `framed`, `margin`, `redraw()`.
 - [UiButton](api/UiButton.md) (`onPress`), [UiSlider](api/UiSlider.md) (`onChange`), [UiStick](api/UiStick.md): controls, focused by the actions "ui-up", "ui-down", "ui-left", "ui-right" and "ui-press", bound already.
 - [UiSkin](api/UiSkin.md): a nine-slice image.
 - [UiImageBatch](api/UiImageBatch.md): many quads of one image, its arrays [BatchFloats](api/BatchFloats.md) and [BatchInts](api/BatchInts.md), with [BatchFloatsIterator](api/BatchFloatsIterator.md) and [BatchIntsIterator](api/BatchIntsIterator.md).
@@ -218,7 +220,7 @@ Each is a directory of [examples/](examples/) with one Main.hx, built for a page
 
 - **3D:** [models](examples/models/Main.hx), [skinning](examples/skinning/Main.hx), [camera](examples/camera/Main.hx), [collision3d](examples/collision3d/Main.hx), [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx), [shaders](examples/shaders/Main.hx), [decals](examples/decals/Main.hx), [particles](examples/particles/Main.hx), [transparency](examples/transparency/Main.hx), [effects](examples/effects/Main.hx), [outlines](examples/outlines/Main.hx).
 - **2D:** [sprites2d](examples/sprites2d/Main.hx), [shapes2d](examples/shapes2d/Main.hx), [tilemap2d](examples/tilemap2d/Main.hx), [collision2d](examples/collision2d/Main.hx).
-- **The UI and the application:** [ui](examples/ui/Main.hx), [text](examples/text/Main.hx), [fonts](examples/fonts/Main.hx), [controls](examples/controls/Main.hx), [bullets](examples/bullets/Main.hx), [scenes](examples/scenes/Main.hx), [transitions](examples/transitions/Main.hx).
+- **The UI and the application:** [ui](examples/ui/Main.hx), [inventory](examples/inventory/Main.hx), [text](examples/text/Main.hx), [fonts](examples/fonts/Main.hx), [controls](examples/controls/Main.hx), [bullets](examples/bullets/Main.hx), [scenes](examples/scenes/Main.hx), [transitions](examples/transitions/Main.hx).
 
 ## Optional
 
@@ -247,6 +249,8 @@ why the parts are shaped as they are.
 
 - `UiPanel` is filled with a color or drawn with a nine-slice `UiSkin`. `UiImage` draws an image, `UiImageBatch` many quads of one image,
   and `UiBar` a bar.
+- `UiModel3d` shows a 3D model with a light and a camera of its own: an item in a bag, drawn once and as cheap as an icon from then on, or with
+  `live` a hero who moves. It is drawn at the node's size on the screen, so it is sharp at every size of the UI.
 - `UiLabel` draws text in the built-in font or in a baked, TrueType or distance-field font, at a `size`.
 - A TrueType or OpenType font (`Resources.loadFontData`) is sharp at any size, in a window of any size and under a 2D camera's zoom: its
   glyphs are rasterized at the size they are drawn at, as they are first drawn. One is loaded for each typeface.

@@ -43,7 +43,7 @@ class QuadBatch {
 	#end
 	var count = 0;
 	// The runs: each one's texture, sampling, program (0 the quads' by alpha, 1 the distance field's, 2 the quads' added, 3 the quads'
-	// opaque) and first record.
+	// opaque, 4 the images of the UI's models) and first record.
 	final runTextures:Array<Int> = [];
 	final runPrograms:Array<Int> = [];
 	final runSamplings:Array<Int> = [];
@@ -72,8 +72,8 @@ class QuadBatch {
 	var batchProgram:Null<Program> = null;
 	final batchPipelines = [0, 0, 0];
 	// The pipelines, by program (0 the quads', 1 the distance field's, blended by alpha, then the quads' added and opaque, which
-	// Walk2d.programOf creates for the 2D layers' sprites); 0 until first used. A lost context creates them again under their handles.
-	final pipelines = [0, 0, 0, 0];
+	// Walk2d.programOf creates for the 2D layers' sprites, then the images of the UI's models, which UiModels creates); 0 until first used. A lost context creates them again under their handles.
+	final pipelines = [0, 0, 0, 0, 0];
 	// The view the quads are placed in: quadView's four values.
 	var viewScaleX = 1.;
 	var viewScaleY = 1.;

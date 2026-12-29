@@ -14,6 +14,8 @@ why the parts are shaped as they are.
 
 - `UiPanel` is filled with a color or drawn with a nine-slice `UiSkin`. `UiImage` draws an image, `UiImageBatch` many quads of one image,
   and `UiBar` a bar.
+- `UiModel3d` shows a 3D model with a light and a camera of its own: an item in a bag, drawn once and as cheap as an icon from then on, or with
+  `live` a hero who moves. It is drawn at the node's size on the screen, so it is sharp at every size of the UI.
 - `UiLabel` draws text in the built-in font or in a baked, TrueType or distance-field font, at a `size`.
 - A TrueType or OpenType font (`Resources.loadFontData`) is sharp at any size, in a window of any size and under a 2D camera's zoom: its
   glyphs are rasterized at the size they are drawn at, as they are first drawn. One is loaded for each typeface.

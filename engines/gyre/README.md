@@ -20,7 +20,7 @@ Its doc comments are its spec, and the parts below are built. [examples/](exampl
 | Surfaces | `Material3d`, `BlendMode`, `Decal3d` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
 | Sound | `AudioPlayer` |
-| UI | `UiNode`, `UiAnchor`, `UiStretch`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiImageBatch`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
+| UI | `UiNode`, `UiAnchor`, `UiStretch`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiImageBatch`, `UiModel3d`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
 Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioStream`, `AudioGroup`, `Saves`, `Window`, `Config`, `Time`, `Tweens`,
 `Random`, `ModelData`, `TileMapData` (and helix-formats' `TiledMap`, `TiledObject` and `TiledTile` it contains), `Skeleton3d`, `Animation3d`, `ImageData`, `FontData`, `MeshData`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types

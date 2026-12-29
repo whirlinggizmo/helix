@@ -1,0 +1,16 @@
+# The inventory example in a page: haxe build-web.hxml -> web/app.js, beside web/index.html; serve web/ and open it (?quit_after_frame=60
+# quits after frame 60). The models are the skinning example's, copied into web/ as it builds.
+-lib helix-gyre
+-D helix-company=helix
+-D helix-product=gyre-inventory
+-cp .
+-main Main
+-dce full
+--macro sys.io.File.copy("../skinning/web/robot.glb", "web/robot.glb")
+--macro sys.io.File.copy("../skinning/web/Sword.glb", "web/Sword.glb")
+--macro sys.io.File.copy("../skinning/web/Adventurer_Head.glb", "web/Adventurer_Head.glb")
+--macro sys.io.File.copy("../skinning/web/Adventurer_Body.glb", "web/Adventurer_Body.glb")
+--macro sys.io.File.copy("../skinning/web/Adventurer_Legs.glb", "web/Adventurer_Legs.glb")
+--macro sys.io.File.copy("../skinning/web/Adventurer_Feet.glb", "web/Adventurer_Feet.glb")
+--macro sys.io.File.copy("../skinning/web/Animations.glb", "web/Animations.glb")
+-js web/app.js

@@ -98,6 +98,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **Pause, with a menu that still moves:** `scene.paused`, and `processMode` set to `Always` on what goes on.
 - **Offer graphics settings:** `application.graphicsSettings`, each changed while the game runs.
 - **Place a UI that fits every window:** `anchor` and `stretch`, in design pixels. [ui](examples/ui/Main.hx), [controls](examples/controls/Main.hx)
+- **Show an item's model in an inventory, or the hero beside it:** a `UiModel3d`, with `live` for one that moves. [inventory](examples/inventory/Main.hx)
 - **Write text:** `UiLabel` over the scene, `Text2d` in a 2D layer. [text](examples/text/Main.hx)
 - **Write it in a font:** `application.defaultFontHandle = application.resources.loadFontData("ui.ttf", 20)` before `run`, then each text's `size`. One load is sharp at every size. [fonts](examples/fonts/Main.hx)
 - **Play a sound or music:** an `AudioPlayer`, and `AudioPlayer.fromStream` for a long file.
@@ -172,6 +173,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [UiNode](api/UiNode.md): `anchor`, `stretch`, `x`, `y`, `width`, `height`, `opacity`, `hovered`, `computeRectangle`. [UiAnchor](api/UiAnchor.md), [UiStretch](api/UiStretch.md).
 - [UiPanel](api/UiPanel.md), [UiLabel](api/UiLabel.md), [UiImage](api/UiImage.md), [UiBar](api/UiBar.md): drawn.
+- [UiModel3d](api/UiModel3d.md): `new UiModel3d(modelHandle)`: a 3D model in the UI: `model`, `layer` (its own lights and camera), `live`, `framed`, `margin`, `redraw()`.
 - [UiButton](api/UiButton.md) (`onPress`), [UiSlider](api/UiSlider.md) (`onChange`), [UiStick](api/UiStick.md): controls, focused by the actions "ui-up", "ui-down", "ui-left", "ui-right" and "ui-press", bound already.
 - [UiSkin](api/UiSkin.md): a nine-slice image.
 - [UiImageBatch](api/UiImageBatch.md): many quads of one image, its arrays [BatchFloats](api/BatchFloats.md) and [BatchInts](api/BatchInts.md), with [BatchFloatsIterator](api/BatchFloatsIterator.md) and [BatchIntsIterator](api/BatchIntsIterator.md).
@@ -218,7 +220,7 @@ Each is a directory of [examples/](examples/) with one Main.hx, built for a page
 
 - **3D:** [models](examples/models/Main.hx), [skinning](examples/skinning/Main.hx), [camera](examples/camera/Main.hx), [collision3d](examples/collision3d/Main.hx), [lights](examples/lights/Main.hx), [shadows](examples/shadows/Main.hx), [shaders](examples/shaders/Main.hx), [decals](examples/decals/Main.hx), [particles](examples/particles/Main.hx), [transparency](examples/transparency/Main.hx), [effects](examples/effects/Main.hx), [outlines](examples/outlines/Main.hx).
 - **2D:** [sprites2d](examples/sprites2d/Main.hx), [shapes2d](examples/shapes2d/Main.hx), [tilemap2d](examples/tilemap2d/Main.hx), [collision2d](examples/collision2d/Main.hx).
-- **The UI and the application:** [ui](examples/ui/Main.hx), [text](examples/text/Main.hx), [fonts](examples/fonts/Main.hx), [controls](examples/controls/Main.hx), [bullets](examples/bullets/Main.hx), [scenes](examples/scenes/Main.hx), [transitions](examples/transitions/Main.hx).
+- **The UI and the application:** [ui](examples/ui/Main.hx), [inventory](examples/inventory/Main.hx), [text](examples/text/Main.hx), [fonts](examples/fonts/Main.hx), [controls](examples/controls/Main.hx), [bullets](examples/bullets/Main.hx), [scenes](examples/scenes/Main.hx), [transitions](examples/transitions/Main.hx).
 
 ## Optional
 
@@ -3751,6 +3753,46 @@ var alignment(default, set):Float
 - `color`: Gets or sets the text's color, `0xAARRGGBB`. White by default.
 - `wrapWidth`: Gets or sets the width that text is wrapped at, in design pixels. 0 by default. At 0, text isn't wrapped.
 - `alignment`: Gets or sets where each line is placed across the label's width, from 0 to 1, clamped: 0 at the left, 0.5 centered, 1 at the right. 0 by default.
+
+## UiModel3d
+
+*class* in [`engines/gyre/src/helix/gyre/UiModel3d.hx`](src/helix/gyre/UiModel3d.hx), `import helix.gyre.UiModel3d;`, extends `UiNode`
+Types of other libraries it names: [`import helix.services.models.ModelData;`](../../libs/services/api/ModelData.md).
+
+
+Represents a 3D model shown in the UI: an item in an inventory, or the hero beside it.
+
+The model is drawn over what is behind the node, at the node's size on the screen, so it is sharp at every size of the UI. It is in a layer of its own (`layer`), with its own lights and camera, and isn't lit by the scene's. By default it is drawn once and shown as an image from then on, which costs as little as an icon. With `live`, it is drawn each frame. The node isn't drawn while its model loads.
+
+```haxe
+import helix.gyre.UiModel3d;
+
+var item = bag.add(new UiModel3d(resources.loadModelData("assets/items/sword.glb")));
+item.setRectangle(0, 0, 64, 192);
+var hero = panel.add(new UiModel3d(heroHandle));
+hero.setRectangle(0, 0, 300, 500);
+hero.live = true;
+hero.model.animator.play("Idle", 0);
+```
+
+```haxe
+function new(modelHandle:ResourceHandle<ModelData>)
+var model(default, null):Model3d
+var layer(default, null):SceneLayer3d
+var live:Bool
+var framed(default, set):Bool
+var margin(default, set):Float
+function redraw():Void
+```
+
+- `new`: Creates a node displaying a model from its front, its size 0 by 0.
+  - `modelHandle`: The handle of the model's data, from `Resources.loadModelData`.
+- `model`: Gets the model shown, to turn, tint, pose or add other nodes under. Its front, +z in its file, faces the viewer.
+- `layer`: Gets the layer the model is in, with its camera, a `DirectionalLight3d` named "light" and a `HemisphereLight` named "ambient", which `layer.root.findChild` returns. Its bloom and grading, and its models' outlines, aren't drawn.
+- `live`: Gets or sets a value indicating whether the model is drawn each frame, for one that moves. False by default: it is drawn once it has loaded, then again when the node's size on the screen changes, and at each `redraw`.
+- `framed`: Gets or sets a value indicating whether the camera is placed so that all of the model, with the nodes under it, is in the node's rectangle. True by default. It is placed when the model has loaded, when the node's size on the screen changes, and at each `redraw`, not as the model moves. With false, the camera is placed by the application.
+- `margin`: Gets or sets how much of the node's rectangle is empty on each side of the model while it is `framed`, as a part of the rectangle, from 0 to 0.45, clamped. 0.07 by default.
+- `redraw`: Draws the model again at the next frame, after a change to it, its lights or its camera. It isn't required while `live`.
 
 ## UiNode
 

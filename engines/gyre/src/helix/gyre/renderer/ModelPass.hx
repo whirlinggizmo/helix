@@ -403,6 +403,9 @@ class ModelPass {
 			poseCount = count;
 	}
 
+	// Set as a part isn't drawn while a texture of its material loads, which UiModels clears and reads.
+	static var incomplete = false;
+
 	// The visible parts of the models a layer's walk placed culled, sorted and drawn.
 	function drawModels(layer:SceneLayer3d):Void {
 		var camera = layer.camera;
@@ -464,8 +467,10 @@ class ModelPass {
 						continue;
 				}
 				var texture = resolve(material, application);
-				if (texture == 0)
+				if (texture == 0) {
+					incomplete = true;
 					continue;
+				}
 				// A skinned surface whose texture failed is drawn magenta in its bind pose, through the failed program itself.
 				if (texture == failedTexture && placing >= PLACED_RIGID) {
 					bone = -1;

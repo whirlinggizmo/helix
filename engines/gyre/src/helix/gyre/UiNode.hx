@@ -127,6 +127,8 @@ class UiNode extends Node {
 
 	// The scene whose `ui` this node is, set on a scene's root alone.
 	var scene:Null<Scene> = null;
+	// The node itself as one that displays a model, set by UiModel3d. Without an initial value, so an application without one doesn't set it.
+	var shownModel:Null<UiModel3d>;
 	// Where the node was last placed, in design pixels from the design size's top left: its left and top edges and its size.
 	var laidLeft = 0.;
 	var laidTop = 0.;

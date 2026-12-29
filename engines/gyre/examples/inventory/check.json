@@ -1,0 +1,15 @@
+{
+  "what": "The background; two cells of the bag; the sword's blade; the robot's body; and the two golden balls, each lit from above. The hero turns, so isn't read. At a design of 400 by 300 fitted to 800 by 600.",
+  "printed": [
+    "the inventory: a bag of five models, and the hero beside it"
+  ],
+  "points": [
+    {"x": 10, "y": 10, "color": [32, 48, 64], "tolerance": 3},
+    {"x": 50, "y": 70, "color": [16, 24, 32], "tolerance": 3},
+    {"x": 300, "y": 120, "color": [16, 24, 32], "tolerance": 3},
+    {"x": 77, "y": 120, "color": [107, 108, 107], "tolerance": 6},
+    {"x": 198, "y": 180, "color": [247, 187, 98], "tolerance": 6},
+    {"x": 117, "y": 378, "color": [246, 196, 89], "tolerance": 6},
+    {"x": 318, "y": 258, "color": [246, 196, 89], "tolerance": 6}
+  ]
+}

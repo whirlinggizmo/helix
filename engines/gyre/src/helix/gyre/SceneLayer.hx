@@ -31,6 +31,9 @@ class SceneLayer {
 	// The scene the layer is in, set by Scene.addSceneLayer and cleared by Scene.removeSceneLayer; null while it isn't in one.
 	var scene:Null<Scene> = null;
 
+	// The UI node the layer is drawn in, set by UiModel3d; without an initial value, as few layers have one.
+	var viewNode:Null<UiNode>;
+
 	function new() {}
 
 	// The layer's work before the screen's pass: its camera's follow, and its nodes walked when they cast shadows. Each kind adds its

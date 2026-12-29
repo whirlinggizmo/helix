@@ -29,6 +29,9 @@ class Renderer {
 	static var walk3d:Null<(renderer:Renderer, layer:SceneLayer3d) -> Void>;
 	static var draw3d:Null<(renderer:Renderer, layer:SceneLayer3d, first:Bool) -> Void>;
 
+	// The images of the UI's models drawn before the layers, set by the first (UiModels.install). Without an initial value, as drawUi.
+	static var drawUiModels:Null<(renderer:Renderer, scene:Scene) -> Void>;
+
 	final graphics:IGraphics;
 	final resources:Resources;
 	// The frame's size, in framebuffer pixels.
@@ -37,6 +40,8 @@ class Renderer {
 	// The size of the pass being drawn, in pixels: the frame's in the screen's pass, or an image's (SceneImages).
 	var passWidth = 1;
 	var passHeight = 1;
+	// Whether the pass is drawn over all of it, not over the window's viewport: the image of a model in the UI (UiModels).
+	var wholePass = false;
 	// The layers drawn into images before the screen's pass, the last one drawn over the screen first in it, and the images' settings
 	// changed, set by the first setting that requires an image (SceneImages.apply); and the first layer drawn in the screen's pass.
 	var drawLayers:Null<Scene->Void> = null;
@@ -115,6 +120,8 @@ class Renderer {
 		for (start in starts)
 			start();
 		if (scene != null) {
+			if (drawUiModels != null)
+				drawUiModels(this, scene);
 			var layers = scene.sceneLayers;
 			var i = layers.length;
 			while (i-- > 0)
@@ -159,6 +166,12 @@ class Renderer {
 
 	// The viewport the scenes are drawn in set, in the pass being drawn: the window's, scaled to the pass's size.
 	function applyWindowViewport(window:helix.services.window.Window):Void {
+		if (wholePass) {
+			viewportWidth = passWidth;
+			viewportHeight = passHeight;
+			graphics.applyViewport(0, 0, passWidth, passHeight);
+			return;
+		}
 		var across = passWidth / frameWidth, up = passHeight / frameHeight;
 		var left = Math.round(window.viewportX * across),
 			right = Math.round((window.viewportX + window.viewportWidth) * across),

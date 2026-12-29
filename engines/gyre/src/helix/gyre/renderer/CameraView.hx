@@ -15,8 +15,8 @@ class CameraView {
 	// The frustum isInView tests.
 	static var frustum:Null<Frustum> = null;
 
-	// The visible part of the design size the view is drawn over, in design pixels, set by prepare: the window's visible area, or a
-	// square of 1 by 1 for a camera that isn't a played scene's.
+	// The visible part of the design size the view is drawn over, in design pixels, set by prepare: the window's visible area, the rectangle
+	// of the UI node the layer is drawn in, or a square of 1 by 1 for a camera that isn't a played scene's.
 	static var left = 0.;
 	static var top = 0.;
 	static var width = 1.;
@@ -43,8 +43,14 @@ class CameraView {
 			lens = new helix.geometry.Camera3d();
 			world = new Matrix4();
 		}
-		var scene = camera.scene;
-		if (scene != null && scene.owner != null) {
+		var scene = camera.scene,
+			node = camera.layer != null ? camera.layer.viewNode : null;
+		if (node != null) {
+			left = node.laidLeft;
+			top = node.laidTop;
+			width = node.laidWidth;
+			height = node.laidHeight;
+		} else if (scene != null && scene.owner != null) {
 			var window = scene.owner.window;
 			left = window.visibleX;
 			top = window.visibleY;

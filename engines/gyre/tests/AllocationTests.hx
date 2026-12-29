@@ -752,6 +752,21 @@ class AllocationTests {
 		burstAndDraw();
 		check(graphics.drawCount > 0, "an emitter moved and burst each frame: a frame draws");
 		measured("an emitter moved and burst each frame", runs(burstAndDraw, FRAMES));
+		// A bag of models in the UI drawn from their images, and one drawn each frame.
+		var bagScene = started(scene -> {});
+		var bagData = app.resources.loadModelData("warden.gltf");
+		for (i in 0...5) {
+			var shown = bagScene.ui.add(new helix.gyre.UiModel3d(bagData));
+			shown.setRectangle(i * 20, 0, 18, 40);
+			shown.live = i == 0;
+		}
+		var bagFrame = advancedFrame(bagScene);
+		for (_ in 0...10)
+			frame();
+		graphics.forget();
+		bagFrame();
+		check(graphics.drawCount > 5, 'models in the UI: a frame draws the live one and every image (${graphics.drawCount})');
+		measured("models in the UI", runs(bagFrame, FRAMES));
 		// Wardens playing a blend space, its position moved each frame around its outline and out past it, with an upper layer's
 		// animation, and their animations' events reported each frame.
 		var blendScene = started(scene -> {});

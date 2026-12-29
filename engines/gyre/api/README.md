@@ -91,6 +91,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [UiImage](UiImage.md):  Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
   - [UiImageBatch](UiImageBatch.md):  Represents many quads of one image drawn together, for more quads than a node each can draw: bullets, sparks, a crowd.
   - [UiLabel](UiLabel.md):  Represents one or more lines of text.
+  - [UiModel3d](UiModel3d.md):  Represents a 3D model shown in the UI: an item in an inventory, or the hero beside it.
   - [UiNode](UiNode.md):  Represents a rectangle in a scene's UI, placed relative to a point of its parent, and the UI nodes under it.
   - [UiPanel](UiPanel.md): Represents a rectangle drawn with a nine-slice skin, or filled with a color: a menu's background, a card.
   - [UiSkin](UiSkin.md):  Represents a nine-slice image that a panel or a button is drawn with.
