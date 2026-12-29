@@ -8,6 +8,7 @@
 // Each light also has helix-raylib's range, intensity and a spot light's cone (a Light's range, intensity, innerAngle and outerAngle,
 // the Lighting extra's): lights[i].range, lights[i].intensity, and lights[i].innerCosine and lights[i].outerCosine, the cosines of the
 // cone's angles. lights[i].shadow is its shadows' index plus 1, 0 for a light that doesn't cast any (EnableLightShadows).
+// lights[i].specular is how strong its highlights are (a Light's specular), 0 for a light without them.
 //
 // It includes <helix/raylib/shaders/shadows.glsl>, so a light casting shadows (EnableLightShadows, BeginShadowMode) is shadowed in
 // helixLight, and helixShadow is there for the application's own lighting.
@@ -61,6 +62,7 @@ struct Light {
     float innerCosine;
     float outerCosine;
     int shadow;
+    float specular;
 };
 
 uniform Light lights[MAX_LIGHTS];
@@ -111,9 +113,9 @@ vec4 helixLight(vec4 texelColor, vec4 tint, vec3 fragPosition, vec3 fragNormal) 
             float strength = helixLightStrength(i, fragPosition)*helixShadow(i, fragPosition, normal);
             lightDot += lights[i].color.rgb*NdotL*strength;
             float specCo = 0.0;
-            if (NdotL > 0.0)
+            if (NdotL > 0.0 && lights[i].specular > 0.0)
                 specCo = pow(max(0.0, dot(viewD, reflect(-(light), normal))), 16.0);
-            specular += specCo*strength;
+            specular += specCo*strength*lights[i].specular;
         }
     }
     vec4 color = (texelColor*((tint + vec4(specular, 1.0))*vec4(lightDot, 1.0)));

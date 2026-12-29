@@ -20,7 +20,7 @@ class RLights {
 		`<helix/raylib/shaders/lights.glsl>`. An application creates as many lights as it requires.
 
 		Each draw is lit by the lights reaching it most, as many as its shader's `lights` contains, 8 at most. The light's fields are
-		read at each draw, so the light moves or changes by setting them, the Lighting extra's `intensity`, `range` and spot cone among
+		read at each draw, so the light moves or changes by setting them, the Lighting extra's `intensity`, `range`, `specular` and spot cone among
 		them.
 		`UnloadLight` removes the light from the scene.
 

@@ -44,7 +44,8 @@ class SceneLights {
 		"lights.intensity",
 		"lights.innerCosine",
 		"lights.outerCosine",
-		"lights.shadow"
+		"lights.shadow",
+		"lights.specular"
 	];
 	static final NONE:Array<Null<ShaderUniform>> = [];
 
@@ -459,12 +460,14 @@ class SceneLights {
 				c:Int = cast light.color;
 			// The chosen lights' intensities are over 0 (score).
 			var range = light.range > 0 ? light.range : 0.,
-				intensity = light.intensity;
+				intensity = light.intensity,
+				specular = light.specular > 0 ? light.specular : 0.;
 			var inner = coneCosine(light, true),
 				outer = coneCosine(light, false);
 			if (last[at] == 1 && last[at + 1] == light.type && last[at + 2] == position.x && last[at + 3] == position.y && last[at + 4] == position.z
 				&& last[at + 5] == target.x && last[at + 6] == target.y && last[at + 7] == target.z && last[at + 8] == c && last[at + 9] == range
-				&& last[at + 10] == intensity && last[at + 11] == inner && last[at + 12] == outer && last[at + 13] == light.shadowIndex)
+				&& last[at + 10] == intensity && last[at + 11] == inner && last[at + 12] == outer && last[at + 13] == light.shadowIndex
+				&& last[at + 14] == specular)
 				continue;
 			last[at] = 1;
 			last[at + 1] = light.type;
@@ -480,6 +483,7 @@ class SceneLights {
 			last[at + 11] = inner;
 			last[at + 12] = outer;
 			last[at + 13] = light.shadowIndex;
+			last[at + 14] = specular;
 			values.writeInt(f[0], 1, i);
 			if (f[1] != null)
 				values.writeInt(f[1], light.type, i);
@@ -504,6 +508,8 @@ class SceneLights {
 				values.writeFloat(f[8], outer, i);
 			if (f[9] != null)
 				values.writeInt(f[9], light.shadowIndex, i);
+			if (f[10] != null)
+				values.writeFloat(f[10], specular, i);
 		}
 	}
 }

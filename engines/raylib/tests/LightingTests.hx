@@ -14,7 +14,7 @@ import helix.raylib.internal.Runtime;
 	removes a light; a light moves by its fields alone; a shader of 4 lights receives the best 4; `DrawMeshInstanced` scores against all
 	its instances, splits them by place when more lights than a draw's reach them, and draws the lit and PBR shaders through their
 	instanced twins; immediate shapes drawn through a lit shader are lit by their vertices' bounds; and the light's fields (intensity,
-	range, cone) reach the next draw once assigned, each clamped to its range there. */
+	range, specular, cone) reach the next draw once assigned, each clamped to its range there. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.internal.Program)
@@ -87,6 +87,17 @@ class LightingTests {
 			"a lamp's range and intensity written into the draw's lights");
 		check(lamps[0].intensity == 1 && lamps[0].range == 100 && lamps[0].innerAngle == 30 && lamps[0].outerAngle == 45,
 			"a light's intensity 1 and cone of 30 and 45 degrees by default");
+		check(lamps[0].specular == 1 && drawnFloat(p, "lights.specular", 0) == 1, "a light's highlights at full strength by default");
+		lamps[0].specular = 0;
+		lamps[1].specular = -2;
+		lamps[2].specular = 0.5;
+		DrawModel(cube, Vector3Zero(), 1, WHITE);
+		check(drawnFloat(p, "lights.specular", 0) == 0
+			&& drawnFloat(p, "lights.specular", 1) == 0
+			&& drawnFloat(p, "lights.specular", 2) == 0.5
+			&& drawnFloat(p, "lights.specular", 3) == 1
+			&& lamps[1].specular == -2,
+			"each lamp's specular written at the next draw, a negative one clamped to 0, the field retained");
 
 		// A brighter lamp further off wins a place: the score is its brightness through its falloff.
 		lamps[9].intensity = 10000;

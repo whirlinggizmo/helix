@@ -105,7 +105,9 @@ vec4 helixPbr(vec4 baseColor, float metallic, float roughness, float occlusion, 
             vec3 l = helixLightDirection(i, fragPosition);
             // A white surface facing the light displays its color: the BRDF scaled by pi.
             vec3 irradiance = lights[i].color.rgb*clamp(dot(n, l), 0.0, 1.0)*helixLightStrength(i, fragPosition)*helixShadow(i, fragPosition, n);
-            color += irradiance*(diffuseColor + HELIX_PI*helixGgx(l, v, n, f0, roughness));
+            color += irradiance*diffuseColor;
+            if (lights[i].specular > 0.0)
+                color += irradiance*(lights[i].specular*HELIX_PI*helixGgx(l, v, n, f0, roughness));
         }
     }
     color += emissive + modelEmissiveColor;

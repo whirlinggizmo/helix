@@ -39,7 +39,7 @@ raylib's lighting from its examples' rlights.h and lighting.fs, lit by the scene
 
 It declares rlights' uniforms: lights[MAX_LIGHTS] (MAX_LIGHTS is 8), ambient and viewPos. Each draw's lights are the scene's lights reaching it most (CreateLight), written before the draw, the rest off. The application sets viewPos, the camera's position, each frame at shader.locs[SHADER_LOC_VECTOR_VIEW].
 
-Each light also has helix-raylib's range, intensity and a spot light's cone (a Light's range, intensity, innerAngle and outerAngle, the Lighting extra's): lights[i].range, lights[i].intensity, and lights[i].innerCosine and lights[i].outerCosine, the cosines of the cone's angles. lights[i].shadow is its shadows' index plus 1, 0 for a light that doesn't cast any (EnableLightShadows).
+Each light also has helix-raylib's range, intensity and a spot light's cone (a Light's range, intensity, innerAngle and outerAngle, the Lighting extra's): lights[i].range, lights[i].intensity, and lights[i].innerCosine and lights[i].outerCosine, the cosines of the cone's angles. lights[i].shadow is its shadows' index plus 1, 0 for a light that doesn't cast any (EnableLightShadows). lights[i].specular is how strong its highlights are (a Light's specular), 0 for a light without them.
 
 It includes <helix/raylib/shaders/shadows.glsl>, so a light casting shadows (EnableLightShadows, BeginShadowMode) is shadowed in helixLight, and helixShadow is there for the application's own lighting.
 

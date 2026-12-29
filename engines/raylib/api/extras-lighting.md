@@ -23,7 +23,7 @@ SetShaderValue(pbr, pbr.locs[SHADER_LOC_VECTOR_VIEW], [camera.position.x, camera
 	SHADER_UNIFORM_VEC3);
 ```
 
-**Lights.** `CreateLight` creates a light of the scene, as raylib's lighting examples' `rlights.h` does, as many as the application creates. A light shines on every lit draw, whichever shader it was created with: `LoadPbrShader`'s, `LoadLightingShader`'s, and an application's own that includes `<helix/raylib/shaders/lights.glsl>` or `<helix/raylib/shaders/pbr.glsl>`. Its fields (`enabled`, `position`, `target`, `color`, and the extra's `intensity`, `range`, `innerAngle` and `outerAngle`) are read at each draw, so a light moves or changes by setting them, without another call. A spot light is created with `LIGHT_SPOT` and its cone set by its angles. `UnloadLight` removes the light from the scene.
+**Lights.** `CreateLight` creates a light of the scene, as raylib's lighting examples' `rlights.h` does, as many as the application creates. A light shines on every lit draw, whichever shader it was created with: `LoadPbrShader`'s, `LoadLightingShader`'s, and an application's own that includes `<helix/raylib/shaders/lights.glsl>` or `<helix/raylib/shaders/pbr.glsl>`. Its fields (`enabled`, `position`, `target`, `color`, and the extra's `intensity`, `range`, `specular`, `innerAngle` and `outerAngle`) are read at each draw, so a light moves or changes by setting them, without another call. A spot light is created with `LIGHT_SPOT` and its cone set by its angles. `UnloadLight` removes the light from the scene.
 
 **Which lights reach a draw.** Each draw is lit by the 8 lights that reach it most, scored against its bounds: a light's brightness (its color times its intensity), times its falloff at the bounds' nearest point (zero past its range), times a spot light's cone. A directional light reaches everything. A point or spot light without a range reaches everything too, so a scene of many lamps sets a range on each. `DrawMeshInstanced` scores its lights against the bounds of all its instances. When more than 8 lights reach them, it splits the instances by place into draws of their own, each lit by the 8 reaching its part most. It draws `LoadLightingShader`'s and `LoadPbrShader`'s shaders placing each instance, posed and casting shadows as a mesh drawn alone.
 
@@ -80,7 +80,7 @@ static function UpdateLightValues(shader:Shader, light:Light):Void
   - `shader`: The shader it is created with, as rlights accepts one.
   - returns: The light.
 
-  Each draw is lit by the lights reaching it most, as many as its shader's `lights` contains, 8 at most. The light's fields are read at each draw, so the light moves or changes by setting them, the Lighting extra's `intensity`, `range` and spot cone among them. `UnloadLight` removes the light from the scene.
+  Each draw is lit by the lights reaching it most, as many as its shader's `lights` contains, 8 at most. The light's fields are read at each draw, so the light moves or changes by setting them, the Lighting extra's `intensity`, `range`, `specular` and spot cone among them. `UnloadLight` removes the light from the scene.
 - `UpdateLightValues`: Retained as `UpdateLightValues` in raylib's lighting examples' `rlights.h`, for an application written for it. A light's fields are read at each draw, so the draws after a change display it with or without this call.
   - `shader`: The shader.
   - `light`: The light.
@@ -175,6 +175,7 @@ var targetLoc:Int
 var colorLoc:Int
 var attenuationLoc:Int
 var intensity:Float
+var specular:Float
 var range:Float
 var innerAngle:Float
 var outerAngle:Float
@@ -195,6 +196,7 @@ var shadows(get, never):ShadowOptions
 - `colorLoc`: Gets or sets rlights' location of `color`.
 - `attenuationLoc`: Gets or sets the location of `attenuation`, which rlights never locates.
 - `intensity`: Gets or sets how bright the light is (the Lighting extra's): its color times the intensity. Clamped to 0 or more; 1 by default. At 0 the light doesn't shine, as with `enabled` false.
+- `specular`: Gets or sets how strong the light's highlights are (the Lighting extra's): 1 by default. At 0 the light lights by its diffuse part alone, which costs the GPU less at each pixel. Clamped to 0 or more.
 - `range`: Gets or sets how far a point or spot light reaches, in world units (the Lighting extra's). The light dims with distance, fading to zero at the range, and doesn't light a draw whose bounds lie past it. Clamped to 0 or more; 0 by default, without falloff or limit. A directional light doesn't have a range.
 - `innerAngle`: Gets or sets a spot light's inner angle, in degrees from the cone's middle (the Lighting extra's `LIGHT_SPOT`): the cone is full inside it and fades toward `outerAngle`. Clamped to 0 to `outerAngle`; 30 by default.
 - `outerAngle`: Gets or sets a spot light's outer angle, in degrees from the cone's middle (the Lighting extra's `LIGHT_SPOT`): the cone fades out there. Clamped to 0 to 89.9; 45 by default.

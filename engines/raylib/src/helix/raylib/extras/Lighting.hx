@@ -30,8 +30,8 @@ import helix.raylib.modules.RLights;
 	**Lights.** `CreateLight` creates a light of the scene, as raylib's lighting examples' `rlights.h` does, as many as the application
 	creates. A light shines on every lit draw, whichever shader it was created with: `LoadPbrShader`'s, `LoadLightingShader`'s, and an
 	application's own that includes `<helix/raylib/shaders/lights.glsl>` or `<helix/raylib/shaders/pbr.glsl>`. Its fields (`enabled`,
-	`position`, `target`, `color`, and the extra's `intensity`, `range`, `innerAngle` and `outerAngle`) are read at each draw, so a light
-	moves or changes by setting them, without another call. A spot light is created with `LIGHT_SPOT` and its cone set by its angles.
+	`position`, `target`, `color`, and the extra's `intensity`, `range`, `specular`, `innerAngle` and `outerAngle`) are read at each draw,
+	so a light moves or changes by setting them, without another call. A spot light is created with `LIGHT_SPOT` and its cone set by its angles.
 	`UnloadLight` removes the light from the scene.
 
 	**Which lights reach a draw.** Each draw is lit by the 8 lights that reach it most, scored against its bounds: a light's brightness
@@ -109,7 +109,7 @@ class Lighting {
 		`<helix/raylib/shaders/lights.glsl>`. An application creates as many lights as it requires.
 
 		Each draw is lit by the lights reaching it most, as many as its shader's `lights` contains, 8 at most. The light's fields are
-		read at each draw, so the light moves or changes by setting them, the Lighting extra's `intensity`, `range` and spot cone among
+		read at each draw, so the light moves or changes by setting them, the Lighting extra's `intensity`, `range`, `specular` and spot cone among
 		them.
 		`UnloadLight` removes the light from the scene.
 

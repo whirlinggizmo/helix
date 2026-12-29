@@ -21,7 +21,10 @@ out vec4 finalColor;
 void main() {
     vec4 albedo = texture(albedoMap, fragTexCoord);
     vec4 base = vec4(helixDecodeSrgb(albedo.rgb), albedo.a)*colDiffuse*fragColor;
-    vec3 emissive = helixDecodeSrgb(texture(emissiveMap, fragTexCoord).rgb)*emissiveColor;
+    // Most materials don't emit, and the emission map is read only for one that does.
+    vec3 emissive = vec3(0.0);
+    if (any(notEqual(emissiveColor, vec3(0.0))))
+        emissive = helixDecodeSrgb(texture(emissiveMap, fragTexCoord).rgb)*emissiveColor;
     // A material marked unlit (glTF's KHR_materials_unlit): its base color as authored and the light it emits, encoded back, without
     // lighting.
     if (unlitValue > 0.5) {

@@ -80,15 +80,17 @@ class ShaderMacro {
 		var s = stages(vsFileName == null ? "default vertex" : vsFileName, read(vsFileName), fsFileName == null ? "default fragment" : fsFileName,
 			read(fsFileName), pos, initials);
 		var source = helix.services.shaders.ShaderMacros.compileProgram(s.vertex, s.fragment, {clipScale: true, points: true, everyTarget: true}, [], pos);
-		// Each light of <helix/raylib/shaders/lights.glsl> starts at intensity 1, written as an initializer would be, so an
+		// Each light of <helix/raylib/shaders/lights.glsl> starts at intensity 1 and specular 1, written as an initializer would be, so an
 		// application's own shader including it shines as raylib's lights do, and an application whose shaders don't include it doesn't
 		// contain anything for it.
 		for (block in source.uniformBlocks)
 			for (member in block.members)
-				if (member.glslName == "lights.intensity")
+				if (member.glslName == "lights.intensity" || member.glslName == "lights.specular") {
+					var field = member.glslName.substr("lights.".length);
 					for (i in 0...member.elementCount)
-						if (![for (initial in initials) initial.name].contains('lights[$i].intensity'))
-							initials.push({name: 'lights[$i].intensity', numbers: [1.0]});
+						if (![for (initial in initials) initial.name].contains('lights[$i].$field'))
+							initials.push({name: 'lights[$i].$field', numbers: [1.0]});
+				}
 		// Its shadow variant (the Lighting extra's BeginShadowMode): its own vertex stage with a fragment stage writing depth alone, cut at
 		// the material's alpha cutoff where the vertex stage passes fragTexCoord, which the cutoff samples the albedo at.
 		var vsName = vsFileName == null ? "default vertex" : vsFileName;

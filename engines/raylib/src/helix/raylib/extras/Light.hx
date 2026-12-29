@@ -46,6 +46,10 @@ class Light {
 		default. At 0 the light doesn't shine, as with `enabled` false. */
 	public var intensity:Float = 1;
 
+	/** Gets or sets how strong the light's highlights are (the Lighting extra's): 1 by default. At 0 the light lights by its diffuse
+		part alone, which costs the GPU less at each pixel. Clamped to 0 or more. */
+	public var specular:Float = 1;
+
 	/** Gets or sets how far a point or spot light reaches, in world units (the Lighting extra's). The light dims with distance, fading
 		to zero at the range, and doesn't light a draw whose bounds lie past it. Clamped to 0 or more; 0 by default, without falloff or
 		limit. A directional light doesn't have a range. */
