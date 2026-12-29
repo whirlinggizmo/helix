@@ -387,8 +387,9 @@ interface IGraphics {
 
 	/** Returns whether the GPU is ready for another frame.
 
-		In a page, this is false while the GPU hasn't finished the last three frames presented, for a second at most. A page that skips its
-		frame then responds sooner, as fewer frames wait on the GPU. Natively it is always true, as `present` waits instead.
+		In a page, this is false while the GPU is far behind: once it hasn't finished a frame within 250 ms, it has at most three to finish at a
+		time, until it finishes each within 100 ms for a second. A page that skips its frame then responds sooner, as fewer frames wait on
+		the GPU. It is never false for more than a second. Natively it is always true, as `present` waits instead.
 		@return  True when a frame can begin. */
 	public function canBeginFrame():Bool;
 
