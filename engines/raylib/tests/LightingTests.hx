@@ -124,6 +124,13 @@ class LightingTests {
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
 		check(lit(p).join(",") == "1,3", "a lamp disabled by its field doesn't light anything");
 
+		// A light's uniform written by the application: the next draw writes the scene's over it, in the shader and its skinned twin.
+		SetShaderValue(shader, GetShaderLocation(shader, "lights[0].enabled"), [0], SHADER_UNIFORM_INT);
+		check(@:privateAccess p.lightsWritten == null && @:privateAccess p.twin.lightsWritten == null,
+			"an application's write discards the record of the lights written");
+		DrawModel(cube, Vector3Zero(), 1, WHITE);
+		check(lit(p).join(",") == "1,3", "the scene's lights written over the application's");
+
 		// UnloadLight: out of the scene.
 		UnloadLight(lamps[0]);
 		DrawModel(cube, Vector3Zero(), 1, WHITE);

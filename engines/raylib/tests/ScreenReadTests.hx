@@ -3,6 +3,7 @@ import helix.platform.*;
 import helix.raylib.*;
 import helix.raylib.Raylib.*;
 import helix.raylib.Rlgl.*;
+import helix.raylib.extras.Lighting.*;
 import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
 import helix.services.window.Window;
@@ -16,8 +17,9 @@ import helix.services.time.Time;
 	is copied to the screen without blending as it ends. Every frame after draws into the target and is copied to the screen, its
 	scissors at the framebuffer's scale, so a read between frames contains the frame last displayed; a frame drawn without a clear or a
 	read is black. Once the framebuffer's size changes, the target is created again at it, and a read before the next frame is black. A
-	new window's first read, between frames, is black. Before `InitWindow`, the screen read logs why and returns an empty image. Executed
-	by helix.py test on Node and natively. */
+	new window's first read, between frames, is black. Before `InitWindow`, the screen read logs why and returns an empty image.
+	`DrawMeshInstanced`'s draws, before and after such a read, each read their own transforms, from buffers retained from frame to frame.
+	Executed by helix.py test on Node and natively. */
 @:access(helix.raylib.internal.Runtime)
 class ScreenReadTests {
 	public static var checks = 0;
@@ -250,6 +252,59 @@ class ScreenReads {
 		ScreenReadTests.check(graphics.log.join(",") == 'clear $fresh,end,frame,copy $fresh,endFrame'
 			&& graphics.painted(0) == "150 160 0",
 			'the frame after draws into the target: ${graphics.log}, ${graphics.painted(0)}');
+
+		// Instanced draws: each reads its own transforms, from a buffer retained for the next frame's draw in the same turn.
+		var shader = LoadLightingShader(),
+			mesh = GenMeshCube(1, 1, 1),
+			material = LoadMaterialDefault();
+		material.shader = shader;
+		function draw(x:Float, count:Int):Void
+			DrawMeshInstanced(mesh, material, [for (i in 0...count) Raymath.MatrixTranslate(x + i, 0, 0)], count);
+		var created = 0, live = 0;
+		for (i in 0...3) {
+			BeginDrawing();
+			ClearBackground(BLACK);
+			draw(1 + i * 10, 2);
+			draw(2 + i * 10, 1);
+			graphics.instanced.resize(0);
+			EndDrawing();
+			ScreenReadTests.check(graphics.instanced.join(",") == '${1 + i * 10} x 2,${2 + i * 10} x 1',
+				'each instanced draw reads its own transforms: ${graphics.instanced}');
+			if (i == 1) {
+				created = graphics.bufferCreations;
+				live = Lambda.count(graphics.buffers);
+			}
+		}
+		ScreenReadTests.check(graphics.bufferCreations == created, "a frame like the last doesn't create a buffer");
+
+		// More instances than the buffer has room for: created again larger, the smaller one disposed.
+		BeginDrawing();
+		draw(3, 100);
+		draw(4, 1);
+		graphics.instanced.resize(0);
+		EndDrawing();
+		ScreenReadTests.check(graphics.instanced.join(",") == "3 x 100,4 x 1"
+			&& graphics.bufferCreations == created + 1
+			&& Lambda.count(graphics.buffers) == live,
+			'a larger buffer in place of the smaller: ${graphics.instanced}, ${graphics.bufferCreations - created} created');
+
+		// Drawn part way through the frame: the draws before the read and those after it each read their own.
+		for (i in 0...2) {
+			BeginDrawing();
+			ClearBackground(BLACK);
+			draw(5, 1);
+			BeginTextureMode(target);
+			draw(6, 1);
+			EndTextureMode();
+			graphics.instanced.resize(0);
+			LoadImageFromTexture(target.texture);
+			ScreenReadTests.check(graphics.instanced.join(",") == "6 x 1", 'the render texture\'s draw, part way: ${graphics.instanced}');
+			draw(7, 1);
+			graphics.instanced.resize(0);
+			EndDrawing();
+			ScreenReadTests.check(graphics.instanced.join(",") == "5 x 1,7 x 1", 'the screen\'s, at the frame\'s end: ${graphics.instanced}');
+		}
+		ScreenReadTests.check(graphics.doubles == 0, "a buffer isn't disposed twice");
 		return ScreenReadTests.checks;
 	}
 
@@ -277,6 +332,13 @@ private class PaintingGraphics extends CountingGraphics {
 
 	final colors = new Map<Int, Int>();
 	final counts = new Map<Int, Int>();
+
+	/** Each draw reading an uploaded buffer, a buffer of transforms here: the first one's x and how many instances. */
+	public final instanced:Array<String> = [];
+
+	// What each live buffer was last uploaded with.
+	final uploaded = new Map<Int, Bytes>();
+
 	final widths = new Map<Int, Int>();
 	final heights = new Map<Int, Int>();
 	final blends = new Map<Int, Blend>();
@@ -348,8 +410,19 @@ private class PaintingGraphics extends CountingGraphics {
 				log.push('copy $t');
 				return;
 			}
+		for (b in buffers)
+			if (uploaded.exists(b) && uploaded.get(b).length >= 64)
+				instanced.push('${uploaded.get(b).getFloat(48)} x $instanceCount');
 		counts.set(current, counts.get(current) + 1);
 		log.push('draw $current');
+	}
+
+	override public function updateBuffer(handle:Int, data:Bytes, usedBytes:Int):Void
+		uploaded.set(handle, data.sub(0, usedBytes));
+
+	override public function disposeBuffer(handle:Int):Void {
+		super.disposeBuffer(handle);
+		uploaded.remove(handle);
 	}
 
 	override public function applyScissor(x:Int, y:Int, w:Int, h:Int):Void {
