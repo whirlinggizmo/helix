@@ -43,11 +43,18 @@ class UiPass {
 		}
 	}
 
-	// A rectangle of a color, in design pixels, its alpha multiplied by opacity.
+	// A rectangle of a color, in design pixels, its alpha multiplied by opacity. It is drawn with the white texel of the sharp glyphs'
+	// texture once there is one, so that a panel and the text on it are one draw.
 	static function fill(renderer:Renderer, left:Float, top:Float, right:Float, bottom:Float, color:Int, opacity:Float):Void {
 		if (right <= left || bottom <= top)
 			return;
 		var quads = renderer.useQuads();
+		var sharp = renderer.sharpGlyphs;
+		if (sharp != null && sharp.texture != 0) {
+			var white = (sharp.side - .5) / sharp.side;
+			quads.add(sharp.texture, Sampling.LINEAR, left, top, right, bottom, white, white, white, white, color, opacity);
+			return;
+		}
 		quads.add(quads.white(), Sampling.NEAREST, left, top, right, bottom, 0, 0, 1, 1, color, opacity);
 	}
 }

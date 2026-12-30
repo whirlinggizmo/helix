@@ -5,12 +5,14 @@ import helix.gyre.ResourceTable;
 import helix.gyre.Text2d;
 import helix.gyre.UiButton;
 import helix.gyre.UiLabel;
+import helix.gyre.UiPanel;
 import helix.gyre.renderer.SharpGlyph;
 import helix.gyre.renderer.SharpText;
 import helix.services.fonts.FontData;
 
 /** Checks text in TrueType fonts over the renderer tests' fakes, in a design drawn at 2 pixels a unit: a glyph drawn from its font's atlas,
-	then rasterized before the next frame's pass at the size it is drawn at and placed on whole pixels; one font at every `UiLabel.size`;
+	then rasterized before the next frame's pass at the size it is drawn at and placed on whole pixels; one font at every `UiLabel.size`; panels and
+	the texts in them drawn at once;
 	a `Text2d` under its scale and the camera's zoom, turned and stretched; the glyphs a frame rasterizes at most; the texture grown, full,
 	and without the glyphs that aren't drawn; a lost context; a font loaded again, failed and released; and
 	`Application.defaultFontHandle`. */
@@ -102,6 +104,51 @@ class SharpTextTests {
 		check(near(label.height, 8), "the built-in font is drawn at a label's size too");
 	}
 
+	// The textures of a frame's draws, drawn alone.
+	static function drawnTextures():Array<Int> {
+		SceneLayer2dTests.drawn();
+		return [for (d in RendererTests.graphics.draws) d.textures[0]];
+	}
+
+	// Panels with their texts in them, drawn as one with the glyphs' texture.
+	static function panels():Void {
+		var panels:Array<UiPanel> = [];
+		started(s -> {
+			for (i in 0...3) {
+				var panel = s.ui.add(new UiPanel());
+				panel.setRectangle(5, 5 + 20 * i, 40, 18);
+				panel.color = 0x80204060;
+				panels.push(panel);
+			}
+		});
+		frames(3);
+		var plain = drawnTextures();
+		check(plain.length == 1, "panels alone are one draw");
+		var sharp = sharp();
+		check(sharp == null || sharp.texture == 0 || plain[0] == sharp.texture, "with the glyphs' texture once there is one");
+		for (panel in panels)
+			panel.add(new UiLabel("A", font()));
+		frames(4);
+		sharp = SharpTextTests.sharp();
+		var textures = drawnTextures();
+		check(textures.length == 1 && textures[0] == sharp.texture, 'panels with texts in them are one draw ($textures)');
+		var quads = SceneLayer2dTests.quads();
+		check(quads.length == 6, "a quad for each panel and each glyph, in the tree's order");
+		check(cornersAre(quads[0].floats, 5, 5, 45, 23)
+			&& quads[0].color.join(",") == "32,64,96,128", "a panel's place and color are its own");
+		var middle = (sharp.side - .5) / sharp.side;
+		for (k in 8...12)
+			check(quads[0].floats[k] == middle, "a panel is drawn with the middle of the texture's last texel");
+		panels[0].color = 0xff204060;
+		drawnTextures();
+		// Two pixels a design pixel: inside the panel, right of its text.
+		check(RendererTests.graphics.pixelAt(80, 30) & 0xffffff == 0x204060,
+			'which is white and opaque (${StringTools.hex(RendererTests.graphics.pixelAt(80, 30))})');
+		// The last texel and the ones around it stay clear of the glyphs, however full the texture is.
+		for (g in sharp.placed)
+			check(g.x + g.width < sharp.side - 1 && g.y + g.height < sharp.side - 1, "a glyph doesn't reach the last texel's neighbors");
+	}
+
 	static function texts():Void {
 		var text:Text2d = null;
 		var scene = started(s -> {
@@ -168,6 +215,8 @@ class SharpTextTests {
 			frames(4);
 			check(!overlapping(sharp.placed, sharp.side), 'the glyphs of a line of $size don\'t overlap');
 		}
+		for (g in sharp.placed)
+			check(g.x + g.width < sharp.side - 1 && g.y + g.height < sharp.side - 1, "a full texture's last texel and its neighbors are clear of glyphs");
 		check(sharp.side == SharpText.LARGEST_SIDE, 'the texture grew to its largest (${sharp.side})');
 		check(sharp.fullUntil > sharp.frame, "a texture full of glyphs drawn lately doesn't accept more for a while");
 		check(first().floats.length > 0 && SceneLayer2dTests.quads().length == 70, "each glyph without room is drawn from its font's atlas");
@@ -251,6 +300,7 @@ class SharpTextTests {
 
 	static function main():Void {
 		labels();
+		panels();
 		texts();
 		texture();
 		files();

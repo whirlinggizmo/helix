@@ -7,7 +7,8 @@ import helix.services.fonts.FontData;
 @:noCompletion
 @:allow(helix.gyre)
 class SharpGlyphs {
-	// The texture the glyphs are on, a square, and its side in texels.
+	// The texture the glyphs are on, a square, and its side in texels. Its last texel is white, for a rectangle of a color
+	// (`UiPass.fill`).
 	var texture = 0;
 	var side = 0;
 	// The pixels of the pass a texel of the selected size is drawn across, 1 for a size rasterized as it is drawn.

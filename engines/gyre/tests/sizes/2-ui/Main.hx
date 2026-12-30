@@ -8,7 +8,7 @@ import helix.gyre.UiPanel;
 	Its image is docs/trials/templates/assets/player.png. */
 @:adds("helix.gyre.UiAnchor", "helix.gyre.UiImage", "helix.gyre.UiPanel", "helix.gyre.UiSkin", "helix.gyre.UiStretch", "helix.gyre.renderer.GpuImages",
 	"helix.gyre.renderer.HandleValues", "helix.gyre.renderer.NineSlices", "helix.gyre.renderer.Program", "helix.gyre.renderer.QuadBatch",
-	"helix.gyre.renderer.UiPass", "helix.platform.adapters.filesystem.browser", "helix.platform.adapters.http.fetchapi",
+	"helix.gyre.renderer.SharpGlyphs", "helix.gyre.renderer.UiPass", "helix.platform.adapters.filesystem.browser", "helix.platform.adapters.http.fetchapi",
 	"helix.platform.adapters.imagedecoder.canvas", "helix.services.assets.AssetCache", "helix.services.assets.AssetRequest", "helix.services.assets.Assets",
 	"helix.services.assets.CacheDecision", "helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource",
 	"helix.services.assets.StoredCopies", "helix.services.images", "helix.services.window", "helix.services.shaders", "helix.services.shaders.compiled")

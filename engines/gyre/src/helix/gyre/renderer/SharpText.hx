@@ -262,11 +262,13 @@ class SharpText extends SharpGlyphs {
 		return true;
 	}
 
-	// The texture created with the glyphs placed: white, their coverage its alpha.
+	// The texture created with the glyphs placed: white, their coverage its alpha. The last texel is opaque: place leaves it and its
+	// neighbors clear, as each glyph has GAP after it.
 	function upload():Void {
 		var pixels = Bytes.alloc(side * side * 4);
 		for (i in 0...side * side)
 			pixels.setInt32(i * 4, 0x00ffffff);
+		pixels.setInt32((side * side - 1) * 4, 0xffffffff);
 		for (g in placed)
 			for (row in 0...g.height)
 				for (column in 0...g.width)

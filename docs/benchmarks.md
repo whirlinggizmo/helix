@@ -159,7 +159,7 @@ one before, so a rung's increment is what the feature costs. Every rung is a rel
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
 <!-- gen_sizes -->
-Measured from ca1782fe 2026-12-29 with Haxe 4.3.7.
+Measured from 6426455e 2026-12-29 with Haxe 4.3.7.
 
 ### helix-platform
 
@@ -444,46 +444,46 @@ Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), eac
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
 | 1-window | a scene cleared: the application, its loop and the renderer's frame | 73.1 | 15.8 (13.9) |  |
-| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 212.4 | 45.7 (38.9) | +29.9 |
-| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 230.4 | 50.9 (43.0) | +5.2 |
-| 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun, and its sort by key), the meshes' GPU copies and the glTF reader | 502.3 | 103.5 (83.8) | +52.7 |
-| 5-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs, under the default sun | 590.0 | 119.4 (96.0) | +15.9 |
-| 6-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection and their table, listed by the cells of the view | 622.4 | 124.9 (100.2) | +5.5 |
-| 7-shadows | shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it | 828.7 | 152.9 (111.9) | +28.0 |
-| 8-particles | particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces | 872.5 | 162.0 (118.4) | +9.0 |
-| 9-2d-sprites | adds to 2-ui: a 2D layer of three sprites under 2-ui's panel and image, the 2D nodes, their camera at the window's top left, the 2D walk and the sprites' quads, without the 3D tree | 247.9 | 52.9 (44.7) | +-109.1 |
-| 10-2d-sprite-batch | a sprite batch of a hundred quads in the 2D layer: the batch's node, its arrays, its records and copies on the GPU, and the batches' program | 271.7 | 56.8 (47.9) | +3.9 |
-| 11-2d-animated-sprites | an animated sprite playing a clip of a sheet of equal cells created in code: the sheet, the sprite, the clips' advance after the steps, without a JSON reader | 287.8 | 60.6 (50.4) | +3.8 |
-| 12-2d-aseprite-sheet | an animated sprite of a sheet read from Aseprite's JSON: the reader and the JSON's parser | 302.0 | 64.1 (53.3) | +3.5 |
-| 13-2d-rectangle | a rectangle filled and one outlined in the 2D layer: the shapes' corners through the node's world and the camera, the quad batch's white texture | 308.0 | 64.9 (53.9) | +0.8 |
-| 14-2d-circle | a circle filled and one outlined in the 2D layer: its segments read from its radius as drawn | 310.7 | 65.5 (54.4) | +0.6 |
-| 15-2d-line | a line through points in the 2D layer: its segments, their mitred and bevelled joints | 320.3 | 67.2 (55.8) | +1.8 |
-| 16-2d-polygon | a concave polygon filled and one outlined in the 2D layer: its points divided into triangles | 326.3 | 68.5 (56.8) | +1.2 |
-| 17-2d-text | a text in the built-in font in the 2D layer, turned: its layout and its glyphs through the node's world and the camera | 347.8 | 74.0 (61.0) | +5.5 |
-| 18-2d-pick | picking each frame at the window's middle in the 2D layer: each kind's hit test | 359.8 | 76.2 (62.3) | +2.2 |
-| 19-2d-particles | a 2D emitter of sparks: its births on the CPU and its particles written into the quad batch each frame as soft round dots | 376.0 | 80.0 (65.2) | +3.8 |
-| 20-2d-tile-map | a map created in Tiled: its reader, its loader and its layers' nodes, the cells in view written into the quad batch each frame | 481.7 | 101.3 (81.7) | +21.3 |
-| 21-3d-pick | picking each frame at the window's middle in 5-skinned's 3D layer: the model's triangles in its pose | 610.4 | 124.1 (99.3) | +22.8 |
-| 22-2d-collision | adds to 20-2d-tile-map: bodies and colliders, moved in the fixed steps | 564.5 | 115.0 (93.0) | +-9.0 |
-| 23-2d-solid-tiles | the map's tiles solid, and a ray cast | 583.3 | 118.9 (95.9) | +3.9 |
-| 24-3d-collision | adds to 4-model: 3D bodies and colliders, moved in the fixed steps | 631.7 | 124.3 (100.5) | +5.4 |
-| 25-3d-bone-colliders | a model posed in the fixed steps, its bones followed by colliders, which push a body | 728.2 | 142.1 (113.6) | +17.8 |
-| 26-3d-mesh-colliders | a model whose parts are colliders of their triangles | 761.8 | 147.8 (118.0) | +5.7 |
-| 27-3d-light-volume | a point light baked into a light volume that a model is in | 1023.8 | 191.5 (140.6) | +43.7 |
-| 28-ui-model | a model in the UI | 1046.1 | 195.7 (143.6) | +4.2 |
-| 29-scene-shaders | the scene's shaders compiled before they are drawn with | 1056.5 | 197.8 (145.0) | +2.1 |
+| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 212.8 | 45.8 (38.9) | +29.9 |
+| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 230.6 | 50.9 (43.0) | +5.1 |
+| 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun, and its sort by key), the meshes' GPU copies and the glTF reader | 502.5 | 103.6 (83.9) | +52.7 |
+| 5-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs, under the default sun | 590.2 | 119.4 (96.0) | +15.9 |
+| 6-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection and their table, listed by the cells of the view | 622.6 | 125.0 (100.1) | +5.5 |
+| 7-shadows | shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it | 828.9 | 153.0 (111.8) | +28.0 |
+| 8-particles | particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces | 872.7 | 162.0 (118.4) | +9.0 |
+| 9-2d-sprites | adds to 2-ui: a 2D layer of three sprites under 2-ui's panel and image, the 2D nodes, their camera at the window's top left, the 2D walk and the sprites' quads, without the 3D tree | 248.3 | 52.9 (44.7) | +-109.1 |
+| 10-2d-sprite-batch | a sprite batch of a hundred quads in the 2D layer: the batch's node, its arrays, its records and copies on the GPU, and the batches' program | 272.1 | 56.9 (48.0) | +4.0 |
+| 11-2d-animated-sprites | an animated sprite playing a clip of a sheet of equal cells created in code: the sheet, the sprite, the clips' advance after the steps, without a JSON reader | 288.2 | 60.7 (50.6) | +3.8 |
+| 12-2d-aseprite-sheet | an animated sprite of a sheet read from Aseprite's JSON: the reader and the JSON's parser | 302.4 | 64.2 (53.4) | +3.5 |
+| 13-2d-rectangle | a rectangle filled and one outlined in the 2D layer: the shapes' corners through the node's world and the camera, the quad batch's white texture | 308.3 | 65.0 (54.1) | +0.8 |
+| 14-2d-circle | a circle filled and one outlined in the 2D layer: its segments read from its radius as drawn | 311.1 | 65.6 (54.5) | +0.6 |
+| 15-2d-line | a line through points in the 2D layer: its segments, their mitred and bevelled joints | 320.7 | 67.3 (55.8) | +1.8 |
+| 16-2d-polygon | a concave polygon filled and one outlined in the 2D layer: its points divided into triangles | 326.7 | 68.6 (56.9) | +1.2 |
+| 17-2d-text | a text in the built-in font in the 2D layer, turned: its layout and its glyphs through the node's world and the camera | 348.0 | 74.0 (61.1) | +5.4 |
+| 18-2d-pick | picking each frame at the window's middle in the 2D layer: each kind's hit test | 360.0 | 76.2 (62.4) | +2.2 |
+| 19-2d-particles | a 2D emitter of sparks: its births on the CPU and its particles written into the quad batch each frame as soft round dots | 376.2 | 80.1 (65.2) | +3.8 |
+| 20-2d-tile-map | a map created in Tiled: its reader, its loader and its layers' nodes, the cells in view written into the quad batch each frame | 481.9 | 101.4 (81.7) | +21.3 |
+| 21-3d-pick | picking each frame at the window's middle in 5-skinned's 3D layer: the model's triangles in its pose | 610.6 | 124.1 (99.2) | +22.8 |
+| 22-2d-collision | adds to 20-2d-tile-map: bodies and colliders, moved in the fixed steps | 564.7 | 115.1 (93.0) | +-9.0 |
+| 23-2d-solid-tiles | the map's tiles solid, and a ray cast | 583.5 | 118.9 (96.0) | +3.8 |
+| 24-3d-collision | adds to 4-model: 3D bodies and colliders, moved in the fixed steps | 632.0 | 124.3 (100.6) | +5.4 |
+| 25-3d-bone-colliders | a model posed in the fixed steps, its bones followed by colliders, which push a body | 728.5 | 142.2 (113.7) | +17.8 |
+| 26-3d-mesh-colliders | a model whose parts are colliders of their triangles | 762.0 | 147.8 (117.9) | +5.7 |
+| 27-3d-light-volume | a point light baked into a light volume that a model is in | 1024.0 | 191.5 (140.7) | +43.7 |
+| 28-ui-model | a model in the UI | 1046.3 | 195.7 (143.7) | +4.2 |
+| 29-scene-shaders | the scene's shaders compiled before they are drawn with | 1056.8 | 197.8 (145.1) | +2.1 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-window | 2-ui | 3-text | 4-model | 5-skinned | 6-lit | 7-shadows | 8-particles | 9-2d-sprites | 10-2d-sprite-batch | 11-2d-animated-sprites | 12-2d-aseprite-sheet | 13-2d-rectangle | 14-2d-circle | 15-2d-line | 16-2d-polygon | 17-2d-text | 18-2d-pick | 19-2d-particles | 20-2d-tile-map | 21-3d-pick | 22-2d-collision | 23-2d-solid-tiles | 24-3d-collision | 25-3d-bone-colliders | 26-3d-mesh-colliders | 27-3d-light-volume | 28-ui-model | 29-scene-shaders |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| gyre/renderer | 2.4 | 19.1 | 31.9 | 100.1 | 125.5 | 154.0 | 223.2 | 252.0 | 34.3 | 52.9 | 52.9 | 52.9 | 56.5 | 56.9 | 64.8 | 64.8 | 76.4 | 84.1 | 93.8 | 102.2 | 140.0 | 102.2 | 102.2 | 100.1 | 125.5 | 125.5 | 242.1 | 252.4 | 261.3 |
+| gyre/renderer | 2.4 | 19.4 | 32.2 | 100.3 | 125.7 | 154.2 | 223.5 | 252.2 | 34.6 | 53.2 | 53.2 | 53.2 | 56.9 | 57.2 | 65.2 | 65.2 | 76.6 | 84.3 | 94.1 | 102.4 | 140.3 | 102.4 | 102.4 | 100.3 | 125.7 | 125.7 | 242.4 | 252.6 | 261.6 |
 | services/shaders | 0.0 | 15.2 | 15.2 | 50.7 | 59.0 | 59.0 | 184.1 | 189.1 | 15.2 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 17.0 | 59.0 | 17.0 | 17.0 | 50.7 | 59.0 | 59.0 | 186.1 | 187.0 | 187.0 |
 | gyre/collision | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 75.0 | 92.5 | 115.5 | 121.4 | 147.0 | 147.0 | 147.0 | 147.0 |
 | gyre | 20.3 | 35.5 | 38.2 | 68.1 | 111.2 | 112.3 | 112.7 | 114.9 | 43.0 | 44.9 | 60.0 | 71.6 | 73.4 | 75.4 | 76.6 | 82.0 | 89.6 | 93.8 | 95.6 | 127.9 | 111.7 | 131.6 | 132.2 | 74.7 | 123.0 | 130.2 | 135.0 | 140.8 | 141.5 |
 | platform/graphics | 16.8 | 48.9 | 48.9 | 50.2 | 52.0 | 52.0 | 53.1 | 53.1 | 48.9 | 48.9 | 48.9 | 48.9 | 48.9 | 48.9 | 48.9 | 48.9 | 48.9 | 48.9 | 48.9 | 48.9 | 52.0 | 48.9 | 48.9 | 50.2 | 52.0 | 52.0 | 52.0 | 54.6 | 55.2 |
 | formats | 0.0 | 0.0 | 0.0 | 47.2 | 47.2 | 47.2 | 47.2 | 47.2 | 0.0 | 0.0 | 0.0 | 1.3 | 1.3 | 1.3 | 1.3 | 1.3 | 1.3 | 1.3 | 1.3 | 33.3 | 47.2 | 33.3 | 33.5 | 47.2 | 47.2 | 47.2 | 47.2 | 47.2 | 47.2 |
-| haxe metadata | 11.1 | 20.3 | 21.2 | 30.4 | 33.0 | 34.0 | 39.0 | 41.4 | 21.9 | 22.9 | 23.6 | 24.0 | 24.3 | 24.4 | 24.7 | 24.8 | 25.5 | 25.6 | 26.7 | 33.3 | 33.2 | 35.2 | 35.6 | 33.0 | 35.5 | 36.1 | 43.1 | 44.3 | 44.5 |
+| haxe metadata | 11.1 | 20.3 | 21.2 | 30.4 | 33.0 | 34.0 | 39.0 | 41.4 | 21.9 | 22.9 | 23.7 | 24.1 | 24.3 | 24.5 | 24.7 | 24.9 | 25.5 | 25.6 | 26.7 | 33.3 | 33.2 | 35.2 | 35.6 | 33.0 | 35.5 | 36.1 | 43.1 | 44.3 | 44.5 |
 | math | 0.0 | 0.0 | 0.0 | 25.8 | 31.2 | 32.7 | 34.9 | 39.8 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 13.2 | 13.2 | 32.8 | 14.8 | 14.8 | 29.9 | 32.7 | 32.7 | 38.4 | 39.9 | 39.9 |
 | geometry | 0.0 | 0.0 | 0.0 | 24.1 | 24.8 | 24.8 | 28.0 | 28.4 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.5 | 0.5 | 28.3 | 0.5 | 0.5 | 24.1 | 25.0 | 25.0 | 25.4 | 25.4 | 25.4 |
 | std/haxe | 0.4 | 1.3 | 1.3 | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 21.5 | 5.0 | 21.5 | 21.5 | 5.0 | 5.0 | 5.0 | 5.1 | 5.1 | 5.1 |
