@@ -40,6 +40,23 @@ class Decals {
 		}
 	}
 
+	// The decals' own programs created at the quality set. Returns whether the surfaces' programs lay the decals.
+	static function needDecals(renderer:Renderer, need:LayerNeeds):Bool {
+		var settings = need.application.installedGraphicsSettings;
+		var quality:helix.gyre.DecalQuality = settings == null ? Full : settings.decalQuality;
+		if (quality == None)
+			return false;
+		var own = renderer.installedDecals;
+		if (own == null)
+			own = renderer.installedDecals = new Decals(renderer.useModelPass());
+		if (quality == Simple) {
+			own.cuts.useProgram();
+			return false;
+		}
+		own.pictures.useProgram();
+		return true;
+	}
+
 	// A decal placed by the walk, at its drawn world matrix.
 	static function collect(node:helix.gyre.Node3d, world:Matrix4):Void {
 		decals[decalCount] = cast node;

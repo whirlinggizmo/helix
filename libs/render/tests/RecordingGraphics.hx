@@ -179,6 +179,9 @@ class RecordingGraphics implements IGraphics {
 		return next++;
 	}
 
+	public function isShaderReady(handle:Int):Bool
+		return true;
+
 	public function disposeShader(handle:Int):Void
 		shaders.remove(handle);
 

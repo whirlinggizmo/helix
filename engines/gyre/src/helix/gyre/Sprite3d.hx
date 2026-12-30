@@ -152,4 +152,7 @@ class Sprite3d extends Node3d {
 		box.expand(world.m12 + radius, world.m13 + radius, world.m14 + radius);
 		return true;
 	}
+
+	override function needShaders(renderer:helix.gyre.renderer.Renderer, need:helix.gyre.renderer.LayerNeeds):Void
+		helix.gyre.renderer.SpriteDraws.needSprite(renderer, this, need);
 }

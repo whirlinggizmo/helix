@@ -586,4 +586,7 @@ class Model3d extends Node3d {
 		if (mostZ > box.maxZ)
 			box.maxZ = mostZ;
 	}
+
+	override function needShaders(renderer:helix.gyre.renderer.Renderer, need:helix.gyre.renderer.LayerNeeds):Void
+		ModelPass.needModel(renderer, this, need);
 }

@@ -257,7 +257,9 @@ enum Event {
   (adds bytes after the frame's earlier ones and returns their byte offset, the earlier bytes staying readable, so many draws' vertex data
   can share one stream buffer; a buffer is updated or appended to in a frame, not both; SDL_GPU sets aside the buffer's whole capacity of
   its upload space for the frame at the first append, as sokol and WebGL2 write at the offset in place), `createStaticBuffer(data, bytes, index)`, `disposeBuffer`.
-- Programs and pipelines: `createShader(source:ShaderSource)`, `createPipeline(desc:PipelineDesc)` (a program, its buffers' layout,
+- Programs and pipelines: `createShader(source:ShaderSource)`, `isShaderReady(shader)` (a page's
+  browser builds the programs created together, beside the page, and this is false until one is built; `createPipeline` waits for its
+  program; natively a program is built as it is created), `createPipeline(desc:PipelineDesc)` (a program, its buffers' layout,
   primitive (`Primitive`: triangles, lines, or points), indexing, blend, the color channels written, depth test and write, culling and
   winding, depth-only, the clip flip and the place of the uniform it flips, and what attributes read when they aren't fed by any buffer),
   each with its `dispose`. A `Blend` is a factor for each side (`BlendFactor`: zero, one, the source's or destination's color or alpha

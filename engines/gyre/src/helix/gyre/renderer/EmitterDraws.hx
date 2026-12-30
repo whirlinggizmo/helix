@@ -61,6 +61,14 @@ class EmitterDraws {
 		}
 	}
 
+	// The programs an emitter's particles are drawn through created, whether or not it has any.
+	static function needEmitter(renderer:Renderer, lit:Bool, need:LayerNeeds):Void {
+		var own = renderer.useEmitters();
+		own.useProgram(lit);
+		if (lit && need.hasVolumes && createVolumeLit != null)
+			own.useVolumeProgram();
+	}
+
 	// An emitter placed by the walk.
 	static function collect(node:helix.gyre.Node3d, world:Matrix4):Void {
 		var emitter:ParticleEmitter3d = cast node;

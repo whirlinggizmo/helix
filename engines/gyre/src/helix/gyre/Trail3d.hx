@@ -100,4 +100,7 @@ class Trail3d extends Node3d {
 		box.expand(reach.maxX, reach.maxY, reach.maxZ);
 		return true;
 	}
+
+	override function needShaders(renderer:helix.gyre.renderer.Renderer, need:helix.gyre.renderer.LayerNeeds):Void
+		helix.gyre.renderer.Trails.useTrails(renderer);
 }

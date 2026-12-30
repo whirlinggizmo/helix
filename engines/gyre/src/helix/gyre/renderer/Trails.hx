@@ -43,6 +43,10 @@ class Trails {
 	static final from:Array<Float> = [0, 0, 0, 0, 0, 0];
 	static final to:Array<Float> = [0, 0, 0, 0, 0, 0];
 
+	static function useTrails(renderer:Renderer):Void
+		if (renderer.installedTrails == null)
+			renderer.installedTrails = new Trails(renderer);
+
 	static function install():Void {
 		if (SceneWalk.collectTrail == null) {
 			BlendedPass.install();
@@ -278,8 +282,7 @@ class Trails {
 
 	// A run of trails drawn, by their indices, BlendedPass.runLength of them.
 	static function draw(renderer:Renderer, indices:Array<Int>, additive:Bool):Void {
-		if (renderer.installedTrails == null)
-			renderer.installedTrails = new Trails(renderer);
+		useTrails(renderer);
 		for (k in 0...BlendedPass.runLength)
 			renderer.installedTrails.drawTrail(placed[indices[k]]);
 	}

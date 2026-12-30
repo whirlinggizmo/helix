@@ -111,6 +111,9 @@ class QuietGraphics implements IGraphics {
 	public function createShader(source:ShaderSource):Int
 		return next++;
 
+	public function isShaderReady(handle:Int):Bool
+		return true;
+
 	public function disposeShader(handle:Int):Void {}
 
 	public function createPipeline(desc:PipelineDesc):Int

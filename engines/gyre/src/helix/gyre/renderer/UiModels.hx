@@ -108,7 +108,8 @@ class UiModels {
 				}
 				model.seenAt = frame;
 				// A model with an animator is posed at the next frame, as its layer is in the scene from now on, and isn't drawn in its bind pose.
-				if (shown && !(entered && model.model.posing != null))
+				// While the scene's shaders are compiled, a model waits as the layers do.
+				if (shown && Program.ahead == null && !(entered && model.model.posing != null))
 					update(model, scene.owner.window);
 			}
 			if (child.children.length > 0)

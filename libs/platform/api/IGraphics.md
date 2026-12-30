@@ -39,6 +39,7 @@ function updateBuffer(handle:Int, data:haxe.io.Bytes, usedBytes:Int):Void
 function appendBuffer(handle:Int, data:haxe.io.Bytes, usedBytes:Int):Int
 function disposeBuffer(handle:Int):Void
 function createShader(source:ShaderSource):Int
+function isShaderReady(handle:Int):Bool
 function disposeShader(handle:Int):Void
 function createPipeline(desc:PipelineDesc):Int
 function disposePipeline(handle:Int):Void
@@ -195,14 +196,22 @@ function dispose():Void
 - `createShader`: Builds a program for pipelines to use.
   - `source`: The program, with the dialect this adapter compiles, its attributes by slot, its uniform blocks, and its textures. Each texture is a plain, cube, shadow or data texture.
   - returns: The program's handle.
-  - throws `String`: A program that does not build, with the compiler's log.
+  - throws `String`: Natively, a program that does not build, with the compiler's log.
+
+  A page doesn't wait here: a browser builds the programs created one after another together. `createPipeline` waits for its program, so a page that creates several calls `isShaderReady` before it. Natively the program is built before the call returns.
+- `isShaderReady`: Returns whether a program is built, so that `createPipeline` doesn't wait for it.
+  - `handle`: The program.
+  - returns: True when it is built.
+  - throws `String`: An unknown handle, or a program that does not build, with the compiler's log.
+
+  A page doesn't wait here, unless its browser doesn't report whether a program is built (`KHR_parallel_shader_compile`): it then waits, and returns true. Natively it is always true.
 - `disposeShader`: Frees a program, disposing the pipelines created with it first.
   - `handle`: The program.
   - throws `String`: An unknown handle.
 - `createPipeline`: Creates a pipeline.
   - `desc`: What the pipeline fixes for its draws.
   - returns: The pipeline's handle.
-  - throws `String`: An unknown program, or a description this adapter cannot create.
+  - throws `String`: An unknown program, one that does not build, with the compiler's log, or a description this adapter cannot create.
 - `disposePipeline`: Frees a pipeline.
   - `handle`: The pipeline.
   - throws `String`: An unknown handle.

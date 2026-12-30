@@ -142,13 +142,28 @@ class SpriteDraws {
 		this.renderer = renderer;
 	}
 
+	// The program, created at the first draw. Its pipeline, which waits for it, is created by flush.
+	function useProgram():Program {
+		if (program == null) {
+			program = new Program(renderer.graphics, shader());
+		}
+		return program;
+	}
+
+	// The program a sprite is drawn through, visible or not, created: its material's, as a part of the models' pass, or the sprites' own.
+	static function needSprite(renderer:Renderer, sprite:Sprite3d, need:LayerNeeds):Void {
+		var material = sprite.materialHandle;
+		if (material == ResourceHandle.none)
+			renderer.useSprites().useProgram();
+		else if (material.resource != null)
+			renderer.useModelPass().needPart(material.resource, false, 0, false, need);
+	}
+
 	// The sprites added to the quad batch drawn: the camera's view and projection and its right and up written into the program.
 	function flush(quads:QuadBatch):Void {
-		var p = program;
-		if (p == null) {
-			p = program = new Program(renderer.graphics, shader());
+		var p = useProgram();
+		if (pipeline == 0)
 			pipeline = createPipeline(p);
-		}
 		var camera = CameraView.world;
 		viewProjection.toArray(matrix);
 		var block = p.blockOf("viewProjection"),

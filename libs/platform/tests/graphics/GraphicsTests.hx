@@ -2227,9 +2227,68 @@ class GraphicsTests {
 		#end
 	}
 
+	/** Checks isShaderReady: natively true at once; in a page false until the browser states that the program is built, its answer replaced
+		meanwhile, and true in a browser that doesn't report it. A program that doesn't build is thrown there each time, and by createPipeline. */
+	static function checkShaderReady():Void {
+		current = "isShaderReady";
+		var source = ShaderCompiler.compile("shaders/color.vert", "shaders/color.frag");
+		var refused = (f:Void->Void) -> try {
+			f();
+			false;
+		} catch (e:Dynamic)
+			true;
+		var create = (shader:Int) -> graphics.createPipeline({
+			shader: shader,
+			buffers: [
+				{stride: 12, instanced: false, attributes: [{slot: 0, format: Float2, offset: 0}]}
+			],
+			primitive: Triangles,
+			indexed: false,
+			blend: Blend.OPAQUE,
+			depthTest: Off,
+			depthWrite: false,
+			cull: None,
+			clockwise: false,
+			depthOnly: false,
+			flip: ClipScale
+		});
+		check(refused(() -> graphics.isShaderReady(0)), "a handle that isn't a program refused");
+		var shader = graphics.createShader(source);
+		create(shader);
+		check(graphics.isShaderReady(shader), "ready once a pipeline was created with it");
+		graphics.disposeShader(shader);
+		check(refused(() -> graphics.isShaderReady(shader)), "a disposed one refused");
+		#if js
+		var gl:Dynamic = (cast js.Browser.document.getElementById("canvas") : js.html.CanvasElement).getContext("webgl2");
+		var parameter:Dynamic = gl.getProgramParameter;
+		var built = false, tells = gl.getExtension("KHR_parallel_shader_compile") != null;
+		gl.getProgramParameter = (program:Dynamic,
+			name:Int) -> name == 0x91B1 ? built : js.Syntax.code("{0}.call({1}, {2}, {3})", parameter, gl, program, name);
+		var later = graphics.createShader(source);
+		check(graphics.isShaderReady(later) == !tells, "not ready while the browser builds it");
+		built = true;
+		check(graphics.isShaderReady(later) && graphics.isShaderReady(later), "ready once it is built");
+		graphics.disposeShader(later);
+		var broken:Dynamic = Reflect.copy(source);
+		broken.glsl300es = {vertex: source.glsl300es.vertex, fragment: "#version 300 es\nbroken"};
+		var bad = graphics.createShader(broken);
+		check(refused(() -> graphics.isShaderReady(bad)) && refused(() -> graphics.isShaderReady(bad)), "one that doesn't build refused");
+		check(refused(() -> create(bad)), "and by createPipeline");
+		graphics.disposeShader(bad);
+		// Disposed while it is built.
+		graphics.disposeShader(graphics.createShader(source));
+		Reflect.deleteField(gl, "getProgramParameter");
+		#else
+		var later = graphics.createShader(source);
+		check(graphics.isShaderReady(later), "ready at once natively");
+		graphics.disposeShader(later);
+		#end
+	}
+
 	/** Frees what setup created, reports the result and closes the window where the application owns one. */
 	static function finish():Void {
 		checkCanBeginFrame();
+		checkShaderReady();
 		for (p in pipelines)
 			graphics.disposePipeline(p);
 		for (s in shaders)

@@ -90,4 +90,7 @@ class LightVolume3d extends Node3d {
 		LightVolumes.forget(this);
 		super.disposeTree();
 	}
+
+	override function countNeeds(need:helix.gyre.renderer.LayerNeeds, shown:Bool):Void
+		need.hasVolumes = true;
 }

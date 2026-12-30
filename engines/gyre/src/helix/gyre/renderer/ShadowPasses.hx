@@ -113,7 +113,20 @@ class ShadowPasses {
 			ModelPass.shadowedProgram = shadowedProgram;
 			ModelPass.casts = casts;
 			ModelPass.receiveShadows = receive;
+			ModelPass.needCaster = needCaster;
 		}
+	}
+
+	// The program a part's shadow is cast through created: its surface shader's own, or the static or the skinned casters'.
+	static function needCaster(renderer:Renderer, material:Material3d, skinned:Bool):Void {
+		if (ModelPass.surfaceProgram != null && material.shaderHandle != ResourceHandle.none && ModelPass.castsBySurface(material)) {
+			var pass = renderer.useModelPass();
+			pass.hookKind = ModelPass.CASTER + (skinned ? ModelPass.SKINNED : 0);
+			ModelPass.surfaceProgram(pass, material);
+		} else if (skinned)
+			renderer.useShadows().useSkinnedProgram();
+		else
+			renderer.useShadows().useProgram();
 	}
 
 	// A casting light placed by the walk at its drawn world matrix, its values the lights' last (at SceneLights.lightCount); returns its
@@ -874,6 +887,8 @@ class ShadowPasses {
 		}
 		if (bones[lead] >= 0) {
 			var p = useSkinnedProgram();
+			if (skinnedPipeline == 0)
+				skinnedPipeline = createPipeline(p, true);
 			writeView(p, matrices[k]);
 			skinBuffers[0] = copy.vertexBuffer;
 			skinBuffers[1] = pass.buffer;
@@ -886,6 +901,8 @@ class ShadowPasses {
 			return;
 		}
 		var p = useProgram();
+		if (pipeline == 0)
+			pipeline = createPipeline(p, false);
 		writeView(p, matrices[k]);
 		drawBuffers[0] = copy.vertexBuffer;
 		drawBuffers[1] = pass.buffer;
@@ -925,20 +942,18 @@ class ShadowPasses {
 	static function writeView(p:Program, m:Matrix4):Void
 		writeMatrix(p.blockOf("viewProjection"), p.offsetOf("viewProjection"), m);
 
-	// The static casters' program and its pipeline, created at the first draw.
+	// The static casters' program, created at the first draw. Its pipeline, which waits for it, is created by drawRun.
 	function useProgram():Program {
 		if (program == null) {
 			program = new Program(graphics, Shader.compile("shaders/caster.vert", "shaders/caster.frag"));
-			pipeline = createPipeline(program, false);
 		}
 		return program;
 	}
 
-	// The skinned casters' program and its pipeline, created at the first draw.
+	// The skinned casters' program, created at the first draw. Its pipeline, which waits for it, is created by drawRun.
 	function useSkinnedProgram():Program {
 		if (skinnedProgram == null) {
 			skinnedProgram = new Program(graphics, Shader.compile("shaders/caster_skinned.vert", "shaders/caster.frag"));
-			skinnedPipeline = createPipeline(skinnedProgram, true);
 		}
 		return skinnedProgram;
 	}

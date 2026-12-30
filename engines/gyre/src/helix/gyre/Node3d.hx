@@ -336,6 +336,17 @@ class Node3d extends Node {
 		return layer != null && layer.processMode != Inherit ? layer.processMode : Pausable;
 	}
 
+	// What the node adds to what decides its layer's programs (SceneShaders), shown while it and those above it are visible: a casting light, a
+	// decal or a light volume overrides it. It and needShaders are linked by Scene.compileShaders alone, each kind's with the kind.
+
+	@:allow(helix.gyre)
+	function countNeeds(need:helix.gyre.renderer.LayerNeeds, shown:Bool):Void {}
+
+	// The programs the node is drawn through, visible or not, created: a kind that is drawn overrides it.
+
+	@:allow(helix.gyre)
+	function needShaders(renderer:helix.gyre.renderer.Renderer, need:helix.gyre.renderer.LayerNeeds):Void {}
+
 	// Whether the node is in one of a scene's layers: the top of its tree is the root of a layer in the scene.
 
 	@:allow(helix.gyre)

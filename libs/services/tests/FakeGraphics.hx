@@ -121,6 +121,9 @@ class FakeGraphics implements IGraphics {
 		return h;
 	}
 
+	public function isShaderReady(handle:Int):Bool
+		return true;
+
 	public function disposeShader(handle:Int):Void {
 		if (!shaders.remove(handle))
 			throw "Invalid shader";

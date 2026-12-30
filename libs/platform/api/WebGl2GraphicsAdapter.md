@@ -26,6 +26,7 @@ function createStaticBuffer(data:haxe.io.Bytes, bytes:Int, index:Bool):Int
 function updateBuffer(handle:Int, data:haxe.io.Bytes, usedBytes:Int):Void
 function appendBuffer(handle:Int, data:haxe.io.Bytes, usedBytes:Int):Int
 function createShader(source:ShaderSource):Int
+function isShaderReady(handle:Int):Bool
 function disposeShader(handle:Int):Void
 function createPipeline(desc:PipelineDesc):Int
 function disposePipeline(handle:Int):Void

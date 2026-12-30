@@ -75,7 +75,9 @@ private typedef Program = {
 	kinds:Array<Int>,
 	attributeTypes:Array<String>,
 	points:Bool,
-	source:ShaderSource
+	source:ShaderSource,
+	// The shaders of a program that the browser may still be building, or null once it is ready (finish).
+	building:Null<{vertex:Dynamic, fragment:Dynamic}>
 }
 
 /** Provides `IGraphics` on a canvas's WebGL2 context.
@@ -404,7 +406,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		for (id in [for (id => b in buffers) if (b.isStatic) id])
 			buffers.remove(id);
 		for (id => s in shaders)
-			shaders[id] = program(s.source);
+			shaders[id] = start(s.source);
 		for (b in buffers) {
 			b.buffer = streamBuffer(b.capacity);
 			b.used = 0;
@@ -779,28 +781,41 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		var s = gl.createShader(type);
 		gl.shaderSource(s, source);
 		gl.compileShader(s);
-		if (!gone() && !gl.getShaderParameter(s, WebGL2RenderingContext.COMPILE_STATUS)) {
-			var log = gl.getShaderInfoLog(s);
-			gl.deleteShader(s);
-			throw log;
-		}
 		return s;
 	}
 
 	public function createShader(source:ShaderSource):Int {
-		var made = program(source);
 		var id = GraphicsHandle.make(GraphicsHandle.SHADER, next++);
-		shaders[id] = made;
+		shaders[id] = start(source);
 		return id;
 	}
 
-	// A program built from its source: compiled, linked, its blocks bound to their points and its samplers to their units.
-	function program(source:ShaderSource):Program {
-		var v = compile(WebGL2RenderingContext.VERTEX_SHADER, source.glsl300es.vertex);
-		var f = try compile(WebGL2RenderingContext.FRAGMENT_SHADER, source.glsl300es.fragment) catch (e:Dynamic) {
-			gl.deleteShader(v);
-			throw e;
-		};
+	public function isShaderReady(handle:Int):Bool {
+		GraphicsHandle.expect(handle, GraphicsHandle.SHADER, "Invalid shader");
+		var made = shaders[handle];
+		if (made == null)
+			throw "Invalid shader";
+		if (made.building == null || gone())
+			return true;
+		// Without the extension, a browser reports it only after waiting for the program.
+		if (parallelCompile == null)
+			parallelCompile = gl.getExtension("KHR_parallel_shader_compile") != null;
+		if (parallelCompile && !gl.getProgramParameter(made.program, COMPLETION_STATUS))
+			return false;
+		finish(made);
+		return true;
+	}
+
+	// Whether the browser reports when a program is built, read at the first isShaderReady, and the extension's constant.
+	var parallelCompile:Null<Bool> = null;
+
+	static inline final COMPLETION_STATUS = 0x91B1;
+
+	// A program's build started from its source: its shaders compiled and linked, which a browser does beside the page until something of the
+	// program is read (finish).
+	function start(source:ShaderSource):Program {
+		var v = compile(WebGL2RenderingContext.VERTEX_SHADER, source.glsl300es.vertex),
+			f = compile(WebGL2RenderingContext.FRAGMENT_SHADER, source.glsl300es.fragment);
 		var p = gl.createProgram();
 		gl.attachShader(p, v);
 		gl.attachShader(p, f);
@@ -809,17 +824,49 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			if (source.attributes[i] != "")
 				gl.bindAttribLocation(p, i, source.attributes[i]);
 		gl.linkProgram(p);
-		gl.deleteShader(v);
-		gl.deleteShader(f);
+		return {
+			program: p,
+			blocks: [],
+			rowsPoint: FragCoordUniform.index(source),
+			rowsOffset: FragCoordUniform.offset(source),
+			textures: [],
+			unfiltered: [],
+			kinds: [],
+			attributeTypes: source.attributeTypes,
+			points: source.points == true,
+			source: source,
+			building: {
+				vertex: v,
+				fragment: f
+			}
+		};
+	}
+
+	// A program deleted, with its shaders while it is building.
+	function drop(made:Program):Void {
+		if (made.building != null) {
+			gl.deleteShader(made.building.vertex);
+			gl.deleteShader(made.building.fragment);
+		}
+		gl.deleteProgram(made.program);
+	}
+
+	// A program's build waited for, then its blocks bound to their points and its samplers to their units. For a program that doesn't build
+	// the compiler's log is thrown, each time.
+	function finish(made:Program):Void {
+		var building = made.building, source = made.source, p = made.program;
 		if (!gone() && !gl.getProgramParameter(p, WebGL2RenderingContext.LINK_STATUS)) {
-			var log = gl.getProgramInfoLog(p);
-			gl.deleteProgram(p);
+			var log:String = gl.getProgramInfoLog(p);
+			for (s in [building.vertex, building.fragment])
+				if (!gl.getShaderParameter(s, WebGL2RenderingContext.COMPILE_STATUS)) {
+					log = gl.getShaderInfoLog(s);
+					break;
+				}
 			throw log;
 		}
-		var blocks:Array<ProgramBlock> = [],
-			samplerLocations:Array<Dynamic> = [],
-			unfiltered:Array<Bool> = [],
-			kinds:Array<Int> = [];
+		made.building = null;
+		gl.deleteShader(building.vertex);
+		gl.deleteShader(building.fragment);
 		// Each block at a binding point of its own: a vertex block's slot, a fragment block's 4 + its slot (a block both read, the vertex
 		// stage's), its bytes the draw's at that index.
 		for (b in source.uniformBlocks) {
@@ -827,30 +874,18 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			var index = gl.getUniformBlockIndex(p, b.glslName);
 			if (index != WebGL2RenderingContext.INVALID_INDEX)
 				gl.uniformBlockBinding(p, index, point);
-			blocks.push({point: point, size: b.size, bound: index != WebGL2RenderingContext.INVALID_INDEX});
+			made.blocks.push({point: point, size: b.size, bound: index != WebGL2RenderingContext.INVALID_INDEX});
 		}
 		// Bound to set its sampler units, which the next draw must be aware of.
 		gl.useProgram(p);
 		boundProgram = p;
 		for (t in source.textures) {
-			samplerLocations[t.slot] = gl.getUniformLocation(p, t.glslName);
-			unfiltered[t.slot] = t.data;
-			kinds[t.slot] = t.shadow ? SHADOW_PLACEHOLDER : t.cube ? CUBE_PLACEHOLDER : t.array ? ARRAY_PLACEHOLDER : TEXTURE_PLACEHOLDER;
+			made.textures[t.slot] = gl.getUniformLocation(p, t.glslName);
+			made.unfiltered[t.slot] = t.data;
+			made.kinds[t.slot] = t.shadow ? SHADOW_PLACEHOLDER : t.cube ? CUBE_PLACEHOLDER : t.array ? ARRAY_PLACEHOLDER : TEXTURE_PLACEHOLDER;
 			// Texture slot i samples unit i.
-			gl.uniform1i(samplerLocations[t.slot], t.slot);
+			gl.uniform1i(made.textures[t.slot], t.slot);
 		}
-		return {
-			program: p,
-			blocks: blocks,
-			rowsPoint: FragCoordUniform.index(source),
-			rowsOffset: FragCoordUniform.offset(source),
-			textures: samplerLocations,
-			unfiltered: unfiltered,
-			kinds: kinds,
-			attributeTypes: source.attributeTypes,
-			points: source.points == true,
-			source: source
-		};
 	}
 
 	public function disposeShader(handle:Int):Void {
@@ -861,7 +896,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		for (id => desc in pipelines)
 			if (desc.shader == handle)
 				pipelines.remove(id);
-		gl.deleteProgram(s.program);
+		drop(s);
 		shaders.remove(handle);
 		if (boundProgram == s.program)
 			boundProgram = null;
@@ -881,6 +916,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			flipOffset = desc.flipOffset == null ? 0 : desc.flipOffset;
 		if (desc.flip != None && (flipSlot < 0 || flipSlot > 3 || flipOffset < 0 || flipOffset % 4 != 0))
 			throw "Invalid pipeline flip place";
+		if (shaders[desc.shader].building != null)
+			finish(shaders[desc.shader]);
 		var id = GraphicsHandle.make(GraphicsHandle.PIPELINE, next++);
 		pipelines[id] = desc;
 		return id;
@@ -1373,6 +1410,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		}
 		if (lost)
 			return;
+		if (shader.building != null)
+			finish(shader);
 		if (boundProgram != shader.program) {
 			gl.useProgram(shader.program);
 			boundProgram = shader.program;
@@ -1978,7 +2017,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 				disposeTexture(made);
 		placeholders = [0, 0, 0, 0];
 		for (s in shaders)
-			gl.deleteProgram(s.program);
+			drop(s);
 		shaders.clear();
 		pipelines.clear();
 		for (made in samplers)

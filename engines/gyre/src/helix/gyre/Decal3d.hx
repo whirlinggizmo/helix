@@ -106,4 +106,9 @@ class Decal3d extends Node3d {
 		Model3d.addCorners(-x, -y, -z, x, y, z, world, box);
 		return true;
 	}
+
+	override function countNeeds(need:helix.gyre.renderer.LayerNeeds, shown:Bool):Void {
+		need.decalMasks |= decalMask;
+		need.addDecals = helix.gyre.renderer.Decals.needDecals;
+	}
 }

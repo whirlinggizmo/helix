@@ -182,6 +182,9 @@ class CountingGraphics implements IGraphics {
 	public function createShader(source:ShaderSource):Int
 		return made(shaders);
 
+	public function isShaderReady(handle:Int):Bool
+		return true;
+
 	public function disposeShader(handle:Int):Void
 		gone(shaders, handle);
 

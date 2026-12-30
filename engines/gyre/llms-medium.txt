@@ -95,6 +95,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 **The application**
 - **Show a loading screen:** request everything in `preload`, or wait until `resources.pendingCount` is 0. List what failed: `application.failedLoadsDisplayed`. [transitions](examples/transitions/Main.hx)
+- **Compile the shaders behind the loading screen:** `compileShaders(completed)` in `enter`, once the scene has its nodes, with what appears later added hidden. `shaderProgress` fills the bar. A debug build logs a shader compiled later.
 - **Pause, with a menu that still moves:** `scene.paused`, and `processMode` set to `Always` on what goes on.
 - **Offer graphics settings:** `application.graphicsSettings`, each changed while the game runs.
 - **Place a UI that fits every window:** `anchor` and `stretch`, in design pixels. [ui](examples/ui/Main.hx), [controls](examples/controls/Main.hx)
@@ -111,7 +112,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`, `graphicsSettings`.
 - [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`.
 - [GraphicsSettings](api/GraphicsSettings.md): `resolutionScale`, `msaaSampleCount` (antialiasing), `shadowMapSize`, `shadowFilter` ([ShadowFilter](api/ShadowFilter.md): `Hard`, `Soft`, `Softer`), `maxLightsPerPixel`, `decalQuality` ([DecalQuality](api/DecalQuality.md): `None`, `Simple`, `Full`), `bloomEnabled`, each changed while the application runs.
-- [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
+- [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `compileShaders(?completed)`, `shaderProgress`, `ui`, `background`, `paused`, `time`, `tweens`.
 - [SceneTransition](api/SceneTransition.md): `Cut`, or `Fade(seconds, color)`.
 - [Pointer](api/Pointer.md): the mouse or the first finger: `x`, `y` in design pixels, `down`, `pressed`, `released`, `overUi`.
 - [SceneLayer](api/SceneLayer.md): what both layers share: `name`, `visible`, `processMode`.
@@ -279,6 +280,8 @@ zone and bounds, fits a box and shakes.
 - `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` light their layer. A surface is lit by every light that
   reaches it. `GraphicsSettings.maxLightsPerPixel` limits its point and spot lights to the brightest. A layer without a light has a
   default sun and a dim ambient light.
+- `Scene.compileShaders` compiles what a scene's nodes are drawn with behind a loading screen, hidden ones too, so the game doesn't stop for a
+  shader later. A page compiles several at once and goes on meanwhile, and `Scene.shaderProgress` fills a loading bar.
 - A `LightVolume3d` lights a box with the lights in it that are `baked`: `bake` computes their light into cells over a few frames, blocked by the
   models that cast shadows, and hundreds of them then cost about what one does. They light surfaces and lit particles without reflections.
 - Up to 16 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones. A directional light casts in a

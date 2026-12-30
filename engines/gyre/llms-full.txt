@@ -95,6 +95,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 **The application**
 - **Show a loading screen:** request everything in `preload`, or wait until `resources.pendingCount` is 0. List what failed: `application.failedLoadsDisplayed`. [transitions](examples/transitions/Main.hx)
+- **Compile the shaders behind the loading screen:** `compileShaders(completed)` in `enter`, once the scene has its nodes, with what appears later added hidden. `shaderProgress` fills the bar. A debug build logs a shader compiled later.
 - **Pause, with a menu that still moves:** `scene.paused`, and `processMode` set to `Always` on what goes on.
 - **Offer graphics settings:** `application.graphicsSettings`, each changed while the game runs.
 - **Place a UI that fits every window:** `anchor` and `stretch`, in design pixels. [ui](examples/ui/Main.hx), [controls](examples/controls/Main.hx)
@@ -111,7 +112,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`, `graphicsSettings`.
 - [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`.
 - [GraphicsSettings](api/GraphicsSettings.md): `resolutionScale`, `msaaSampleCount` (antialiasing), `shadowMapSize`, `shadowFilter` ([ShadowFilter](api/ShadowFilter.md): `Hard`, `Soft`, `Softer`), `maxLightsPerPixel`, `decalQuality` ([DecalQuality](api/DecalQuality.md): `None`, `Simple`, `Full`), `bloomEnabled`, each changed while the application runs.
-- [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `ui`, `background`, `paused`, `time`, `tweens`.
+- [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `compileShaders(?completed)`, `shaderProgress`, `ui`, `background`, `paused`, `time`, `tweens`.
 - [SceneTransition](api/SceneTransition.md): `Cut`, or `Fade(seconds, color)`.
 - [Pointer](api/Pointer.md): the mouse or the first finger: `x`, `y` in design pixels, `down`, `pressed`, `released`, `overUi`.
 - [SceneLayer](api/SceneLayer.md): what both layers share: `name`, `visible`, `processMode`.
@@ -2801,6 +2802,8 @@ var tweens(default, null):Tweens
 var uiTweens(default, null):Tweens
 function addSceneLayer(layer:T):T
 function removeSceneLayer(layer:SceneLayer):Void
+function compileShaders(?completed:() -> Void):Void
+var shaderProgress(default, null):Float
 function preload(resources:Resources):Void
 function enter():Void
 function fixedUpdate(step:Float):Void
@@ -2826,6 +2829,21 @@ function exit():Void
   - returns: The layer, so that a layer is created, added and assigned in one line.
 - `removeSceneLayer`: Removes a layer from the scene. A layer that isn't the scene's is ignored.
   - `layer`: The layer to remove. The layer and its nodes aren't disposed, and the layer may be added again.
+- `compileShaders`: Compiles the shaders that the scene's nodes are drawn with, before they are first drawn, so the game doesn't stop for one later. Called in `enter` or later, once the scene has its nodes, usually behind a loading screen.
+  - `completed`: Optional. Called once every shader is ready.
+  - throws `String`: The scene isn't played: a call before `enter`.
+
+  ```haxe
+  override public function enter():Void {
+  	buildHall();
+  	compileShaders(() -> cover.visible = false);
+  }
+  ```
+
+  Every node in the 3D layers and the UI counts, visible or not: a trail or an emitter that hasn't begun, a light that casts shadows once it is shown. A shader is compiled for the lights that cast shadows, the decals and the light volumes there are now, so something that is only created later, such as a decal of blood, is added hidden before the call. A debug build logs a shader compiled later.
+
+  In a page several are compiled at once, while the UI is drawn and `update` is called. The 3D layers aren't drawn until all are ready. Resources that load meanwhile are waited for.
+- `shaderProgress`: Gets how much of `compileShaders` is done, from 0 to 1, for a loading bar. 1 before the first call.
 - `preload`: Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are logged, and also displayed on the screen when `Application.failedLoadsDisplayed` is set. Empty by default.
   - `resources`: The application's resources, which are also available later as `application.resources`.
 - `enter`: Creates the scene's nodes and initializes its state. Called once the resources requested in `preload` are ready. Empty by default.

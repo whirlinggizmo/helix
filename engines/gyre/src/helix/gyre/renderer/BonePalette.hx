@@ -58,6 +58,7 @@ class BonePalette {
 			ModelPass.boxPart = boxPart;
 			ModelPass.uploadBones = upload;
 			ModelPass.skinnedShader = shader;
+			ModelPass.blendsPart = blendsPart;
 		}
 	}
 
@@ -165,6 +166,24 @@ class BonePalette {
 		if (!ModelSkeleton.addSkinnedBox(copy.jointBoxes, skeleton.skinnings[skeleton.skinOf(pass.hookPart)], box))
 			box.copyFrom(copy.bounds);
 		return box;
+	}
+
+	// Whether a posed model's part blends its joints, as fitParts determines, before it is drawn.
+	static function blendsPart(pass:ModelPass, model:Model3d, index:Int):Bool {
+		if (model.posing == null)
+			return false;
+		var skeleton:ModelSkeleton = cast model.posing;
+		skeleton.refresh();
+		if (skeleton.skeleton == null)
+			return false;
+		var copy = pass.renderer.useMeshes().copyOf(model.meshes[index].meshHandle),
+			skin = skeleton.skinOf(index);
+		if (copy == null || skin < 0 || copy.mesh.jointIndices == null || copy.mesh.weights == null)
+			return false;
+		if (!copy.classified)
+			classify(copy);
+		var length = skeleton.data.skins[skin].boneIndices.length;
+		return copy.leastJoint < 0 || copy.leastJoint >= length || copy.rigidJoint < 0 || copy.rigidJoint >= length || surfaced(model, model.meshes[index]);
 	}
 
 	// The model's parts fitted: each one's joint (its rigid joint, BLENDED, UNCOVERED or UNSKINNED) read, and when a part's mesh or joint

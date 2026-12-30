@@ -70,4 +70,11 @@ class Light3d extends Node3d {
 			helix.gyre.renderer.ShadowPasses.install();
 		return castsShadows = value;
 	}
+
+	override function countNeeds(need:helix.gyre.renderer.LayerNeeds, shown:Bool):Void
+		if (castsShadows) {
+			need.casterCount++;
+			if (shown)
+				need.shownCasterCount++;
+		}
 }

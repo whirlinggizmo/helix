@@ -32,6 +32,10 @@ class Renderer {
 	// The images of the UI's models drawn before the layers, set by the first (UiModels.install). Without an initial value, as drawUi.
 	static var drawUiModels:Null<(renderer:Renderer, scene:Scene) -> Void>;
 
+	// The scene's 3D layers hidden as a frame begins (drawing true) and shown again as it ends, while the scene's shaders are compiled
+	// (SceneShaders). Without an initial value, as drawUi.
+	static var holdLayers:Null<(scene:Scene, drawing:Bool) -> Void>;
+
 	final graphics:IGraphics;
 	final resources:Resources;
 	// The frame's size, in framebuffer pixels.
@@ -119,6 +123,9 @@ class Renderer {
 		screenLayer = 0;
 		for (start in starts)
 			start();
+		var holding = holdLayers;
+		if (holding != null && scene != null)
+			holding(scene, true);
 		if (scene != null) {
 			if (drawUiModels != null)
 				drawUiModels(this, scene);
@@ -142,6 +149,8 @@ class Renderer {
 		}
 		if (scene != null && drawUi != null)
 			drawUi(this, scene);
+		if (holding != null && scene != null)
+			holding(scene, false);
 		if (drawFade != null)
 			drawFade();
 		if (drawFailures != null)

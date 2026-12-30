@@ -133,6 +133,10 @@ class ModelPass {
 	static var shadows = NO_SHADOWS;
 	static var casts:Null<(box:Aabb3d) -> Bool>;
 	static var receiveShadows:Null<(pass:ModelPass, p:Program) -> Void>;
+	// The program a part's shadow is cast through created (needPart), set with the shadows' hooks; and whether a posed model's part, by its
+	// index, is drawn through the bone palette, set by the skinning (BonePalette.install). Without initial values, as writeLights.
+	static var needCaster:Null<(renderer:Renderer, material:Material3d, skinned:Bool) -> Void>;
+	static var blendsPart:Null<(pass:ModelPass, model:Model3d, index:Int) -> Bool>;
 	// The decals' hooks, set by the first decal (Decals.install): the layer's collected decals computed before its parts are added; an
 	// opaque lit part of a model, at hookPart, whose decals are found, its set's index written into partDecals; the program a decaled part
 	// is drawn through, static or skinned; a set, at hookPart, written into such a program; and the decals drawn after the opaque
@@ -157,6 +161,8 @@ class ModelPass {
 	// values of the shader's instance uniforms, written into instanceFloats (a model's, its skeleton's owner's, the material's, or 0).
 	// Without initial values, as writeLights.
 	static var surfaceProgram:Null<(pass:ModelPass, material:Material3d) -> Program>;
+	// Whether a material's surface shader has a program of a kind, hookKind, set as surfaceProgram is.
+	static var hasSurfaceProgram:Null<(pass:ModelPass, material:Material3d) -> Bool>;
 	static var writeSurface:Null<(pass:ModelPass, p:Program, material:Material3d) -> Void>;
 	static var readInstance:Null<(material:Material3d, model:Null<Model3d>) -> Void>;
 	// The instance values readInstance wrote last, the four floats of a record.
@@ -669,10 +675,7 @@ class ModelPass {
 			var program = kind & PROGRAM;
 			var copy = copies[lead], material = materials[lead];
 			hookKind = kind;
-			var q = kind & SURFACE_SHADER != 0 ? surfaceProgram(this,
-				material) : kind & IN_VOLUME != 0 ? volumeProgram(this) : kind & DECALED != 0 ? decaledProgram(this,
-					kind & SKINNED != 0) : program == LIT
-				&& shadows != NO_SHADOWS ? useShadowedProgram(kind) : kind & MAPPED != 0 ? useMappedProgram(kind & SKINNED != 0) : null;
+			var q = twinOf(kind, material);
 			if (kind != current || q != null && q != p) {
 				current = kind;
 				var mirrored = kind & MIRRORED != 0;
@@ -997,6 +1000,71 @@ class ModelPass {
 		texel.set(2, color & 0xff);
 		texel.set(3, color >>> 24);
 		return graphics.createTexture(1, 1, [texel]);
+	}
+
+	// The program of a kind, hookKind, besides those with pipelines' tables of the pass's own: a surface shader's, one that reads a light volume,
+	// a decaled, a shadowed or a mapped one; null for the others.
+	inline function twinOf(kind:Int, material:Material3d):Null<Program>
+		return kind & SURFACE_SHADER != 0 ? surfaceProgram(this,
+			material) : kind & IN_VOLUME != 0 ? volumeProgram(this) : kind & DECALED != 0 ? decaledProgram(this,
+				kind & SKINNED != 0) : kind & PROGRAM == LIT
+			&& shadows != NO_SHADOWS ? useShadowedProgram(kind) : kind & MAPPED != 0 ? useMappedProgram(kind & SKINNED != 0) : null;
+
+	// The programs a model's meshes are drawn through, visible or not, created (Model3d.needShaders).
+	static function needModel(renderer:Renderer, model:Model3d, need:LayerNeeds):Void {
+		var pass = renderer.useModelPass();
+		var shared = model.materialHandle, parts = model.meshes;
+		for (index in 0...parts.length) {
+			if (!parts[index].visible)
+				continue;
+			var material = (shared != ResourceHandle.none ? shared : parts[index].materialHandle).resource;
+			if (material != null)
+				pass.needPart(material, blendsPart != null && blendsPart(pass, model, index), model.decalLayers, model.castShadowType != None, need);
+		}
+	}
+
+	// The programs a part is drawn through and casts its shadow through, by what its layer has.
+	function needPart(material:Material3d, skinned:Bool, decalLayers:Int, casting:Bool, need:LayerNeeds):Void {
+		var surface = surfaceProgram != null && material.shaderHandle != ResourceHandle.none, opaque = true;
+		// Read as more than OPAQUE or not, and not negated, as addPart reads it.
+		if (material.blendState > OPAQUE)
+			opaque = false;
+		if (surface && !material.shaderHandle.ready)
+			return;
+		var kind = (material.lit ? LIT : UNLIT) + (skinned ? SKINNED : 0) + (surface ? SURFACE_SHADER : material.mapped && material.lit ? MAPPED : 0);
+		var before = shadows;
+		for (shadowKind in need.shadowKinds) {
+			shadows = shadowKind;
+			if (shadowKind != NO_SHADOWS && casting && opaque && needCaster != null)
+				needCaster(renderer, material, skinned);
+			needKind(kind, material);
+			if (!material.lit)
+				continue;
+			var decaled = opaque && need.laysDecals && decalLayers & need.decalMasks != 0,
+				inside = need.hasVolumes && placeInVolume != null;
+			if (decaled)
+				needKind(kind + DECALED, material);
+			if (inside)
+				needKind(kind + IN_VOLUME, material);
+			if (decaled && inside)
+				needKind(kind + DECALED + IN_VOLUME, material);
+		}
+		shadows = before;
+	}
+
+	function needKind(kind:Int, material:Material3d):Void {
+		hookKind = kind;
+		if (kind & SURFACE_SHADER != 0 && !hasSurfaceProgram(this, material))
+			return;
+		if (twinOf(kind, material) != null)
+			return;
+		var program = kind & PROGRAM;
+		if (kind & SKINNED != 0)
+			useSkinnedProgram(program);
+		else if (program == LIT)
+			useLitProgram();
+		else
+			useProgram();
 	}
 
 	// The unlit program, created at the first draw.

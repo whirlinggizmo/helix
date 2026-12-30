@@ -242,6 +242,13 @@ abstract class NativeGraphics implements IGraphics {
 		return handle;
 	}
 
+	public function isShaderReady(handle:Int):Bool {
+		GraphicsHandle.expect(handle, GraphicsHandle.SHADER, "Invalid shader");
+		if (!programs.exists(handle))
+			throw "Invalid shader";
+		return true;
+	}
+
 	public function disposeShader(handle:Int):Void {
 		if (GraphicsDeviceBridge.disposeResource(3, GraphicsHandle.numberOf(handle, GraphicsHandle.SHADER, "Invalid shader")) != 1)
 			throw "Invalid shader";

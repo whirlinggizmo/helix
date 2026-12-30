@@ -82,6 +82,7 @@ class SurfaceShaders {
 	static function install(application:Application):Void {
 		ModelPass.surfaceProgram = (pass, material) -> program(pass, material, pass.hookKind);
 		ModelPass.writeSurface = write;
+		ModelPass.hasSurfaceProgram = (pass, material) -> hasProgram(material, pass.hookKind);
 		ModelPass.readInstance = readInstance;
 		ModelPass.surfaceCasters = drawCasters;
 		ModelPass.castsBySurface = castsItself;
@@ -97,9 +98,14 @@ class SurfaceShaders {
 	// A material's surface shader's program of a kind (ModelPass's LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), the lit ones
 	// through the shadows while a light of the layer casts, one for few casting lights and one for more, and with DECALED the ones with decals laid on them.
 	static function program(pass:ModelPass, material:Material3d, kind:Int):Program {
+		return pass.renderer.installedSurfaces.use(material.shaderHandle.toInt(), material.shaderHandle.resource, indexOf(kind));
+	}
+
+	// The index of a kind's program in a surface shader's set, by how many lights cast in the layer.
+	static function indexOf(kind:Int):Int {
 		var skinned = kind & ModelPass.SKINNED != 0;
-		var index = kind & ModelPass.IN_VOLUME != 0 ? volumeIndex(kind) : kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (kind & ModelPass.DECALED != 0 ? (skinned ? DECALED_SKINNED : DECALED) : ModelPass.shadows == ModelPass.FEW_SHADOWS ? (skinned ? FEW_SHADOWED_SKINNED : FEW_SHADOWED) : ModelPass.shadows == ModelPass.MANY_SHADOWS ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
-		return pass.renderer.installedSurfaces.use(material.shaderHandle.toInt(), material.shaderHandle.resource, index);
+		return
+			kind & ModelPass.IN_VOLUME != 0 ? volumeIndex(kind) : kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (kind & ModelPass.DECALED != 0 ? (skinned ? DECALED_SKINNED : DECALED) : ModelPass.shadows == ModelPass.FEW_SHADOWS ? (skinned ? FEW_SHADOWED_SKINNED : FEW_SHADOWED) : ModelPass.shadows == ModelPass.MANY_SHADOWS ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
 	}
 
 	// The program of a kind that reads a light volume.
@@ -112,6 +118,10 @@ class SurfaceShaders {
 		var set = volumeSet(material.shaderHandle.resource);
 		return set != null && set[volumeIndex(kind)] != null;
 	}
+
+	// Whether a material's surface shader has the program of a kind.
+	static function hasProgram(material:Material3d, kind:Int):Bool
+		return kind & ModelPass.IN_VOLUME != 0 ? readsVolume(material, kind) : sets.get(material.shaderHandle.resource)[indexOf(kind)] != null;
 
 	// Whether a material's surface shader has casters of its own: one whose file moves a vertex or discards.
 	static function castsItself(material:Material3d):Bool {

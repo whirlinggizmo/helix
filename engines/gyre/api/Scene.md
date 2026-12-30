@@ -45,6 +45,8 @@ var tweens(default, null):Tweens
 var uiTweens(default, null):Tweens
 function addSceneLayer(layer:T):T
 function removeSceneLayer(layer:SceneLayer):Void
+function compileShaders(?completed:() -> Void):Void
+var shaderProgress(default, null):Float
 function preload(resources:Resources):Void
 function enter():Void
 function fixedUpdate(step:Float):Void
@@ -70,6 +72,21 @@ function exit():Void
   - returns: The layer, so that a layer is created, added and assigned in one line.
 - `removeSceneLayer`: Removes a layer from the scene. A layer that isn't the scene's is ignored.
   - `layer`: The layer to remove. The layer and its nodes aren't disposed, and the layer may be added again.
+- `compileShaders`: Compiles the shaders that the scene's nodes are drawn with, before they are first drawn, so the game doesn't stop for one later. Called in `enter` or later, once the scene has its nodes, usually behind a loading screen.
+  - `completed`: Optional. Called once every shader is ready.
+  - throws `String`: The scene isn't played: a call before `enter`.
+
+  ```haxe
+  override public function enter():Void {
+  	buildHall();
+  	compileShaders(() -> cover.visible = false);
+  }
+  ```
+
+  Every node in the 3D layers and the UI counts, visible or not: a trail or an emitter that hasn't begun, a light that casts shadows once it is shown. A shader is compiled for the lights that cast shadows, the decals and the light volumes there are now, so something that is only created later, such as a decal of blood, is added hidden before the call. A debug build logs a shader compiled later.
+
+  In a page several are compiled at once, while the UI is drawn and `update` is called. The 3D layers aren't drawn until all are ready. Resources that load meanwhile are waited for.
+- `shaderProgress`: Gets how much of `compileShaders` is done, from 0 to 1, for a loading bar. 1 before the first call.
 - `preload`: Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are logged, and also displayed on the screen when `Application.failedLoadsDisplayed` is set. Empty by default.
   - `resources`: The application's resources, which are also available later as `application.resources`.
 - `enter`: Creates the scene's nodes and initializes its state. Called once the resources requested in `preload` are ready. Empty by default.

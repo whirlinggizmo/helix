@@ -261,11 +261,24 @@ interface IGraphics {
 
 	/** Builds a program for pipelines to use.
 
+		A page doesn't wait here: a browser builds the programs created one after another together. `createPipeline` waits for its program, so
+		a page that creates several calls `isShaderReady` before it. Natively the program is built before the call returns.
+
 		@param source  The program, with the dialect this adapter compiles, its attributes by slot, its uniform blocks, and its textures.
 			Each texture is a plain, cube, shadow or data texture.
 		@return  The program's handle.
-		@throws String  A program that does not build, with the compiler's log. */
+		@throws String  Natively, a program that does not build, with the compiler's log. */
 	public function createShader(source:ShaderSource):Int;
+
+	/** Returns whether a program is built, so that `createPipeline` doesn't wait for it.
+
+		A page doesn't wait here, unless its browser doesn't report whether a program is built (`KHR_parallel_shader_compile`): it then waits,
+		and returns true. Natively it is always true.
+
+		@param handle  The program.
+		@return  True when it is built.
+		@throws String  An unknown handle, or a program that does not build, with the compiler's log. */
+	public function isShaderReady(handle:Int):Bool;
 
 	/** Frees a program, disposing the pipelines created with it first.
 
@@ -277,7 +290,7 @@ interface IGraphics {
 
 		@param desc  What the pipeline fixes for its draws.
 		@return  The pipeline's handle.
-		@throws String  An unknown program, or a description this adapter cannot create. */
+		@throws String  An unknown program, one that does not build, with the compiler's log, or a description this adapter cannot create. */
 	public function createPipeline(desc:PipelineDesc):Int;
 
 	/** Frees a pipeline.

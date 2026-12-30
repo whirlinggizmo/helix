@@ -216,8 +216,22 @@ class RecordingGraphics implements IGraphics {
 
 	public function createShader(source:ShaderSource):Int {
 		shaders.set(next, source);
+		newShaders.push(next);
 		return next++;
 	}
+
+	/** Gets or sets how many of the programs are ready, in the order created since `forgetShaders`: every one by default. */
+	public var readyShaderCount:Int = 1000000;
+
+	/** Gets the programs created since `forgetShaders`, in order. */
+	public final newShaders:Array<Int> = [];
+
+	/** Forgets the programs created, which are then ready. */
+	public function forgetShaders():Void
+		newShaders.resize(0);
+
+	public function isShaderReady(handle:Int):Bool
+		return newShaders.indexOf(handle) < readyShaderCount;
 
 	public function disposeShader(handle:Int):Void
 		shaders.remove(handle);

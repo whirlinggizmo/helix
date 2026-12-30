@@ -9,6 +9,13 @@ import helix.services.shaders.Shader;
 @:noCompletion
 @:allow(helix.gyre)
 class Program {
+	// The programs created while a scene's shaders are compiled (SceneShaders), or null.
+	static var ahead:Null<Array<Program>> = null;
+	#if debug
+	// Whether the played scene's shaders were compiled, so a program created since is reported.
+	static var compiled = false;
+	#end
+
 	// The compiled shader.
 	final shader:Shader;
 	final graphics:IGraphics;
@@ -58,6 +65,13 @@ class Program {
 		this.graphics = graphics;
 		this.shader = shader;
 		handle = graphics.createShader(shader.source);
+		if (ahead != null)
+			ahead.push(this);
+		#if debug
+		else if (compiled)
+			helix.log.Log.warn('a shader${shader.filePath == null ? "" : " (" + shader.filePath + ")"} was compiled as it was first drawn with, after Scene.compileShaders: add what it is drawn for to the scene before the call, hidden',
+				"gyre");
+		#end
 		for (block in shader.source.uniformBlocks) {
 			var bytes = Bytes.alloc(block.size);
 			bytes.fill(0, block.size, 0);
