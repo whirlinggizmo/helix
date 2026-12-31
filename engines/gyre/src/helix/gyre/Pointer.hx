@@ -85,6 +85,9 @@ class Pointer {
 	var foundAny = false;
 	var foundControl:Null<UiNode> = null;
 	var foundStick:Null<UiNode> = null;
+	// Their z indices' sums.
+	var foundControlZ = 0;
+	var foundStickZ = 0;
 
 	function new(application:Application) {
 		this.application = application;
@@ -271,30 +274,37 @@ class Pointer {
 		var scene = application.scene;
 		if (scene != null && scene.ui.visible) {
 			scene.ui.placeTop();
-			walk(scene.ui);
+			walk(scene.ui, scene.ui.zIndex);
 		}
 	}
 
-	// The visible nodes under a node placed, and those at the place found, in the order they are drawn, so the last is the topmost.
-	function walk(node:UiNode):Void {
+	// The visible nodes under a node placed, and those at the place found: of those of a kind, the last with the greatest z index's sum,
+	// which is the topmost.
+	function walk(node:UiNode, z:Int):Void {
 		for (child in node.children) {
 			if (!child.visible)
 				continue;
 			child.place(node.laidLeft, node.laidTop, node.laidWidth, node.laidHeight);
+			var sum = z + child.zIndex;
 			if (atX >= child.laidLeft
 				&& atX < child.laidLeft + child.laidWidth
 				&& atY >= child.laidTop
 				&& atY < child.laidTop + child.laidHeight) {
 				if (child.controlKind == UiNode.STICK_CONTROL) {
-					if (isFree(child) && claimedSticks.indexOf(child) < 0)
+					if (isFree(child) && claimedSticks.indexOf(child) < 0 && (foundStick == null || sum >= foundStickZ)) {
 						foundStick = child;
+						foundStickZ = sum;
+					}
 				} else if (child.controlKind == UiNode.FOCUSABLE_CONTROL) {
 					foundAny = true;
-					foundControl = child;
+					if (foundControl == null || sum >= foundControlZ) {
+						foundControl = child;
+						foundControlZ = sum;
+					}
 				} else if (child.coversPlay())
 					foundAny = true;
 			}
-			walk(child);
+			walk(child, sum);
 		}
 	}
 }

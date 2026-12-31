@@ -13,7 +13,7 @@ class UiInput {
 	// The id of a pointer that isn't down on a control.
 	static inline final NONE = -2;
 
-	// The controls in the scene's UI this frame, visible, in the order they are drawn.
+	// The controls in the scene's UI this frame, visible, in the tree's order.
 	static final controls:Array<UiNode> = [];
 	// The controls a pointer is down on, until it lifts.
 	static final grabbed:Array<UiNode> = [];
@@ -30,7 +30,7 @@ class UiInput {
 		controls.resize(0);
 		if (root.visible && root.children.length > 0) {
 			root.placeTop();
-			collect(root);
+			collect(root, root.zIndex);
 		}
 		var pointer = application.usePointer(),
 			window = application.window,
@@ -115,15 +115,18 @@ class UiInput {
 			c.updateActions(application.uiActions, actions, pressDown && c == focused);
 	}
 
-	// The visible nodes under a node placed, and its controls listed in the order they are drawn.
-	static function collect(node:UiNode):Void {
+	// The visible nodes under a node placed, and its controls listed in the tree's order, each with its z index's sum.
+	static function collect(node:UiNode, z:Int):Void {
 		for (child in node.children) {
 			if (!child.visible)
 				continue;
 			child.place(node.laidLeft, node.laidTop, node.laidWidth, node.laidHeight);
-			if (child.controlKind != UiNode.NOT_CONTROL)
+			var sum = z + child.zIndex;
+			if (child.controlKind != UiNode.NOT_CONTROL) {
+				child.drawnZ = sum;
 				controls.push(child);
-			collect(child);
+			}
+			collect(child, sum);
 		}
 	}
 
@@ -131,25 +134,21 @@ class UiInput {
 	// topmost stick under it without a finger. A button or slider that can't be pressed receives it without acting, and a stick under it
 	// doesn't receive it.
 	static function press(id:Int, x:Float, y:Float, finger:Bool):Void {
-		var k = controls.length;
-		while (k-- > 0) {
-			var c = controls[k];
-			if (c.controlKind == UiNode.FOCUSABLE_CONTROL && within(c, x, y)) {
-				if (c.grabbedBy == NONE && c.canPress())
-					grab(c, id, x, y);
-				return;
-			}
+		var top:Null<UiNode> = null, stick:Null<UiNode> = null;
+		for (c in controls) {
+			if (!within(c, x, y))
+				continue;
+			if (c.controlKind == UiNode.FOCUSABLE_CONTROL) {
+				if (top == null || c.drawnZ >= top.drawnZ)
+					top = c;
+			} else if (c.grabbedBy == NONE && (stick == null || c.drawnZ >= stick.drawnZ))
+				stick = c;
 		}
-		if (!finger)
-			return;
-		k = controls.length;
-		while (k-- > 0) {
-			var c = controls[k];
-			if (c.controlKind == UiNode.STICK_CONTROL && within(c, x, y) && c.grabbedBy == NONE) {
-				grab(c, id, x, y);
-				return;
-			}
-		}
+		if (top != null) {
+			if (top.grabbedBy == NONE && top.canPress())
+				grab(top, id, x, y);
+		} else if (finger && stick != null)
+			grab(stick, id, x, y);
 	}
 
 	// The control a pointer is down on, or null.

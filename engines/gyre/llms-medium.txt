@@ -172,7 +172,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 ## UI
 
-- [UiNode](api/UiNode.md): `anchor`, `stretch`, `x`, `y`, `width`, `height`, `opacity`, `hovered`, `computeRectangle`. [UiAnchor](api/UiAnchor.md), [UiStretch](api/UiStretch.md).
+- [UiNode](api/UiNode.md): `anchor`, `stretch`, `x`, `y`, `width`, `height`, `opacity`, `zIndex`, `hovered`, `computeRectangle`. [UiAnchor](api/UiAnchor.md), [UiStretch](api/UiStretch.md).
 - [UiPanel](api/UiPanel.md), [UiLabel](api/UiLabel.md), [UiImage](api/UiImage.md), [UiBar](api/UiBar.md): drawn.
 - [UiModel3d](api/UiModel3d.md): `new UiModel3d(modelHandle)`: a 3D model in the UI: `model`, `layer` (its own lights and camera), `live`, `framed`, `margin`, `redraw()`.
 - [UiButton](api/UiButton.md) (`onPress`), [UiSlider](api/UiSlider.md) (`onChange`), [UiStick](api/UiStick.md): controls, focused by the actions "ui-up", "ui-down", "ui-left", "ui-right" and "ui-press", bound already.

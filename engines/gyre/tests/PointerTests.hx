@@ -781,6 +781,57 @@ class PointerTests {
 		}
 	}
 
+	// Buttons, sliders and sticks over one another by their z indices: the UI's input and the pointer agree on the one drawn last.
+	static function order():Void {
+		var low:UiButton = null,
+			high:UiButton = null,
+			group:UiNode = null,
+			under:UiStick = null,
+			over:UiStick = null;
+		var lows = 0, highs = 0;
+		started(s -> {
+			high = s.ui.add(new UiButton(""));
+			high.setRectangle(0, 0, 20, 20);
+			high.onPress = () -> highs++;
+			group = s.ui.add(new UiNode());
+			low = group.add(new UiButton(""));
+			low.setRectangle(0, 0, 20, 20);
+			low.onPress = () -> lows++;
+			over = s.ui.add(new UiStick("left", "right", "up", "down"));
+			over.setRectangle(0, 40, 30, 30);
+			under = s.ui.add(new UiStick("left", "right", "up", "down"));
+			under.setRectangle(0, 40, 30, 30);
+		});
+		var click = () -> {
+			frame([press(10, 10)]);
+			frame([release(10, 10)]);
+		};
+		click();
+		check(lows == 1 && highs == 0, "of equal z indices, the button added last is pressed");
+		high.zIndex = 1;
+		click();
+		check(lows == 1 && highs == 1, "a button of a greater z index is pressed instead");
+		group.zIndex = 2;
+		click();
+		check(lows == 2 && highs == 1, "a z index is added to those of the nodes under it");
+		low.zIndex = -1;
+		click();
+		check(lows == 3 && highs == 1, "and of equal sums, the last in the tree is pressed");
+		low.zIndex = -2;
+		click();
+		check(lows == 3 && highs == 2, "a negative z index places a button under the others");
+		low.enabled = false;
+		low.zIndex = 0;
+		click();
+		check(lows == 3 && highs == 2, "a disabled button over another receives its press");
+		over.zIndex = 1;
+		frame([land(0, 15, 55)]);
+		check(over.grabbedBy == 0 && under.grabbedBy == -2 && !pointer.down, "a finger is on the stick of the greater z index");
+		frame([land(1, 16, 55)]);
+		check(under.grabbedBy == 1 && !pointer.down, "and a second one on the stick under it");
+		frame([lift(0, 15, 55), lift(1, 16, 55)]);
+	}
+
 	static function main():Void {
 		mouse();
 		touch();
@@ -792,6 +843,7 @@ class PointerTests {
 		handlers();
 		sticks();
 		controls();
+		order();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

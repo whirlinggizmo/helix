@@ -1588,6 +1588,26 @@ class AllocationTests {
 		fadeAndDraw();
 		check(app.advanceFade != null, "a Fade is advanced");
 		measured("a Fade advanced and drawn", runs(fadeAndDraw, FRAMES));
+		// Labels on plates over one another, their z indices set each frame.
+		var plates:Array<helix.gyre.UiPanel> = [];
+		var platesScene = started(scene -> {
+			for (i in 0...200) {
+				var plate = scene.ui.add(new helix.gyre.UiPanel());
+				plate.setRectangle(i % 20, i % 15, 40, 20);
+				plate.add(new helix.gyre.UiLabel("name")).anchor = Center;
+				plates.push(plate);
+			}
+		});
+		var platesFrame = advancedFrame(platesScene);
+		var platesStep = 0;
+		var orderAndDraw = () -> {
+			platesStep++;
+			for (i in 0...200)
+				plates[i].zIndex = (i * 7 + platesStep) % 200;
+			platesFrame();
+		};
+		orderAndDraw();
+		measured("200 labels ordered by their z indices", runs(orderAndDraw, FRAMES));
 		// The pointer reading a frame of the mouse's and two fingers' events, over a UI of panels and controls, and what an application
 		// reads of it.
 		var pointerScene = started(scene -> {

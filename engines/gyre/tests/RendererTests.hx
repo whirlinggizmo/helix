@@ -806,6 +806,54 @@ class RendererTests {
 		check(kept.drawnTexture == added.drawnTexture && at(35, 15) == 0xffff00ff, "a node assigned another image draws it");
 	}
 
+	// The UI drawn by its z indices, whose sums order nodes wherever they are in the tree.
+	static function order():Void {
+		var red:UiPanel = null,
+			green:UiPanel = null,
+			blue:UiPanel = null,
+			group:UiNode = null;
+		started(s -> {
+			red = s.ui.add(new UiPanel());
+			red.setRectangle(10, 10, 20, 20);
+			red.color = 0xffff0000;
+			group = s.ui.add(new UiNode());
+			green = group.add(new UiPanel());
+			green.setRectangle(20, 10, 20, 20);
+			green.color = 0xff00ff00;
+			blue = green.add(new UiPanel());
+			blue.setRectangle(0, 10, 20, 10);
+			blue.color = 0xff0000ff;
+		});
+		var shows = (upper:Int, lower:Int, message:String) -> {
+			graphics.forget();
+			frame(app);
+			check(near(at(25, 15), upper) && near(at(25, 25), lower), message);
+		};
+		shows(0xff00ff00, 0xff0000ff, "without z indices, the tree's order");
+		red.zIndex = 1;
+		shows(0xffff0000, 0xffff0000, "a node of a greater z index over the others");
+		check(near(at(35, 15), 0xff00ff00) && near(at(35, 25), 0xff0000ff), "which remain in their order beside it");
+		group.zIndex = 1;
+		shows(0xff00ff00, 0xff0000ff, "of equal sums, the tree's order");
+		red.zIndex = 2;
+		blue.zIndex = 2;
+		shows(0xffff0000, 0xff0000ff, "a sum is over every parent's, so a child is over what its parent is under");
+		blue.zIndex = -1;
+		shows(0xffff0000, 0xffff0000, "a negative one");
+		check(near(at(35, 25), 0xff00ff00), "places a child under its parent");
+		blue.zIndex = 5;
+		group.visible = false;
+		shows(0xffff0000, 0xffff0000, "a hidden node isn't drawn with those under it");
+		group.visible = true;
+		group.opacity = .5;
+		red.visible = false;
+		shows(0xff109010, 0xff084888, "each drawn at the product of its parents' opacities");
+		group.opacity = 1;
+		red.visible = true;
+		red.zIndex = group.zIndex = blue.zIndex = 0;
+		shows(0xff00ff00, 0xff0000ff, "set to 0 again, the tree's order");
+	}
+
 	static function main():Void {
 		background();
 		Application.createPlatform = fakes;
@@ -1035,6 +1083,7 @@ class RendererTests {
 		failedLoads();
 		cachedTextures();
 
+		order();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

@@ -2,12 +2,16 @@ package helix.gyre.renderer;
 
 import helix.platform.Sampling;
 
-/** The UI's pass: each node placed from its anchor, its stretch and the design size's fit, and drawn in tree order through the quad
-	batch, each node's opacity multiplied down its subtree, without depth. A node that isn't visible is skipped with its subtree: it isn't
+/** The UI's pass: each node placed from its anchor, its stretch and the design size's fit, and drawn in tree order, or by its z index once
+	one is set (`UiOrder`), through the quad batch, each node's opacity multiplied down its subtree, without depth. A node that isn't visible is skipped with its subtree: it isn't
 	placed or drawn. */
 @:noCompletion
 @:allow(helix.gyre)
 class UiPass {
+	// Draws a placed root's nodes by their z indices' sums, set by the first zIndex (UiOrder.install). Without an initial value, as hxcpp
+	// resets a static's initial value after the __init__s.
+	static var drawOrdered:Null<(UiNode, Renderer) -> Void>;
+
 	// Installs the pass, called by each UI node that draws as it is created.
 	static function install():Void {
 		if (Renderer.drawUi == null)
@@ -24,7 +28,10 @@ class UiPass {
 		var quads = renderer.useQuads();
 		root.placeTop();
 		quads.begin(root.laidLeft, root.laidTop, root.laidWidth, root.laidHeight);
-		drawChildren(root, renderer, root.opacity);
+		if (drawOrdered != null)
+			drawOrdered(root, renderer);
+		else
+			drawChildren(root, renderer, root.opacity);
 		quads.flush();
 	}
 

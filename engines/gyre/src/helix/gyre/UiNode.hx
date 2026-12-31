@@ -6,7 +6,7 @@ import helix.geometry.Aabb2d;
 
 	The root's rectangle is the visible part of the design size, so a node anchored to a corner remains at that corner of the window.
 	Sizes and offsets are in design pixels, and are scaled to the window with the design size. Children are drawn after their parent,
-	in the order they were added. A node that isn't visible doesn't receive input. */
+	in the order they were added, unless `zIndex` orders them. A node that isn't visible doesn't receive input. */
 @:allow(helix.gyre)
 class UiNode extends Node {
 	/** Creates an empty node: anchored `TopLeft`, at an offset of 0, 0, with a size of 0 by 0. */
@@ -35,6 +35,12 @@ class UiNode extends Node {
 
 	/** Gets or sets how opaque the node and the nodes under it are, from 0 to 1, clamped. 1 by default. */
 	public var opacity(default, set):Float = 1;
+
+	/** Gets or sets the node's z index, which is added to its parent's. 0 by default.
+
+		A node is drawn over every node of the scene's UI whose sum is smaller, whatever their places in the tree, and nodes with equal sums
+		are drawn in the tree's order. Where buttons and sliders overlap, a pointer presses the one drawn last. */
+	public var zIndex(default, set):Int = 0;
 
 	/** Gets the node's parent, or null when the node isn't in a tree. */
 	public var parent(default, null):UiNode = null;
@@ -115,6 +121,12 @@ class UiNode extends Node {
 	function set_opacity(value:Float):Float
 		return opacity = value > 0 ? (value < 1 ? value : 1) : 0;
 
+	// The first zIndex set links the sort by z.
+	function set_zIndex(value:Int):Int {
+		helix.gyre.renderer.UiOrder.install();
+		return zIndex = value;
+	}
+
 	override function disposeTree():Void {
 		if (parent != null)
 			parent.remove(this);
@@ -134,6 +146,9 @@ class UiNode extends Node {
 	var laidTop = 0.;
 	var laidWidth = 0.;
 	var laidHeight = 0.;
+	// The node's z index's sum, set as the UI's order or its input last walked to it, and its opacity's product, set by the UI's order.
+	var drawnZ = 0;
+	var drawnOpacity = 1.;
 
 	// The node placed from the top of its tree down to it.
 	function layOut():Void {
