@@ -22,7 +22,7 @@ import helix.services.models.ModelData;
 	directional light's square around the camera's target, its width `shadowDistance`, snapped to the map's texels; a spot light's one
 	layer and a point light's six; the passes before the screen's, one a layer, each drawing the opaque casters its view reaches as
 	instances of one mesh, through depth-only pipelines; a blended part that doesn't cast; a skinned caster drawn by its bones, and in its bind pose after its texture failed, as it is drawn; the
-	lights' caster indices written into a lit draw with the map bound; a fifth casting light drawn without shadows; a light whose
+	lights' caster indices written into a lit draw with the map bound; another model's data casting in a model's place, in its pose (`shadowModelHandle`); a fifth casting light drawn without shadows; a light whose
 	`castsShadows` is cleared, which doesn't add a pass; a frame without an opaque caster, whose lit draws don't read the map; the
 	default sun written without the caster of a light drawn before; a lit sprite without a model, written without shadows; and a lost context, the skin's buffer and the sprites' squares created again,
 	the bone palette, the shadow map and the emitters' records retained. */
@@ -41,6 +41,7 @@ class ShadowTests {
 		return Math.abs(a - b) <= tolerance;
 
 	static var system:FakeSystem;
+	static var sourceFiles:FakeFileSystem;
 	static var events:FakeEvents;
 	static var graphics:RecordingGraphics;
 	static var app:Application;
@@ -49,7 +50,7 @@ class ShadowTests {
 	static function fakes(?options:helix.gyre.ApplicationOptions):ApplicationPlatform {
 		system = new FakeSystem();
 		graphics = new RecordingGraphics();
-		var files = new FakeFileSystem();
+		var files = sourceFiles = new FakeFileSystem();
 		files.files.set("warden.gltf", Bytes.ofString(SkinnedFiles.model(false)));
 		files.files.set("bad.png", Bytes.ofString("junk"));
 		var window = new FakeWindow();
@@ -420,6 +421,79 @@ class ShadowTests {
 		check(casterDraws.length == 2, "a mesh is drawn beside it");
 	}
 
+	// A shadow cast by another model's data: this model's own meshes until it is ready, then its meshes in this model's pose, one draw for two
+	// models of it; its own again for data its skeleton doesn't fit, and after it is removed.
+	static function shadowModels():Void {
+		var scene = started();
+		var files = sourceFiles;
+		files.files.set("full.gltf", Bytes.ofString(SkinnedFiles.model(false, true)));
+		files.files.set("low.gltf", Bytes.ofString(SkinnedFiles.model(false)));
+		files.files.set("other.gltf", Bytes.ofString(StringTools.replace(SkinnedFiles.model(false), '"Arm"', '"Unknown"')));
+		var data:ResourceHandle<ModelData> = app.resources.loadModelData("full.gltf");
+		for (_ in 0...4)
+			frame();
+		var sun = scene.world.root.add(new DirectionalLight3d());
+		sun.castsShadows = true;
+		var warden = scene.world.root.add(new Model3d(data));
+		warden.transform.position.set(-1, -1, -5);
+		warden.animator.base.play("Wave");
+		drawn();
+		var passes = app.renderer.installedShadows;
+		var ownKey = warden.meshes[0].meshHandle.toInt();
+		check(passes.count == 1 && passes.meshKeys[0] == ownKey, "a model without a shadow model casts its own mesh");
+		var low:ResourceHandle<ModelData> = app.resources.loadModelData("low.gltf");
+		warden.shadowModelHandle = low;
+		check(!low.ready && warden.shadowModel.casterFor(warden) == warden, "its own meshes cast until the data is ready");
+		for (_ in 0...4)
+			drawn();
+		var lowKey = warden.shadowModel.meshes[0].meshHandle.toInt();
+		check(low.ready && lowKey != ownKey && passes.count == 1 && passes.meshKeys[0] == lowKey, "then the shadow model's meshes cast");
+		check(casterDraws.length == 1 && casterDraws[0].buffers.length == 3, "by its bones");
+		check([for (d in screenDraws) if (d.buffers.length == 3) d].length == 1, "and it isn't drawn on the screen");
+		var own:helix.gyre.ModelSkeleton = cast warden.posing,
+			followed:helix.gyre.ModelSkeleton = cast warden.shadowModel.posing;
+		check(followed.owner == own, "it is bound to the model's skeleton");
+		var moved = false;
+		for (name in ["Root", "Arm"]) {
+			var bone = followed.findBone(name);
+			check(bone >= 0 && bone != own.findBone(name), "a bone's index differs from the model's");
+			var a = own.boneWorld(own.findBone(name)),
+				b = followed.boneWorld(bone),
+				rest = followed.worlds[bone];
+			for (k in 0...16)
+				check(a.toArray()[k] == b.toArray()[k], "each bone is where the model's is");
+			moved = moved || !near(rest.m0, b.m0) || !near(rest.m1, b.m1) || !near(rest.m13, b.m13);
+		}
+		check(moved, "in a pose other than its own");
+		// Another model shares the draw.
+		var second = scene.world.root.add(new Model3d(app.resources.loadModelData("full.gltf")));
+		second.transform.position.set(1, -1, -5);
+		second.shadowModelHandle = low;
+		drawn();
+		check(second.posing == null && casterDraws.length == 2, "one that isn't posed casts it in its bind pose, a draw of its own");
+		second.animator.base.play("Lift");
+		drawn();
+		check(casterDraws.length == 1 && casterDraws[0].instanceCount == 2, 'two models of one shadow model are one draw (${casterDraws.length})');
+		second.castShadowType = Blob;
+		drawn();
+		check(casterDraws.length == 2 && passes.meshKeys.indexOf(lowKey) == 0, "a blob is cast in its place");
+		second.dispose();
+		check(second.shadowModel.disposed, "it is disposed with its model");
+		// Data whose skin follows a bone the model doesn't have.
+		var other:ResourceHandle<ModelData> = app.resources.loadModelData("other.gltf");
+		warden.shadowModelHandle = other;
+		for (_ in 0...4)
+			drawn();
+		check(other.ready && passes.count == 1 && passes.meshKeys[0] == ownKey, "its own mesh casts when the bones don't match");
+		warden.shadowModelHandle = low;
+		drawn();
+		check(passes.meshKeys[0] == lowKey, "data that fits casts again");
+		var held = warden.shadowModel;
+		warden.shadowModelHandle = ResourceHandle.none;
+		drawn();
+		check(held.disposed && warden.shadowModel == null && passes.meshKeys[0] == ownKey, "its own mesh casts once it is removed");
+	}
+
 	static function skinned():Void {
 		var scene = started();
 		var data:ResourceHandle<ModelData> = app.resources.loadModelData("warden.gltf");
@@ -606,6 +680,7 @@ class ShadowTests {
 		programs();
 		retained();
 		types();
+		shadowModels();
 		skinned();
 		failedSkinned();
 		lostContext();

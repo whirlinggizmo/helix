@@ -25,7 +25,8 @@ import helix.services.shaders.Shader;
 	toward the light past the square. A spot light's is one perspective view of its cone out to its range, and a point light's six views,
 	one for each axis, each a third of the map wide and high. The casters are the opaque parts of the models the walk placed, culled by each map's view, sorted by mesh and drawn
 	instanced through depth-only programs (`caster.vert`, `caster_skinned.vert`). A part blended by alpha or added doesn't cast. A model whose
-	`castShadowType` is `Blob` casts one ball stretched to the box around its parts. In a
+	`castShadowType` is `Blob` casts one ball stretched to the box around its parts, and one with a shadow model (`ShadowModel`) that model's
+	parts in place of its own. In a
 	frame without an opaque caster, the lights are written without shadows, and the map isn't read. After
 	a lost context, the platform creates the map again under its handle, and the next frame's passes draw it.
 
@@ -608,11 +609,14 @@ class ShadowPasses {
 			var blob = model.castShadowType == Blob;
 			if (blob)
 				ballBox.makeEmpty();
-			var shared = model.materialHandle;
-			var parts = model.meshes;
-			var posed = model.posing != null && ModelPass.poseModel != null;
+			// The model whose meshes cast: its shadow model (Model3d.shadowModelHandle), or itself.
+			var caster = blob || model.shadowModel == null ? model : model.shadowModel.casterFor(model);
+			var own = caster == model;
+			var shared = caster.materialHandle;
+			var parts = caster.meshes;
+			var posed = caster.posing != null && ModelPass.poseModel != null;
 			if (posed)
-				ModelPass.poseModel(pass, model, world, null);
+				ModelPass.poseModel(pass, caster, world, null);
 			for (index in 0...parts.length) {
 				var part = parts[index];
 				if (!part.visible)
@@ -624,13 +628,15 @@ class ShadowPasses {
 				var material = handle.resource;
 				if (material == null || material.blendState > ModelPass.OPAQUE)
 					continue;
-				// The texture the screen's pass draws the part with: 0 while it loads, and the failed texture's part in its bind pose.
+				// The texture the screen's pass draws the part with: 0 while it loads, and the failed texture's part in its bind pose. A shadow
+				// model isn't drawn on the screen, so its texture matters to its surface shader alone.
 				var texture = pass.resolve(material, application);
-				if (texture == 0)
+				if (texture == 0 && (own || material.shaderHandle != ResourceHandle.none))
 					continue;
+				var failed = texture != 0 && texture == pass.failedTexture;
 				var partWorld = world, bone = -1;
-				if (!posed && model.placer != null) {
-					partWorld = model.placer.place(index, world, true);
+				if (!posed && caster.placer != null) {
+					partWorld = caster.placer.place(index, world, true);
 					if (partWorld == null)
 						continue;
 				}
@@ -642,14 +648,14 @@ class ShadowPasses {
 					var placing = kind & ModelPass.PLACING;
 					partWorld = pass.poseWorlds[index];
 					bone = pass.poseBones[index];
-					if (texture == pass.failedTexture && placing >= ModelPass.PLACED_RIGID) {
+					if (failed && own && placing >= ModelPass.PLACED_RIGID) {
 						bone = -1;
 						partWorld = world;
 						placed = pass.placeBox(copy.bounds, world);
 					} else
 						// A covered part by its model's box, which contains its own.
 						placed = kind & ModelPass.COVERED != 0
-							&& pass.coarse == ModelPass.COARSE_INSIDE ? pass.coarseBox : pass.placePosed(model, copy, placing, partWorld, world, index);
+							&& pass.coarse == ModelPass.COARSE_INSIDE ? pass.coarseBox : pass.placePosed(caster, copy, placing, partWorld, world, index);
 				} else
 					placed = pass.placeBox(copy.bounds, partWorld);
 				if (blob) {
@@ -662,7 +668,7 @@ class ShadowPasses {
 				meshKeys[count] = part.meshHandle.toInt();
 				var surface = ModelPass.surfaceProgram != null
 					&& material.shaderHandle != ResourceHandle.none
-					&& texture != pass.failedTexture
+					&& !failed
 					&& ModelPass.castsBySurface(material);
 				surfaces[count] = surface ? material : null;
 				surfaceKeys[count] = surface ? handle.toInt() : 0;

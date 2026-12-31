@@ -1021,6 +1021,30 @@ class ModelPass {
 			if (material != null)
 				pass.needPart(material, blendsPart != null && blendsPart(pass, model, index), model.decalLayers, model.castShadowType != None, need);
 		}
+		if (model.shadowModel != null && model.castShadowType == Mesh && needCaster != null)
+			needShadowModel(renderer, model.shadowModel.casterFor(model), need);
+	}
+
+	// The programs a shadow model's meshes cast through created.
+	static function needShadowModel(renderer:Renderer, caster:Model3d, need:LayerNeeds):Void {
+		var pass = renderer.useModelPass(),
+			before = shadows,
+			parts = caster.meshes;
+		for (shadowKind in need.shadowKinds) {
+			if (shadowKind == NO_SHADOWS)
+				continue;
+			shadows = shadowKind;
+			for (index in 0...parts.length) {
+				var material = parts[index].visible ? parts[index].materialHandle.resource : null;
+				if (material == null
+					|| material.blendState > OPAQUE
+					|| material.shaderHandle != ResourceHandle.none
+					&& !material.shaderHandle.ready)
+					continue;
+				needCaster(renderer, material, blendsPart != null && blendsPart(pass, caster, index));
+			}
+		}
+		shadows = before;
 	}
 
 	// The programs a part is drawn through and casts its shadow through, by what its layer has.

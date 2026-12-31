@@ -51,6 +51,7 @@ var tint:Int
 var outlineColor(default, set):Int
 var outlineWidth(default, set):Float
 var castShadowType:CastShadowType
+var shadowModelHandle(default, set):ResourceHandle<ModelData>
 var lightLayers:Int
 var decalLayers:Int
 var materialHandle(default, set):ResourceHandle<Material3d>
@@ -102,6 +103,7 @@ function getShaderColor(name:String):Int
   The line surrounds the model's shape as it is drawn, posed and cut by a surface shader, and not around each of its meshes. What is in front of the model hides its line, so a model behind a wall isn't outlined. The layer's bloom and grading don't change the color. Two models beside each other whose lines are as wide and as opaque have one line around both.
 - `outlineWidth`: Gets or sets the width of the line, in design pixels, from 0 to 16, clamped. 2 by default. It is as wide near the camera as far from it.
 - `castShadowType`: Gets or sets the shadow the model casts from the lights that cast shadows. `Mesh` by default. The shadows of others fall on the model whatever it casts.
+- `shadowModelHandle`: Gets or sets the data of the model that casts the shadow in place of this model's own meshes, or `ResourceHandle.none`, the default. It follows this model's pose, its bones matched by name, and isn't drawn itself. This model's own meshes cast until the data is ready. It is used while `castShadowType` is `Mesh`.
 - `lightLayers`: Gets or sets the light layers the model is in, a bit for each of 32. 1 by default: the first layer alone. A light lights the model when one of them is in its `Light3d.lightMask`. A model that a light doesn't light still casts that light's shadows.
 - `decalLayers`: Gets or sets the decal layers the model is in, a bit for each of 32. 1 by default: the first layer alone. A decal is laid on the model when one of them is in its `Decal3d.decalMask`.
 - `materialHandle`: Gets or sets a material used for every mesh in place of the mesh's own, or `ResourceHandle.none` for each mesh's own, which is the default. The model retains it.

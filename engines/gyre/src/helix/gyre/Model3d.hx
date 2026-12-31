@@ -159,6 +159,11 @@ class Model3d extends Node3d {
 		whatever it casts. */
 	public var castShadowType:CastShadowType = Mesh;
 
+	/** Gets or sets the data of the model that casts the shadow in place of this model's own meshes, or
+		`ResourceHandle.none`, the default. It follows this model's pose, its bones matched by name, and isn't
+		drawn itself. This model's own meshes cast until the data is ready. It is used while `castShadowType` is `Mesh`. */
+	public var shadowModelHandle(default, set):ResourceHandle<ModelData> = ResourceHandle.none;
+
 	/** Gets or sets the light layers the model is in, a bit for each of 32. 1 by default: the first layer alone. A light lights the model when
 		one of them is in its `Light3d.lightMask`. A model that a light doesn't light still casts that light's shadows. */
 	public var lightLayers:Int = 1;
@@ -465,6 +470,29 @@ class Model3d extends Node3d {
 		return materialHandle = value;
 	}
 
+	// The model that casts this one's shadow, created by the first shadowModelHandle set (ShadowModel).
+	@:allow(helix.gyre)
+	var shadowModel:Null<Model3d> = null;
+
+	function set_shadowModelHandle(value:ResourceHandle<ModelData>):ResourceHandle<ModelData> {
+		if (refused("shadowModelHandle") || value == shadowModelHandle)
+			return shadowModelHandle;
+		if (value == ResourceHandle.none) {
+			shadowModel.dispose();
+			shadowModel = null;
+		} else if (shadowModel == null)
+			shadowModel = new ShadowModel(value);
+		else
+			shadowModel.modelHandle = value;
+		return shadowModelHandle = value;
+	}
+
+	// The model whose meshes cast a model's shadow, this one being its shadowModel (ShadowModel).
+
+	@:allow(helix.gyre)
+	function casterFor(model:Model3d):Model3d
+		return model;
+
 	// The meshes' uses ended, and the meshes discarded.
 	function endMeshes():Void {
 		for (mesh in ownMeshes) {
@@ -488,6 +516,8 @@ class Model3d extends Node3d {
 		endMeshes();
 		Resources.endObjectUse(modelHandle);
 		Resources.endObjectUse(materialHandle);
+		if (shadowModel != null)
+			shadowModel.dispose();
 		super.disposeTree();
 	}
 

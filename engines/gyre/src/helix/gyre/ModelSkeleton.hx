@@ -848,6 +848,14 @@ class ModelSkeleton {
 		out.m15 = 1;
 	}
 
+	// The skeleton whose layers pose this one: the last followed (bindSkeleton), or this one.
+	function posedSkeleton():ModelSkeleton {
+		var skeleton = this;
+		while (skeleton.owner != null)
+			skeleton = skeleton.owner;
+		return skeleton;
+	}
+
 	// Each skin's matrices computed once in a renderer's frame (BonePalette.poseModel), and again when the data changed since; the
 	// covered parts' box is computed again after them.
 	function poseSkins(frame:Int):Void {
@@ -858,9 +866,11 @@ class ModelSkeleton {
 		coarseFrame = -1;
 		var start = Performance.now();
 		var counting = Performance.counting;
-		if (stale) {
+		var posing = posedSkeleton();
+		if (stale || posing.stale) {
 			// Posed while it is drawn, the time is the animation's.
-			computePose();
+			settle();
+			posing.settle();
 			var posed = Performance.now();
 			counting.animationTime += posed - start;
 			Performance.posingTime += posed - start;
