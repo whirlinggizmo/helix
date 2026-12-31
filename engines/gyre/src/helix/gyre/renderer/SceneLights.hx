@@ -343,6 +343,7 @@ class SceneLights {
 			added = values[from + 17] > 0 ? -CASTS : values[from + 14] > 0 ? CASTS : 0;
 			fading = 1 / (range * range);
 		}
+		var counts = cellCounts, dim = leasts, west = wests, east = easts, full = most;
 		for (k in 0...DEEP) {
 			var near = depths[k], far = depths[k + 1];
 			if (far < depth - radius || near > depth + radius)
@@ -377,25 +378,25 @@ class SceneLights {
 				var placeDy = outside(placeY, below, above);
 				var aside = placeDy * placeDy + placeDz * placeDz;
 				for (i in first...last + 1) {
-					var dx = outside(placeX, wests[k * ACROSS + i], easts[k * ACROSS + i]);
+					var dx = outside(placeX, west[k * ACROSS + i], east[k * ACROSS + i]);
 					var distance2 = dx * dx + aside,
 						share = distance2 * fading;
 					var fade = share < 1 ? 1 - share * share : 0.;
 					// A light in the cell or beside it isn't brighter without limit.
-					retain(row + i, light, added + bright * fade * fade / (distance2 > .01 ? distance2 : .01));
+					var brightness = added + bright * fade * fade / (distance2 > .01 ? distance2 : .01);
+					if (counts[row + i] < full || brightness > dim[row + i])
+						retain(row + i, light, brightness);
 				}
 			}
 		}
 	}
 
-	// A light listed in a cell while the cell has room, or in place of its dimmest when it is brighter. The lights retained stay in order.
+	// A light listed in a cell with room, or in place of the dimmest of a full one, which it is brighter than. The lights retained stay in order.
 	// A light's brightness is as lights.glsl dims it, at the cell's nearest point to it, and a light that casts shadows is brighter than any
 	// that doesn't. A baked one is darker than any that isn't, as it lights what is outside the light volumes alone.
 	static function retain(cell:Int, light:Int, brightness:Float):Void {
 		var start = cell * most, count = cellCounts[cell];
 		if (count == most) {
-			if (brightness <= leasts[cell])
-				return;
 			for (at in start + dimmests[cell]...start + most - 1) {
 				retained[at] = retained[at + 1];
 				brightnesses[at] = brightnesses[at + 1];
