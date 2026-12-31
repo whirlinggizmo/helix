@@ -64,6 +64,11 @@ class Pointer {
 	// Whether the mouse is over the window.
 	var mouseOver = false;
 	var source = NONE;
+	// The finger as the mouse's left button, which the actions read (PointerMouse): whether it is down, and was pressed or released this
+	// frame. One that landed on a control isn't.
+	var clickDown = false;
+	var clickPressed = false;
+	var clickReleased = false;
 	// Whether the press is a control's: from the press on it through the frame of the release.
 	var dragging = false;
 	// Whether the pointer was over the UI as it was pressed or released this frame, before the UI's input acted on it.
@@ -115,6 +120,7 @@ class Pointer {
 	// Reads the frame's events, in their order.
 	function poll():Void {
 		pressed = released = actedOverUi = false;
+		clickPressed = clickReleased = false;
 		canceled = false;
 		landedFingers.resize(0);
 		liftedFingers.resize(0);
@@ -140,6 +146,9 @@ class Pointer {
 					if (!claimedByStick(id) && source == NONE) {
 						place(eventX, eventY, true);
 						press(id);
+						// What claimedByStick found under it.
+						if (foundControl == null)
+							clickDown = clickPressed = true;
 					}
 				case TouchMove(id, eventX, eventY):
 					if (source == id)
@@ -198,6 +207,10 @@ class Pointer {
 		if (source == NONE || source != by)
 			return;
 		source = NONE;
+		if (clickDown) {
+			clickDown = false;
+			clickReleased = true;
+		}
 		down = false;
 		released = true;
 	}

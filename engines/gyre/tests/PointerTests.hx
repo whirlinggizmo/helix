@@ -832,6 +832,80 @@ class PointerTests {
 		frame([lift(0, 15, 55), lift(1, 16, 55)]);
 	}
 
+	// The first finger as the mouse's left button for the actions: a tap is a click, and a finger on a control is the control's alone.
+	static function clicks():Void {
+		var panel:UiPanel = null,
+			button:UiButton = null,
+			slider:UiSlider = null,
+			stick:UiStick = null;
+		started(s -> {
+			panel = s.ui.add(new UiPanel());
+			panel.setRectangle(60, 40, 20, 20);
+			button = s.ui.add(new UiButton(""));
+			button.setRectangle(0, 0, 20, 20);
+			slider = s.ui.add(new UiSlider(0, 1));
+			slider.setRectangle(30, 0, 20, 10);
+			stick = s.ui.add(new UiStick("left", "right", "up", "down"));
+			stick.setRectangle(0, 40, 30, 30);
+		});
+		var actions = SceneLayer2dTests.app.actions;
+		actions.bind("fire", Mouse(Left));
+		actions.bind("aim", Mouse(Right));
+		var is = (down:Bool, pressed:Bool, released:Bool, message:String) -> {
+			check(actions.isDown("fire") == down
+				&& actions.isPressed("fire") == pressed
+				&& actions.isReleased("fire") == released, message);
+			check(!actions.isDown("aim") && !actions.isPressed("aim"), message + ", and isn't the right button");
+		};
+		frame();
+		is(false, false, false, "without a finger the button is up");
+		frame([land(0, 50, 30)]);
+		is(true, true, false, "a finger landing presses it");
+		frame([slide(0, 55, 30)]);
+		is(true, false, false, "and it stays down");
+		frame([land(1, 52, 32)]);
+		is(true, false, false, "a second finger doesn't press it again");
+		frame([lift(1, 52, 32)]);
+		is(true, false, false, "or release it");
+		frame([lift(0, 55, 30)]);
+		is(false, false, true, "the first one lifting does");
+		frame();
+		is(false, false, false, "for a frame");
+		frame([land(0, 50, 30), lift(0, 50, 30)]);
+		is(false, true, true, "a tap inside a frame is a press and a release");
+		frame();
+		is(false, false, false, "and ends");
+		frame([land(0, 70, 50)]);
+		is(true, true, false, "on a panel it is a click, as the mouse's is");
+		check(pointer.overUi, "over the UI");
+		frame([lift(0, 70, 50)]);
+		for (at in [[10, 10], [40, 5], [15, 55]]) {
+			frame([land(0, at[0], at[1])]);
+			is(false, false, false, 'a finger landing on a control at ${at[0]}, ${at[1]} is the control\'s');
+			frame([slide(0, 50, 30)]);
+			is(false, false, false, "also as it slides off it");
+			frame([lift(0, 50, 30)]);
+			is(false, false, false, "and lifts");
+		}
+		frame([land(0, 15, 55), land(1, 50, 30)]);
+		is(true, true, false, "beside a finger on a stick, another one is the button");
+		check(stick.grabbedBy == 0, "and the stick has its own");
+		frame([lift(1, 50, 30)]);
+		is(false, false, true, "until it lifts");
+		frame([lift(0, 15, 55)]);
+		for (ending in [FocusLost, Hidden]) {
+			frame([land(0, 50, 30)]);
+			frame([ending]);
+			is(false, false, true, '$ending releases it');
+			frame([lift(0, 50, 30)]);
+			is(false, false, false, "once");
+		}
+		frame([press(50, 30)]);
+		is(true, true, false, "the mouse's button is as it was");
+		frame([release(50, 30)]);
+		is(false, false, true, "to its release");
+	}
+
 	static function main():Void {
 		mouse();
 		touch();
@@ -844,6 +918,7 @@ class PointerTests {
 		sticks();
 		controls();
 		order();
+		clicks();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

@@ -15,7 +15,6 @@ import helix.services.input.Actions;
 import helix.services.input.Binding;
 import helix.services.input.Gamepads;
 import helix.services.input.Keyboard;
-import helix.services.input.Mouse;
 import helix.services.models.Models;
 import helix.services.saves.Saves;
 import helix.services.window.Window;
@@ -101,7 +100,8 @@ class Application {
 	public var pointer(get, never):Pointer;
 
 	/** Gets the input actions. Each action is bound to keys, gamepad buttons and axes, and on-screen controls, and is read by its
-		name (`actions.isPressed("pause")`). The UI's actions are bound already. "ui-up", "ui-down", "ui-left" and "ui-right" are bound
+		name (`actions.isPressed("pause")`). The first finger down is the mouse's left button too, so a tap is a click, unless it landed
+		on a button, a slider or a stick. The UI's actions are bound already. "ui-up", "ui-down", "ui-left" and "ui-right" are bound
 		to the arrow keys and a gamepad's directional pad. "ui-press" is bound to Enter, Space and a gamepad's bottom button. */
 	public var actions(get, never):Actions;
 
@@ -432,14 +432,14 @@ class Application {
 		return installedWindow;
 	}
 
-	// The keyboard, the mouse and the gamepads, each polled, and the actions over them with the UI's bound.
+	// The keyboard, the mouse with the first finger as its left button, and the gamepads, each polled, and the actions over them with the UI's bound.
 	function get_actions():Actions {
 		if (installedActions != null)
 			return installedActions;
 		platform.useInput();
 		var events = platform.events;
 		var keyboard = new Keyboard(events, platform.keyboard);
-		var mouse = new Mouse(events, platform.mouse);
+		var mouse = new PointerMouse(this);
 		var gamepads = new Gamepads(events, platform.gamepads);
 		polls.push(() -> {
 			keyboard.poll();
