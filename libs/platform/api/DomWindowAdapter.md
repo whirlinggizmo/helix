@@ -6,7 +6,7 @@
 
 Provides `IWindow` in a browser page: the page is the window.
 
-Its title is the document's, its size the canvas's box on the page (the viewport's where the page doesn't size it), and fullscreen and visibility are the canvas's, whose drawing buffer follows that box at the ratio the options choose: the canvas's logical size until `highDpi` is set, then the device's pixel ratio times it. A page can't move, size, maximize or minimize its window, choose a display, or close; it detects one display, the screen. Those requests fail at the next `DomEventsAdapter` poll, stating so, and what a page can do completes there too; fullscreen and the orientation complete as the browser does. A dropped file is the File the canvas's drop delivered, read later.
+Its title is the document's, its size the canvas's box on the page (the viewport's where the page doesn't size it), and fullscreen and visibility are the canvas's, whose drawing buffer follows that box times the device's pixel ratio, at most the options' `maxPixelRatio`. A page can't move, size, maximize or minimize its window, choose a display, or close; it detects one display, the screen. Those requests fail at the next `DomEventsAdapter` poll, stating so, and what a page can do completes there too; fullscreen and the orientation complete as the browser does. A dropped file is the File the canvas's drop delivered, read later.
 
 ```haxe
 function new(options:DomWindowAdapterOptions)
@@ -59,6 +59,6 @@ function close():Void
 var onClose(default, set):Null<() -> Void>
 ```
 
-- `new`: Creates the page's window over the canvas the application draws in, sizing its drawing buffer to the canvas's box at the ratio chosen.
-  - `options`: The canvas's id, and whether it draws at the device's pixel ratio.
+- `new`: Creates the page's window over the canvas the application draws in, sizing its drawing buffer to the canvas's box.
+  - `options`: The canvas's id, and the most pixels it draws for a CSS pixel.
   - throws `String`: The page doesn't have a canvas with that id.

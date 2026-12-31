@@ -132,6 +132,13 @@ class Window implements IPollable {
 		return visibleHeight;
 	}
 
+	/** Gets the framebuffer pixels a logical pixel spans: in a page, a CSS pixel. A text of 13 CSS pixels is `13 * pixelRatio / scaleY` design
+		pixels high. */
+	public var pixelRatio(get, never):Float;
+
+	function get_pixelRatio():Float
+		return platformWindow.pixelRatio;
+
 	/** Gets the framebuffer pixels a design pixel spans across. */
 	@:isVar public var scaleX(get, null):Float = 1;
 

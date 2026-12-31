@@ -29,6 +29,7 @@ var visibleX(get, never):Float
 var visibleY(get, never):Float
 var visibleWidth(get, never):Float
 var visibleHeight(get, never):Float
+var pixelRatio(get, never):Float
 var scaleX(get, never):Float
 var scaleY(get, never):Float
 var viewportX(get, never):Int
@@ -68,6 +69,7 @@ function poll():Void
 - `visibleY`: Gets the top edge of the visible area, in design pixels: negative where the fit grows the design down and up, positive where `Cover` cuts its top edge off.
 - `visibleWidth`: Gets the visible area's width, in design pixels: the design's, wider where the fit grows it across, narrower where `Cover` cuts it, or the window's logical width without a design.
 - `visibleHeight`: Gets the visible area's height, in design pixels: the design's, taller where the fit grows it, shorter where `Cover` cuts it, or the window's logical height without a design.
+- `pixelRatio`: Gets the framebuffer pixels a logical pixel spans: in a page, a CSS pixel. A text of 13 CSS pixels is `13 * pixelRatio / scaleY` design pixels high.
 - `scaleX`: Gets the framebuffer pixels a design pixel spans across.
 - `scaleY`: Gets the framebuffer pixels a design pixel spans down; `scaleX` unless the fit is `Stretch`.
 - `viewportX`: Gets the left edge of the viewport, where the visible area is displayed, in framebuffer pixels.

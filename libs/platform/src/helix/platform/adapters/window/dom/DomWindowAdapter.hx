@@ -12,8 +12,8 @@ import js.html.CanvasElement;
 /** Provides `IWindow` in a browser page: the page is the window.
 
 	Its title is the document's, its size the canvas's box on the page (the viewport's where the page doesn't size it), and fullscreen and
-	visibility are the canvas's, whose drawing buffer follows that box at the ratio the options choose: the canvas's logical size until
-	`highDpi` is set, then the device's pixel ratio times it. A page can't move, size, maximize or minimize its window, choose a display, or close; it detects one display, the screen.
+	visibility are the canvas's, whose drawing buffer follows that box times the device's pixel ratio, at most the options'
+	`maxPixelRatio`. A page can't move, size, maximize or minimize its window, choose a display, or close; it detects one display, the screen.
 	Those requests fail at the next `DomEventsAdapter` poll, stating so, and what a page can do completes there too; fullscreen and the
 	orientation complete as the browser does. A dropped file is the File the canvas's drop delivered, read later. */
 class DomWindowAdapter implements IWindow {
@@ -21,13 +21,13 @@ class DomWindowAdapter implements IWindow {
 	// The page's pagehide listener, added while onClose is set.
 	var pageHidden:js.html.PageTransitionEvent->Void;
 
-	/** Creates the page's window over the canvas the application draws in, sizing its drawing buffer to the canvas's box at the ratio chosen.
+	/** Creates the page's window over the canvas the application draws in, sizing its drawing buffer to the canvas's box.
 
-		@param options  The canvas's id, and whether it draws at the device's pixel ratio.
+		@param options  The canvas's id, and the most pixels it draws for a CSS pixel.
 		@throws String  The page doesn't have a canvas with that id. */
 	public function new(options:DomWindowAdapterOptions) {
 		canvas = DomPage.canvas(options.canvasId);
-		DomPage.fit(canvas, options.highDpi ? Browser.window.devicePixelRatio : 1);
+		DomPage.fit(canvas, options.maxPixelRatio);
 		// A page retained in the back-forward cache may return, so only a page unloading for good calls onClose.
 		pageHidden = e -> if (!e.persisted && onClose != null) onClose();
 	}

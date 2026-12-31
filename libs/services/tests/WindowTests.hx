@@ -32,6 +32,7 @@ class WindowTests {
 		frame();
 		check(window.visibleWidth == 800 && window.visibleHeight == 600 && window.scaleX == 2 && window.viewportWidth == 1600,
 			"without a design: the window's own size");
+		check(window.pixelRatio == 2, "the platform window's pixel ratio");
 		platformWindow.ratio = 1;
 		check(window.viewportWidth == 800 && window.scaleX == 1 && window.toDesignX(100) == 100, "the window's framebuffer followed before the poll");
 		platformWindow.ratio = 2;

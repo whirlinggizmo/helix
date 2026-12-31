@@ -33,4 +33,10 @@ class ApplicationOptions {
 		frame as soon as it is drawn, and the frame may tear. `application.window.vsync` changes it while the application runs. In a page
 		the browser paces the frames, and it is ignored. */
 	public final vsync:Bool = true;
+
+	/** The most pixels a page draws for a CSS pixel, along each axis. Optional, 1 by default. A page draws at the screen's pixel ratio
+		(`application.window.pixelRatio`), up to this limit, and the browser scales the picture to the screen. With 2, a phone whose ratio
+		is 3 draws text and UI sharply, and 4 times the pixels it draws with 1. `GraphicsSettings.resolutionScale` scales the 3D scene
+		alone. Natively it is ignored, as the system sets a window's pixels. */
+	public final maxPixelRatio:Float = 1;
 }

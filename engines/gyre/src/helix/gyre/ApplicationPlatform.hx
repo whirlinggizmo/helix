@@ -53,7 +53,7 @@ class ApplicationPlatform {
 	static function create(options:ApplicationOptions):ApplicationPlatform {
 		#if js
 		var events = new helix.platform.adapters.events.dom.DomEventsAdapter({canvasId: "canvas"});
-		var window = new helix.platform.adapters.window.dom.DomWindowAdapter({canvasId: "canvas"});
+		var window = new helix.platform.adapters.window.dom.DomWindowAdapter({canvasId: "canvas", maxPixelRatio: options.maxPixelRatio});
 		var graphics = new helix.platform.adapters.graphics.webgl2.WebGl2GraphicsAdapter({canvasId: "canvas", msaaSampleCount: 1});
 		return {
 			window: window,

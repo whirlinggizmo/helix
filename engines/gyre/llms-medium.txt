@@ -110,7 +110,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 ## Application and scenes
 
 - [Application](api/Application.md): `run(first)`, `changeScene(next, ?transition)`, `resources`, `pointer`, `actions`, `masterAudio`, `window`, `saves`, `random`, `graphicsSettings`.
-- [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`.
+- [ApplicationOptions](api/ApplicationOptions.md): `title`, `designWidth`, `designHeight`, `fit`, `fixedStep`, `vsync`, `maxPixelRatio` (a page's pixels for a CSS pixel, 1 by default).
 - [GraphicsSettings](api/GraphicsSettings.md): `resolutionScale`, `msaaSampleCount` (antialiasing), `shadowMapSize`, `shadowFilter` ([ShadowFilter](api/ShadowFilter.md): `Hard`, `Soft`, `Softer`), `maxLightsPerPixel`, `decalQuality` ([DecalQuality](api/DecalQuality.md): `None`, `Simple`, `Full`), `bloomEnabled`, each changed while the application runs.
 - [Scene](api/Scene.md): `preload`, `enter`, `fixedUpdate`, `update` and `exit`, overridden; `addSceneLayer`, `compileShaders(?completed)`, `shaderProgress`, `ui`, `background`, `paused`, `time`, `tweens`.
 - [SceneTransition](api/SceneTransition.md): `Cut`, or `Fade(seconds, color)`.

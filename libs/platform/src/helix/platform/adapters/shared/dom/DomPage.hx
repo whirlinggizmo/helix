@@ -25,25 +25,29 @@ class DomPage {
 		return cast element;
 	}
 
-	// The framebuffer pixels a CSS pixel of each canvas receives, as its window chose: 1 until a window specifies one.
+	// The most framebuffer pixels a CSS pixel of each canvas receives, as its window chose: 1 until a window specifies one. And those it
+	// receives, as of its last fit.
+	static final limits = new haxe.ds.ObjectMap<CanvasElement, Float>();
 	static final ratios = new haxe.ds.ObjectMap<CanvasElement, Float>();
 
 	/** Sizes the canvas's drawing buffer to the canvas's own box on the page, in framebuffer pixels: its CSS size (the viewport's where the
-		page doesn't size it) times the ratio its window chose, 1 or the device's pixel ratio. A canvas laid out smaller than the viewport
+		page doesn't size it) times the device's pixel ratio, at most the limit its window chose. A canvas laid out smaller than the viewport
 		(a game in a page of other things, a 800 x 450 canvas on a phone's screen) is drawn at its own size, not the screen's.
 
 		@param canvas  The canvas the application draws in.
-		@param ratio  Optional. The framebuffer pixels a CSS pixel receives, retained for the fits to come (a resize); omitted, the one
-			retained, or 1. */
-	public static function fit(canvas:CanvasElement, ?ratio:Float):Void {
-		if (ratio != null)
-			ratios.set(canvas, ratio);
-		var r = ratioOf(canvas);
+		@param maxRatio  Optional. The most framebuffer pixels a CSS pixel receives, retained for the fits to come (a resize); omitted,
+			the one retained, or 1. */
+	public static function fit(canvas:CanvasElement, ?maxRatio:Float):Void {
+		if (maxRatio != null)
+			limits.set(canvas, maxRatio);
+		var limit = limits.get(canvas);
+		var r = Math.min(Browser.window.devicePixelRatio, limit == null ? 1 : limit);
+		ratios.set(canvas, r);
 		canvas.width = Std.int(Math.max(1, logicalWidth(canvas) * r));
 		canvas.height = Std.int(Math.max(1, logicalHeight(canvas) * r));
 	}
 
-	/** Returns the framebuffer pixels a CSS pixel of the canvas receives: what its window chose, or 1.
+	/** Returns the framebuffer pixels a CSS pixel of the canvas receives, as of its last fit, or 1 before one.
 
 		@param canvas  The canvas.
 		@return  The ratio. */

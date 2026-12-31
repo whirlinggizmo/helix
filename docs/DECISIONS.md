@@ -1752,3 +1752,9 @@ Why things are the way they are, numbered, in order.
 
      Rejected: tangents computed at the first draw, as helix-raylib does, for 16 more bytes a vertex; and one lit program that reads white
      texels for the textures a material doesn't have.
+
+110. **A page draws at the device's pixel ratio up to a limit, `maxPixelRatio`, in place of `highDpi`'s all or not.** A phone's ratio is
+     often 3, where 2 is sharp at 4 times the pixels of 1 and 3 is 9 times. `DomWindowAdapterOptions.maxPixelRatio` and Gyre's
+     `ApplicationOptions.maxPixelRatio` are 1 by default, so 50's default stands. helix-raylib's `FLAG_WINDOW_HIGHDPI` sets the
+     device's ratio, without a limit. The ratio follows the device's at each resize, as a page is zoomed or moved to another screen.
+     `Window.pixelRatio` returns it, so a text's least height may be stated in CSS pixels. Rob, 2026-12-30.

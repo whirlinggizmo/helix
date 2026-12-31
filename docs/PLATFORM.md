@@ -49,7 +49,8 @@ first.
 
 - `title`; `width`, `height` (logical pixels) and `framebufferWidth`, `framebufferHeight`, `pixelRatio`; `focused`. In a page the window
   is the canvas's box: its logical size is the canvas's CSS size (the viewport's where the page doesn't give it one), and its drawing
-  buffer is that size times 1, or times the device's pixel ratio with `DomWindowAdapterOptions.highDpi`, which `pixelRatio` reports.
+  buffer is that size times the device's pixel ratio, at most `DomWindowAdapterOptions.maxPixelRatio`, 1 by default. `pixelRatio` returns
+  the ratio in use, which follows the device's as the page is zoomed or moved to another screen.
 - The safe area, `safeAreaX`, `safeAreaY`, `safeAreaWidth`, `safeAreaHeight` (logical pixels in the window): what isn't covered by a
   notch, rounded corner or system bar, the whole window where the window isn't covered at all. Natively SDL's `SDL_GetWindowSafeArea`; in
   a page the viewport less CSS's `env(safe-area-inset-*)`, read through an unseen element's padding. A browser reports the insets only to

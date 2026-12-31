@@ -708,7 +708,7 @@ class Runtime {
 		// ratio.
 		window = new helix.platform.adapters.window.dom.DomWindowAdapter({
 			canvasId: "canvas",
-			highDpi: flags & helix.raylib.Raylib.FLAG_WINDOW_HIGHDPI != 0
+			maxPixelRatio: flags & helix.raylib.Raylib.FLAG_WINDOW_HIGHDPI != 0 ? Math.POSITIVE_INFINITY : 1
 		});
 		eventsAdapter = new helix.platform.adapters.events.dom.DomEventsAdapter({canvasId: "canvas"});
 		events = early = new EarlyEvents(eventsAdapter, graphicsLost, graphicsRestored);
