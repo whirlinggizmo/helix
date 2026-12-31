@@ -11,7 +11,16 @@ class EmitterLight {
 	static function install():Void {
 		EmitterDraws.createLit = create;
 		EmitterDraws.lightProgram = light;
+		SceneLights.reachEmitters = reach;
 	}
+
+	// The heights the lit particles reach, added to those the layer's lights light.
+	static function reach():Void
+		for (i in 0...EmitterDraws.placedCount) {
+			var e = EmitterDraws.placed[i];
+			if (e.lit && e.particleCount > 0)
+				SceneLights.reach(e.reach.minY, e.reach.maxY);
+		}
 
 	static function create():Shader
 		return Shader.compile("shaders/lit_particle.vert", "shaders/particle.frag");

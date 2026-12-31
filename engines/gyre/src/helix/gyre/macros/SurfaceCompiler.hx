@@ -172,7 +172,7 @@ class SurfaceCompiler {
 			}, pos)];
 		var names = first.names, sizes = first.sizes;
 		addVolumes(path, shaders.splice(FIRST_VOLUME, shaders.length), pos);
-		return macro @:pos(pos) @:privateAccess helix.gyre.renderer.SurfaceShaders.register($v{path}, [$a{shaders}], $v{names}, $v{sizes});
+		return macro @:pos(pos) @:privateAccess helix.gyre.renderer.SurfaceShaders.register($v{path}, [$a{shaders}], $v{names}, $v{sizes}, $v{hook});
 	}
 
 	// The programs that read a light volume registered by a class of their own, whose one field dead code elimination leaves out unless

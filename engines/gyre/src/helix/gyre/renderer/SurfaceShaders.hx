@@ -64,10 +64,15 @@ class SurfaceShaders {
 	static final instanceNames = new haxe.ds.ObjectMap<Shader, Array<String>>();
 	static final instanceSizes = new haxe.ds.ObjectMap<Shader, Array<Int>>();
 
-	// A surface shader's programs' shaders registered with its instance uniforms; returns the first, which stands for them.
+	// The first shader of each surface shader whose file has a vertex function.
+	static final moving = new haxe.ds.ObjectMap<Shader, Bool>();
+
+	// A surface shader's programs' shaders registered with its instance uniforms, and whether its file has a vertex function; returns the first, which stands for them.
 	// Inserted by compileSurface.
-	static function register(path:String, shaders:Array<Null<Shader>>, names:Array<String>, sizes:Array<Int>):Shader {
+	static function register(path:String, shaders:Array<Null<Shader>>, names:Array<String>, sizes:Array<Int>, moves:Bool):Shader {
 		sets.set(shaders[0], shaders);
+		if (moves)
+			moving.set(shaders[0], true);
 		paths.set(shaders[0], path);
 		instanceNames.set(shaders[0], names);
 		instanceSizes.set(shaders[0], sizes);
@@ -86,6 +91,7 @@ class SurfaceShaders {
 		ModelPass.readInstance = readInstance;
 		ModelPass.surfaceCasters = drawCasters;
 		ModelPass.castsBySurface = castsItself;
+		ModelPass.movesVertices = material -> moving.exists(material.shaderHandle.resource);
 		ModelPass.readsVolume = (pass, material) -> readsVolume(material, pass.hookKind);
 		var renderer = application.renderer;
 		if (renderer.installedSurfaces == null) {

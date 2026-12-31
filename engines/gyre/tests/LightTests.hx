@@ -4,6 +4,7 @@ import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
+import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.ModelParts;
 import helix.gyre.PointLight3d;
@@ -34,7 +35,7 @@ class LightScene extends LayeredScene {
 	collection installed by the first light; the lights' defaults and clamps; a lit material drawn through the lit program and an unlit
 	one through the unlit program; the default sun and its ambient in a scene without any light, and the scene's own lights alone in a
 	scene with a light; a directional light's direction and color in linear
-	light; every light that reaches a point in the cell's list there, for lights of each kind around a turned camera, and the brightest alone under a limit; the lights with a
+	light; every light that reaches a point in the cell's list there, for lights of each kind around a turned camera, and the brightest alone under a limit; the cells above and below everything lit left out; the lights with a
 	specular intensity listed first; the hemisphere lights summed; a run many lights reach drawn once; a light that isn't visible left out; a light
 	disposed, which doesn't light any more; a light moved in fixed steps lighting from its drawn place; and a file's linear factors encoded to sRGB. */
 @:access(helix.gyre)
@@ -328,8 +329,8 @@ class LightTests {
 		var camera = scene.world.camera;
 		camera.transform.position.set(4, 9, 12);
 		camera.transform.lookAt(-1, 0, -3);
-		// A box in view, so a draw reads the table.
-		box(scene, 0, 0, 0);
+		// A box in view as tall as the places checked, so a draw reads the table, and the rows of cells they are in are listed.
+		box(scene, 0, 5, 0).transform.scale.set(1, 14, 1);
 		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.intensity = .1;
 		for (i in 0...120) {
@@ -423,6 +424,50 @@ class LightTests {
 		lamps[11].castsShadows = false;
 		settings.maxLightsPerPixel = null;
 		check(listed(drawn()[0], 0, .5, -10).length == 13, "and without a limit again, every one");
+	}
+
+	// The rows of cells above and below everything lit are left out: a box, a lit emitter above it, and a part whose shader moves its vertices.
+	static function heights():Void {
+		var scene = new LightScene();
+		started(scene);
+		scene.world.camera.transform.position.set(0, 4, 0);
+		box(scene, 0, 0, -10);
+		for (y in [0, 5]) {
+			var lamp = scene.world.root.add(new PointLight3d());
+			lamp.transform.position.set(0, y, -10);
+			lamp.range = 3;
+		}
+		// The draw of the box, through the lit program.
+		var at = (y:Float) -> {
+			var draws = drawn(), program = app.renderer.installedModelPass.litProgram;
+			var draw = Lambda.find(draws, d -> d.pipeline.shader == program.handle);
+			return listed(draw, 0, y, -10).join(",");
+		};
+		check(at(0) == "0" && at(.5) == "0" && at(-.5) == "0", "the lamp lights the box, to its top and its base");
+		check(at(5) == "", 'a lamp above everything lit isn\'t listed (${at(5)})');
+		var unlit = app.resources.createMaterial3d();
+		unlit.resource.lit = false;
+		var sign = box(scene, 0, 5, -10);
+		sign.materialHandle = unlit;
+		check(at(5) == "", "it isn't listed at an unlit part");
+		sign.visible = false;
+		var emitter = scene.world.root.add(new helix.gyre.ParticleEmitter3d(4));
+		emitter.particlesPerSecond = 0;
+		emitter.lit = true;
+		emitter.minLifetime = emitter.maxLifetime = 1000;
+		emitter.minSpeed = emitter.maxSpeed = 0;
+		emitter.gravity = 0;
+		check(at(5) == "", "it isn't listed for a lit emitter without particles");
+		emitter.burst(1, 0, 5, -10);
+		check(at(5) == "1", 'it is listed at a lit particle (${at(5)})');
+		emitter.lit = false;
+		check(at(5) == "", "and isn't at an unlit one");
+		var tinted = app.resources.createMaterial3d(app.resources.createShader(Material3d.compileSurface("shaders/flash.glsl")));
+		box(scene, -2, 0, -10).materialHandle = tinted;
+		check(at(5) == "", "it isn't listed beside a part whose shader leaves its vertices where they are");
+		var sway = app.resources.createMaterial3d(app.resources.createShader(Material3d.compileSurface("shaders/sway.glsl")));
+		box(scene, 2, 0, -10).materialHandle = sway;
+		check(at(5) == "1", "every row is listed beside a part whose shader moves its vertices");
 	}
 
 	static function runs():Void {
@@ -523,6 +568,7 @@ class LightTests {
 		table();
 		cells();
 		limits();
+		heights();
 		runs();
 		layers();
 		steps();

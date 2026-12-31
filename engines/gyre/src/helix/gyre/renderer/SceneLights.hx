@@ -9,7 +9,7 @@ import helix.math.Matrix4;
 
 	The view is divided into `ACROSS` by `UP` by `DEEP` cells. The slices of the depth cover the depths the point and spot lights reach,
 	each deeper than the one before by one ratio. A light is listed in each cell its sphere touches: a point light's its range, a spot
-	light's the least one around its cone. The spot lights and the point lights with shadows are listed first, then the other point lights, those
+	light's the least one around its cone. The cells above or below everything lit are left out. The spot lights and the point lights with shadows are listed first, then the other point lights, those
 	with a specular intensity before the others, so neighbouring pixels compute their highlights together. The first directional light, the sun, is written in uniforms, and the others light every pixel and
 	aren't listed. A light at an intensity of 0, or a black one, isn't written.
 
@@ -59,8 +59,8 @@ class SceneLights {
 	// The sun: the first directional light's index in the tree's order, written in uniforms, or -1.
 	static var sun = -1;
 	// The table: each other written light's index in the tree's order, by their groups (order); how many directional ones and placed ones there are,
-	// and the first point light without shadows; the lists' entries, each a cell and a light of the table, in the lights' order; how many a cell contains, then where
-	// its next entry is written; and the least depth of each slice, with the last one's end.
+	// and the first point light without shadows; how many entries the lists have; how many lights touch a cell, and where its next entry is written, or
+	// its first for a ranked cell; and the least depth of each slice, with the last one's end.
 	static final written:Array<Int> = [];
 	static var directionalCount = 0;
 	static var placedCount = 0;
@@ -69,8 +69,6 @@ class SceneLights {
 	// only when a surface or an emitter is outside every light volume.
 	static var firstBakedSpot = 0;
 	static var firstBakedPoint = 0;
-	static final entryCells:Array<Int> = [];
-	static final entryLights:Array<Int> = [];
 	static var entryCount = 0;
 	static final cellCounts:Array<Int> = [for (_ in 0...CELLS) 0];
 	static final cellNexts:Array<Int> = [for (_ in 0...CELLS) 0];
@@ -79,15 +77,36 @@ class SceneLights {
 	// column.
 	static final wests:Array<Float> = [for (_ in 0...DEEP * ACROSS) 0.];
 	static final easts:Array<Float> = [for (_ in 0...DEEP * ACROSS) 0.];
-	// The most lights a cell lists, 0 for all. With a most, each cell's lights and how bright each is there, `most` of them by its index, in the
-	// lights' order; and once it is full, its dimmest one's place among them and brightness.
+	// The edges of its rows in the same way: the least and the most of a cell's box up, by slice and row.
+	static final souths:Array<Float> = [for (_ in 0...DEEP * UP) 0.];
+	static final norths:Array<Float> = [for (_ in 0...DEEP * UP) 0.];
+	// The cells the lights touch, as rows of cells side by side, SPAN_VALUES of them a row in the lights' order: the light of the table, the first
+	// cell of the view's row in its slice, the first and the last column, and the slice's first of wests and easts. And how far each row is from
+	// its light up and ahead, squared.
+	static inline final SPAN_VALUES = 5;
+	static final spans:Array<Int> = [];
+	static final spanAsides:Array<Float> = [];
+	static var spanCount = 0;
+	// The most lights a cell lists. A cell more lights touch is ranked: how many it lists so far; the brightness of each there, by its entry; and
+	// once it is full, its dimmest one's place among them and brightness.
 	static var most = 0;
-	static final retained:Array<Int> = [];
+	static final rankedCounts:Array<Int> = [for (_ in 0...CELLS) 0];
 	static final brightnesses:Array<Float> = [];
 	static final dimmests:Array<Int> = [for (_ in 0...CELLS) 0];
 	static final leasts:Array<Float> = [for (_ in 0...CELLS) 0.];
+	// Each placed light's place across in the camera's space, by its index in the table.
+	static final placesX:Array<Float> = [];
+	// The least and the most height in the world of what the layer's lights light, and whether each row of cells, by slice, reaches between them.
+	// A light isn't listed in the other rows, which aren't read by any pixel.
+	static var lowest = Math.NEGATIVE_INFINITY;
+	static var highest = Math.POSITIVE_INFINITY;
+	static final read:Array<Bool> = [for (_ in 0...DEEP * UP) true];
 	// Added to the brightness of a light that casts shadows, and subtracted from a baked one's.
 	static inline final CASTS = 1e9;
+	// The most lights a cell lists without a limit, more than a layer has.
+	static inline final MOST_LIGHTS = 1 << 24;
+	// The depth the first slice's start counts as, instead of 0.
+	static inline final NEAREST = 1e-9;
 	// Half the view's width and height a unit of depth.
 	static var halfWidth = 0.;
 	static var halfHeight = 0.;
@@ -124,6 +143,10 @@ class SceneLights {
 	static var startVolumes:Null<Void->Void>;
 	static var isBaked:Null<helix.gyre.Light3d->Bool>;
 	static var readsBaked:Null<Void->Bool>;
+
+	// The lit emitters' hook, set by the first one (EmitterLight.install): the heights their particles reach added. Without an initial value, as
+	// the walk's hooks.
+	static var reachEmitters:Null<Void->Void>;
 
 	// Installs the lights' collection in the walk and their table in the models' pass, called by each light as it is created.
 	static function install():Void {
@@ -210,7 +233,7 @@ class SceneLights {
 	static function build(camera:Camera3d, settings:Null<helix.gyre.GraphicsSettings>):Void {
 		built = frame;
 		var limit = settings != null ? settings.maxLightsPerPixel : null;
-		most = limit != null ? limit : 0;
+		most = limit != null && limit > 0 ? limit : MOST_LIGHTS;
 		order();
 		tabled = directionalCount + placedCount > 0 || sun >= 0 && values[sun * LIGHT_VALUES + 14] > 0;
 		entryCount = 0;
@@ -305,17 +328,10 @@ class SceneLights {
 			cellCounts[cell] = 0;
 		halfWidth = 1 / projection.m0;
 		halfHeight = 1 / projection.m5;
-		for (k in 0...DEEP)
-			for (i in 0...ACROSS) {
-				var west = edge(i, ACROSS, halfWidth),
-					east = edge(i + 1, ACROSS, halfWidth);
-				wests[k * ACROSS + i] = west * (west < 0 ? depths[k + 1] : depths[k]);
-				easts[k * ACROSS + i] = east * (east < 0 ? depths[k] : depths[k + 1]);
-			}
-		while (retained.length < CELLS * most) {
-			retained.push(0);
-			brightnesses.push(0);
-		}
+		findEdges(ACROSS, halfWidth, wests, easts);
+		findEdges(UP, halfHeight, souths, norths);
+		findRead(view);
+		spanCount = 0;
 		for (i in first...last) {
 			sphere(written[i] * LIGHT_VALUES);
 			var x = (view.m0 * sphereX + view.m4 * sphereY + view.m8 * sphereZ + view.m12) * halfWidth,
@@ -323,27 +339,84 @@ class SceneLights {
 				depth = view.m3 * sphereX + view.m7 * sphereY + view.m11 * sphereZ + view.m15;
 			listSphere(i, x, y, depth, sphereRadius, view);
 		}
+		for (cell in 0...CELLS)
+			entryCount += cellCounts[cell] < most ? cellCounts[cell] : most;
 	}
 
-	// A light of the table listed in each cell a sphere touches: each cell tested by its box around its corners. The cells touched in a row
-	// are side by side, so the first and the last are computed.
-	static function listSphere(light:Int, x:Float, y:Float, depth:Float, radius:Float, view:Matrix4):Void {
-		// The light's place in the camera's space, which a spot light's sphere isn't around, and how it dims.
-		var from = written[light] * LIGHT_VALUES;
-		var placeX = 0., placeY = 0., placeZ = 0., bright = 0., added = 0., fading = 0.;
-		if (most > 0) {
-			var worldX = values[from + 1],
-				worldY = values[from + 2],
-				worldZ = values[from + 3],
-				range = values[from + 11];
-			placeX = (view.m0 * worldX + view.m4 * worldY + view.m8 * worldZ + view.m12) * halfWidth;
-			placeY = (view.m1 * worldX + view.m5 * worldY + view.m9 * worldZ + view.m13) * halfHeight;
-			placeZ = view.m3 * worldX + view.m7 * worldY + view.m11 * worldZ + view.m15;
-			bright = values[from + 7] + values[from + 8] + values[from + 9];
-			added = values[from + 17] > 0 ? -CASTS : values[from + 14] > 0 ? CASTS : 0;
-			fading = 1 / (range * range);
+	// The edges of the view's columns or rows found in each slice: the least and the most of a cell's box, by slice and index.
+	static function findEdges(count:Int, half:Float, leasts:Array<Float>, mosts:Array<Float>):Void {
+		for (k in 0...DEEP)
+			for (i in 0...count) {
+				var least = edge(i, count, half),
+					most = edge(i + 1, count, half);
+				leasts[k * count + i] = least * (least < 0 ? depths[k + 1] : depths[k]);
+				mosts[k * count + i] = most * (most < 0 ? depths[k] : depths[k + 1]);
+			}
+	}
+
+	// The rows of cells found that reach between the lowest and the highest place lit. A row's heights are those of its corners, as the camera's
+	// view is a pyramid. A place outside the view, as a particle's middle may be, reads the nearest cell, so the outer rows reach further out.
+	static function findRead(view:Matrix4):Void {
+		// How the height changes a unit right, up and ahead of the camera, and the camera's own.
+		var rightY = view.m4 * halfWidth, upY = view.m5 * halfHeight;
+		var ahead = view.m7;
+		var height = -(rightY * view.m12 * halfWidth + upY * view.m13 * halfHeight + ahead * view.m15);
+		// With multisampling, a pixel on a surface's edge is lit from a place past the edge, further away the further the surface is.
+		var margin = depths[DEEP] / 100;
+		var low = lowest - margin, high = highest + margin;
+		var aside = Math.abs(rightY) * halfWidth * (1 + 2 / ACROSS);
+		for (j in 0...UP) {
+			var south = ahead + upY * edge(j == 0 ? -1 : j, UP, halfHeight),
+				north = ahead + upY * edge(j == UP - 1 ? UP + 1 : j + 1, UP, halfHeight);
+			var least = Math.min(south, north) - aside,
+				most = Math.max(south, north) + aside;
+			for (k in 0...DEEP)
+				read[k * UP + j] = height + Math.max(most * depths[k], most * depths[k + 1]) >= low
+					&& height + Math.min(least * depths[k], least * depths[k + 1]) <= high;
 		}
-		var counts = cellCounts, dim = leasts, west = wests, east = easts, full = most;
+	}
+
+	// The heights of what the layer's lights light found: the lit parts' boxes, and where the lit particles are. They aren't limited when a part's
+	// shader moves its vertices, as they may be outside its box.
+	static function findHeights(pass:ModelPass):Void {
+		lowest = Math.POSITIVE_INFINITY;
+		highest = Math.NEGATIVE_INFINITY;
+		var boxes = pass.partBoxes;
+		for (part in 0...pass.partCount) {
+			var material = pass.materials[part];
+			if (material == null || !material.lit)
+				continue;
+			if (pass.programKeys[part] & ModelPass.SURFACE_SHADER != 0 && ModelPass.movesVertices(material)) {
+				lowest = Math.NEGATIVE_INFINITY;
+				highest = Math.POSITIVE_INFINITY;
+				return;
+			}
+			reach(boxes[part * 6 + 1], boxes[part * 6 + 4]);
+		}
+		if (reachEmitters != null)
+			reachEmitters();
+	}
+
+	// Heights the layer's lights light added to the lowest and the highest.
+	static function reach(low:Float, high:Float):Void {
+		if (low < lowest)
+			lowest = low;
+		if (high > highest)
+			highest = high;
+	}
+
+	// The rows of cells a light's sphere touches found, and the light counted in each cell: each cell tested by its box around its corners. The cells
+	// touched in a row are side by side, so the first and the last are computed.
+	static function listSphere(light:Int, x:Float, y:Float, depth:Float, radius:Float, view:Matrix4):Void {
+		// The light's place in the camera's space, which a spot light's sphere isn't around.
+		var from = written[light] * LIGHT_VALUES;
+		var worldX = values[from + 1],
+			worldY = values[from + 2],
+			worldZ = values[from + 3];
+		var placeY = (view.m1 * worldX + view.m5 * worldY + view.m9 * worldZ + view.m13) * halfHeight,
+			placeZ = view.m3 * worldX + view.m7 * worldY + view.m11 * worldZ + view.m15;
+		placesX[light] = (view.m0 * worldX + view.m4 * worldY + view.m8 * worldZ + view.m12) * halfWidth;
+		var counts = cellCounts, south = souths, north = norths, rows = read;
 		for (k in 0...DEEP) {
 			var near = depths[k], far = depths[k + 1];
 			if (far < depth - radius || near > depth + radius)
@@ -354,68 +427,75 @@ class SceneLights {
 				continue;
 			var reach = Math.sqrt(left);
 			var placeDz = outside(placeZ, near, far);
-			for (j in firstTouched(y - reach, near, far, halfHeight, UP)...lastTouched(y + reach, near, far, halfHeight, UP) + 1) {
-				var below = edge(j, UP, halfHeight),
-					above = edge(j + 1, UP, halfHeight);
-				below *= below < 0 ? far : near;
-				above *= above < 0 ? near : far;
+			// The columns and the rows a unit of length covers at the slice's start and at its end.
+			var columnsNear = ACROSS / 2 / (halfWidth * (near > 0 ? near : NEAREST)),
+				columnsFar = ACROSS / 2 / (halfWidth * far),
+				rowsNear = UP / 2 / (halfHeight * (near > 0 ? near : NEAREST)),
+				rowsFar = UP / 2 / (halfHeight * far);
+			for (j in firstTouched(y - reach, rowsNear, rowsFar, UP)...lastTouched(y + reach, rowsNear, rowsFar, UP) + 1) {
+				if (!rows[k * UP + j])
+					continue;
+				var below = south[k * UP + j], above = north[k * UP + j];
 				var dy = outside(y, below, above);
 				var rest = left - dy * dy;
 				if (rest <= 0)
 					continue;
 				var across = Math.sqrt(rest);
-				var first = firstTouched(x - across, near, far, halfWidth, ACROSS),
-					last = lastTouched(x + across, near, far, halfWidth, ACROSS);
-				var row = (k * UP + j) * ACROSS;
-				if (most == 0) {
-					for (i in first...last + 1) {
-						cellCounts[row + i]++;
-						entryCells[entryCount] = row + i;
-						entryLights[entryCount++] = light;
-					}
+				var first = firstTouched(x - across, columnsNear, columnsFar, ACROSS),
+					last = lastTouched(x + across, columnsNear, columnsFar, ACROSS);
+				if (first > last)
 					continue;
-				}
+				var row = (k * UP + j) * ACROSS, at = spanCount * SPAN_VALUES;
+				spans[at] = light;
+				spans[at + 1] = row;
+				spans[at + 2] = first;
+				spans[at + 3] = last;
+				spans[at + 4] = k * ACROSS;
 				var placeDy = outside(placeY, below, above);
-				var aside = placeDy * placeDy + placeDz * placeDz;
-				for (i in first...last + 1) {
-					var dx = outside(placeX, west[k * ACROSS + i], east[k * ACROSS + i]);
-					var distance2 = dx * dx + aside,
-						share = distance2 * fading;
-					var fade = share < 1 ? 1 - share * share : 0.;
-					// A light in the cell or beside it isn't brighter without limit.
-					var brightness = added + bright * fade * fade / (distance2 > .01 ? distance2 : .01);
-					if (counts[row + i] < full || brightness > dim[row + i])
-						retain(row + i, light, brightness);
-				}
+				spanAsides[spanCount++] = placeDy * placeDy + placeDz * placeDz;
+				for (cell in row + first...row + last + 1)
+					counts[cell]++;
 			}
 		}
 	}
 
-	// A light listed in a cell with room, or in place of the dimmest of a full one, which it is brighter than. The lights retained stay in order.
-	// A light's brightness is as lights.glsl dims it, at the cell's nearest point to it, and a light that casts shadows is brighter than any
-	// that doesn't. A baked one is darker than any that isn't, as it lights what is outside the light volumes alone.
-	static function retain(cell:Int, light:Int, brightness:Float):Void {
-		var start = cell * most, count = cellCounts[cell];
-		if (count == most) {
-			for (at in start + dimmests[cell]...start + most - 1) {
-				retained[at] = retained[at + 1];
-				brightnesses[at] = brightnesses[at + 1];
+	// A light listed in a ranked cell with room, or in place of the dimmest of a full one, which it is brighter than. The lights listed stay in order.
+	static function rank(cell:Int, light:Int, brightness:Float):Void {
+		var start = cellNexts[cell],
+			count = rankedCounts[cell],
+			entry = firstEntry * 4 + start,
+			bright = brightnesses;
+		if (count < most) {
+			put(entry + count, light);
+			bright[start + count] = brightness;
+			rankedCounts[cell] = count + 1;
+			if (count == 0 || brightness < leasts[cell]) {
+				leasts[cell] = brightness;
+				dimmests[cell] = count;
 			}
-			count--;
-		} else {
-			cellCounts[cell]++;
-			entryCount++;
-		}
-		retained[start + count] = light;
-		brightnesses[start + count] = brightness;
-		if (count + 1 < most)
 			return;
-		var dimmest = 0, least = brightnesses[start];
-		for (n in 1...most)
-			if (brightnesses[start + n] < least) {
-				least = brightnesses[start + n];
+		}
+		// The ones after the dimmest are moved up, and the dimmest of those that remain is found on the way.
+		var last = most - 1,
+			removed = dimmests[cell],
+			dimmest = last,
+			least = brightness;
+		for (n in 0...removed)
+			if (bright[start + n] <= least) {
+				least = bright[start + n];
 				dimmest = n;
 			}
+		for (n in removed...last) {
+			var next = bright[start + n + 1];
+			bright[start + n] = next;
+			put(entry + n, floatAt(entry + n + 1));
+			if (next <= least) {
+				least = next;
+				dimmest = n;
+			}
+		}
+		put(entry + last, light);
+		bright[start + last] = brightness;
 		dimmests[cell] = dimmest;
 		leasts[cell] = least;
 	}
@@ -424,18 +504,17 @@ class SceneLights {
 	static inline function edge(index:Int, count:Int, half:Float):Float
 		return (index * 2 / count - 1) * half;
 
-	// The first column or row of a slice whose box reaches past a place, which may be `count`.
-	static function firstTouched(place:Float, near:Float, far:Float, half:Float, count:Int):Int {
-		if (place < 0 && near <= 0)
-			return 0;
-		return Std.int(clamp((place / ((place < 0 ? near : far) * half) + 1) * count / 2, 0, count));
+	// The first column or row of a slice whose box reaches past a place, by how many of them a unit of length covers at the slice's start and at its
+	// end. It may be `count`.
+	static function firstTouched(place:Float, near:Float, far:Float, count:Int):Int {
+		var at = place * (place < 0 ? near : far) + count / 2;
+		return at <= 0 ? 0 : at >= count ? count : Std.int(at);
 	}
 
 	// The last column or row of a slice whose box starts before a place, which may be -1.
-	static function lastTouched(place:Float, near:Float, far:Float, half:Float, count:Int):Int {
-		if (place >= 0 && near <= 0)
-			return count - 1;
-		return Math.ceil(clamp((place / ((place < 0 ? far : near) * half) + 1) * count / 2, 0, count)) - 1;
+	static function lastTouched(place:Float, near:Float, far:Float, count:Int):Int {
+		var at = place * (place < 0 ? far : near) + count / 2;
+		return at <= 0 ? -1 : at >= count ? count - 1 : Std.int(at);
 	}
 
 	// How far a value is outside a range, 0 inside it.
@@ -522,27 +601,52 @@ class SceneLights {
 		}
 	}
 
-	// The cells and their lists written into the table, each list in the lights' order.
+	// The cells and their lists written into the table, each list in the lights' order. A ranked cell lists its brightest lights: a light's brightness is
+	// as lights.glsl dims it, at the cell's nearest point to it, and a light that casts shadows is brighter than any that doesn't. A baked one is
+	// darker than any that isn't, as it lights what is outside the light volumes alone.
 	static function writeLists():Void {
-		var at = firstCell * 4, next = 0;
+		var at = firstCell * 4, next = 0, full = most;
+		var counts = cellCounts, nexts = cellNexts, ranked = rankedCounts, dim = leasts, west = wests, east = easts;
 		for (cell in 0...CELLS) {
-			var count = cellCounts[cell];
+			var count = counts[cell];
+			if (count > full) {
+				count = full;
+				ranked[cell] = 0;
+			}
 			put(at + cell * 2, next);
 			put(at + cell * 2 + 1, count);
-			cellNexts[cell] = next;
+			nexts[cell] = next;
 			next += count;
 		}
+		while (full < MOST_LIGHTS && brightnesses.length < next)
+			brightnesses.push(0);
 		at = firstEntry * 4;
-		if (most > 0) {
-			for (cell in 0...CELLS)
-				for (n in 0...cellCounts[cell])
-					put(at + cellNexts[cell] + n, retained[cell * most + n]);
-			return;
-		}
-		for (entry in 0...entryCount) {
-			var cell = entryCells[entry];
-			put(at + cellNexts[cell], entryLights[entry]);
-			cellNexts[cell]++;
+		for (n in 0...spanCount) {
+			var span = n * SPAN_VALUES;
+			var light = spans[span],
+				row = spans[span + 1],
+				columns = spans[span + 4],
+				aside = spanAsides[n];
+			var from = written[light] * LIGHT_VALUES,
+				x = placesX[light],
+				range = values[from + 11];
+			var bright = values[from + 7] + values[from + 8] + values[from + 9],
+				added = values[from + 17] > 0 ? -CASTS : values[from + 14] > 0 ? CASTS : 0,
+				fading = 1 / (range * range);
+			for (i in spans[span + 2]...spans[span + 3] + 1) {
+				var cell = row + i;
+				if (counts[cell] <= full) {
+					put(at + nexts[cell]++, light);
+					continue;
+				}
+				var dx = outside(x, west[columns + i], east[columns + i]);
+				var distance2 = dx * dx + aside, share = distance2 * fading;
+				var fade = share < 1 ? 1 - share * share : 0.;
+				// A light in the cell or beside it isn't brighter without limit.
+				var brightness = added + bright * fade * fade / (distance2 > .01 ? distance2 : .01);
+				if (ranked[cell] < full || brightness > dim[cell])
+					rank(cell, light, brightness);
+			}
 		}
 	}
 
@@ -563,6 +667,7 @@ class SceneLights {
 		if (lightCount == 0 && hemisphereCount == 0)
 			return false;
 		if (built != frame) {
+			findHeights(pass);
 			build(pass.camera, pass.application.installedGraphicsSettings);
 			if (tabled)
 				pass.uploadLights(table, rows);
