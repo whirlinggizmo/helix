@@ -440,6 +440,33 @@ class NavigationMeshTests {
 		check(!last.moving && last.body.velocity.x == 0 && !called, "it stops, without arriving, once its mesh is disposed");
 	}
 
+	// Two agents that cross after a wait: their ways around each other are the same to the bit, however many steps passed before.
+	static function repeats():Void {
+		var wanted:Null<Array<Float>> = null;
+		for (wait in 0...4) {
+			var level = start();
+			solid(level, new BoxShape(24, 1, 16), 0, -.5, 0);
+			var mesh = navigation(level);
+			var pair = [walker(-5, .1, mesh), walker(5, 0, mesh)];
+			for (_ in 0...wait)
+				NavigationAgent3d.steps.step(Collision3dTests.scene, Collision3dTests.STEP, wait == 3);
+			pair[0].goTo(new Vector3(5, 0, 0));
+			pair[1].goTo(new Vector3(-5, 0, 0));
+			var places = [];
+			for (_ in 0...120) {
+				step();
+				for (agent in pair) {
+					places.push(agent.body.transform.position.x);
+					places.push(agent.body.transform.position.z);
+				}
+			}
+			if (wanted == null)
+				wanted = places;
+			for (i in 0...places.length)
+				check(places[i] == wanted[i], 'after a wait of $wait steps, the agents go as they do without one');
+		}
+	}
+
 	static function main():Void
 		Recast.loadAsync(() -> {
 			shapes();
@@ -447,6 +474,7 @@ class NavigationMeshTests {
 			waiting();
 			followed();
 			agents();
+			repeats();
 			var report = haxe.Json.stringify({passed: true, checks: checks});
 			#if js
 			js.Syntax.code("console.log({0})", report);

@@ -118,6 +118,11 @@ class NavigationMesh3d {
 	// The agents' crowd on the mesh as it is built now, created by the first step with a moving agent; null before it is built.
 	var crowd:Null<NavigationCrowd> = null;
 
+	// The steps in which an agent of it moved, by which the agents' turns to choose come: a wait before the first one moves doesn't
+	// change them, so the same play has the same ways.
+	@:allow(helix.gyre)
+	var movedCount = 0;
+
 	@:allow(helix.gyre)
 	function useCrowd():Null<NavigationCrowd> {
 		if (crowd == null && data != null)

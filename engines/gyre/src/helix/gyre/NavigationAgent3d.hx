@@ -250,7 +250,6 @@ class AgentSteps extends StepPart {
 	// The agents of the step, as a function called may create or dispose of others.
 	final running:Array<NavigationAgent3d> = [];
 	final crowded:Array<NavigationAgent3d> = [];
-	var stepCount = 0;
 
 	function new()
 		super(1);
@@ -271,7 +270,6 @@ class AgentSteps extends StepPart {
 				if (agent.onArrive != null && agent.navigation.ready)
 					agent.onArrive();
 			}
-		stepCount++;
 		for (navigation in NavigationMesh3d.live)
 			compute(navigation, scene, seconds, paused);
 		running.resize(0);
@@ -292,6 +290,7 @@ class AgentSteps extends StepPart {
 			}
 		if (!any)
 			return;
+		navigation.movedCount++;
 		var crowd = navigation.useCrowd();
 		if (crowd == null)
 			return;
@@ -304,7 +303,7 @@ class AgentSteps extends StepPart {
 		for (i in 0...crowded.length) {
 			var agent = crowded[i], velocity = agent.body.velocity;
 			// One that stood doesn't have a velocity to continue at.
-			agent.isDue = agent.isDue || (stepCount + agent.turn) % turns == 0 || agent.chosen.x == 0 && agent.chosen.z == 0;
+			agent.isDue = agent.isDue || (navigation.movedCount + agent.turn) % turns == 0 || agent.chosen.x == 0 && agent.chosen.z == 0;
 			crowd.setBody(i, agent.body.computeWorldPosition(NavigationAgent3d.place), velocity, agent.moving ? agent.desired : velocity, radius, agent.moving
 				&& agent.avoidsAgents && agent.isDue);
 		}
