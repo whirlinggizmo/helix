@@ -159,6 +159,9 @@ class Body3d extends Collider3d {
 	// The last step in which it was tested whether it was.
 	var checkedAt = -1;
 	var clearAt = -1;
+	// The steps it has run, by which its turn to be checked is: not those before it was there or while it was paused, so the same play
+	// has the same places.
+	var ranCount = 0;
 	var clearX = 0.;
 	var clearY = 0.;
 	var clearZ = 0.;

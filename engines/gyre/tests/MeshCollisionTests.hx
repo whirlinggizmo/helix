@@ -798,7 +798,7 @@ class MeshCollisionTests {
 
 	// A level of triangles, hills at random, crossed by bodies at random: their places and velocities, the same to the bit on every
 	// target, hashed.
-	static inline final RECORDED = 187758185;
+	static inline final RECORDED = 1154122786;
 
 	static var hash = 0x811c9dc5;
 
@@ -870,6 +870,51 @@ class MeshCollisionTests {
 		check(hash == RECORDED, 'the mesh world\'s hash is $hash, not the one recorded');
 	}
 
+	// A crowd walking into each other over uneven ground after a wait, paused or before it is there: its places are the same to the bit
+	// however long the wait was.
+	static function repeats():Void {
+		var wanted:Null<Array<Float>> = null;
+		for (wait in 0...9) {
+			start();
+			var idle = scene.world.root.add(new Body3d(new SphereShape(.5)));
+			idle.transform.position.set(0, 50, 0);
+			step(wait);
+			scene.world.root.add(new Collider3d(new MeshShape3d(meshOf(grid(12, 12, (x, z) -> .4 * Trig.sin(x * .9) * Trig.cos(z * .7))))));
+			// With the floor and the idle body they are 40 colliders, a multiple of the turns, so each wait's have the same.
+			var bodies = [];
+			for (i in 0...38) {
+				var body = scene.world.root.add(new Body3d(new CapsuleShape3d(.35, 1.8)));
+				body.transform.position.set(-6 + i % 8 * 1.6, 1.6, -4 + (i >> 3) * 1.7);
+				body.gravity = 20;
+				body.stepHeight = .4;
+				body.pushable = true;
+				bodies.push(body);
+			}
+			for (_ in 0...wait)
+				Colliders3d.step(scene, STEP, true);
+			for (k in 0...150) {
+				for (body in bodies) {
+					var p = body.transform.position,
+						far = Math.max(1e-6, Math.sqrt(p.x * p.x + p.z * p.z));
+					body.velocity.x = -3 * p.x / far;
+					body.velocity.z = -3 * p.z / far;
+				}
+				step();
+			}
+			var places = [];
+			for (body in bodies) {
+				var p = body.transform.position;
+				places.push(p.x);
+				places.push(p.y);
+				places.push(p.z);
+			}
+			if (wanted == null)
+				wanted = places;
+			for (i in 0...places.length)
+				check(places[i] == wanted[i], 'after a wait of $wait steps, body ${Std.int(i / 3)} is where it is without one');
+		}
+	}
+
 	static function main():Void {
 		standing();
 		reused();
@@ -890,6 +935,7 @@ class MeshCollisionTests {
 		later();
 		modelColliders();
 		world();
+		repeats();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

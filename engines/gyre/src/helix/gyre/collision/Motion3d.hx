@@ -382,9 +382,9 @@ class Motion3d {
 	static function isClear():Bool {
 		var shape = body.worldShape;
 		return body.wasClear
-			&& (Colliders3d.stepIndex + body.serial) % CHECKS != 0 && body.clearAt == world.solidsAt && px == body.clearX && py == body.clearY
-				&& pz == body.clearZ && shape.ax == body.clearWide && shape.ay == body.clearTall && shape.az == body.clearDeep
-				&& body.gatheredGroup == body.group && body.gatheredMask == body.mask;
+			&& (body.ranCount + body.serial) % CHECKS != 0 && body.clearAt == world.solidsAt && px == body.clearX && py == body.clearY && pz == body.clearZ
+				&& shape.ax == body.clearWide && shape.ay == body.clearTall && shape.az == body.clearDeep && body.gatheredGroup == body.group
+				&& body.gatheredMask == body.mask;
 	}
 
 	// Moves the body out of the solids it is inside, the deepest first, each time the shortest way and at most to another solid.
@@ -810,7 +810,7 @@ class Motion3d {
 	// rises above that face by less than the skin may be met later so: every CHECKS steps the ground is sought still.
 	static function isOnGround():Bool {
 		var on = body.ground;
-		if (on == null || (Colliders3d.stepIndex + body.serial) % CHECKS == 0)
+		if (on == null || (body.ranCount + body.serial) % CHECKS == 0)
 			return false;
 		var nx = body.floorX, ny = body.floorY, nz = body.floorZ;
 		if (ny < groundLimit)

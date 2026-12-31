@@ -250,6 +250,7 @@ class Colliders3d {
 				continue;
 			bodyCount++;
 			body.ran = stepIndex;
+			body.ranCount++;
 			body.px = body.startX = body.tx;
 			body.py = body.startY = body.ty;
 			body.pz = body.startZ = body.tz;
