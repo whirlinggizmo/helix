@@ -155,7 +155,7 @@ class Emitters2d {
 		var n = count > e.capacity ? e.capacity : count;
 		for (_ in 0...n)
 			birth(e, e.clock, x, y, color);
-		settle(e);
+		e.unsettled = true;
 	}
 
 	// Every particle removed, the rate's owed births forgotten, and the next advance's place read as the emitter's start.
@@ -163,7 +163,8 @@ class Emitters2d {
 		e.head = 0;
 		e.span = 0;
 		e.owed = 0;
-		e.particleCount = 0;
+		e.aliveCount = 0;
+		e.unsettled = false;
 		e.started = false;
 		e.reach.makeEmpty();
 	}
@@ -195,6 +196,7 @@ class Emitters2d {
 
 	// The oldest released while they're dead, then the particles alive counted and the box around their middles now.
 	static function settle(e:ParticleEmitter2d):Void {
+		e.unsettled = false;
 		var s = e.slots, n = e.capacity, clock = e.clock;
 		while (e.span > 0) {
 			var at = ((e.head - e.span + n) % n) * SLOT;
@@ -216,7 +218,7 @@ class Emitters2d {
 			alive++;
 			box.expand(s[at + X] + s[at + VX] * age, s[at + Y] + s[at + VY] * age + .5 * gravity * age * age);
 		}
-		e.particleCount = alive;
+		e.aliveCount = alive;
 	}
 
 	// A particle's height over its width: the image's proportions, 1 for a dot or a failed image, or -1 while the image loads.

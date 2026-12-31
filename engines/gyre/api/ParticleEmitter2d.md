@@ -17,7 +17,7 @@ The emitter uses its image's resource while the image is assigned, and the use e
 ```haxe
 function new(capacity:Int, ?imageHandle:ResourceHandle<ImageData>)
 var capacity(default, null):Int
-var particleCount(default, null):Int
+var particleCount(get, never):Int
 var state(default, null):PlayState
 var particlesPerSecond(default, set):Float
 var minLifetime(default, set):Float

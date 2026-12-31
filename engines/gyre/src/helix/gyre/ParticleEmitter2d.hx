@@ -50,7 +50,20 @@ class ParticleEmitter2d extends Node2d {
 	public var capacity(default, null):Int;
 
 	/** Gets the count of particles alive. */
-	public var particleCount(default, null):Int = 0;
+	public var particleCount(get, never):Int;
+
+	function get_particleCount():Int {
+		if (unsettled)
+			Emitters2d.settle(this);
+		return aliveCount;
+	}
+
+	// The count of particles alive, and whether a burst was emitted since they were counted. They are counted, and the box they reach
+	// computed, at each advance, and once after a burst when particleCount is read, which is read before the box is.
+	@:allow(helix.gyre)
+	var aliveCount = 0;
+	@:allow(helix.gyre)
+	var unsettled = false;
 
 	/** Gets the emitter's state. It is `Playing` once created, and while particles are emitted at `particlesPerSecond`. A burst is
 		emitted in every state. */
@@ -216,7 +229,7 @@ class ParticleEmitter2d extends Node2d {
 	// The emitter's own random numbers.
 	@:allow(helix.gyre)
 	final random:Random;
-	// The box in the layer around the middles of the particles alive, computed at each advance and burst; empty without particles.
+	// The box in the layer around the middles of the particles alive, computed as particleCount is; empty without particles.
 	@:allow(helix.gyre)
 	final reach = new Aabb2d();
 	// The image's texture and its height over its width, retained while the GPU copies' version is drawnVersion: -1 until the first

@@ -176,7 +176,7 @@ class Emitters {
 		var n = count > e.capacity ? e.capacity : count;
 		for (_ in 0...n)
 			birth(e, e.clock, x, y, z, color);
-		settle(e);
+		e.unsettled = true;
 	}
 
 	// Every particle removed, the rate's owed births forgotten, and the next advance's place read as the emitter's start.
@@ -184,7 +184,8 @@ class Emitters {
 		e.head = 0;
 		e.span = 0;
 		e.owed = 0;
-		e.particleCount = 0;
+		e.aliveCount = 0;
+		e.unsettled = false;
 		e.started = false;
 		e.largest = 1;
 		e.reach.makeEmpty();
@@ -256,6 +257,7 @@ class Emitters {
 	// The oldest released while they're dead, then the particles alive counted and the box around where they are now, grown by a
 	// particle's reach in any facing.
 	static function settle(e:ParticleEmitter3d):Void {
+		e.unsettled = false;
 		var s = e.slots, n = e.capacity, clock = e.clock;
 		while (e.span > 0) {
 			var at = ((e.head - e.span + n) % n) * SLOT;
@@ -292,7 +294,7 @@ class Emitters {
 				fastest = Math.max(fastest, vx * vx + vy * vy + vz * vz);
 			}
 		}
-		e.particleCount = alive;
+		e.aliveCount = alive;
 		if (alive > 0) {
 			var r = e.size * e.largest * (e.endScale > 1 ? e.endScale : 1) * EmitterDraws.reachOf(e) + .5 * stretch * Math.sqrt(fastest);
 			box.minX -= r;

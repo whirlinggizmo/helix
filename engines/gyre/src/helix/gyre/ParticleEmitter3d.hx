@@ -43,7 +43,20 @@ class ParticleEmitter3d extends Node3d {
 	public var capacity(default, null):Int;
 
 	/** Gets the count of particles alive. */
-	public var particleCount(default, null):Int = 0;
+	public var particleCount(get, never):Int;
+
+	function get_particleCount():Int {
+		if (unsettled)
+			Emitters.settle(this);
+		return aliveCount;
+	}
+
+	// The count of particles alive, and whether a burst was emitted since they were counted. They are counted, and the box they reach
+	// computed, at each advance, and once after a burst when particleCount is read, which is read before the box is.
+	@:allow(helix.gyre)
+	var aliveCount = 0;
+	@:allow(helix.gyre)
+	var unsettled = false;
 
 	/** Gets the emitter's state. It is `Playing` once created, and while particles are emitted at `particlesPerSecond`. A burst is
 		emitted in every state. */
@@ -316,7 +329,7 @@ class ParticleEmitter3d extends Node3d {
 	// The emitter's own random numbers.
 	@:allow(helix.gyre)
 	final random:Random;
-	// The box in the world the particles alive reach, computed at each advance and burst; empty without particles.
+	// The box in the world the particles alive reach, computed as particleCount is; empty without particles.
 	@:allow(helix.gyre)
 	final reach = new Aabb3d();
 	// The records the particles are drawn from, as the GPU's data texture reads them, and whether they changed since they were last

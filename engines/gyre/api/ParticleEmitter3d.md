@@ -15,7 +15,7 @@ Each particle is a soft round dot facing the camera, or a picture of `imageHandl
 ```haxe
 function new(capacity:Int)
 var capacity(default, null):Int
-var particleCount(default, null):Int
+var particleCount(get, never):Int
 var state(default, null):PlayState
 var particlesPerSecond(default, set):Float
 var minLifetime(default, set):Float
