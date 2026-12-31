@@ -94,7 +94,9 @@ static int screen_width,screen_height,frame_ended;
 
 /* The arena: a vertex buffer whose ranges are stream buffers' writes this frame; replaced by a larger one when full (the old one released
    at the frame's end). cycled: whether its first upload this frame has cycled it, so last frame's ranges stay with the GPU still drawing them. */
-static SDL_GPUBuffer *arena,*retired[16];static int arena_size,arena_used,arena_cycled,retired_count;
+static SDL_GPUBuffer *arena;static int arena_size,arena_used,arena_cycled;
+/* Buffers replaced by larger ones this frame, released at its end: the open pass's recorded draws may still read them. */
+static SDL_GPUBuffer **retired;static size_t retired_size;static int retired_count;
 
 /* The pass being recorded: 0 when there isn't one, 1 the screen's, 2 a target's or shadow map's; whether it's drawn flipped; the
    pipelines' variant it draws with; its size; its targets. */
@@ -123,6 +125,11 @@ static int grow(void **buffer,size_t *size,size_t need,size_t unit){
  if(need<=*size)return 1;
  size_t n=*size?*size:64;while(n<need)n*=2;
  void *p=realloc(*buffer,n*unit);if(!p)return 0;*buffer=p;*size=n;return 1;
+}
+/* Sets a replaced buffer aside until the frame's end; 0 when out of memory. */
+static int retire(SDL_GPUBuffer *buffer){
+ if(!grow((void**)&retired,&retired_size,(size_t)retired_count+1,sizeof *retired))return 0;
+ retired[retired_count++]=buffer;return 1;
 }
 /* Stages bytes for the pass's copy: where they are in the staging bytes, or (size_t)-1. */
 static size_t stage_bytes(const void *data,size_t bytes){
@@ -439,8 +446,7 @@ static int arena_reserve(int bytes){
  /* Full: a larger arena from here on; the old one is released at the frame's end, after the draws reading it. */
  int size=arena_size?arena_size:1<<20;while(size<bytes*2||size<arena_size*2)size*=2;
  SDL_GPUBuffer *bigger=SDL_CreateGPUBuffer(device,&(SDL_GPUBufferCreateInfo){.usage=SDL_GPU_BUFFERUSAGE_VERTEX,.size=(Uint32)size});
- if(!bigger||(arena&&retired_count==16)){if(bigger)SDL_ReleaseGPUBuffer(device,bigger);return -1;}
- if(arena)retired[retired_count++]=arena;
+ if(!bigger||(arena&&!retire(arena))){if(bigger)SDL_ReleaseGPUBuffer(device,bigger);return -1;}
  arena=bigger;arena_size=size;arena_used=bytes;arena_cycled=1;
  return 0;
 }
@@ -924,7 +930,7 @@ static uint32_t placeholder(char kind){
  return placeholders[which];
 }
 /* The pipeline's constants' buffer, containing its record for at least instances instances, created again larger when it contains too few
-   (the old one released once the GPU is done with it). */
+   (the old one released at the frame's end, after the draws reading it). */
 static SDL_GPUBuffer *constant_buffer(int ps,int instances){
  if(pipelines[ps].constant_count<instances){
   int n=pipelines[ps].constant_count?pipelines[ps].constant_count:1;while(n<instances)n*=2;
@@ -933,9 +939,9 @@ static SDL_GPUBuffer *constant_buffer(int ps,int instances){
   for(int i=0;i<n;i++)memcpy(data+record*(size_t)i,pipelines[ps].constants,record);
   SDL_GPUBuffer *buffer=SDL_CreateGPUBuffer(device,&(SDL_GPUBufferCreateInfo){.usage=SDL_GPU_BUFFERUSAGE_VERTEX,.size=(Uint32)bytes});
   const Upload u={.bytes=(Uint32)bytes,.buffer=buffer};
-  if(!buffer||!upload_now(data,bytes,&u,1)){free(data);if(buffer)SDL_ReleaseGPUBuffer(device,buffer);return NULL;}
+  const int made=buffer&&upload_now(data,bytes,&u,1)&&(!pipelines[ps].constant_buffer||retire(pipelines[ps].constant_buffer));
   free(data);
-  if(pipelines[ps].constant_buffer)SDL_ReleaseGPUBuffer(device,pipelines[ps].constant_buffer);
+  if(!made){if(buffer)SDL_ReleaseGPUBuffer(device,buffer);return NULL;}
   pipelines[ps].constant_buffer=buffer;pipelines[ps].constant_count=n;
  }
  return pipelines[ps].constant_buffer;
@@ -1159,6 +1165,6 @@ void helix_sdl3gpu_dispose(void){
  if(screen)SDL_ReleaseGPUTexture(device,screen);if(screen_samples)SDL_ReleaseGPUTexture(device,screen_samples);if(screen_depth)SDL_ReleaseGPUTexture(device,screen_depth);
  screen=screen_samples=screen_depth=NULL;
  SDL_ReleaseWindowFromGPUDevice(device,window);SDL_DestroyGPUDevice(device);device=NULL;
- free(staging);free(uploads);free(commands);free(uniform_bytes);staging=NULL;uploads=NULL;commands=NULL;uniform_bytes=NULL;
+ free(staging);free(uploads);free(commands);free(uniform_bytes);free(retired);retired=NULL;retired_size=0;staging=NULL;uploads=NULL;commands=NULL;uniform_bytes=NULL;
  staging_size=uniform_size=0;upload_size=command_size=0;
 }

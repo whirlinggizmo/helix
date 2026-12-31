@@ -1247,6 +1247,21 @@ class GraphicsTests {
 				}
 			},
 			{
+				name: "constants read by more instances later in a pass",
+				// Left half: one instance; right half: a hundred, which require a larger buffer of constants than the first draw's.
+				before: into(1, 0, 0, 1, () -> {
+					graphics.applyViewport(0, 0, 8, SIZE);
+					draw(constant, positions, 6);
+					graphics.applyViewport(8, 0, 8, SIZE);
+					graphics.draw(constant, [positions], null, 0, 0, 6, 0, 100, [], [], [clip]);
+				}),
+				target: target,
+				check: p -> {
+					p.expect(3, 8, [0, 1, 0, 1], 0);
+					p.expect(12, 8, [0, 1, 0, 1], 0);
+				}
+			},
+			{
 				name: "a layout with a gap of slots",
 				// Left half: white tinted by the constant between its fed slots, green and half blue; right half: the tint without a
 				// constant, (0, 0, 0, 1), black. Red where the draws didn't cover.
