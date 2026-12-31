@@ -251,6 +251,7 @@ class ModelMergeTests {
 		check(resources.entries.length == before + 3, "the merged data, its mesh and its material are resources");
 		town.dispose();
 		check(resources.entries.length == before, "released with the model");
+		check(resources.pendingCount == 0, "a merge that was ready at once isn't counted as pending once more as it is released");
 	}
 
 	static function main():Void {

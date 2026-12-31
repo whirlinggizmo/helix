@@ -653,18 +653,24 @@ class Resources {
 	// The first load started, counted as pending until it delivers or fails.
 	function start(entry:ResourceEntry):Void {
 		pendingCount++;
-		entry.abort = entry.load(resource -> {
+		// Whether the load ended, which it may during the call, as a merge of models that are ready does: it isn't stopped after it.
+		var ended = false;
+		var abort = entry.load(resource -> {
+			ended = true;
 			entry.abort = null;
 			pendingCount--;
 			entry.resource = resource;
 			entry.ready = true;
 		}, why -> {
+			ended = true;
 			entry.abort = null;
 			pendingCount--;
 			entry.failed = true;
 			entry.failure = described(entry.path, why);
 			Log.warn(entry.failure, "resources");
 		});
+		if (!ended)
+			entry.abort = abort;
 	}
 
 	// The request is the current scene's, or the application's before any scene's requests begin.
