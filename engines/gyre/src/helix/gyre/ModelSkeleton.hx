@@ -911,7 +911,8 @@ class ModelSkeleton {
 		var joints = mesh.jointIndices,
 			weights = mesh.weights,
 			positions = mesh.positions;
-		var at = new Map<Int, Int>();
+		// Where each joint's box starts in boxes, or null.
+		var at:Array<Null<Int>> = [];
 		var boxes:Array<Float> = [];
 		for (v in 0...mesh.vertexCount) {
 			var x = positions[v * 3],
@@ -921,10 +922,12 @@ class ModelSkeleton {
 				if (weights[v * 4 + k] <= 0)
 					continue;
 				var joint = joints[v * 4 + k];
-				var b:Null<Int> = at.get(joint);
+				if (joint < 0)
+					continue;
+				var b = at[joint];
 				if (b == null) {
 					b = boxes.length;
-					at.set(joint, b);
+					at[joint] = b;
 					boxes.push(joint);
 					boxes.push(x);
 					boxes.push(y);

@@ -332,7 +332,7 @@ class MeshData {
 		@param out  Optional. Set to the merged mesh. May be one of the meshes.
 		@return  The merged mesh. */
 	public static function merge(meshes:Array<MeshData>, ?out:MeshData):MeshData {
-		var vertexTotal = 0, indexTotal = 0;
+		var indexTotal = 0;
 		var anyNormals = false,
 			anyTexCoords = false,
 			anyColors = false,
@@ -340,9 +340,7 @@ class MeshData {
 			anyIndices = false,
 			allTangents = meshes.length > 0;
 		for (mesh in meshes) {
-			var count = mesh.vertexCount;
-			vertexTotal += count;
-			indexTotal += mesh.indices != null ? mesh.indices.length : count;
+			indexTotal += mesh.indices != null ? mesh.indices.length : mesh.vertexCount;
 			anyNormals = anyNormals || mesh.normals != null;
 			anyTexCoords = anyTexCoords || mesh.texCoords != null;
 			anyColors = anyColors || mesh.colors != null;
@@ -350,57 +348,29 @@ class MeshData {
 			anyIndices = anyIndices || mesh.indices != null;
 			allTangents = allTangents && mesh.tangents != null;
 		}
-		// Every array is sized once and populated by index, as pushing vertex by vertex is slow in a page.
-		function sized<T>(length:Int):Array<T> {
-			var a:Array<T> = [];
-			a.resize(length);
-			return a;
-		}
-		var positions:Array<Float> = sized(vertexTotal * 3);
-		var normals:Null<Array<Float>> = anyNormals ? sized(vertexTotal * 3) : null,
-			texCoords:Null<Array<Float>> = anyTexCoords ? sized(vertexTotal * 2) : null,
-			tangents:Null<Array<Float>> = allTangents ? sized(vertexTotal * 4) : null,
-			colors:Null<Array<Float>> = anyColors ? sized(vertexTotal * 4) : null,
-			jointIndices:Null<Array<Int>> = anyJoints ? sized(vertexTotal * 4) : null,
-			weights:Null<Array<Float>> = anyJoints ? sized(vertexTotal * 4) : null,
-			indices:Null<Array<Int>> = anyIndices ? sized(indexTotal) : null;
-		var base = 0, at = 0;
-		for (mesh in meshes) {
-			var count = mesh.vertexCount;
-			for (i in 0...count * 3)
-				positions[base * 3 + i] = mesh.positions[i];
-			if (normals != null)
-				for (k in 0...count) {
-					var n = mesh.normals;
-					normals[(base + k) * 3] = n != null ? n[k * 3] : 0;
-					normals[(base + k) * 3 + 1] = n != null ? n[k * 3 + 1] : 1;
-					normals[(base + k) * 3 + 2] = n != null ? n[k * 3 + 2] : 0;
-				}
-			if (texCoords != null)
-				for (i in 0...count * 2)
-					texCoords[base * 2 + i] = mesh.texCoords != null ? mesh.texCoords[i] : 0;
-			if (tangents != null)
-				for (i in 0...count * 4)
-					tangents[base * 4 + i] = mesh.tangents[i];
-			if (colors != null)
-				for (i in 0...count * 4)
-					colors[base * 4 + i] = mesh.colors != null ? mesh.colors[i] : 1;
-			if (jointIndices != null) {
-				var has = mesh.jointIndices != null && mesh.weights != null;
-				for (i in 0...count * 4) {
-					jointIndices[base * 4 + i] = has ? mesh.jointIndices[i] : 0;
-					weights[base * 4 + i] = has ? mesh.weights[i] : 0;
-				}
-			}
-			if (indices != null) {
+		// A mesh without an attribute others have receives the usual value: a normal up, texture coordinates of 0, white, joints of 0.
+		var positions = joined([for (mesh in meshes) mesh.positions], meshes, [0., 0, 0]),
+			normals = anyNormals ? joined([for (mesh in meshes) mesh.normals], meshes, [0., 1, 0]) : null,
+			texCoords = anyTexCoords ? joined([for (mesh in meshes) mesh.texCoords], meshes, [0., 0]) : null,
+			tangents = allTangents ? joined([for (mesh in meshes) mesh.tangents], meshes, [0., 0, 0, 0]) : null,
+			colors = anyColors ? joined([for (mesh in meshes) mesh.colors], meshes, [1., 1, 1, 1]) : null,
+			jointIndices = anyJoints ? joined([for (mesh in meshes) mesh.weights != null ? mesh.jointIndices : null], meshes, [0, 0, 0, 0]) : null,
+			weights = anyJoints ? joined([for (mesh in meshes) mesh.jointIndices != null ? mesh.weights : null], meshes, [0., 0, 0, 0]) : null;
+		var indices:Null<Array<Int>> = null;
+		if (anyIndices) {
+			indices = [];
+			indices.resize(indexTotal);
+			var base = 0, at = 0;
+			for (mesh in meshes) {
+				var count = mesh.vertexCount;
 				if (mesh.indices != null)
 					for (i in mesh.indices)
 						indices[at++] = base + i;
 				else
 					for (i in 0...count)
 						indices[at++] = base + i;
+				base += count;
 			}
-			base += count;
 		}
 		if (out == null)
 			out = new MeshData();
@@ -413,6 +383,30 @@ class MeshData {
 		out.jointIndices = jointIndices;
 		out.weights = weights;
 		return out;
+	}
+
+	// An attribute of each mesh in turn in one array, `missing` repeated for a mesh without it. The arrays are joined whole, as writing one
+	// number by number is slow in a page.
+	static function joined<T>(parts:Array<Null<Array<T>>>, meshes:Array<MeshData>, missing:Array<T>):Array<T> {
+		var size = missing.length;
+		var whole:Array<Array<T>> = [
+			for (i => part in parts) {
+				var length = meshes[i].vertexCount * size;
+				part == null ? [for (k in 0...length) missing[k % size]] : part.length == length ? part : [
+					for (k in 0...length)
+						k < part.length ? part[k] : missing[k % size]
+				];
+			}
+		];
+		#if js
+		return js.Syntax.code("[].concat.apply([], {0})", whole);
+		#else
+		var out:Array<T> = [];
+		for (part in whole)
+			for (value in part)
+				out.push(value);
+		return out;
+		#end
 	}
 
 	/** Returns the mesh with each vertex's color multiplied by `color`. A mesh without colors receives `color` at every vertex.

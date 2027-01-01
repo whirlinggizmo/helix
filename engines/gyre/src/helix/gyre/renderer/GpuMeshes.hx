@@ -54,16 +54,19 @@ class GpuMeshes {
 			n = mesh.normals,
 			t = mesh.texCoords,
 			c = mesh.colors;
+		#if js
+		// Written through views, as Bytes.setFloat and setInt32 go through a DataView.
+		var floats = new js.lib.Float32Array(bytes.getData());
+		#end
+		inline function write(index:Int, value:Float):Void #if js floats[index] = value #else bytes.setFloat(index * 4, value) #end;
 		for (v in 0...count) {
-			var at = v * VERTEX_BYTES;
-			bytes.setFloat(at, p[v * 3]);
-			bytes.setFloat(at + 4, p[v * 3 + 1]);
-			bytes.setFloat(at + 8, p[v * 3 + 2]);
-			bytes.setFloat(at + 12, n != null ? n[v * 3] : 0);
-			bytes.setFloat(at + 16, n != null ? n[v * 3 + 1] : 0);
-			bytes.setFloat(at + 20, n != null ? n[v * 3 + 2] : 0);
-			bytes.setFloat(at + 24, t != null ? t[v * 2] : 0);
-			bytes.setFloat(at + 28, t != null ? t[v * 2 + 1] : 0);
+			var at = v * VERTEX_BYTES, first = at >> 2;
+			for (k in 0...3) {
+				write(first + k, p[v * 3 + k]);
+				write(first + 3 + k, n != null ? n[v * 3 + k] : 0);
+			}
+			for (k in 0...2)
+				write(first + 6 + k, t != null ? t[v * 2 + k] : 0);
 			for (k in 0...4)
 				bytes.set(at + 32 + k, c != null ? channel(c[v * 4 + k]) : 255);
 		}
@@ -71,8 +74,12 @@ class GpuMeshes {
 		var indices = mesh.indices;
 		var indexCount = indices != null ? indices.length : count;
 		var order = Bytes.alloc(indexCount * 4);
+		#if js
+		new js.lib.Int32Array(order.getData()).set(indices != null ? indices : [for (i in 0...count) i]);
+		#else
 		for (i in 0...indexCount)
 			order.setInt32(i * 4, indices != null ? indices[i] : i);
+		#end
 		copy.indexBuffer = graphics.createStaticBuffer(order, order.length, true);
 		copy.indexCount = indexCount - indexCount % 3;
 	}

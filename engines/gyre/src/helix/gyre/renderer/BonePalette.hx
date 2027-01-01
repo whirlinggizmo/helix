@@ -417,6 +417,11 @@ class BonePalette {
 		var count = mesh.vertexCount;
 		var joints = mesh.jointIndices, weights = mesh.weights;
 		var bytes = Bytes.alloc(count * GpuMeshes.SKIN_BYTES);
+		#if js
+		// Written through a view, as Bytes.setUInt16 writes a byte at a time.
+		var shorts = new js.lib.Uint16Array(bytes.getData());
+		#end
+		inline function write(at:Int, value:Int):Void #if js shorts[at >> 1] = value #else bytes.setUInt16(at, value) #end;
 		for (v in 0...count) {
 			var at = v * GpuMeshes.SKIN_BYTES;
 			var sum = 0.;
@@ -432,9 +437,9 @@ class BonePalette {
 			}
 			for (k in 0...4) {
 				var joint = weights[v * 4 + k] > 0 ? joints[v * 4 + k] : heaviest;
-				bytes.setUInt16(at + k * 2, joint < 0 ? 0 : joint > 65535 ? 65535 : joint);
+				write(at + k * 2, joint < 0 ? 0 : joint > 65535 ? 65535 : joint);
 				var weight = sum > 0 ? weights[v * 4 + k] / sum : 0;
-				bytes.setUInt16(at + 8 + k * 2, Math.round((weight < 0 ? 0 : weight > 1 ? 1 : weight) * 65535));
+				write(at + 8 + k * 2, Math.round((weight < 0 ? 0 : weight > 1 ? 1 : weight) * 65535));
 			}
 		}
 		copy.skinBuffer = pass.graphics.createStaticBuffer(bytes, bytes.length, false);
