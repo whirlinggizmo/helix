@@ -465,6 +465,35 @@ class ShadowTests {
 			moved = moved || !near(rest.m0, b.m0) || !near(rest.m1, b.m1) || !near(rest.m13, b.m13);
 		}
 		check(moved, "in a pose other than its own");
+		// The shadow model's skin matrices and box are the model's, computed once. The counts are from the frame after their first read.
+		app.performance;
+		drawn();
+		check(followed.borrows() && followed.data.skins[0].boneIndices.length > 1, "every joint of its skin is one of the model's");
+		for (j in 0...followed.data.skins[0].boneIndices.length)
+			check(followed.skinnings[0][j] == own.skinnings[0][followed.lentJoints[0][j]], "its matrices are the model's");
+		check(app.performance.skinnedModelCount == 1, 'one model is skinned (${app.performance.skinnedModelCount})');
+		var box = helix.gyre.renderer.BonePalette.coarseOf(followed, own.skinFrame);
+		check(box == helix.gyre.renderer.BonePalette.coarseOf(own, own.skinFrame)
+			&& own.casterFits == followed.coarseFits, "and so is its box");
+		var around = new helix.geometry.Aabb3d().makeEmpty(), b = 0;
+		for (skeleton in [own, followed]) {
+			b = 0;
+			while (b < skeleton.coarseBoxes.length) {
+				var c = skeleton.coarseBoxes;
+				Model3d.addCorners(c[b + 2], c[b + 3], c[b + 4], c[b + 5], c[b + 6], c[b + 7], skeleton.skinnings[0][Std.int(c[b + 1])], around);
+				b += 8;
+			}
+		}
+		check(box.minX <= around.minX && box.minY <= around.minY && box.minZ <= around.minZ && box.maxX >= around.maxX && box.maxY >= around.maxY
+			&& box.maxZ >= around.maxZ,
+			"which contains both models' parts");
+		// Unbound, it computes its own, and the model's aren't written.
+		var lent = own.skinnings[0][0];
+		followed.owner = null;
+		followed.computeSkin(0);
+		check(followed.skinnings[0].indexOf(lent) < 0, "a skeleton unbound has matrices of its own");
+		drawn();
+		check(followed.owner == own && followed.borrows(), "and it is bound again");
 		// Another model shares the draw.
 		var second = scene.world.root.add(new Model3d(app.resources.loadModelData("full.gltf")));
 		second.transform.position.set(1, -1, -5);

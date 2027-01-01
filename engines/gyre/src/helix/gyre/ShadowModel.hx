@@ -21,6 +21,7 @@ class ShadowModel extends Model3d {
 		var followed:ModelSkeleton = cast model.posing, own = useSkeleton();
 		followed.refresh();
 		own.refresh();
+		followed.caster = own;
 		if (own.owner == followed || own.skeleton == null || followed.skeleton == null)
 			return this;
 		if (refusedSkeleton == own.skeleton && refusedOther == followed.skeleton)

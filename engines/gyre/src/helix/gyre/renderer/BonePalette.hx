@@ -221,8 +221,23 @@ class BonePalette {
 				same = false;
 			}
 		}
-		if (!same)
+		var caster = casterOf(skeleton);
+		if (!same || skeleton.casterFits != (caster == null ? -1 : caster.coarseFits))
 			fitCoarse(pass, skeleton);
+		skeleton.coarseVersion = skeleton.version;
+	}
+
+	// The skeleton of the model that casts a skeleton's shadow, when it has the same matrices and its boxes are fitted, so one box
+	// around both is computed; or null.
+	static function casterOf(skeleton:ModelSkeleton):Null<ModelSkeleton> {
+		var caster = skeleton.caster;
+		return caster != null
+			&& !caster.disposed
+			&& !caster.model.disposed
+			&& caster.owner == skeleton
+			&& caster.ownerVersion == skeleton.version
+			&& caster.coarseVersion == caster.version
+			&& caster.borrows() ? caster : null;
 	}
 
 	// Whether a part's material, or the model's in its place, has a surface shader.
@@ -291,6 +306,19 @@ class BonePalette {
 			}
 		}
 		skeleton.coarseFrame = -1;
+		skeleton.coarseFits++;
+		// The boxes of the model that casts its shadow, at the same joints.
+		var caster = casterOf(skeleton);
+		skeleton.casterFits = caster == null ? -1 : caster.coarseFits;
+		if (caster != null) {
+			var others = caster.coarseBoxes, b = 0;
+			while (b < others.length) {
+				var skin = Std.int(others[b]);
+				add(caster.lentSkins[skin], caster.lentJoints[skin][Std.int(others[b + 1])], others[b + 2], others[b + 3], others[b + 4], others[b + 5],
+					others[b + 6], others[b + 7]);
+				b += 8;
+			}
+		}
 		skeleton.allCovered = joints.length > 0;
 		for (joint in joints)
 			if (joint == UNSKINNED || joint == UNCOVERED)
@@ -313,8 +341,16 @@ class BonePalette {
 
 	static final boneBox = new Aabb3d();
 
-	// The covered parts' box in the model's space, computed once a frame: each joint's box (fitCoarse) moved by its skin matrix.
+	// The covered parts' box in the model's space, computed once a frame: each joint's box (fitCoarse) moved by its skin matrix. The model
+	// that casts another's shadow has the other's box, which contains its parts (casterOf).
 	static function coarseOf(skeleton:ModelSkeleton, frame:Int):Aabb3d {
+		var owner = skeleton.owner;
+		if (owner != null
+			&& owner.caster == skeleton
+			&& owner.casterFits == skeleton.coarseFits
+			&& owner.coarseVersion == owner.version
+			&& casterOf(owner) == skeleton)
+			return coarseOf(owner, frame);
 		var local = skeleton.coarseLocal;
 		if (skeleton.coarseFrame == frame)
 			return local;

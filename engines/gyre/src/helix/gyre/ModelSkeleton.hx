@@ -174,6 +174,20 @@ class ModelSkeleton {
 	// Each skin's matrices, computed once a frame as the renderer draws the model (computeSkin), and the place in the world of each
 	// part under a bone and each rigid part.
 	final skinnings:Array<Array<Matrix4>> = [];
+	// The matrices this skeleton computed, by skin, and those of the skeleton followed (borrowSkin): skinnings has each skin's from one
+	// of them.
+	final ownSkinnings:Array<Array<Matrix4>> = [];
+	final lentSkinnings:Array<Array<Matrix4>> = [];
+	// For each skin, the followed skeleton's skin whose matrices are this one's too, -1 without one, and each joint's index in it
+	// (matchSkins).
+	final lentSkins:Array<Int> = [];
+	final lentJoints:Array<Array<Int>> = [];
+	// The skeleton of the model that casts this one's shadow (ShadowModel), or null; how many times a skeleton's boxes were fitted; the
+	// caster's fits when its boxes were added to this one's (BonePalette.fitCoarse), -1 when they weren't; and the version fitted.
+	var caster:Null<ModelSkeleton> = null;
+	var coarseFits = 0;
+	var casterFits = -1;
+	var coarseVersion = -1;
 	final meshWorlds:Array<Matrix4> = [];
 	// The renderer's frame each skin's matrices were last written to the bone palette in, and their first bone there, by skin.
 	final paletteFrames:Array<Int> = [];
@@ -807,15 +821,67 @@ class ModelSkeleton {
 		for (index in found)
 			ownerBones.push(index);
 		ownerVersion = other.version;
+		matchSkins(other);
 		return true;
 	}
+
+	// Each skin whose matrices another skeleton's skin has: each of its joints follows the same bone by the same inverse bind there, in
+	// any order.
+	function matchSkins(other:ModelSkeleton):Void {
+		lentSkins.resize(0);
+		lentJoints.resize(0);
+		for (skin in data.skins) {
+			var from = -1, joints:Array<Int> = [];
+			for (index in 0...other.data.skins.length) {
+				var lender = other.data.skins[index];
+				joints = [
+					for (j in 0...skin.boneIndices.length) {
+						var at = lender.boneIndices.indexOf(ownerBones[skin.boneIndices[j]]);
+						at >= 0
+					&& sameMatrix(skin.inverseBinds[j], lender.inverseBinds[at]) ? at : -1;
+					}
+				];
+				if (joints.indexOf(-1) < 0) {
+					from = index;
+					break;
+				}
+			}
+			lentSkins.push(from);
+			lentJoints.push(joints);
+		}
+	}
+
+	static function sameMatrix(a:Matrix4, b:Matrix4):Bool
+		return a.m0 == b.m0 && a.m1 == b.m1 && a.m2 == b.m2 && a.m3 == b.m3 && a.m4 == b.m4 && a.m5 == b.m5 && a.m6 == b.m6 && a.m7 == b.m7 && a.m8 == b.m8
+			&& a.m9 == b.m9 && a.m10 == b.m10 && a.m11 == b.m11 && a.m12 == b.m12 && a.m13 == b.m13 && a.m14 == b.m14 && a.m15 == b.m15;
+
+	// A skin's matrices read from the followed skeleton's, computed this frame.
+	function borrowSkin(skin:Int):Void {
+		var matrices = owner.skinnings[lentSkins[skin]],
+			joints = lentJoints[skin];
+		while (lentSkinnings.length <= skin)
+			lentSkinnings.push([]);
+		while (skinnings.length <= skin)
+			skinnings.push([]);
+		var out = skinnings[skin] = lentSkinnings[skin];
+		if (out.length != joints.length)
+			out.resize(joints.length);
+		for (j in 0...joints.length)
+			out[j] = matrices[joints[j]];
+	}
+
+	// Whether every skin's matrices are the followed skeleton's.
+	inline function borrows():Bool
+		return owner != null && lentSkins.length > 0 && lentSkins.indexOf(-1) < 0;
 
 	// A skin's matrices from the bones' places: each bone's inverse bind, then its place, into the model's space, by an affine compose.
 	function computeSkin(skinIndex:Int):Array<Matrix4> {
 		var skin = data.skins[skinIndex];
+		while (ownSkinnings.length <= skinIndex)
+			ownSkinnings.push([]);
 		while (skinnings.length <= skinIndex)
 			skinnings.push([]);
-		var out = skinnings[skinIndex];
+		var out = skinnings[skinIndex] = ownSkinnings[skinIndex];
 		var count = skin.boneIndices.length;
 		while (out.length < count)
 			out.push(new Matrix4());
@@ -864,6 +930,14 @@ class ModelSkeleton {
 		skinFrame = frame;
 		skinVersion = version;
 		coarseFrame = -1;
+		if (borrows()) {
+			// Its own pose, which a bone the followed skeleton doesn't have is placed by.
+			settle();
+			owner.poseSkins(frame);
+			for (skin in 0...data.skins.length)
+				borrowSkin(skin);
+			return;
+		}
 		var start = Performance.now();
 		var counting = Performance.counting;
 		var posing = posedSkeleton();
