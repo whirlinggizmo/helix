@@ -23,12 +23,9 @@ class LayerNeeds {
 	// The shadows' kinds, once the lights are counted: those of every casting light together, and of the visible ones, as the layer is
 	// drawn until the others are shown.
 	function settle():Void {
-		shadowKinds.push(kindOf(casterCount));
-		var now = kindOf(shownCasterCount);
+		shadowKinds.push(ShadowPasses.kindOf(casterCount));
+		var now = ShadowPasses.kindOf(shownCasterCount);
 		if (now != shadowKinds[0])
 			shadowKinds.push(now);
 	}
-
-	static function kindOf(casterCount:Int):Int
-		return casterCount == 0 ? ModelPass.NO_SHADOWS : casterCount <= ShadowPasses.FEW_CASTERS ? ModelPass.FEW_SHADOWS : ModelPass.MANY_SHADOWS;
 }

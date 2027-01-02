@@ -238,16 +238,21 @@ class ShadowTests {
 			lamps[i].castsShadows = true;
 			var p = drawnBy();
 			pass = app.renderer.installedModelPass;
-			check(p == pass.shadowedPrograms[0] && p.castersPlace != null, 'with ${i + 1} casting, the box is drawn through the program for few');
+			check(p == pass.shadowedPrograms[i == 0 ? 0 : 4] && p.castersPlace != null,
+				'with ${i + 1} casting, the box is drawn through the program for ${i == 0 ? "one" : "few"}');
+			if (i == 0)
+				check(LightReadings.uniform(screenDraws[0], p, "gyreCasters", 20) == -2
+					&& LightReadings.uniform(screenDraws[0], p, "gyreCasters", 24) == ShadowPasses.mapSize,
+					"which contains the one caster's rows and the map's width after them");
 		}
-		var few = pass.shadowedPrograms[0];
+		var few = pass.shadowedPrograms[4];
 		var row = (caster:Int, float:Int) -> LightReadings.uniform(screenDraws[0], few, "gyreCasters", caster * 24 + float);
 		check([for (c in 0...4) row(c, 20)].join(",") == "-2,-1,0,1"
 			&& row(3, 23) == lamps[3].range, "each caster's place and range are uniforms");
 		check(row(4, 0) == ShadowPasses.mapSize, "the map's width is after the last caster's rows");
 		lamps[4].castsShadows = true;
 		var many = drawnBy();
-		check(many == pass.shadowedPrograms[4] && many.castersPlace == null, "with a fifth, through the one for more");
+		check(many == pass.shadowedPrograms[8] && many.castersPlace == null, "with a fifth, through the one for more");
 		check(near(LightReadings.caster(screenDraws[0], many, 4, 20), 2), "which reads the fifth's place from the light table");
 		lamps[4].castsShadows = false;
 		check(drawnBy() == few, "and with four again, through the one for few");

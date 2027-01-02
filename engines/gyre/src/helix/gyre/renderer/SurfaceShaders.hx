@@ -3,7 +3,7 @@ package helix.gyre.renderer;
 import helix.gyre.Performance;
 import helix.services.shaders.Shader;
 
-/** The surface shaders: each compiled by `Material3d.compileSurface` into twelve programs, and four more that read a light volume (`SurfaceCompiler`), registered here by the
+/** The surface shaders: each compiled by `Material3d.compileSurface` into fourteen programs, and six more that read a light volume (`SurfaceCompiler`), registered here by the
 	first, which is the shader `compileSurface` returns: lit, unlit, lit skinned, unlit skinned, the shadows' caster, the skinned caster,
 	lit through the shadows, lit skinned through the shadows, and those two with decals laid on them. A file that leaves its vertices where they are and its pixels drawn doesn't have the two
 	casters (null), and its surfaces cast through `ShadowPasses`' own.
@@ -33,11 +33,14 @@ class SurfaceShaders {
 	static inline final DECALED_SKINNED = 9;
 	static inline final FEW_SHADOWED = 10;
 	static inline final FEW_SHADOWED_SKINNED = 11;
-	// The lit programs that read a light volume's cells: for few casting lights, and with decals, which is drawn for more casting lights too. The
+	static inline final ONE_SHADOWED = 12;
+	static inline final ONE_SHADOWED_SKINNED = 13;
+	// The lit programs that read a light volume's cells: for few casting lights, for one, and with decals, which is drawn for more casting lights too. The
 	// last is null for a shader with every texture it can have.
-	static inline final VOLUME_FEW = 12;
-	static inline final VOLUME_DECALED = 14;
-	static inline final PROGRAMS = 16;
+	static inline final VOLUME_FEW = 14;
+	static inline final VOLUME_ONE = 16;
+	static inline final VOLUME_DECALED = 18;
+	static inline final PROGRAMS = 20;
 
 	// The programs that read a light volume, by the shader's path, each created at its first use, and the paths by the shaders' first. An application
 	// that doesn't use LightVolume3d doesn't link the programs (SurfaceCompiler.addVolumes).
@@ -102,7 +105,7 @@ class SurfaceShaders {
 	}
 
 	// A material's surface shader's program of a kind (ModelPass's LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), the lit ones
-	// through the shadows while a light of the layer casts, one for few casting lights and one for more, and with DECALED the ones with decals laid on them.
+	// through the shadows while a light of the layer casts, one for one casting light, one for few and one for more, and with DECALED the ones with decals laid on them.
 	static function program(pass:ModelPass, material:Material3d, kind:Int):Program {
 		return pass.renderer.installedSurfaces.use(material.shaderHandle.toInt(), material.shaderHandle.resource, indexOf(kind));
 	}
@@ -111,12 +114,13 @@ class SurfaceShaders {
 	static function indexOf(kind:Int):Int {
 		var skinned = kind & ModelPass.SKINNED != 0;
 		return
-			kind & ModelPass.IN_VOLUME != 0 ? volumeIndex(kind) : kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (kind & ModelPass.DECALED != 0 ? (skinned ? DECALED_SKINNED : DECALED) : ModelPass.shadows == ModelPass.FEW_SHADOWS ? (skinned ? FEW_SHADOWED_SKINNED : FEW_SHADOWED) : ModelPass.shadows == ModelPass.MANY_SHADOWS ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
+			kind & ModelPass.IN_VOLUME != 0 ? volumeIndex(kind) : kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (kind & ModelPass.DECALED != 0 ? (skinned ? DECALED_SKINNED : DECALED) : ModelPass.shadows == ModelPass.ONE_SHADOW ? (skinned ? ONE_SHADOWED_SKINNED : ONE_SHADOWED) : ModelPass.shadows == ModelPass.FEW_SHADOWS ? (skinned ? FEW_SHADOWED_SKINNED : FEW_SHADOWED) : ModelPass.shadows == ModelPass.MANY_SHADOWS ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
 	}
 
 	// The program of a kind that reads a light volume.
 	static function volumeIndex(kind:Int):Int
-		return (kind & ModelPass.DECALED != 0 || ModelPass.shadows == ModelPass.MANY_SHADOWS ? VOLUME_DECALED : VOLUME_FEW)
+		return (kind & ModelPass.DECALED != 0
+			|| ModelPass.shadows == ModelPass.MANY_SHADOWS ? VOLUME_DECALED : ModelPass.shadows == ModelPass.ONE_SHADOW ? VOLUME_ONE : VOLUME_FEW)
 			+ (kind & ModelPass.SKINNED != 0 ? 1 : 0);
 
 	// Whether a material's surface shader has the program of a kind that reads a light volume.

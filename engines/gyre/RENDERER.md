@@ -273,9 +273,10 @@ Hand-written GLSL, compiled while the application builds by helix-services' `Sha
 every dialect. Each feature is a program, not a flag in the fragment stage (DECISIONS 53).
 
 - **Surfaces:** `lit` and `unlit`, each static and skinned, and the shadow's casters, static and skinned: six programs for the
-  engine's default surface, with the lit programs' shadowed twins while a light of the layer casts (`lit_shadowed.frag`), one for 4 casting lights or
-  fewer and one for up to 16, as an integrated GPU runs each pixel slower for all the code a shader has, and a program
-  drawing a failed texture's magenta texel. Every draw is instanced, so instancing isn't a variant.
+  engine's default surface, with the lit programs' shadowed twins while a light of the layer casts (`lit_shadowed.frag`), one for 1 casting light, one for 2 to
+  4 and one for up to 16, as an integrated GPU runs each pixel slower for all the code a shader has, and a program
+  drawing a failed texture's magenta texel. The one for 1 casting light looks its shadow up after the lights are added, where that light reaches: an
+  Intel UHD 630 draws the action RPG's M4 in 21.7 ms a frame so and in 23.1 through the one for up to 4, whose shadows are looked up first. Every draw is instanced, so instancing isn't a variant.
 - **Quads:** one program for the UI, the glyphs and the 2D layers' sprites, shapes and texts (`quad.vert`), a shape's quads of the
   batch's white texture, a triangle a quad whose last two corners are the same, one for the image batches, `UiImageBatch` and
   `SpriteBatch2d` (`batch.vert`), and one for `Sprite3d`,
@@ -295,7 +296,7 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
 - **`Material3d.compileSurface(path)`** is a macro that compiles the application's file into the templates, its `surface` called after
   the material is read and before the lights, its optional `vertex` after the skinning. Whether the file declares `vertex` is found by
   compiling it. `Resources.createShader` retains the result as a resource, shared by the materials that use it. One surface shader
-  produces the six programs, the lit programs' shadowed twins, for few casting lights and for more, and those with decals, twelve, each created at its first draw and disposed with the
+  produces the six programs, the lit programs' shadowed twins, for one casting light, for few and for more, and those with decals, fourteen, and six more that read a light volume, each created at its first draw and disposed with the
   shader's last use, each compiled with `ShaderOptions.file` so `Shaders.watch` replaces it in development. Its loose uniforms are
   gathered into `helix_uniforms` and written from the material's values, 0 for one that isn't set. Its instance uniforms (`instance
   uniform float flash;`, as Godot 4's) aren't GLSL: the file is preprocessed alone by glslang (`-E`, its `#if`s, macros and includes
@@ -307,7 +308,7 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
 - **A material's other textures** (metallic and rough values, normal map, occlusion, emission: `maps.glsl`) are read by the lit programs' mapped
   twins, `lit_mapped.frag` and `lit_mapped_shadowed.frag`, so a material without any is drawn by the same program as before. One it
   doesn't have is a white texel, and the normal map's scale is then 0. A surface shader's lit programs read them all, each under a uniform that states
-  whether the material has it, so its count of programs stays twelve. The normal map's directions on the surface are computed in the
+  whether the material has it, so its count of programs stays the same. The normal map's directions on the surface are computed in the
   fragment stage from how the position and the texture coordinate change between pixels, so a mesh doesn't need tangents, and a
   file's aren't read.
 

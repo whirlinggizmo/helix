@@ -34,7 +34,12 @@ uniform highp sampler2DArrayShadow shadowMap;
 // While 4 lights or fewer cast (ShadowPasses.FEW_CASTERS), the lit programs are these, a third of the others' size. An Intel UHD 630 runs
 // each pixel slower for all the code a shader has, run or not, and reads a texel of the table, or a uniform at an index it computes,
 // slowly. So these have 4 lookups alone, and the casters' rows are uniforms, each read at an index the compiler knows, then the map's width.
+// With GYRE_ONE_SHADOW they are the programs while 1 light casts, whose shadow pbr.glsl looks up after the lights.
+#ifdef GYRE_ONE_SHADOW
+#define GYRE_SHADOW_FEW 1
+#else
 #define GYRE_SHADOW_FEW 4
+#endif
 uniform vec4 gyreCasters[GYRE_SHADOW_FEW * GYRE_CASTER_TEXELS + 1];
 #define GYRE_CASTER_ROW(index, k) gyreCasters[(index) * GYRE_CASTER_TEXELS + (k)]
 #define GYRE_SHADOW_WIDTH gyreCasters[GYRE_SHADOW_FEW * GYRE_CASTER_TEXELS].x
@@ -173,6 +178,7 @@ float gyreShadow(int index, vec3 position, vec3 n) {
 
 // How much of the lights of a point's casters reaches it: each caster's place among those looked up, 4 bits, 15 for one that isn't, and
 // those shadows, 8 bits each, 0 in full shadow to 255 in full light.
+#ifndef GYRE_ONE_SHADOW
 struct GyreShadows {
     uvec2 places;
     uvec2 lit;
@@ -307,5 +313,6 @@ GyreShadows gyreShadows(ivec2 list, vec3 position, vec3 n) {
 #endif
 
 #define GYRE_LIGHT_SHADOWS(list, position, normal) gyreShadows(list, position, normal)
+#endif
 
 #endif

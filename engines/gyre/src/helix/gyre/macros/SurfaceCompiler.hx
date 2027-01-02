@@ -99,6 +99,17 @@ class SurfaceCompiler {
 		{name: "lit_decals_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_DECALS", "GYRE_SKINNED"]},
 		{name: "lit_few_shadowed", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_FEW_SHADOWS"]},
 		{name: "lit_few_shadowed_skinned", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_FEW_SHADOWS", "GYRE_SKINNED"]},
+		{name: "lit_one_shadowed", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_FEW_SHADOWS", "GYRE_ONE_SHADOW"]},
+		{
+			name: "lit_one_shadowed_skinned",
+			defines: [
+				"GYRE_LIT",
+				"GYRE_RECEIVES_SHADOWS",
+				"GYRE_FEW_SHADOWS",
+				"GYRE_ONE_SHADOW",
+				"GYRE_SKINNED"
+			]
+		},
 		{name: "lit_volume_few", defines: ["GYRE_LIT", "GYRE_RECEIVES_SHADOWS", "GYRE_FEW_SHADOWS", "GYRE_LIGHT_VOLUME"]},
 		{
 			name: "lit_volume_few_skinned",
@@ -106,6 +117,27 @@ class SurfaceCompiler {
 				"GYRE_LIT",
 				"GYRE_RECEIVES_SHADOWS",
 				"GYRE_FEW_SHADOWS",
+				"GYRE_LIGHT_VOLUME",
+				"GYRE_SKINNED"
+			]
+		},
+		{
+			name: "lit_volume_one",
+			defines: [
+				"GYRE_LIT",
+				"GYRE_RECEIVES_SHADOWS",
+				"GYRE_FEW_SHADOWS",
+				"GYRE_ONE_SHADOW",
+				"GYRE_LIGHT_VOLUME"
+			]
+		},
+		{
+			name: "lit_volume_one_skinned",
+			defines: [
+				"GYRE_LIT",
+				"GYRE_RECEIVES_SHADOWS",
+				"GYRE_FEW_SHADOWS",
+				"GYRE_ONE_SHADOW",
 				"GYRE_LIGHT_VOLUME",
 				"GYRE_SKINNED"
 			]
@@ -198,9 +230,9 @@ class SurfaceCompiler {
 	// The caster's place in PROGRAMS.
 	static inline final CASTER = 4;
 	// The place of the skinned program with decals and a light volume.
-	static inline final LAST_VOLUME = 15;
+	static inline final LAST_VOLUME = 19;
 	// The place of the first program that reads a light volume. They are compiled into an application that uses LightVolume3d alone.
-	static inline final FIRST_VOLUME = 12;
+	static inline final FIRST_VOLUME = 14;
 
 	// A reading's instance uniforms as a file declares them, for a message.
 	static function declared(reading:InstanceReading):String

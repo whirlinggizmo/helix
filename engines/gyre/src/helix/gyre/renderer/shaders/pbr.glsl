@@ -34,6 +34,11 @@ vec4 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
     // How much of each casting light reaches the point past the shadows' casters, when shadows.glsl is included before.
     GyreShadows shadows = GYRE_LIGHT_SHADOWS(list, position, n);
 #endif
+#ifdef GYRE_ONE_SHADOW
+    // The casting light's color on the surface, before its shadow. The shadow is looked up once the lights are added, where the light reaches: an
+    // Intel UHD 630 draws a lit pixel faster so than with the shadow looked up first. With 4 casting lights it is slower.
+    vec3 casterColor = vec3(0.0);
+#endif
     vec3 v = normalize(cameraPosition.xyz - position);
     roughness = clamp(roughness, 0.03, 1.0);
     vec3 f0 = mix(vec3(0.04), baseColor, metallic);
@@ -52,7 +57,13 @@ vec4 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
         if (sunDirection.w > 0.0)
             irradiance *= gyreShadowOf(shadows, int(sunDirection.w + 0.5) - 1);
 #endif
-        color += irradiance * (diffuseColor + GYRE_PI * sunColor.w * gyreGgx(sunDirection.xyz, v, n, f0, roughness));
+        vec3 lit = irradiance * (diffuseColor + GYRE_PI * sunColor.w * gyreGgx(sunDirection.xyz, v, n, f0, roughness));
+#ifdef GYRE_ONE_SHADOW
+        if (sunDirection.w > 0.0)
+            casterColor = lit;
+        else
+#endif
+            color += lit;
     }
     // The other directional lights, then the list's spot lights and point lights with shadows. The list's other point lights, which are most
     // lights, are in a loop of their own: a compiler may fold a rare light's branches into the work of every light in its loop.
@@ -71,7 +82,13 @@ vec4 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
         if (light.caster >= 0)
             irradiance *= gyreShadowOf(shadows, light.caster);
 #endif
-        color += irradiance * (diffuseColor + GYRE_PI * light.specular * gyreGgx(light.toward, v, n, f0, roughness));
+        vec3 lit = irradiance * (diffuseColor + GYRE_PI * light.specular * gyreGgx(light.toward, v, n, f0, roughness));
+#ifdef GYRE_ONE_SHADOW
+        if (light.caster >= 0)
+            casterColor = lit;
+        else
+#endif
+            color += lit;
     }
     vec4 entries = gyreLightEntries(list.x + i);
     for (; i < list.y; i++) {
@@ -97,6 +114,10 @@ vec4 gyreShade(vec3 baseColor, float metallic, float roughness, float occlusion,
             continue;
         color += irradiance * GYRE_PI * light.w * gyreGgx(to * nearness, v, n, f0, roughness);
     }
+#ifdef GYRE_ONE_SHADOW
+    if (casterColor.r + casterColor.g + casterColor.b > 0.0)
+        color += casterColor * gyreShadow(0, position, n);
+#endif
     color = (color + emissive) * gyreOutput.x;
     return gyreWrite(gyreEncodeSrgb(clamp(mix(color, gyreToneMap(color), gyreToned), 0.0, 1.0)), color, opacity);
 }

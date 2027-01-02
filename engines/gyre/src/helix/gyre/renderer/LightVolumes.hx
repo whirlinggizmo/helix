@@ -25,8 +25,8 @@ class LightVolumes {
 	// Whether something lit is outside the volumes, or partly, in the layer walked now.
 	static var outside = false;
 	// The programs of the parts of Gyre's own materials: for few casting lights, static and skinned, then the mapped ones, then those
-	// with decals, which are drawn for more casting lights too.
-	static final programs:Array<Null<Program>> = [for (_ in 0...6) null];
+	// with decals, which are drawn for more casting lights too, then the first four for one casting light.
+	static final programs:Array<Null<Program>> = [for (_ in 0...10) null];
 	static var owner:Null<Renderer> = null;
 	// The applications whose frames compute the bakes.
 	static final polled:Array<Application> = [];
@@ -244,7 +244,7 @@ class LightVolumes {
 		useRenderer(pass.renderer);
 		var skinned = kind & ModelPass.SKINNED != 0;
 		var index = kind & ModelPass.DECALED != 0
-			|| ModelPass.shadows == ModelPass.MANY_SHADOWS ? 4 : kind & ModelPass.MAPPED != 0 ? 2 : 0;
+			|| ModelPass.shadows == ModelPass.MANY_SHADOWS ? 4 : (kind & ModelPass.MAPPED != 0 ? 2 : 0) + (ModelPass.shadows == ModelPass.ONE_SHADOW ? 6 : 0);
 		if (skinned)
 			index++;
 		var p = programs[index];
@@ -262,7 +262,14 @@ class LightVolumes {
 			case 2: Shader.compile("shaders/lit.vert", "shaders/lit_mapped_shadowed.frag", {defines: ["GYRE_FEW_SHADOWS", "GYRE_LIGHT_VOLUME"]});
 			case 3: Shader.compile("shaders/lit_skinned.vert", "shaders/lit_mapped_shadowed.frag", {defines: ["GYRE_FEW_SHADOWS", "GYRE_LIGHT_VOLUME"]});
 			case 4: Shader.compile("shaders/lit.vert", "shaders/lit_decals.frag", {defines: ["GYRE_LIGHT_VOLUME"]});
-			default: Shader.compile("shaders/lit_skinned.vert", "shaders/lit_decals.frag", {defines: ["GYRE_LIGHT_VOLUME"]});
+			case 5: Shader.compile("shaders/lit_skinned.vert", "shaders/lit_decals.frag", {defines: ["GYRE_LIGHT_VOLUME"]});
+			case 6: Shader.compile("shaders/lit.vert", "shaders/lit_shadowed.frag", {defines: ["GYRE_FEW_SHADOWS", "GYRE_ONE_SHADOW", "GYRE_LIGHT_VOLUME"]});
+			case 7: Shader.compile("shaders/lit_skinned.vert", "shaders/lit_shadowed.frag",
+					{defines: ["GYRE_FEW_SHADOWS", "GYRE_ONE_SHADOW", "GYRE_LIGHT_VOLUME"]});
+			case 8: Shader.compile("shaders/lit.vert", "shaders/lit_mapped_shadowed.frag",
+					{defines: ["GYRE_FEW_SHADOWS", "GYRE_ONE_SHADOW", "GYRE_LIGHT_VOLUME"]});
+			default: Shader.compile("shaders/lit_skinned.vert", "shaders/lit_mapped_shadowed.frag",
+					{defines: ["GYRE_FEW_SHADOWS", "GYRE_ONE_SHADOW", "GYRE_LIGHT_VOLUME"]});
 		}
 
 	static function emitterShader():Shader

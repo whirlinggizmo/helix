@@ -124,12 +124,13 @@ class ModelPass {
 	// static or skinned (LIT, or LIT + SKINNED), which replaces the lit
 	// program, or the mapped one's (MAPPED added); whether a box is in one of the layer's maps; and the layer's shadow map bound to such a program before its draws. Without
 	// initial values, as writeLights.
-	static var shadowedProgram:Null<(pass:ModelPass, program:Int, few:Bool) -> Program>;
+	static var shadowedProgram:Null<(pass:ModelPass, program:Int) -> Program>;
 	// How many lights cast in the layer drawn now, by which its lit parts' programs are chosen (ShadowPasses.restore): at 0 they are drawn
-	// without shadows, then few, or more.
+	// without shadows, then one, few, or more.
 	static inline final NO_SHADOWS = 0;
-	static inline final FEW_SHADOWS = 1;
-	static inline final MANY_SHADOWS = 2;
+	static inline final ONE_SHADOW = 1;
+	static inline final FEW_SHADOWS = 2;
+	static inline final MANY_SHADOWS = 3;
 	static var shadows = NO_SHADOWS;
 	static var casts:Null<(box:Aabb3d) -> Bool>;
 	static var receiveShadows:Null<(pass:ModelPass, p:Program) -> Void>;
@@ -252,9 +253,9 @@ class ModelPass {
 	final skinnedPrograms:Array<Null<Program>> = [null, null];
 	// The mapped program and its skinned twin, each created at its first draw with its own pipelines.
 	final mappedPrograms:Array<Null<Program>> = [null, null];
-	// The shadowed twins: the lit program's, its skinned twin's, the mapped program's and its skinned twin's, for few casting lights, then the
-	// four for more.
-	final shadowedPrograms:Array<Null<Program>> = [for (_ in 0...8) null];
+	// The shadowed twins: the lit program's, its skinned twin's, the mapped program's and its skinned twin's, for one casting light, then the
+	// four for few and the four for more.
+	final shadowedPrograms:Array<Null<Program>> = [for (_ in 0...12) null];
 
 	// The skinning's bone palette, set by its first use (BonePalette), and its data texture as last uploaded.
 	var bones:Any;
@@ -1131,11 +1132,10 @@ class ModelPass {
 
 	// The shadowed twin of a lit part's program, by its key and how many lights cast in the layer.
 	function useShadowedProgram(kind:Int):Program {
-		var few = shadows == FEW_SHADOWS;
-		var index = (kind & SKINNED != 0 ? 1 : 0) + (kind & MAPPED != 0 ? 2 : 0) + (few ? 0 : 4);
+		var index = (kind & SKINNED != 0 ? 1 : 0) + (kind & MAPPED != 0 ? 2 : 0) + (shadows - ONE_SHADOW) * 4;
 		var p = shadowedPrograms[index];
 		if (p == null) {
-			p = shadowedPrograms[index] = shadowedProgram(this, kind & (PROGRAM | SKINNED | MAPPED), few);
+			p = shadowedPrograms[index] = shadowedProgram(this, kind & (PROGRAM | SKINNED | MAPPED));
 			p.findSlots();
 		}
 		return p;
